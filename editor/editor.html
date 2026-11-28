@@ -455,6 +455,14 @@
 .hf .a { font: 800 14cqw/1 "Poppins", sans-serif; letter-spacing: -.04em; color: #fff; }
 .hf .b { font: 400 21cqw/.6 "Mrs Saint Delafield", cursive; color: #fff; margin: -5cqw 0 0 26cqw; text-align: left; }
 .hf .c { font: 400 8.4cqw/1.1 "Libre Caslon Text", serif; color: #fff; margin-top: 3cqw; }
+/* p38: gaya reel unboxing. Hg kata gergasi, Hh kata berus */
+.hg .st, .hh .st { text-shadow: 0 .5cqw 2.6cqw rgba(0,0,0,.35); }
+.hg .a { font: 800 8.6cqw/1 "Plus Jakarta Sans", sans-serif; letter-spacing: -.03em; color: #fff; text-align: left; padding-left: 8cqw; }
+.hg .b { font: 800 23cqw/.86 "Plus Jakarta Sans", sans-serif; letter-spacing: -.06em; color: #fff; white-space: nowrap; }
+.hg .c { font: 800 8.6cqw/1 "Plus Jakarta Sans", sans-serif; letter-spacing: -.03em; color: #fff; text-align: right; padding-right: 8cqw; margin-top: .4cqw; }
+.hh .a { font: 800 8.6cqw/1 "Plus Jakarta Sans", sans-serif; letter-spacing: -.03em; color: #fff; }
+.hh .b { font: 400 25cqw/.95 "Kaushan Script", cursive; color: #fff; white-space: nowrap; }
+.hh .c { font: 800 9cqw/1 "Plus Jakarta Sans", sans-serif; letter-spacing: -.03em; color: #fff; margin-top: -1.5cqw; }
 
 /* p22 (2026-11-23): tajuk sebagai word highlight. Kelas dari tn (hlw = tanpa bayang gelap; za/zb/zc-<peratus> = saiz baris atas / besar / bawah). Editor dan render guna fail sama. */
 .tn-hlw .e-hook .hs, .hlw .e-hook .hs { display: none; }
@@ -1261,6 +1269,11 @@ button:focus-visible, [contenteditable]:focus-visible, input:focus-visible, text
 .cs-kotak .cl { background: rgba(0,0,0,.38); padding: .6cqw 2cqw; border-radius: 1cqw; }
 .cs-pill .cl { background: #fff; color: #15131a; padding: .6cqw 3cqw; border-radius: 99px; text-shadow: none; }
 .cs-karaoke .on { color: var(--kc); }
+/* p38: Pil hitam */
+.cs-pilhitam { font-family: "Inter", sans-serif !important; font-weight: 700 !important; text-shadow: none !important; }
+.cs-pilhitam .cl { background: #111; color: #fff; padding: .5cqw 2.2cqw; border-radius: 1.3cqw; text-shadow: none; }
+.cs-pilhitam .key { color: #fff; }
+.cap.cs-pilhitam .on { transform: none; }
 .cap.cs-bigbold { font: 800 calc(3.89cqw * var(--ck) * 2.1)/1.05 "Plus Jakarta Sans", sans-serif; letter-spacing: -.03em; text-shadow: 0 .5cqw 2cqw rgba(0,0,0,.6), 0 0 .4cqw rgba(0,0,0,.35); }
 .cap.cs-script { font: 500 calc(3.89cqw * var(--ck) * 1.9)/1.12 "Caveat", cursive; color: #fff; text-align: left; text-shadow: 0 .3cqw 1.2cqw rgba(0,0,0,.45); }
 .cs-script .key { color: inherit !important; font-weight: inherit !important; }
@@ -1939,7 +1952,7 @@ input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; }
 .catbar.two .cr + .cr { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--gline); }
 .catbar .cat.sub { font-size: 12px; padding: 5px 11px; }
 </style>
-<link rel="stylesheet" href="../../ed-capcut.css?v=4cfdc2ee73">
+<link rel="stylesheet" href="../../ed-capcut.css?v=e1c562078d">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="i-fback" viewBox="0 0 24 24"><path d="M15 6L7 12l8 6z" fill="currentColor"/><path d="M18 5v14"/></symbol>
@@ -2054,9 +2067,9 @@ input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; }
 <audio id="vo" preload="metadata"></audio>
 <audio id="bgm" loop preload="none"></audio>
 
-<script src="../../../js/config.js?v=4cfdc2ee73"></script>
-<script src="../../../js/runtime.js?v=4cfdc2ee73"></script>
-<script src="../../ed-boot.js?v=4cfdc2ee73"></script>
+<script src="../../../js/config.js?v=e1c562078d"></script>
+<script src="../../../js/runtime.js?v=e1c562078d"></script>
+<script src="../../ed-boot.js?v=e1c562078d"></script>
 <script>
 const T0 = performance.now(), DIAG = { id: Date.now().toString(36), ua: navigator.userAgent.slice(0, 120), w: innerWidth, marks: {}, long: [], taps: [] };
 const mark = n => { DIAG.marks[n] = Math.round(performance.now() - T0); };
@@ -2155,7 +2168,8 @@ const OPTS = {
     { id: "paper", n: "Paper strip", d: "Jalur kertas, huruf mesin taip." },
     { id: "kotak", n: "Black box", d: "Kotak hitam 38%.", tag: "dari 31" },
     { id: "pill", n: "White pill", d: "Latar putih, teks gelap." },
-    { id: "karaoke", n: "Karaoke", d: "Perkataan semasa tukar warna." }
+    { id: "karaoke", n: "Karaoke", d: "Perkataan semasa tukar warna." },
+    { id: "pilhitam", n: "Pil hitam", d: "Subtitle kecil putih atas kotak hitam (p38).", tag: "baru" }
   ],
   trans: [
     { id: "cut", n: "Straight cut", d: "Bersih, tiada kesan.", tag: "dari 22" },
@@ -2482,6 +2496,7 @@ const LOOKS = [
   { id: "clean", n: "Clean", d: "Kemas, sedikit gerak, nampak mahal.", s: { pal: "rose", font: "luxe", capStyle: "biasa", trans: "cut", punch: false, titlePos: "top", titleOutline: false, titleFx: "land", capFx: "fade" } },
   { id: "bold", n: "Bold Clear", d: "Tulisan besar dan jelas di tengah.", s: { pal: "butter", font: "bigb", capStyle: "bigbold", trans: "cut", punch: false, titlePos: "top", titleOutline: false, titleFx: "land", capFx: "fade" }, x: { capPos: "dada", capMode: "frasa" } },
   { id: "bathgarden", n: "Bath Garden", d: "Format default 2026-11: hook H1, tema krim pink butter.", s: { pal: "bathgarden", font: "h1", capStyle: "biasa", trans: "cut", punch: true, titlePos: "top", titleOutline: false, titleFx: "rise", capFx: "fade" } },
+  { id: "bigword", n: "Big Word", d: "Subtitle pil hitam + highlight perkataan gergasi (Hg).", s: { pal: "putih", font: "pop", capStyle: "pilhitam", trans: "cut", punch: true, titlePos: "top", titleOutline: false, titleFx: "slam", capFx: "fade" }, x: { capPos: "dada", ttLast: "g" } },   /* p38 */
   { id: "miracikcit", n: "Miracikcit", d: "Gaya kau sekarang.", s: { pal: "brand", font: "campur", capStyle: "biasa", trans: "cut", punch: false, titlePos: "left", titleOutline: false, titleFx: "land", capFx: "fade" } }
 ];
 const BRAND_KEYS = ["pal", "font", "capStyle", "trans", "punch", "titlePos", "titleOutline", "titleFx", "capFx"];
@@ -2802,7 +2817,8 @@ const hookFx = () => S.stickers.find(x => x.k.startsWith("e-hook") && !x.hl);
 const HOOKS = [[1, "H1 Serif + skrip", "Serif besar, tulisan tangan kecil."], [2, "H2 Sans + italic", "Sans tebal, serif italic besar."], [3, "H3 Marker + skrip", "Marker besar, satu perkataan skrip."], [4, "H4 Satu perkataan", "Satu perkataan skrip sangat besar."], [5, "H5 Kaca", "Dalam panel kaca, serif italic."], [6, "H6 Skrip + serif", "Skrip atas, serif besar, marker bawah."],
   /* p17: inspiration board Mira */ [7, "H7 Nipis + tebal", "Sans nipis atas, tebal besar, nipis bawah, bintang."], [8, "H8 Bold + tangan", "Tulisan tangan kecil, bold bulat berbayang."], [9, "H9 Pastel stack", "Serif italic, bold pastel pink + kuning."],
   ["a", "Ha Majalah", "Huruf tinggi mustard, serif kecil, putih besar."], ["b", "Hb Typewriter kertas", "Typewriter merah atas kertas."], ["c", "Hc Huruf jarang", "Huruf besar nipis, jarak lebar."],
-  ["d", "Hd Kuning pucat", "Bold kuning pucat besar, serif italic, sari kata kecil."], ["e", "He Pastel warna-warni", "Setiap baris warna pastel lain."], ["f", "Hf Bold + tandatangan", "Bold, tulisan tandatangan bertindih, serif nipis."]];
+  ["d", "Hd Kuning pucat", "Bold kuning pucat besar, serif italic, sari kata kecil."], ["e", "He Pastel warna-warni", "Setiap baris warna pastel lain."], ["f", "Hf Bold + tandatangan", "Bold, tulisan tandatangan bertindih, serif nipis."],
+  /* p38: gaya reel unboxing */ ["g", "Hg Kata gergasi", "Kecil atas kiri, perkataan putih gergasi, kecil bawah kanan.", true], ["h", "Hh Kata berus", "Perkataan besar font berus, baris kecil tebal.", true]];
 const HOOK_FX = [["pop", "Pop"], ["rise", "Naik"], ["slam", "Slam"], ["blur", "Blur in"], ["slide", "Slide"]];
 /* replay the title on the video right after any Title button */
 function hookDemo() {
@@ -4458,7 +4474,7 @@ let moreFonts = false;
 function loadMoreFonts() {
   if (moreFonts) return; moreFonts = true;
   const l = document.createElement("link"); l.rel = "stylesheet";
-  l.href = "https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;800&family=Fredoka:wght@700&family=Anton&family=Josefin+Sans:wght@300&family=Mrs+Saint+Delafield&family=Montserrat:wght@900&family=Nunito:wght@800&family=Caveat:wght@500;700&family=League+Gothic&family=Londrina+Solid&family=Gloock&family=Reenie+Beanie&family=Courier+Prime&family=Plus+Jakarta+Sans:wght@800&family=Permanent+Marker&family=Allura&family=Patrick+Hand+SC&family=Libre+Caslon+Text:ital@0;1&family=Beth+Ellen&display=swap";
+  l.href = "https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;800&family=Fredoka:wght@700&family=Anton&family=Kaushan+Script&family=Josefin+Sans:wght@300&family=Mrs+Saint+Delafield&family=Montserrat:wght@900&family=Nunito:wght@800&family=Caveat:wght@500;700&family=League+Gothic&family=Londrina+Solid&family=Gloock&family=Reenie+Beanie&family=Courier+Prime&family=Plus+Jakarta+Sans:wght@800&family=Permanent+Marker&family=Allura&family=Patrick+Hand+SC&family=Libre+Caslon+Text:ital@0;1&family=Beth+Ellen&display=swap";
   document.head.appendChild(l);
 }
 let roomAsked = false;
@@ -4757,7 +4773,7 @@ document.addEventListener("click", e => {
   if (d.op) { S.style[d.op] = d.v; if (d.op === "font") { const f = optOf("font", d.v); if (f.pal) S.style.pal = f.pal; if (f.tp) S.style.titlePos = f.tp; } touched(); refreshGroups(); drawPanel(); drawStageStatic(); if (tab === "Title") titleJump();
     if (d.op === "capStyle" && (d.v === "bigkey" || d.v === "underline") && KEYSET.size < 4) toast(`Gaya ni hanya ubah perkataan highlight dalam caption (video ni ada ${KEYSET.size} sahaja). Tekan perkataan, kemudian ★ Jadi highlight, atau Pilih auto`);   /* p20 */
     return; }
-  if (d.look) { const lk = LOOKS.find(x => x.id === d.look), l = d.look === "kit" ? S.brandKit : lk.s; S.style = { ...S.style, ...l }; if (lk && lk.x) Object.assign(S, lk.x); touched(); refreshGroups(); drawPanel(); drawStageStatic(); return demoFx("title"); }
+  if (d.look) { const lk = LOOKS.find(x => x.id === d.look), l = d.look === "kit" ? S.brandKit : lk.s; S.style = { ...S.style, ...l }; if (lk && lk.x) Object.assign(S, lk.x); if (lk && lk.x && lk.x.ttLast) S.stickers.forEach(y => { if (y.hl) y.k = "e-hook" + lk.x.ttLast; });   /* p38 */ touched(); refreshGroups(); drawPanel(); drawStageStatic(); return demoFx("title"); }
   if (d.fxk) { S.style[d.fxk === "title" ? "titleFx" : "capFx"] = d.fxv; touched(); drawPanel(); drawStageStatic(); return demoFx(d.fxk); }
   if (d.tp) { const hx = hookFx(); if (hx) { snapshot(); hx.x = .5; if (d.tp === "left") hx.al = "l"; else if (d.tp === "right") hx.al = "r"; else { delete hx.al; hx.y = d.tp === "top" ? .16 : d.tp === "bot" ? .66 : .5; } } else S.style.titlePos = d.tp; touched(); drawPanel(); drawStageStatic(); return hookDemo(); }
   if (d.tout) { const hx = hookFx(); if (hx) { snapshot(); hx.ol = d.tout === "1" ? 1 : 0; } else S.style.titleOutline = d.tout === "1"; touched(); drawPanel(); drawStageStatic(); return hookDemo(); }
