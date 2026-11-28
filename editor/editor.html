@@ -455,6 +455,10 @@
 .hf .a { font: 800 14cqw/1 "Poppins", sans-serif; letter-spacing: -.04em; color: #fff; }
 .hf .b { font: 400 21cqw/.6 "Mrs Saint Delafield", cursive; color: #fff; margin: -5cqw 0 0 26cqw; text-align: left; }
 .hf .c { font: 400 8.4cqw/1.1 "Libre Caslon Text", serif; color: #fff; margin-top: 3cqw; }
+/* p39: Hx asas set font (font sebenar datang dari gaya inline x.ff) */
+.hx .st { text-shadow: 0 .5cqw 2.6cqw rgba(0,0,0,.35); }
+.hx .a, .hx .c { font: 800 8.6cqw/1.05 "Plus Jakarta Sans", sans-serif; color: #fff; }
+.hx .b { font: 800 20cqw/.92 "Plus Jakarta Sans", sans-serif; color: #fff; white-space: nowrap; margin: .6cqw 0; }
 /* p38: gaya reel unboxing. Hg kata gergasi, Hh kata berus */
 .hg .st, .hh .st { text-shadow: 0 .5cqw 2.6cqw rgba(0,0,0,.35); }
 .hg .a { font: 800 8.6cqw/1 "Plus Jakarta Sans", sans-serif; letter-spacing: -.03em; color: #fff; text-align: left; padding-left: 8cqw; }
@@ -1269,6 +1273,9 @@ button:focus-visible, [contenteditable]:focus-visible, input:focus-visible, text
 .cs-kotak .cl { background: rgba(0,0,0,.38); padding: .6cqw 2cqw; border-radius: 1cqw; }
 .cs-pill .cl { background: #fff; color: #15131a; padding: .6cqw 3cqw; border-radius: 99px; text-shadow: none; }
 .cs-karaoke .on { color: var(--kc); }
+/* p39: jalur font / set font mendatar */
+#panel .chips.ttff { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 4px; }
+#panel .chips.ttff .chip { flex: 0 0 auto; font-size: 16px; }
 /* p38: Pil hitam */
 .cs-pilhitam { font-family: "Inter", sans-serif !important; font-weight: 700 !important; text-shadow: none !important; }
 .cs-pilhitam .cl { background: #111; color: #fff; padding: .5cqw 2.2cqw; border-radius: 1.3cqw; text-shadow: none; }
@@ -1952,7 +1959,7 @@ input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; }
 .catbar.two .cr + .cr { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--gline); }
 .catbar .cat.sub { font-size: 12px; padding: 5px 11px; }
 </style>
-<link rel="stylesheet" href="../../ed-capcut.css?v=9b4170c0db">
+<link rel="stylesheet" href="../../ed-capcut.css?v=a305b4850a">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="i-fback" viewBox="0 0 24 24"><path d="M15 6L7 12l8 6z" fill="currentColor"/><path d="M18 5v14"/></symbol>
@@ -2067,9 +2074,9 @@ input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; }
 <audio id="vo" preload="metadata"></audio>
 <audio id="bgm" loop preload="none"></audio>
 
-<script src="../../../js/config.js?v=9b4170c0db"></script>
-<script src="../../../js/runtime.js?v=9b4170c0db"></script>
-<script src="../../ed-boot.js?v=9b4170c0db"></script>
+<script src="../../../js/config.js?v=a305b4850a"></script>
+<script src="../../../js/runtime.js?v=a305b4850a"></script>
+<script src="../../ed-boot.js?v=a305b4850a"></script>
 <script>
 const T0 = performance.now(), DIAG = { id: Date.now().toString(36), ua: navigator.userAgent.slice(0, 120), w: innerWidth, marks: {}, long: [], taps: [] };
 const mark = n => { DIAG.marks[n] = Math.round(performance.now() - T0); };
@@ -2451,7 +2458,7 @@ function effectHTML(x, url) {
   }
   if (x.k.startsWith("e-hook")) {   // hooks H1-H4 (2026-11-08), same layout as the v7 build; items[0] = product-name pill
     const n = x.k.slice(-1), pill = (x.items || [])[0] || "";
-    return `<div class="e-hook h${n}${x.al ? " al-" + x.al : ""}${x.ol ? " ol" : ""}${x.fx && x.fx !== "pop" ? " hf-" + x.fx : ""}" style="--ty:${((+x.ty || 0) / 10.8).toFixed(2)}cqw"><div class="hs"></div><div class="st"><span class="eu a">${esc(x.a || "")}</span><span class="eu b" style="--d:.35s">${esc(x.text || "")}</span><span class="eu c" style="--d:.9s">${esc(x.b || "")}</span>${pill ? `<span class="eu" style="--d:1.3s"><span class="pl">${esc(pill)}</span></span>` : ""}</div></div>`;
+    return `<div class="e-hook h${n}${x.al ? " al-" + x.al : ""}${x.ol ? " ol" : ""}${x.fx && x.fx !== "pop" ? " hf-" + x.fx : ""}" style="--ty:${((+x.ty || 0) / 10.8).toFixed(2)}cqw"><div class="hs"></div><div class="st"><span class="eu a" style="${ffOf(x, "a")}">${esc(x.a || "")}</span><span class="eu b" style="--d:.35s;${ffOf(x, "b")}">${esc(x.text || "")}</span><span class="eu c" style="--d:.9s;${ffOf(x, "c")}">${esc(x.b || "")}</span>${pill ? `<span class="eu" style="--d:1.3s"><span class="pl">${esc(pill)}</span></span>` : ""}</div></div>`;
   }
   if (x.k.startsWith("e-usp")) {   // USP scenes from her editor references (2026-11-08): full frame, close-up photo behind
     const pu = i => url((x.photos || [])[i] || ((D.photos || [])[i] || {}).id), it = x.items || [], key = t => esc(t).replace(/([A-Z][A-Z0-9&;]+)/g, "<em>$1</em>");
@@ -2818,7 +2825,7 @@ const HOOKS = [[1, "H1 Serif + skrip", "Serif besar, tulisan tangan kecil."], [2
   /* p17: inspiration board Mira */ [7, "H7 Nipis + tebal", "Sans nipis atas, tebal besar, nipis bawah, bintang."], [8, "H8 Bold + tangan", "Tulisan tangan kecil, bold bulat berbayang."], [9, "H9 Pastel stack", "Serif italic, bold pastel pink + kuning."],
   ["a", "Ha Majalah", "Huruf tinggi mustard, serif kecil, putih besar."], ["b", "Hb Typewriter kertas", "Typewriter merah atas kertas."], ["c", "Hc Huruf jarang", "Huruf besar nipis, jarak lebar."],
   ["d", "Hd Kuning pucat", "Bold kuning pucat besar, serif italic, sari kata kecil."], ["e", "He Pastel warna-warni", "Setiap baris warna pastel lain."], ["f", "Hf Bold + tandatangan", "Bold, tulisan tandatangan bertindih, serif nipis."],
-  /* p38: gaya reel unboxing */ ["g", "Hg Kata gergasi", "Kecil atas kiri, perkataan putih gergasi, kecil bawah kanan.", true], ["h", "Hh Kata berus", "Perkataan besar font berus, baris kecil tebal.", true]];
+  /* p38: gaya reel unboxing */ ["g", "Hg Kata gergasi", "Kecil atas kiri, perkataan putih gergasi, kecil bawah kanan.", true], ["h", "Hh Kata berus", "Perkataan besar font berus, baris kecil tebal.", true], /* p39 */ ["x", "Hx Set saya", "Asas putih untuk set font dari Font Library.", true]];
 const HOOK_FX = [["pop", "Pop"], ["rise", "Naik"], ["slam", "Slam"], ["blur", "Blur in"], ["slide", "Slide"]];
 /* replay the title on the video right after any Title button */
 function hookDemo() {
@@ -3097,6 +3104,25 @@ function hlTabPanel() {
 /* p22 (2026-11-23, Mira): highlight guna template tajuk sebenar (H1–Hf): 3 baris (atas kecil / perkataan besar / bawah),
    saiz setiap baris. Disimpan sebagai sticker e-hook dengan hl:"w<id>", jadi render lukis sama macam tajuk (tiada ubah render_draft.py).
    Saiz baris = kelas za-/zb-/zc-<peratus> dalam tn (effects.css), .hs gelap dibuang dengan hlw. */
+/* p39: font setiap baris (x.ff) + set font dari Font Library. Blok FS ditulis oleh sync_fontsets.py */
+const FS = /*FS<*/{"fonts":[{"f":"Allura","w":400,"s":"normal"},{"f":"Anton","w":400,"s":"normal"},{"f":"Beth Ellen","w":400,"s":"normal"},{"f":"Caveat","w":500,"s":"normal"},{"f":"Caveat","w":700,"s":"normal"},{"f":"Courier Prime","w":400,"s":"normal"},{"f":"Fredoka","w":700,"s":"normal"},{"f":"Gloock","w":400,"s":"normal"},{"f":"Instrument Serif","w":400,"s":"italic"},{"f":"Instrument Serif","w":400,"s":"normal"},{"f":"Inter","w":700,"s":"normal"},{"f":"Josefin Sans","w":300,"s":"normal"},{"f":"Kaushan Script","w":400,"s":"normal"},{"f":"League Gothic","w":400,"s":"normal"},{"f":"Libre Caslon Text","w":400,"s":"italic"},{"f":"Libre Caslon Text","w":400,"s":"normal"},{"f":"Londrina Solid","w":400,"s":"normal"},{"f":"Montserrat","w":900,"s":"normal"},{"f":"Mrs Saint Delafield","w":400,"s":"normal"},{"f":"Nunito","w":800,"s":"normal"},{"f":"Outfit","w":600,"s":"normal"},{"f":"Outfit","w":800,"s":"normal"},{"f":"Patrick Hand SC","w":400,"s":"normal"},{"f":"Permanent Marker","w":400,"s":"normal"},{"f":"Playfair Display","w":500,"s":"italic"},{"f":"Plus Jakarta Sans","w":800,"s":"normal"},{"f":"Poppins","w":300,"s":"normal"},{"f":"Poppins","w":500,"s":"normal"},{"f":"Poppins","w":800,"s":"normal"},{"f":"Reenie Beanie","w":400,"s":"normal"},{"f":"Snell Roundhand","w":400,"s":"normal"}],"sets":[]}/*>FS*/;
+const FF_CASE = { lower: "lowercase", upper: "uppercase", title: "capitalize", asis: "none" };
+const ffLoaded = new Set();
+function ffLoad(f, w, i) {
+  if (!f || f === "Snell Roundhand" || typeof document === "undefined") return; const q = `${f}|${w}|${i}`; if (ffLoaded.has(q)) return; ffLoaded.add(q);
+  const fam = encodeURIComponent(f).replace(/%20/g, "+");
+  [`family=${fam}`, `family=${fam}:ital,wght@${i ? 1 : 0},${w || 400}`].forEach(p => { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = `https://fonts.googleapis.com/css2?${p}&display=swap`; document.head.appendChild(l); });
+}
+function ffCss(L) {
+  if (!L) return ""; let s = "";
+  if (L.f) { ffLoad(L.f, L.w, L.i); s += `font-family:"${String(L.f).replace(/["<>\\;]/g, "")}",sans-serif;font-style:${L.i ? "italic" : "normal"};`; }
+  if (L.w) s += `font-weight:${Math.round(+L.w) || 400};`;
+  if (FF_CASE[L.u]) s += `text-transform:${FF_CASE[L.u]};`;
+  if (/^#[0-9a-f]{3,8}$/i.test(L.c || "")) s += `color:${L.c};`;
+  if (["left", "right", "center"].includes(L.al)) s += `text-align:${L.al};`;
+  return s;
+}
+const ffOf = (x, k) => ffCss((x.ff || {})[k]);
 const ttOf = id => S.stickers.find(x => x.hl === "w" + id);
 const ttTn = x => { const z = x.hz || {}, m = x.hx || {}, n = v => v < 0 ? "m" + -v : "" + v;
   return ["hlw", ...["a", "b", "c"].flatMap(k => { const o = m[k] || {}; return [z[k] && z[k] !== 100 ? `z${k}-${z[k]}` : "", o.x ? `x${k}-${n(o.x)}` : "", o.y ? `y${k}-${n(o.y)}` : "", o.c ? `k${k}-${o.c}` : ""]; })].filter(Boolean).join(" "); };
@@ -3128,11 +3154,14 @@ function ttEditor(h) {
     <div class="chips">${["a", "b", "c"].map(k => `<button class="chip" aria-pressed="${k === L}" data-ttline="${k}">${esc(String(nm[k]).slice(0, 14))}</button>`).join("")}<button class="chip" aria-pressed="${L === "all"}" data-ttline="all">Semua</button>${bhChip(x, "tt" + id)}</div>
     ${L === "all" ? `<label class="lab">Saiz semua <b id="ttv_s_${id}">${Math.round((x.s || .19) / .19 * 100)}%</b></label><input type="range" min="40" max="200" step="2" data-ttf="s" data-tti="${id}" value="${Math.round((x.s || .19) / .19 * 100)}">
       <label class="lab">Naik / turun <b id="ttv_y_${id}">${+x.ty || 0}</b></label><input type="range" min="-600" max="600" step="10" data-ttf="ty" data-tti="${id}" value="${+x.ty || 0}">
-      <label class="lab">Tempoh <b id="ttv_d_${id}">${x.d.toFixed(1)} s</b></label><input type="range" min="5" max="60" step="1" data-ttf="d" data-tti="${id}" value="${Math.round(x.d * 10)}">`
+      <label class="lab">Tempoh <b id="ttv_d_${id}">${x.d.toFixed(1)} s</b></label><input type="range" min="5" max="60" step="1" data-ttf="d" data-tti="${id}" value="${Math.round(x.d * 10)}">
+      <span class="lab">Set font (Font Library)</span>${FS.sets.length ? `<div class="chips ttff">${FS.sets.map(s => `<button class="chip" aria-pressed="${x.fset === s.id}" data-tset="${esc(s.id)}" data-tti="${id}" style="${ffCss({ f: s.b.f, w: s.b.w, i: s.b.i })}">${esc(s.name)}</button>`).join("")}</div>${x.fset ? `<div class="chips"><button class="chip" data-tsetall="${esc(x.fset)}">Guna set ni untuk semua highlight</button></div>` : ""}` : `<span class="legend">Belum ada set font. Buat dan simpan dalam Font Library, kemudian minta Claude "masukkan set font".</span>`}`
     : `<input type="text" data-ttf="${f}" data-tti="${id}" value="${esc(x[f] || "")}" aria-label="Teks baris ni">
       <label class="lab">Saiz <b id="ttv_${L}_${id}">${z[L] || 100}%</b></label><input type="range" min="40" max="220" step="10" data-ttf="z${L}" data-tti="${id}" value="${z[L] || 100}">
       <label class="lab">Kiri / kanan <b id="ttv_x${L}_${id}">${o.x || 0}</b></label><input type="range" min="-40" max="40" step="1" data-ttf="x${L}" data-tti="${id}" value="${o.x || 0}">
       <label class="lab">Atas / bawah <b id="ttv_y${L}_${id}">${o.y || 0}</b></label><input type="range" min="-40" max="40" step="1" data-ttf="y${L}" data-tti="${id}" value="${o.y || 0}">
+      ${FS.fonts.length ? `<span class="lab">Font baris ni</span><div class="chips ttff"><button class="chip" aria-pressed="${!((x.ff || {})[L] || {}).f}" data-ttff="" data-tti="${id}">Asal</button>${FS.fonts.map(F => `<button class="chip" aria-pressed="${((x.ff || {})[L] || {}).f === F.f && +((x.ff || {})[L] || {}).w === +F.w}" data-ttff="${esc(F.f)}" data-ttfw="${F.w}" data-ttfi="${F.s === "italic" ? 1 : 0}" data-tti="${id}" style="${ffCss({ f: F.f, w: F.w, i: F.s === "italic" })}">${esc(F.f)}</button>`).join("")}</div>
+      <div class="chips">${[["", "Ikut template"], ["lower", "kecil"], ["upper", "BESAR"], ["title", "Awal Besar"]].map(([v, n]) => `<button class="chip" aria-pressed="${(((x.ff || {})[L] || {}).u || "") === v}" data-ttfu="${v}" data-tti="${id}">${n}</button>`).join("")}${[["", "Asal"], ["left", "Kiri"], ["center", "Tengah"], ["right", "Kanan"]].map(([v, n]) => `<button class="chip" aria-pressed="${(((x.ff || {})[L] || {}).al || "") === v}" data-ttfa="${v}" data-tti="${id}">${n}</button>`).join("")}</div>` : ""}
       <div class="chips ttcols">${TTCOL.map(([k, c]) => `<button class="chip" aria-pressed="${(o.c || "") === k}" data-ttcol="${k}" data-tti="${id}">${k ? `<i style="display:inline-block;width:14px;height:14px;border-radius:50%;background:${c};border:1px solid rgba(0,0,0,.25)"></i>` : c}</button>`).join("")}</div>`}</div>`;
 }
 function ttApply(n, id) {
@@ -3142,6 +3171,15 @@ function ttApply(n, id) {
   else x.k = "e-hook" + n;
   S.ttLast = n; x.tn = ttTn(x); S.hlx = S.hlx || {}; S.hlx[id] = { ...(S.hlx[id] || {}), tt: 1 }; hlSel = id; hlScope = "one";
   touched(); drawHL(); planCaps(); grKey = ""; drawCaption(); drawStickers(); drawTimeline(); ttShow(x); drawPanel(); setTimeout(() => { const el = $("ttTop"); if (el) el.scrollIntoView({ block: "start" }); }, 60);
+}
+function tsetApply(sid, ids) {   /* p39: set font = template Hx + font, saiz, warna, gerak setiap baris */
+  const s = FS.sets.find(q => q.id === sid); if (!s) return; snapshot();
+  ids.forEach(id => { const x = ttOf(id); if (!x) return;
+    x.k = "e-hook" + (s.base || "x"); x.fset = s.id; x.ff = {}; x.hz = {};
+    ["a", "b", "c"].forEach(k => { const L = s[k]; if (!L) return; x.ff[k] = { f: L.f, w: L.w, i: L.i ? 1 : 0, u: L.u || "", c: L.c || "", al: L.al || "" };
+      const z = Math.min(220, Math.max(40, Math.round((+L.size || 100) / 10) * 10)); if (z !== 100) x.hz[k] = z; });
+    if (s.fx) x.fx = s.fx; x.tn = ttTn(x); });
+  S.ttLast = s.base || "x"; touched(); drawStickers(); drawTimeline(); drawPanel(); toast(ids.length > 1 ? `Set "${s.name}" untuk ${ids.length} highlight` : `Set "${s.name}" dipakai`);
 }
 function ttOff(id) { snapshot(); S.stickers = S.stickers.filter(x => x.hl !== "w" + id); if (S.hlx && S.hlx[id]) delete S.hlx[id].tt; touched(); drawHL(); planCaps(); grKey = ""; drawCaption(); drawStickers(); drawTimeline(); drawPanel(); }
 function ttShow(x) { if (playing || !x) return; const full = x.t + Math.min(x.d - .1, 1.3); if (pos < full - .05 || pos >= x.t + x.d - .05) seek(full); }   /* semua baris dah masuk (baris 3 masuk pada 0.9 s) */
@@ -4798,6 +4836,13 @@ document.addEventListener("click", e => {
   if (d.ttk !== undefined) return ttApply(d.ttk, +d.hlid);   /* p22 */
   if (d.ttoff !== undefined) return ttOff(+d.ttoff);
   if (d.ttline) { ttLine = d.ttline; return drawPanel(); }
+  if ((d.ttff !== undefined || d.ttfu !== undefined || d.ttfa !== undefined) && d.tti) { const x = ttOf(+d.tti); if (!x || ttLine === "all") return; snapshot(); x.ff = x.ff || {}; const L = x.ff[ttLine] = { ...(x.ff[ttLine] || {}) };   /* p39 */
+    if (d.ttff !== undefined) { if (d.ttff) { L.f = d.ttff; L.w = +d.ttfw || 400; L.i = +d.ttfi || 0; } else { delete L.f; delete L.w; delete L.i; } }
+    if (d.ttfu !== undefined) { if (d.ttfu) L.u = d.ttfu; else delete L.u; }
+    if (d.ttfa !== undefined) { if (d.ttfa) L.al = d.ttfa; else delete L.al; }
+    if (!Object.keys(L).length) delete x.ff[ttLine]; delete x.fset; touched(); drawStickers(); drawPanel(); return; }
+  if (d.tset && d.tti) return tsetApply(d.tset, [+d.tti]);
+  if (d.tsetall) return tsetApply(d.tsetall, HLS.filter(h => ttOf(h.id)).map(h => h.id));
   if (d.ttcol !== undefined) { const x = ttOf(+d.tti); if (!x || ttLine === "all") return; snapshot(); x.hx = { ...(x.hx || {}) }; x.hx[ttLine] = { ...(x.hx[ttLine] || {}), c: d.ttcol }; x.tn = ttTn(x); touched(); ttShow(x); drawStickers(); return drawPanel(); }
   if (d.tthide) { const L = ttHidden(); if (!L.includes(d.tthide)) L.push(d.tthide); try { localStorage.setItem("ttHide", JSON.stringify(L)); } catch (e2) {} toast("Template disorok. Pulihkan di bawah kalau tersilap"); return drawPanel(); }
   if (d.ttpick !== undefined) { hlSel = +d.ttpick; hlScope = "one"; ttShow(ttOf(hlSel)); drawPanel(); { const c = document.querySelector(`[data-ttpick="${hlSel}"]`); if (c) c.scrollIntoView({ inline: "center", block: "nearest" }); } return setTimeout(() => { const el = $("ttTop"); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); }, 60); }
