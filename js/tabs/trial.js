@@ -30,42 +30,48 @@ function trPlan(){if(Date.now()-trPlanC.t<3000&&trPlanC.v)return trPlanC.v;const
   ts.forEach(t=>{const s=trStep(t.id,'feed90');const acc=trAcc(t);const d=s.posted?ymd(new Date(s.at||Date.now())):s.date||addDays(made(t),90);out.push({t,k:'feed90',acc,date:s.posted?d:(d<today?today:d),time:'',posted:s.posted?1:0})});
   out.sort((a,b)=>(a.date+(a.time||'99')).localeCompare(b.date+(b.time||'99')));trPlanC={t:Date.now(),v:out};return out}
 const trTitle=t=>{const {r}=trRow(t);const h=r&&noEmoji(String(r.caption||'').split('\n')[0]).trim();return t.hook0||h||t.title||t.src};
-function trFileBtn(t,k){if(k==='feed90'){const best=trBest(t);const s=best&&t.steps[best];return s&&s.drive?`<a class="btn sm solid trb" href="https://drive.google.com/file/d/${encodeURIComponent(s.drive)}/view" target="_blank" rel="noopener">${IC.dl}Download ${best==='zoom'?'Trial A':'Trial B'}</a>`:''}
-  const s=(t.steps||{})[k]||{};
-  if(s.st==='ready'&&s.drive)return `<a class="btn sm solid trb" href="https://drive.google.com/file/d/${encodeURIComponent(s.drive)}/view" target="_blank" rel="noopener">${IC.dl}Download</a>`;
-  if(s.st==='render')return `<span class="pill" style="--pc:var(--warn)"><i class="spin"></i>Making video</span>`;
-  if(s.st==='upload')return `<span class="pill" style="--pc:var(--warn)"><i class="spin"></i>Upload ${s.pct||0}%</span>`;
-  if(s.st==='error')return `<span class="pill" style="--pc:var(--bad)">Failed on Mac mini</span>`;
-  if(s.st==='ready')return `<span class="pill">On Mac only</span>`;
-  return `<span class="pill" style="--pc:var(--muted)"><i class="spin"></i>Waiting for Mac mini</span>`}
+/* 29 Nov petang (Mira): rupa SAMA macam tab posting. Trial duduk dalam jadual setiap hari (macam Photo posts: rel masa + dua
+   lajur akaun, sel tpcell) dan kad Trial di bawah Posting cards (kad tpc, baris .vid, grid Copy / Posted). Tag ungu pastel = TRIAL. */
+const TR_TAG={zoom:'Trial A · Zoom',hook:'Trial B · New hook',feed90:'Feed again'};
+const trTag=k=>`<span class="trtag${k==='feed90'?' f':''}">${TR_TAG[k]}</span>`;
 function trBest(t){const a=+trStep(t.id,'zoom').views||0,b=+trStep(t.id,'hook').views||0;if(!a&&!b)return t.steps&&t.steps.hook&&t.steps.hook.drive?'hook':'zoom';return b>a?'hook':'zoom'}
-function trCard(o){const {t,k,acc}=o;const s=trStep(t.id,k);const id=t.id+'|'+k;const base=TR_BASE[acc]||3000;const v=+s.views||0;
-  const age=s.posted?Math.floor((Date.now()-(s.at||0))/864e5):0;
-  if(k==='feed90')return `<div class="trc feed${s.posted?' done':''}"><div class="trtop"><span class="trbadge f">FEED AGAIN</span><span class="trstep">Not a trial · normal post</span>${tpWho(acc)}</div>
-    <div class="trname">${esc(trTitle(t))}</div><div class="meta">90 days after the first post. Use the version with more views.</div>
-    <div class="btns">${trFileBtn(t,k)}${trCapBtn(t,k)}${chk(s.posted,'trPost',id,'Posted to feed')}</div>${s.posted&&trAllDone(t)?`<button class="btn sm" data-act="trClear" data-id="${esc(t.id)}">${IC.trash||''}Clear trial files</button>`:''}</div>`;
-  const res=s.posted&&v?(v>=base?`<span class="trres win">Winner · ${v.toLocaleString()} views</span>`:`<span class="trres flop">Below normal · ${v.toLocaleString()} views</span>`):'';
-  return `<div class="trc${s.posted&&v&&(v<base||s.shared)?' done':''}" id="tr-${esc(t.id)}-${k}"><div class="trtop"><span class="trbadge">TRIAL</span><span class="trstep">${TR_LBL[k]}</span>${tpWho(acc)}<button class="trmv" data-act="trMove" data-id="${esc(id)}" aria-label="Change day or account">${IC.edit||'⋯'}</button></div>
-    <div class="trname">${esc(trTitle(t))}</div>
-    ${k==='hook'?`<div class="trhook"><span>New hook</span><b>${esc(t.hook2||'Writing hook…')}</b><button class="btn sm" data-act="trHook" data-id="${esc(t.id)}">Change</button></div>`:''}
-    <div class="btns">${trFileBtn(t,k)}${trCapBtn(t,k)}${chk(s.posted,'trPost',id,'Posted as trial')}</div>
-    ${s.posted?`<div class="trview"><label for="trv-${esc(id)}">${age>=3?'Views after 3 days':'Views (check on day 3)'}</label><input class="inp" id="trv-${esc(id)}" type="number" inputmode="numeric" min="0" value="${v||''}" placeholder="normal: ${base.toLocaleString()}" data-trv="${esc(id)}">${res}</div>
-      ${v>=base?chk(s.shared,'trShare',id,'Shared to profile'):''}`:''}</div>`}
-function trCapBtn(t,k){return `<button class="ig trcap" data-act="trCap" data-id="${esc(t.id+'|'+k)}">${IC.copy}IG caption</button>`}
+const trDrv=id=>'https://drive.google.com/file/d/'+encodeURIComponent(id)+'/view';
+/* butang video bulat 🎥 macam kad posting; belum siap = pil status */
+function trVid(t,k){const s=(t.steps||{})[k==='feed90'?trBest(t):k]||{};
+  if(s.st==='ready'&&s.drive)return `<a class="tpvb" href="${esc(trDrv(s.drive))}" target="_blank" rel="noopener" aria-label="Download video">🎥</a>`;
+  const [txt,c]=s.st==='render'?['Making video','warn']:s.st==='upload'?['Upload '+(s.pct||0)+'%','warn']:s.st==='error'?['Failed on Mac','bad']:['Waiting for Mac','muted'];
+  return `<span class="pill tpnf" style="--pc:var(--${c})">${c==='bad'?'':'<i class="spin"></i>'}${txt}</span>`}
 const trAllDone=t=>['zoom','hook','feed90'].every(k=>trStep(t.id,k).posted);
-/* Kotak dalam To Publish, di bawah jadual Reels */
-function trialBox(){if(!S.trials.length)return '';const today=ymd(new Date()),end=addDays(today,6);const P=trPlan();
-  const wk=P.filter(o=>!o.posted&&o.date<=end||o.posted&&o.date===today);const later=P.filter(o=>!o.posted&&o.date>end&&o.k!=='feed90').length;
-  /* Posted 3+ hari tanpa views, atau Winner belum share ke profile: kekal di atas sampai selesai */
-  const ck=P.filter(o=>{if(!o.posted||o.k==='feed90'||o.date===today)return false;const s=trStep(o.t.id,o.k);const v=+s.views||0;
-    return !v&&Date.now()-(s.at||0)>=3*864e5||v>=(TR_BASE[o.acc]||3000)&&!s.shared});
-  const days=[...new Set(wk.map(o=>o.date))].sort();const nT=wk.filter(o=>o.date===today&&o.k!=='feed90'&&!o.posted).length;
-  const wins=S.trialmeta.reduce((n,m)=>n+['zoom','hook'].filter(k=>{const s=(m.p||{})[k]||{};const t=S.trials.find(x=>x.id===m.id);return t&&s.views&&+s.views>=(TR_BASE[trAcc(t)]||3000)}).length,0);
-  return `<div class="trbox" id="trbox"><div class="trhd"><span class="trbadge big">TRIAL REELS</span><span class="trsub"><b>IG only.</b> Turn on <b>Trial</b> before you tap Share. Only non-followers see it.</span></div>
-   <div class="trstats"><span><b>${nT}</b> today</span><span><b>${later}</b> after this week</span><span><b>${wins}</b> winners</span></div>
-   ${ck.length?`<p class="tpday">Check views · ${ck.length}</p>${ck.map(o=>`<div class="trrow"><span class="trtm">Day 3</span>${trCard(o)}</div>`).join('')}`:''}
-   ${days.map(d=>`<p class="tpday">${esc(tpDayLbl(d))}</p>${wk.filter(o=>o.date===d).map(o=>`<div class="trrow"><span class="trtm">${o.time?timeLbl(o.time):'Any slot'}</span>${trCard(o)}</div>`).join('')}`).join('')||'<p class="meta">No trial reels this week.</p>'}</div>`}
-/* Kad Home: cip bilangan trial hari ni */
+const trTitle2=t=>noEmoji(trTitle(t));
+/* Jadual: sel dalam hari (dipanggil dari tpSched) */
+function trDayItems(date){return S.trials.length?trPlan().filter(o=>o.date===date):[]}
+function trDay(L){if(!L.length)return '';const times=[...new Set(L.map(o=>o.time||''))].sort((a,b)=>(a||'99').localeCompare(b||'99'));
+  return `<p class="pp-sec">Trial reels · IG only</p><div class="tpslots">${times.map(t=>{const m=t?(String(timeLbl(t)).match(/^(.*?)(am|pm)$/)||[0,timeLbl(t),'']):[0,'Any',''];
+    return `<div class="tpslot"><span class="tptm">${m[1]}<small>${m[2].toUpperCase()}</small></span>${SCHED_ACC.map(a=>{const os=L.filter(o=>(o.time||'')===t&&o.acc===a);if(!os.length)return '<div></div>';
+      return os.map(o=>{const s=trStep(o.t.id,o.k);return `<div class="tpcell glass tr${s.posted?' all':''}">${tpWho(a)}${s.posted?`<span class="tpok" aria-label="Posted">✓</span>`:`<button type="button" class="tpjump" data-act="tpJump" data-id="trv-${esc(o.t.id)}-${o.k}" aria-label="Jump to trial card">↓</button>`}${trTag(o.k)}<span class="tphook">${esc(trTitle2(o.t))}</span><div class="tptk"><button type="button" class="trp" data-act="trPost" data-id="${esc(o.t.id+'|'+o.k)}" aria-pressed="${!!s.posted}">${o.k==='feed90'?'IG feed':'IG trial'}</button></div></div>`}).join('')}).join('')}</div>`}).join('')}</div>`}
+/* Baris satu langkah dalam kad Trial (gaya baris .vid kad posting) */
+function trRowHtml(o){const {t,k,acc}=o;const s=trStep(t.id,k);const id=t.id+'|'+k;const base=TR_BASE[acc]||3000;const v=+s.views||0;const today=ymd(new Date());
+  const late=!s.posted&&dayDiff(today,o.date)<=0;
+  const when=`<button type="button" class="pill tpwhen${late?' late':''}" data-act="trMove" data-id="${esc(id)}">${esc(tpDayLbl(o.date))}${o.time?' · '+timeLbl(o.time):''} ✎</button>`;
+  const ttl=k==='hook'?`New hook: <b>${esc(t.hook2||'writing…')}</b> <button type="button" class="pill tpnf" data-act="trHook" data-id="${esc(t.id)}">Change ✎</button>`:k==='zoom'?'Same video, zoomed 1.05x':'Normal post (not a trial). Video = the version with more views';
+  const res=s.posted&&v?(v>=base?`<span class="pill" style="--pc:var(--ok)">Winner · ${v.toLocaleString()}</span>`:`<span class="pill">Below normal · ${v.toLocaleString()}</span>`):'';
+  const views=s.posted&&k!=='feed90'?`<div class="trview"><span class="tpgl">Views</span><input class="inp" id="trv-in-${esc(id)}" type="number" inputmode="numeric" min="0" value="${v||''}" placeholder="day 3 · normal ${base.toLocaleString()}" data-trv="${esc(id)}" aria-label="Views after 3 days">${res}${v>=base?chk(s.shared,'trShare',id,'Shared to profile'):''}</div>`:'';
+  return `<div class="vid${s.posted&&(k==='feed90'||v&&(v<base||s.shared))?' trdone':''}" id="trv-${esc(t.id)}-${k}">
+    <div class="rowh" style="align-items:center;gap:6px"><div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0">${when}${trTag(k)}<i class="tpbr"></i>${tpWho(acc)}</div><div class="tptop">${trVid(t,k)}</div></div>
+    <div class="tptitle">${ttl}</div>
+    <div class="tpcg"><span class="tpgl">Copy</span><div class="tpacts"><button class="ig" data-act="trCap" data-id="${esc(id)}">${IC.copy}IG</button><span></span><span></span><span></span></div>
+    <span class="tpgl">Posted</span><div class="tptk"><button type="button" class="trp" data-act="trPost" data-id="${esc(id)}" aria-pressed="${!!s.posted}">${k==='feed90'?'IG feed':'IG trial'}</button><span></span><span></span><span></span></div></div>${views}</div>`}
+/* Kad Trial di bawah Posting cards: satu kad setiap video (macam kad produk), video yang ada langkah 7 hari ni atau perlu semak views */
+function trCards(){if(!S.trials.length)return '';const today=ymd(new Date()),end=addDays(today,6);const P=trPlan();
+  const need=o=>{if(!o.posted||o.k==='feed90')return false;const s=trStep(o.t.id,o.k);const v=+s.views||0;return !v&&Date.now()-(s.at||0)>=3*864e5||v>=(TR_BASE[o.acc]||3000)&&!s.shared};
+  const ids=[...new Set(P.filter(o=>!o.posted&&o.date<=end||o.posted&&o.date===today||need(o)).map(o=>o.t.id))];
+  const later=P.filter(o=>!o.posted&&o.date>end&&o.k!=='feed90').length;
+  const firstOf=id=>P.filter(o=>o.t.id===id&&!o.posted).map(o=>o.date+(o.time||'99'))[0]||'0';
+  ids.sort((a,b)=>{const na=P.some(o=>o.t.id===a&&need(o)),nb=P.some(o=>o.t.id===b&&need(o));return na!==nb?(na?-1:1):firstOf(a).localeCompare(firstOf(b))});
+  return `<p class="tpday" id="trbox" style="margin-top:14px">Trial cards · IG only</p><div class="list">${ids.map(id=>{const t=S.trials.find(x=>x.id===id);const rows=P.filter(o=>o.t===t);const chk3=rows.some(need);
+    return `<div class="card glass tpc tr" id="trg-${esc(id)}"><div class="rowh"><div><h3 style="font-size:14px">${chk3?'<span class="pill" style="--pc:var(--warn);margin-right:6px">Check views</span>':''}${esc(trTitle2(t))}</h3><div class="meta">Trial reels · ${esc(t.title||t.src)}</div></div>
+      ${trAllDone(t)?`<button class="btn sm" data-act="trClear" data-id="${esc(id)}">Clear files</button>`:''}</div>${rows.map(trRowHtml).join('')}</div>`}).join('')||'<div class="empty">No trial reels this week.</div>'}</div>${later?`<p class="meta" style="margin:6px 4px 0">${later} more trial reels after this week.</p>`:''}`}
+/* Cip: tab To Publish (atas) dan kad Home */
 function trHomeChip(){if(!S.trials.length)return '';const today=ymd(new Date());const n=trPlan().filter(o=>o.date===today&&o.k!=='feed90'&&!o.posted).length;return n?`<button type="button" class="tpchip trchip" data-act="trGo"><b>${n}</b> trial reel${n>1?'s':''} today</button>`:''}
 A.trGo=()=>{go('ready');setTimeout(()=>{const c=document.getElementById('trbox');if(c)c.scrollIntoView({behavior:'smooth',block:'start'})},450)};
 A.trPost=el=>{const [id,k]=el.dataset.id.split('|');const s=trStep(id,k);trSave(id,k,s.posted?{posted:false,at:null}:{posted:true,at:Date.now()});trPlanC.t=0;toast(s.posted?'Unticked':k==='feed90'?'Marked posted to feed':'Marked posted as trial. Check views in 3 days')};

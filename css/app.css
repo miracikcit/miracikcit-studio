@@ -907,37 +907,16 @@ textarea.inp.pe-tx{margin-top:6px;min-height:40px;resize:none;overflow:auto;padd
 .inscopy{display:flex;gap:8px;align-items:center;background:rgba(255,255,255,.7);border:1px solid var(--line);border-radius:12px;padding:9px 10px;font-size:13px}.inscopy span{flex:1;min-width:0}
 .crow.insr{flex-wrap:wrap}.crow.insr .crt{flex:1 1 100%}.crow.insr .crb{width:100%;display:flex;justify-content:flex-end;gap:6px}
 .insdue{background:color-mix(in srgb,var(--bad) 10%,rgba(255,255,255,.7))}.insdue .tm{color:var(--bad);font-weight:600}
-/* ---------- Trial Reels (29 Nov 2026, trial.js): ungu = TRIAL, hijau = Feed again. Jangan guna ungu untuk benda lain. ---------- */
-.tp{--tr:#5B3FC4;--tr-p:rgba(222,212,255,.9);--tr-l:rgba(91,63,196,.28)}
-.trbox{margin:14px 0;padding:12px 12px 6px;border-radius:18px;background:linear-gradient(180deg,rgba(236,229,255,.75),rgba(255,255,255,.55));box-shadow:0 0 0 1.5px var(--tr-l) inset;scroll-margin-top:70px}
-.trhd{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.trbadge{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.12em;padding:3px 9px;border-radius:7px;background:var(--tr);color:#fff;white-space:nowrap}
-.trbadge.big{font-size:13px;padding:5px 12px;border-radius:9px}
-.trbadge.f{background:#2E8B62}
-.trsub{font-size:12px;color:var(--tr);line-height:1.4;min-width:0;flex:1 1 200px}
-.trstats{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:10px 2px 2px}
-.trstats b{color:var(--tr);font-size:15px;margin-right:3px}
-.trrow{display:grid;grid-template-columns:52px 1fr;gap:8px;align-items:start;margin:6px 0}
-.trtm{font-size:11px;font-weight:700;color:var(--tr);padding-top:12px;text-align:right}
-.trc{min-width:0;background:rgba(255,255,255,.82);border-radius:14px;padding:10px 12px;border-left:5px solid var(--tr);display:grid;gap:7px}
-.trc.feed{border-left-color:#2E8B62}
-.trc.done{opacity:.6}
-.trtop{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.trstep{font-size:12px;font-weight:600;color:var(--tr)}
-.trc.feed .trstep{color:#2E8B62}
-.trmv{margin-left:auto;border:0;background:var(--tr-p);color:var(--tr);width:28px;height:28px;border-radius:50%;display:grid;place-items:center;padding:0}
-.trmv svg{width:14px;height:14px}
-.trname{font-weight:600;font-size:13.5px;line-height:1.35}
-.trhook{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--tr-p);border-radius:10px;padding:6px 8px}
-.trhook span{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--tr);font-weight:700}
-.trhook b{font-size:13px;flex:1 1 140px;min-width:0}
-.trc .btns{gap:6px;flex-wrap:wrap}
-.btn.trb,.btn.solid.trb{background:var(--tr);color:#fff;border-color:var(--tr)}
-.trcap{border:0;border-radius:999px;padding:6px 11px;font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:5px;background:var(--ig-p);color:var(--ig-t)}
-.trcap svg{width:13px;height:13px}
-.trview{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
-.trview .inp{width:110px;padding:6px 9px}
-.trres{font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px}
-.trres.win{background:rgba(190,232,212,.9);color:#1F5E48}.trres.flop{background:rgba(0,0,0,.06);color:var(--muted)}
-.tpchip.trchip{background:var(--tr,#5B3FC4);color:#fff;border:0}
-.tpchip.trchip b{color:#fff}
+/* ---------- Trial Reels (29 Nov 2026, trial.js): rupa sama macam tab posting (tpcell / tpc / .vid). Ungu pastel = TRIAL sahaja, hijau = Feed again. ---------- */
+.trtag{display:inline-flex;align-items:center;align-self:flex-start;font-size:9px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;padding:3px 8px;border-radius:999px;background:rgba(222,212,255,.92);color:#5B3FC4;border:1px solid rgba(255,255,255,.9);white-space:nowrap}
+.trtag.f{background:#CFE6D2;color:#2F6B3C}
+.tpcell.tr{box-shadow:0 0 0 1.5px rgba(91,63,196,.26) inset}
+.tpcell.tr .tptk button{flex:none;width:100%}
+.tptk .trp[aria-pressed=true]{background:rgba(222,212,255,.95);color:#5B3FC4}
+.tpc.tr{box-shadow:0 0 0 1.5px rgba(91,63,196,.22) inset}
+.tpc.tr .vid.trdone{opacity:.6}
+.tpc.tr .tptitle b{font-weight:600}
+.trview{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px}
+.trview .inp{width:150px;height:28px;padding:0 9px;font-size:12px;border-radius:9px}
+.tpchip.trchip{background:rgba(222,212,255,.9);border-color:rgba(255,255,255,.9);color:#5B3FC4;cursor:pointer}
+.tpchip.trchip b{color:#5B3FC4}

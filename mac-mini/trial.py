@@ -234,7 +234,7 @@ def sync_entries(W=None):
 def work(sheet, W=None):
     st = sync_entries(W)
     os.makedirs(OUT, exist_ok=True)
-    for eid in sorted(st, key=lambda k: st[k]["made"]):
+    for eid in sorted(st, key=lambda k: -st[k]["made"]):   # terbaru dulu, sama macam jadual app
         for k in STEPS:
             with _lock:
                 st = load()
@@ -321,6 +321,11 @@ def quick(sheet, W):
 
     def go():
         try:
+            if not _run.get("pushed"):
+                for eid, e in (sync_entries(W) or {}).items():
+                    if not e.get("cleared"):
+                        put(sheet, eid, e)
+                _run["pushed"] = True
             st0 = json.dumps(load(), sort_keys=True)
             work(sheet, W)
             st = load() or {}
