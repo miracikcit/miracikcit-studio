@@ -1939,7 +1939,7 @@ input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; }
 .catbar.two .cr + .cr { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--gline); }
 .catbar .cat.sub { font-size: 12px; padding: 5px 11px; }
 </style>
-<link rel="stylesheet" href="../../ed-capcut.css?v=9a16fc65c0">
+<link rel="stylesheet" href="../../ed-capcut.css?v=4cfdc2ee73">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="i-fback" viewBox="0 0 24 24"><path d="M15 6L7 12l8 6z" fill="currentColor"/><path d="M18 5v14"/></symbol>
@@ -2054,9 +2054,9 @@ input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; }
 <audio id="vo" preload="metadata"></audio>
 <audio id="bgm" loop preload="none"></audio>
 
-<script src="../../../js/config.js?v=9a16fc65c0"></script>
-<script src="../../../js/runtime.js?v=9a16fc65c0"></script>
-<script src="../../ed-boot.js?v=9a16fc65c0"></script>
+<script src="../../../js/config.js?v=4cfdc2ee73"></script>
+<script src="../../../js/runtime.js?v=4cfdc2ee73"></script>
+<script src="../../ed-boot.js?v=4cfdc2ee73"></script>
 <script>
 const T0 = performance.now(), DIAG = { id: Date.now().toString(36), ua: navigator.userAgent.slice(0, 120), w: innerWidth, marks: {}, long: [], taps: [] };
 const mark = n => { DIAG.marks[n] = Math.round(performance.now() - T0); };
@@ -4881,6 +4881,7 @@ document.addEventListener("input", e => {
   if (e.target.dataset && e.target.dataset.ttf) return ttInput(e.target);   /* p22 */
   if (e.target.id === "srcTo") { S.final.srcTo = e.target.value; touched(); return drawPanel(); }   /* p23 */
   if (e.target.dataset && e.target.dataset.cutr) return cutRange(e.target);
+  if (e.target.dataset && e.target.dataset.cutp) { S.cut = { ...cutP(), col: e.target.value }; touched(); return cutDraw(); }   /* p37 */
   if (e.target.dataset && (e.target.dataset.e5p || e.target.dataset.e5r)) { const y = S.stickers[stSel], ds = e.target.dataset; if (!y) return;
     if (ds.e5p) y[ds.e5p] = e.target.value; else if (ds.e5r === "gap") { y.gap = +e.target.value / 100; $("e5V_gap").textContent = y.gap.toFixed(2) + " s"; } else { y[ds.e5r] = +e.target.value; const u = ((FX5_R[y.k] || []).find(q => q[0] === ds.e5r) || [])[6]; $("e5V_" + ds.e5r).textContent = e.target.value + (u ?? "%"); }
     drawStickers(); cutDraw(); return touched(); }
@@ -5080,7 +5081,8 @@ async function boot() {
    Formula cutAlpha / cutLights MESTI sama dengan near_mask / lights_layer dalam cutout.py. S.cut disimpan dengan edits (render baca E["cut"]). */
 const CUT = { st: "", pct: 0, msg: "", meta: null, img: {}, key: "", live: false, bg: {}, pt: 0 };
 const CUT_BGS = [["m12", "Moden krim"], ["m13", "Gerbang"], ["m14", "Ruang luas"], ["m15", "Minimal kelabu"], ["m16", "Rak LED"], ["m17", "Sofa lengkung"], ["r1", "Ruang tamu"], ["r3", "Sudut baca"], ["r6", "Ruang kayu"]];
-const CUT_DEF = { on: 0, k: "cosy", img: "", blur: 55, br: 50, warm: 65, lights: 50, lsz: 35, dist: 60, solo: 0, match: 1 };
+const CUT_DEF = { on: 0, k: "cosy", img: "", blur: 55, br: 50, warm: 65, lights: 50, lsz: 35, dist: 60, solo: 0, match: 1, col: "#4b5d47", cy: 54 };   /* p37: col / cy = Potong latar */
+const CUT_CROPC = ["#4b5d47", "#efe6d8", "#14141a", "#ffffff", "#f4c6d0", "#2f4a6d", "#d9c27a", "#7a4b3a"];
 const cutApi = () => window.ED_CUT || null;
 const cutBgUrl = id => ((cutApi() || {}).bg || "../../bg/") + id + ".jpg";
 const cutP = () => ({ ...CUT_DEF, ...(S.cut || {}) });
@@ -5100,7 +5102,8 @@ function cutSheet(si) {
   const im = new Image(); im.onload = () => { if (!playing) cutDraw(); }; im.src = U(m.sheets[si]); CUT.img[si] = im;
 }
 function cutAlpha(fi) {
-  const m = CUT.meta, p = cutP(), key = fi + ":" + p.dist + ":" + p.solo; if (key === CUT.key && CUT.ac) return CUT.ac;
+  const m = CUT.meta, p = cutP(); if (S.cut && S.cut.on && p.k === "crop") p.solo = 1;   /* p37b */
+  const key = fi + ":" + p.dist + ":" + p.solo; if (key === CUT.key && CUT.ac) return CUT.ac;
   const si = Math.floor(fi / m.per), img = CUT.img[si]; if (!img || !img.complete || !img.naturalWidth) { cutSheet(si); return null; }
   if (fi % m.per > m.per * .7) cutSheet(si + 1);
   const k = fi % m.per, W2 = m.tw * 2, sx = (k % m.cols) * W2, sy = Math.floor(k / m.cols) * m.th;
@@ -5152,6 +5155,10 @@ function cutDraw() {
     const st = $("stage").clientWidth || 300, ow = ((bf.ow ?? 50) / 50 * 14 / 1080 * st).toFixed(1), c2 = fx5Col(bf.c2) || "#ffffff", wb = CUT_WOB[Math.floor(Math.max(0, pos - bf.t) / .18) % 4], wk = (bf.wob ?? 50) / 50;
     cf.style.filter = +ow > 0 ? `drop-shadow(${ow}px 0 0 ${c2}) drop-shadow(-${ow}px 0 0 ${c2}) drop-shadow(0 ${ow}px 0 ${c2}) drop-shadow(0 -${ow}px 0 ${c2}) drop-shadow(3px 4px 0 rgba(60,30,10,.3))` : "";
     cf.style.transformOrigin = "50% 60%"; cf.style.transform = `translate(${(wb[1] * wk / 10.8).toFixed(2)}cqw, ${(wb[2] * wk / 10.8).toFixed(2)}cqw) rotate(${(-wb[0] * wk).toFixed(2)}deg)`;
+  } else if (needBg && cutOn() && p.k === "crop" && !dz && !bf) {   /* p37: warna di atas garis, video asal tembus di bawah, lubang badan */
+    const x = cb.getContext("2d"); x.globalAlpha = 1; x.globalCompositeOperation = "source-over"; x.clearRect(0, 0, W, H);
+    x.fillStyle = fx5Col(p.col) || "#4b5d47"; x.fillRect(0, 0, W, Math.round(p.cy / 100 * H));
+    x.globalCompositeOperation = "destination-out"; x.drawImage(ac, 0, 0, W, H); x.globalCompositeOperation = "source-over";
   } else if (needBg) {
     const x = cb.getContext("2d"), cosy = p.k !== "img", src = cosy ? v : cutBg(p.img), br = .45 + p.br / 100 * 1.1, w = p.warm / 100;
     x.globalCompositeOperation = "source-over"; x.globalAlpha = 1;
@@ -5202,21 +5209,25 @@ function cutGallery() {
   if (!cutApi()) return `<div class="row"><div class="note">Latar dan "Belakang saya" hanya dalam app Editor.</div></div>`;
   const p = cutP(), on = !!(S.cut && S.cut.on);
   const card = (id, nm, st, cur) => `<div class="opt"><button class="mini cutcard${id === "cosy" ? " cosy" : ""}${id === "off" ? " off" : ""}" aria-pressed="${cur}" data-cut="bg" data-id="${id}" aria-label="${esc(nm)}"${st ? ` style="${st}"` : ""}></button><h3>${esc(nm)}</h3></div>`;
-  return `${cutPrepRow()}<div class="row"><div class="grid cutgrid">${card("off", "Tiada", "", !on)}${card("cosy", "Bilik asal cosy", "", on && p.k !== "img")}${CUT_BGS.map(([id, nm]) => card(id, nm, `background-image:url(${cutBgUrl(id)})`, on && p.k === "img" && p.img === id)).join("")}</div></div>`;
+  return `${cutPrepRow()}<div class="row"><div class="grid cutgrid">${card("off", "Tiada", "", !on)}${card("cosy", "Bilik asal cosy", "", on && p.k !== "img" && p.k !== "crop")}${card("crop", "Potong latar", `background:linear-gradient(${esc(p.col)} 0 ${p.cy}%, #a5683f ${p.cy}%)`, on && p.k === "crop")}${CUT_BGS.map(([id, nm]) => card(id, nm, `background-image:url(${cutBgUrl(id)})`, on && p.k === "img" && p.img === id)).join("")}</div></div>`;
 }
 function cutForm() {
   if (!cutApi()) return ""; const p = cutP(), on = !!(S.cut && S.cut.on); if (!on && !bhAny()) return "";
   const R = (f, lab) => `<label class="lab" for="cut_${f}">${lab}: <span id="cutV_${f}">${p[f]}</span></label><input id="cut_${f}" data-cutr="${f}" type="range" min="0" max="100" step="1" value="${p[f]}">`;
+  if (on && p.k === "crop") return `<div class="row" id="cutForm"><span class="lab" style="font-size:14px">Potong latar</span><span class="lab">Warna atas</span><div class="chips fx5c">${CUT_CROPC.map(c => `<button class="chip e5sw" aria-pressed="${(p.col || "").toLowerCase() === c}" data-cut="col" data-id="${c}" aria-label="Warna ${c}"><i style="background:${c}"></i></button>`).join("")}<label class="chip e5sw pk" aria-label="Warna lain"><input type="color" data-cutp="col" value="${/^#[0-9a-f]{6}$/i.test(p.col || "") ? p.col : "#4b5d47"}"></label></div>
+    <label class="lab" for="cut_cy">Garis potong: <span id="cutV_cy">${p.cy}</span>%</label><input id="cut_cy" data-cutr="cy" type="range" min="15" max="90" step="1" value="${p.cy}">
+    <div class="chips"><button class="chip" data-cut="reset">Reset</button></div></div>`;   /* p37 (p37b: orang sahaja, tiada slider jarak) */
   return `<div class="row" id="cutForm">${on ? `<span class="lab" style="font-size:14px">Latar</span>${R("blur", "Kabur")}${R("br", "Terang")}${R("warm", "Hangat")}<span class="lab" style="font-size:14px">Fairy lights</span>${R("lights", "Banyak")}${R("lsz", "Saiz")}` : ""}
     <span class="lab" style="font-size:14px">Potongan</span>${R("dist", "Jarak kekal")}<div class="chips">${chip("Orang sahaja", !!p.solo, 'data-cut="solo"')}${on ? chip("Padan lighting", !!p.match, 'data-cut="match"') : ""}<button class="chip" data-cut="reset">Reset</button></div></div>`;
 }
 function cutClick(d) {
   if (d.cut === "prep") return cutPrep();
   snapshot(); const p = cutP();
-  if (d.cut === "bg") { S.cut = d.id === "off" ? { ...p, on: 0 } : d.id === "cosy" ? { ...p, on: 1, k: "cosy" } : { ...p, on: 1, k: "img", img: d.id }; if (S.cut.on && CUT.st !== "ok" && CUT.st !== "wait") cutPrep(); }
+  if (d.cut === "bg") { S.cut = d.id === "off" ? { ...p, on: 0 } : d.id === "cosy" ? { ...p, on: 1, k: "cosy" } : d.id === "crop" ? { ...p, on: 1, k: "crop" } : { ...p, on: 1, k: "img", img: d.id }; if (S.cut.on && CUT.st !== "ok" && CUT.st !== "wait") cutPrep(); }
+  else if (d.cut === "col") S.cut = { ...p, col: d.id };   /* p37 */
   else if (d.cut === "solo") S.cut = { ...p, solo: p.solo ? 0 : 1 };
   else if (d.cut === "match") S.cut = { ...p, match: p.match ? 0 : 1 };
-  else if (d.cut === "reset") S.cut = { ...CUT_DEF, on: p.on, k: p.k, img: p.img };
+  else if (d.cut === "reset") S.cut = { ...CUT_DEF, on: p.on, k: p.k, img: p.img, col: p.col };
   touched(); drawPanel(); cutDraw();
 }
 function cutRange(el) { const f = el.dataset.cutr; S.cut = { ...cutP(), [f]: +el.value }; const v = $("cutV_" + f); if (v) v.textContent = el.value; touched(); cutDraw(); }
