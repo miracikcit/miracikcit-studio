@@ -86,12 +86,13 @@ async function schedCal(){if(schCalBusy||mode!=='live'||calState!=='ok'||!MCP||!
 const TP_PL=[['TT',0,'tt'],['IG',1,'ig'],['FB',2,'fb']];
 const TP_DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],TP_MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const tpOn=(r,i)=>!!(r.sched[i]||r.posted[i]);
-const tpDone=r=>TP_PL.every(p=>tpOn(r,p[1]));
+const tpDone=r=>TP_PL.filter(p=>plOk(r,p[1])).every(p=>tpOn(r,p[1]));   /* video Hard @miracikcit: TikTok sahaja (imbang.js) */
 const tpDayLbl=d=>{const x=new Date(d+'T00:00:00');const t=ymd(new Date());return (d===t?'Today · ':d===addDays(t,1)?'Tomorrow · ':'')+TP_DOW[x.getDay()]+' '+x.getDate()+' '+TP_MON[x.getMonth()]};
 const TP_SV=['SV',3,'sv'];
 const tpFin=o=>o.v.status==='Posted'||tpDone(o.r);
 const tpMoved=(r,v)=>{const rm=get('readymeta',rmKey(r))||{};const d=v.moved||(rm.moved&&rm.movedTo===v.date?rm.moved:'');return d?`<span class="pill tpmv">Missed ${esc(tpDayLbl(d).replace(/^.*· /,''))} · moved</span>`:''};
-const tpTicks=(r,sv)=>`<div class="tptk">${(sv?TP_PL.concat([TP_SV]):TP_PL).map(([l,i,c])=>`<button type="button" class="${c}" data-act="tick" data-x="${r.tab}|${r.row}|sched|${i}" aria-pressed="${!!r.sched[i]}" aria-label="Scheduled ${l}">${l}</button>`).join('')}</div>`;
+const tpTicks=(r,sv)=>`<div class="tptk">${(sv?TP_PL.concat([TP_SV]):TP_PL).map(([l,i,c])=>{const off=!plOk(r,i)&&!r.sched[i];
+  return off?`<button type="button" class="${c} lock" disabled aria-label="${l} dikunci: video Hard atau belum ditanda Soft">${l}</button>`:`<button type="button" class="${c}" data-act="tick" data-x="${r.tab}|${r.row}|sched|${i}" aria-pressed="${!!r.sched[i]}" aria-label="Scheduled ${l}">${l}</button>`}).join('')}</div>`;
 const tpWho=a=>`<span class="tpwho ${a==='miracikcitjuga'?'j':'m'}">@${esc(a||'no account')}</span>`;
 /* Baris masa dalam kad posting (ganti schLine dalam To Publish) */
 function tpLine(k,v,late){if(v.status==='Excluded')return `<span class="pill">Post anytime · not counted</span>`;

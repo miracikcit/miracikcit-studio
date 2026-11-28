@@ -106,6 +106,7 @@ V.home=()=>{
   <div class="mgrid">${(u=>['ideas','design','threads','inspiration','media-kit','footage','caption','transcribe'].map((k,i)=>[k,u[k]||0,i]).sort((a,b)=>b[1]-a[1]||a[2]-b[2]).map(x=>mini(x[0])).join(''))(tabUse())}</div>
   ${homePub()}
   ${schedHome()}
+  ${imbangHome()}
   ${voAlert()}
   ${hpCard('links',projItems().filter(o=>!o.done).length,'Projects','sample dan paid job ikut deadline',projItems().filter(o=>!o.done).sort((a,b)=>String(a.date).localeCompare(String(b.date))).slice(0,4).map(projHp).join('')||'<p class="meta" style="margin:4px 0 0">Tiada projek menunggu.</p>','Buka Projects')}
   ${edSelfHome()}

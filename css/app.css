@@ -920,3 +920,25 @@ textarea.inp.pe-tx{margin-top:6px;min-height:40px;resize:none;overflow:auto;padd
 .trview .inp{width:150px;height:28px;padding:0 9px;font-size:12px;border-radius:9px}
 .tpchip.trchip{background:rgba(222,212,255,.9);border-color:rgba(255,255,255,.9);color:#5B3FC4;cursor:pointer}
 .tpchip.trchip b{color:#5B3FC4}
+/* ---------- Imbang Dua Akaun (29 Nov 2026, imbang.js) ---------- */
+.imb .hphd{cursor:default;padding-bottom:6px}
+.imbacc{margin-top:9px}
+.imbl{display:flex;justify-content:space-between;gap:8px;font-size:12px;align-items:baseline}.imbl b{font-size:11.5px}.imbl span{color:var(--muted);font-variant-numeric:tabular-nums}
+.imbbar{position:relative;height:9px;border-radius:5px;background:rgba(122,78,45,.16);margin-top:5px;overflow:visible}
+.imbbar i{display:block;height:100%;border-radius:5px;background:var(--rose)}
+.imbbar em{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:var(--ink);border-radius:1px}
+.imbs{display:flex;justify-content:space-between;gap:8px;margin-top:5px;font-size:11px;align-items:center}
+.imbok{color:var(--muted)}.imbg{color:var(--muted);white-space:nowrap}
+.imbw{font:inherit;font-size:11px;background:none;border:0;padding:0;color:var(--bad);font-weight:600;cursor:pointer;text-align:left}
+.imbtag{margin-top:10px;cursor:pointer}
+.imbp{font-size:12px;margin:4px 0 0;color:var(--ink);line-height:1.45}.imbp.ok{color:#2F6B3C}.imbp.bad{color:var(--bad)}
+.imbin{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:12px;flex-wrap:wrap}.imbin .inp{width:110px;height:34px;font-size:16px}
+.imbstep{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.imbstep i{font-style:normal;font-size:10.5px;text-align:center;padding:4px 0;border-radius:8px;background:rgba(255,255,255,.5);color:var(--muted);font-variant-numeric:tabular-nums}
+.imbstep i.d{background:#CFE6D2;color:#2F6B3C}.imbstep i.on{background:var(--rose);color:#fff;font-weight:600}
+.sellg{display:inline-flex;border-radius:999px;overflow:hidden;border:1px solid var(--line)}.sellg.need{border-color:var(--bad)}
+.sellb{font:inherit;font-size:10.5px;font-weight:600;padding:2px 8px;border:0;background:rgba(255,255,255,.55);color:var(--muted);cursor:pointer}
+.sellb.on{background:#7FA6A0;color:#fff}.sellb.h.on{background:#7A4E2D;color:#fff}
+span.sellg .sellb+.sellb{border-left:1px solid var(--line)}
+button.sellb.on.h:not(.sellg *){border-radius:999px}
+.tptk .lock,.tpacts .lock{opacity:.3;cursor:not-allowed}
