@@ -13,7 +13,7 @@ V.ready=()=>{const sv=sheetView();const items=appReady(sv);
   const fresh=freshFinals().map(f=>({f,g:matchFile(f.name,sv.groups)}));
   /* 25 Nov (Mira): rupa baru. Tajuk nombor + kalendar mini + cip + jadual dua akaun (jadual.js), kemudian kad posting padat. */
   const allG=sv.groups||parseSheet()||[];
-  return `<div class="tp">`+tpTop(plan,allG,sv.ready,fresh.length)+sheetNote()+prodBox()+tpSched(plan,allG)+freshStrip(fresh)+lsChoice()+`<p class="tpday" style="margin-top:14px">Posting cards</p><div class="list">${groups.map(({g,rows})=>{
+  return `<div class="tp">`+tpTop(plan,allG,sv.ready,fresh.length)+sheetNote()+prodBox()+tpSched(plan,allG)+trialBox()+freshStrip(fresh)+lsChoice()+`<p class="tpday" style="margin-top:14px">Posting cards</p><div class="list">${groups.map(({g,rows})=>{
     const sug=!g.shopee&&S.items.find(it=>it.shopee&&nrm(g.name).startsWith(nrm(it.title).slice(0,8)));
     const isNew=fresh.some(x=>x.g===g);
     return `<div class="card glass tpc" id="rg-${g.tab}-${g.start}"${isNew?' style="box-shadow:0 0 0 1.5px var(--ok) inset"':''}><div class="rowh"><div><h3 style="font-size:14px">${isNew?'<span class="pill" style="--pc:var(--ok);margin-right:6px">New</span>':''}${esc(g.name)}</h3><div class="meta">${g.tab==='PRODUCTS'?'No. '+esc(g.no)+' · ':''}${rows.length} video${rows.length>1?'s':''} waiting</div></div>

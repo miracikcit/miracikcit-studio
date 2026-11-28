@@ -1296,8 +1296,15 @@ def run_ed_send(inp, sheet, cfg):
     edits = "edx/%s~edits~current" % vid
     pay = inp.get("payload") or {}
     effort = EDIT_EFFORT
+    if pay.get("action") in ("upload", "render-all") and pay.get("render") != "draft" and cfg.get("final_mode", "script") == "script":
+        # FINAL skrip (26 Nov): langkah sama macam prompt FINAL PWA di bawah, tanpa sesi Claude; Claude hanya untuk caption
+        sys.path.insert(0, HOME)
+        import final_pwa
+        threading.Thread(target=final_pwa.run, args=(sheet, cfg, sys.modules[__name__], vid, inp), daemon=True).start()
+        return {"opened": False, "script": True, "folder": os.path.basename(main)}
     if pay.get("action") in ("upload", "render-all") and pay.get("render") != "draft":
         # FINAL mod jimat token (Mira 2026-11-23): senarai lengkap dalam prompt, tiada baca peraturan penuh, tiada semak frame
+        # Sandaran bila cfg "final_mode" = "claude" (skrip jadi lalai: Mira lulus 26 Nov)
         effort = "low"
         multi = pay.get("action") == "render-all"
         prompt = (
@@ -1637,6 +1644,12 @@ def _ed_draft_run(sheet, vid, doc):
             except Exception:
                 pass
         put(status="sedia", id=fid, mb=round(os.path.getsize(mp4) / 1e6, 1))
+        if ed:   # belajar gaya edit akhir Mira (27 Nov 2026, 0 token)
+            try:
+                subprocess.run([sys.executable, os.path.join(HOME, "learn_edits.py"), doc["project"], edits, "--kind", "draft", "--vid", vid],
+                               capture_output=True, timeout=60)
+            except Exception:
+                log.warning("learn_edits gagal: %s", vid)
         shutil.rmtree(build, ignore_errors=True)
         log.info("Draf Editor PWA siap: %s", vid)
         push_send(sheet, "Draf siap", str(doc.get("title") or vid), vid)
@@ -1803,6 +1816,9 @@ def studio_jobs(sheet, cfg):
             elif j["type"] == "gaya_del":
                 import gaya
                 outp = gaya.job_gaya_del(inp, sheet)
+            elif j["type"] == "look_ok":     # Copy Style: Mira tekan Lulus pada rupa trial (0 token)
+                import gaya
+                outp = gaya.job_look_ok(inp, sheet)
             elif j["type"] in ("gaya_fix", "gaya_chat"):   # Copy Style: Betulkan dengan nota (Sonnet low) / Chat Claude (Sonnet medium)
                 import gaya
                 outp = getattr(gaya, "job_" + j["type"])(inp, sheet, cfg, sys.modules[__name__])
@@ -1844,6 +1860,9 @@ def studio_jobs(sheet, cfg):
             elif j["type"] == "tpl_req":    # Studio > Rujukan > Minta jadi templat (sesi Claude Code)
                 import design
                 outp = design.run_tpl_req(inp, sheet, cfg, sys.modules[__name__])
+            elif j["type"] in ("trial_hook", "trial_clear"):   # Trial Reels IG: ubah hook Trial B / buang fail trial (0 token)
+                import trial
+                outp = getattr(trial, "job_" + j["type"])(inp, sheet, cfg, sys.modules[__name__])
             elif j["type"] == "mkfolder":
                 outp = run_mkfolder(inp, sheet)
             elif j["type"] == "jobparse":
@@ -1926,6 +1945,11 @@ def main():
             airdrop.quick(sheet, sys.modules[__name__])   # AirDrop dalam Downloads -> folder kad (thread sendiri)
         except Exception as e:
             log.warning("airdrop gagal: %s", e)
+        try:
+            import trial
+            trial.quick(sheet, sys.modules[__name__])   # Trial Reels IG: versi zoom + hook baru setiap final (thread sendiri, 0 token render)
+        except Exception as e:
+            log.warning("trial gagal: %s", e)
         try:
             push_scan(sheet)
         except Exception as e:

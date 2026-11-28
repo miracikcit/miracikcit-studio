@@ -139,7 +139,7 @@ function homePub(){const sv=sheetView();const groups=parseSheet();if(!sv||!group
   const nx=open.filter(o=>o.v.date).sort((a,b)=>(a.v.date+a.v.time).localeCompare(b.v.date+b.v.time)).slice(0,3);
   const mv=open.filter(o=>tpMoved(o.r,o.v)).length,nw=freshFinals().length,gone=sv.ready.filter(r=>!rowFile(r,sv)).length;
   const rows=nx.map(({r,v})=>`<button type="button" class="hprow" data-act="tpGo" data-id="rv-${r.tab}-${r.row}"><span class="tm">${esc(tpDayLbl(v.date).replace(/ · .*$/,'').replace(/^(\w{3}) \d.*$/,'$1'))} · ${timeLbl(v.time)}</span><span class="nm"><b>${esc(r.group.name)}</b><i>@${esc(v.acc||'')}${r.vid?' · VID '+esc(r.vid):''}</i></span><span class="hpdots">${TP_PL.map(([,i,c])=>`<u class="${tpOn(r,i)?'on':''}" style="--pc:var(--${c})"></u>`).join('')}</span></button>`).join('');
-  const chips=[mv?`<span class="tpchip w"><b>${mv}</b> missed · moved</span>`:'',nw?`<span class="tpchip ok"><b>${nw}</b> new today</span>`:'',gone?`<span class="tpchip"><b>${gone}</b> video file removed</span>`:''].join('');
+  const chips=[trHomeChip(),mv?`<span class="tpchip w"><b>${mv}</b> missed · moved</span>`:'',nw?`<span class="tpchip ok"><b>${nw}</b> new today</span>`:'',gone?`<span class="tpchip"><b>${gone}</b> video file removed</span>`:''].join('');
   return `<div class="card glass tp hpc"><button type="button" class="hphd" data-act="go" data-id="ready"><b class="tpn${n?'':' zero'}">${n}</b><span><strong>To Publish</strong><em>video${n===1?'':'s'} to schedule</em></span></button>
    <div class="tpgrid">${tpCal(wk,'tpGoDay')}</div>
    ${rows?`<p class="eyebrow" style="margin:10px 0 5px">Schedule these next</p>${rows}`:`<p class="meta" style="margin:10px 0 0">Nothing waiting. All videos scheduled.</p>`}

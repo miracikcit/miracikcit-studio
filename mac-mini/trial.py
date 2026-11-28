@@ -1,0 +1,386 @@
+"""Trial Reels IG (29 Nov 2026, Mira): setiap video final dapat dua versi untuk Trial Reels Instagram.
+
+  Trial A = zoom 1.05x (IG baca macam upload baru)
+  Trial B = hook baru: 2 saat pertama kabur + teks hook baru, kemudian video asal
+
+Fail ke `00. TO POST FINAL/TRIAL REELS/` dan Drive `TO POST FINAL/TRIAL REELS`. Status dalam doc
+`trials/<id>` (worker sahaja tulis); tick Posted / views / tarikh dalam `trialmeta/<id>` (app sahaja tulis).
+Final yang dah ada masa mula (29 Nov) = `old` (video lama yang dah di feed). IG sahaja; peraturan opening
+berbeza TAK terpakai untuk trial. Hook baru video lama dari `trial_seed.json`; video baru: Claude (Sonnet) sekali.
+0 token untuk render. Ujian: TRIAL_SRC / TRIAL_OUT / TRIAL_NOUP=1.
+"""
+import json, os, re, shutil, subprocess, tempfile, threading, time
+
+HOME = os.path.dirname(os.path.abspath(__file__))
+STATE = os.environ.get("TRIAL_STATE") or os.path.join(HOME, "trial_state.json")
+SEED = os.path.join(HOME, "trial_seed.json")
+SRC = os.environ.get("TRIAL_SRC") or os.path.expanduser("~/Desktop/WORK 2026/CLAUDE EDITS/00. TO POST FINAL")
+OUT = os.environ.get("TRIAL_OUT") or os.path.join(SRC, "TRIAL REELS")
+NOUP = os.environ.get("TRIAL_NOUP") == "1"
+FONT = os.path.join(HOME, "fonts", "DMSans[opsz,wght].ttf")
+VEXT = (".mp4", ".mov", ".m4v")
+STEPS = ("zoom", "hook")
+TAG = {"zoom": "TRIAL-A-ZOOM", "hook": "TRIAL-B-HOOK"}
+_lock = threading.RLock()
+_run = {"busy": False, "t": 0}
+
+
+def log(*a):
+    print("[trial]", *a, flush=True)
+
+
+def slug(fn):
+    s = re.sub(r"\.(mp4|mov|m4v)$", "", fn, flags=re.I)
+    s = re.sub(r"_FINAL$", "", s, flags=re.I)
+    return re.sub(r"[^a-z0-9]+", "-", s.lower()).strip("-")[:60]
+
+
+def nice(fn):
+    s = re.sub(r"\.(mp4|mov|m4v)$", "", fn, flags=re.I)
+    s = re.sub(r"_FINAL$", "", s, flags=re.I)
+    s = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", s)
+    return re.sub(r"[_-]+", " · ", s).strip()
+
+
+def load():
+    try:
+        with open(STATE) as fh:
+            return json.load(fh)
+    except Exception:
+        return None
+
+
+def save(st):
+    tmp = STATE + ".tmp"
+    with open(tmp, "w") as fh:
+        json.dump(st, fh, ensure_ascii=False, indent=1)
+    os.replace(tmp, STATE)
+
+
+def seeds():
+    try:
+        return json.load(open(SEED))
+    except Exception:
+        return {}
+
+
+def finals():
+    out = {}
+    if not os.path.isdir(SRC):
+        return out
+    for fn in os.listdir(SRC):
+        full = os.path.join(SRC, fn)
+        if fn.startswith(".") or not fn.lower().endswith(VEXT) or not os.path.isfile(full):
+            continue
+        if time.time() - os.path.getmtime(full) < 120:
+            continue   # masih ditulis
+        out[fn] = full
+    return out
+
+
+def probe(path):
+    r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height",
+                        "-show_entries", "format=duration", "-of", "json", path], capture_output=True, text=True)
+    d = json.loads(r.stdout or "{}")
+    s = (d.get("streams") or [{}])[0]
+    return int(s.get("width") or 1080), int(s.get("height") or 1920), float((d.get("format") or {}).get("duration") or 0)
+
+
+def _enc(src, out, vf=None, extra_in=(), fc=None):
+    cmd = ["ffmpeg", "-y", "-v", "error", "-i", src, *extra_in]
+    if fc:
+        cmd += ["-filter_complex", fc, "-map", "[v]"]
+    else:
+        cmd += ["-vf", vf, "-map", "0:v:0"]
+    cmd += ["-map", "0:a:0?", "-c:v", "h264_videotoolbox", "-b:v", "12M", "-maxrate", "16M", "-pix_fmt", "yuv420p",
+            "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", out]
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    if r.returncode or not os.path.exists(out) or os.path.getsize(out) < 10000:
+        raise RuntimeError("ffmpeg gagal: " + (r.stderr or "")[-300:])
+
+
+def render_zoom(src, out):
+    w, h, _ = probe(src)
+    zw, zh = int(round(w * 1.05 / 2)) * 2, int(round(h * 1.05 / 2)) * 2
+    _enc(src, out, vf=f"scale={zw}:{zh}:flags=lanczos,crop={w}:{h},setsar=1")
+
+
+def hook_png(text, w, h, path):
+    from PIL import Image, ImageDraw, ImageFilter, ImageFont
+    size = int(w * 0.088)
+    font = ImageFont.truetype(FONT, size)
+    try:
+        font.set_variation_by_axes([size / 2.5 if size < 60 else 40, 800])
+    except Exception:
+        pass
+    maxw = int(w * 0.74)   # safe zone x 120-960 pada 1080
+    words, lines, cur = text.split(), [], ""
+    d0 = ImageDraw.Draw(Image.new("L", (w, h)))
+    for wd in words:
+        t = (cur + " " + wd).strip()
+        if d0.textlength(t, font=font) <= maxw or not cur:
+            cur = t
+        else:
+            lines.append(cur)
+            cur = wd
+    if cur:
+        lines.append(cur)
+    lh = int(size * 1.12)
+    top = int(h * 0.40) - (lh * len(lines)) // 2   # tengah safe zone y 220-1440
+    sh = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    ds = ImageDraw.Draw(sh)
+    tx = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    dt = ImageDraw.Draw(tx)
+    for i, ln in enumerate(lines):
+        x = (w - dt.textlength(ln, font=font)) / 2
+        y = top + i * lh
+        ds.text((x, y + size * 0.05), ln, font=font, fill=(0, 0, 0, 170))
+        dt.text((x, y), ln, font=font, fill=(255, 255, 255, 255))
+    sh = sh.filter(ImageFilter.GaussianBlur(size * 0.12))
+    Image.alpha_composite(sh, tx).save(path)
+
+
+def render_hook(src, out, text):
+    w, h, _ = probe(src)
+    with tempfile.TemporaryDirectory(prefix="trial-") as tmp:
+        png = os.path.join(tmp, "hook.png")
+        hook_png(text, w, h, png)
+        fc = ("[0:v]split=2[base][b];"
+              "[b]trim=0:2.3,setpts=PTS-STARTPTS,gblur=sigma=38,eq=brightness=-0.13:saturation=0.85,format=yuva420p,"
+              "fade=t=out:st=1.8:d=0.5:alpha=1[bl];"
+              "[base][bl]overlay=eof_action=pass[v1];"
+              "[1:v]format=rgba,fade=t=in:st=0:d=0.15:alpha=1,fade=t=out:st=1.8:d=0.4:alpha=1[tx];"
+              "[v1][tx]overlay=eof_action=pass,format=yuv420p[v]")
+        _enc(src, out, extra_in=["-loop", "1", "-framerate", "30", "-t", "2.3", "-i", png], fc=fc)
+
+
+def gen_hook(e, W):
+    """Video baru tanpa seed: Claude (Sonnet) tulis satu hook baru, suara Mira."""
+    try:
+        cfg = W.load_cfg()
+        prompt = ("Tulis SATU teks hook baru (maks 7 perkataan) untuk dipapar di 2 saat pertama reel Instagram @miracikcit. "
+                  "Suara Mira: rojak Melayu-English santai, punchy, cerita pengalaman sendiri, tak salesy, tiada emoji, tiada hashtag, "
+                  "tiada 'anda' / 'korang pernah tak' / 'jom kita'. MESTI lain dari hook asal. "
+                  f"Video: {e.get('title')}. Hook asal: {e.get('hook0') or '-'}. "
+                  'Jawab JSON sahaja: {"hook": "..."}')
+        h = str(W.run_claude(prompt, cfg)["json"].get("hook") or "").strip().strip('"')
+        return h[:70]
+    except Exception as ex:
+        log("hook Claude gagal:", ex)
+        return ""
+
+
+def doc_of(eid, e):
+    return {"src": e["src"], "title": e.get("title"), "hook0": e.get("hook0", ""), "hook2": e.get("hook2", ""),
+            "made": e["made"], "old": e.get("old", False), "gone": e.get("gone", False),
+            "steps": {k: {kk: v for kk, v in (e.get("steps") or {}).get(k, {}).items()} for k in STEPS},
+            "updated": int(time.time() * 1000)}
+
+
+def put(sheet, eid, e):
+    if NOUP or sheet is None:
+        return
+    try:
+        sheet.call("dset", path="trials/" + eid, data=doc_of(eid, e))
+    except Exception as ex:
+        log("dset gagal", eid, ex)
+
+
+def _parent(sheet, cache={}):
+    if "id" not in cache:
+        cache["id"] = sheet.call("dpath", base="studio", path=["TO POST FINAL", "TRIAL REELS"], share=True)["id"]
+    return cache["id"]
+
+
+def _trash(path):
+    if path and os.path.exists(path):
+        dst = os.path.expanduser("~/.Trash/" + os.path.basename(path))
+        if os.path.exists(dst):
+            dst = dst[:-4] + "-" + str(int(time.time())) + dst[-4:]
+        shutil.move(path, dst)
+
+
+def sync_entries(W=None):
+    """Tambah final baru ke state. Kali pertama (tiada state) = semua final sedia ada ditanda old."""
+    with _lock:
+        st = load()
+        first = st is None
+        st = st or {}
+        fs = finals()
+        sd = seeds()
+        hooks = {}
+        try:
+            hooks = W.final_hooks() if W else {}
+        except Exception:
+            pass
+        for fn, full in fs.items():
+            eid = slug(fn)
+            if eid in st:
+                if st[eid].get("gone"):
+                    st[eid]["gone"] = False
+                continue
+            m = re.match(r"(.+?)_(\d+)\.", fn)
+            nk = lambda x: re.sub(r"[^a-z0-9]", "", str(x).lower())
+            h0 = hooks.get(nk(m.group(1)) + "|" + m.group(2), "") if m else ""
+            st[eid] = {"src": fn, "title": nice(fn), "hook0": h0, "hook2": sd.get(fn, ""),
+                       "made": int(os.path.getmtime(full) * 1000), "old": first, "steps": {k: {"st": "wait"} for k in STEPS}}
+        for eid, e in st.items():
+            if e["src"] not in fs and not e.get("gone"):
+                e["gone"] = True
+        save(st)
+        return st
+
+
+def work(sheet, W=None):
+    st = sync_entries(W)
+    os.makedirs(OUT, exist_ok=True)
+    for eid in sorted(st, key=lambda k: st[k]["made"]):
+        for k in STEPS:
+            with _lock:
+                st = load()
+                e = st[eid]
+                s = e["steps"].setdefault(k, {"st": "wait"})
+                src = os.path.join(SRC, e["src"])
+                if e.get("cleared"):
+                    break
+                if k == "hook" and not e.get("hook2"):
+                    if W and not e.get("gone"):
+                        pass
+                    else:
+                        continue
+                need = s.get("st") != "ready" or (k == "hook" and s.get("h") != e.get("hook2"))
+                if not need or e.get("gone") or s.get("st") == "error" and s.get("tries", 0) >= 2:
+                    continue
+            if k == "hook" and not e.get("hook2"):
+                h = gen_hook(e, W)
+                if not h:
+                    continue
+                with _lock:
+                    st = load(); st[eid]["hook2"] = h; save(st); e = st[eid]
+            base = re.sub(r"\.(mp4|mov|m4v)$", "", e["src"], flags=re.I)
+            base = re.sub(r"_FINAL$", "", base, flags=re.I)
+            out = os.path.join(OUT, f"{base}__{TAG[k]}.mp4")
+            tmp_out = out[:-4] + ".part.mp4"
+            try:
+                _set(sheet, eid, k, st="render", pct=0)
+                if k == "zoom":
+                    render_zoom(src, tmp_out)
+                else:
+                    render_hook(src, tmp_out, e["hook2"])
+                old = (load()[eid]["steps"].get(k) or {})
+                if old.get("drive") and not NOUP:
+                    try:
+                        sheet.call("dtrash", id=old["drive"])
+                    except Exception:
+                        pass
+                if os.path.exists(out):
+                    _trash(out)
+                os.replace(tmp_out, out)
+                fid = ""
+                if not NOUP:
+                    _set(sheet, eid, k, st="upload", pct=0, file=os.path.basename(out))
+                    last = {"t": 0}
+
+                    def prog(p, eid=eid, k=k):
+                        if time.time() - last["t"] > 8:
+                            last["t"] = time.time()
+                            _set(sheet, eid, k, st="upload", pct=p)
+                    fid = W.drive_upload(sheet, out, _parent(sheet), progress=prog)
+                _set(sheet, eid, k, st="ready", pct=100, file=os.path.basename(out), drive=fid,
+                     h=e.get("hook2") if k == "hook" else None, at=int(time.time() * 1000), tries=0)
+                log("siap", eid, k)
+            except Exception as ex:
+                if os.path.exists(tmp_out):
+                    os.remove(tmp_out)
+                with _lock:
+                    t = (load()[eid]["steps"].get(k) or {}).get("tries", 0) + 1
+                _set(sheet, eid, k, st="error", err=str(ex)[:200], tries=t)
+                log("gagal", eid, k, ex)
+
+
+def _set(sheet, eid, k, **kw):
+    with _lock:
+        st = load()
+        s = st[eid]["steps"].setdefault(k, {})
+        for a, b in kw.items():
+            if b is None:
+                s.pop(a, None)
+            else:
+                s[a] = b
+        save(st)
+        e = st[eid]
+    put(sheet, eid, e)
+
+
+def quick(sheet, W):
+    """Dipanggil dari gelung worker: setiap 5 minit, thread sendiri."""
+    if _run["busy"] or time.time() - _run["t"] < 300:
+        return
+    _run["busy"] = True
+    _run["t"] = time.time()
+
+    def go():
+        try:
+            st0 = json.dumps(load(), sort_keys=True)
+            work(sheet, W)
+            st = load() or {}
+            if json.dumps(st, sort_keys=True) != st0 or not _run.get("pushed"):
+                for eid, e in st.items():
+                    if not e.get("cleared"):
+                        put(sheet, eid, e)
+                _run["pushed"] = True
+        except Exception as ex:
+            log("tick gagal", ex)
+        finally:
+            _run["busy"] = False
+    threading.Thread(target=go, daemon=True).start()
+
+
+def job_trial_hook(inp, sheet, cfg, W):
+    """App: Mira ubah teks hook Trial B -> render semula (dalam tick seterusnya, segera)."""
+    eid, h = inp.get("id", ""), str(inp.get("hook", "")).strip()[:90]
+    if not h:
+        raise RuntimeError("Hook kosong")
+    with _lock:
+        st = load() or {}
+        if eid not in st:
+            raise RuntimeError("Video trial tak dijumpai")
+        st[eid]["hook2"] = h
+        st[eid]["steps"]["hook"] = dict(st[eid]["steps"].get("hook") or {}, st="wait", tries=0)
+        save(st)
+        e = st[eid]
+    put(sheet, eid, e)
+    _run["t"] = 0
+    return {"ok": True}
+
+
+def job_trial_clear(inp, sheet, cfg, W):
+    """App: semua langkah siap -> buang fail trial (Mac ke Trash, Drive ke tong sampah) dan doc."""
+    eid = inp.get("id", "")
+    with _lock:
+        st = load() or {}
+        e = st.get(eid)
+        if not e:
+            raise RuntimeError("Video trial tak dijumpai")
+        for k in STEPS:
+            s = e["steps"].get(k) or {}
+            if s.get("file"):
+                _trash(os.path.join(OUT, s["file"]))
+            if s.get("drive"):
+                try:
+                    sheet.call("dtrash", id=s["drive"])
+                except Exception:
+                    pass
+        e["cleared"] = True
+        e["steps"] = {}
+        save(st)
+    sheet.call("dset", path="trials/" + eid, data=None)
+    return {"ok": True}
+
+
+if __name__ == "__main__":   # ujian: python3 trial.py <fail> <hook>
+    import sys
+    src, out = sys.argv[1], os.environ.get("TRIAL_OUT", "/tmp")
+    render_zoom(src, os.path.join(out, "t_zoom.mp4"))
+    render_hook(src, os.path.join(out, "t_hook.mp4"), sys.argv[2] if len(sys.argv) > 2 else "Ujian hook baru")
+    print("OK")
