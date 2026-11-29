@@ -38,7 +38,7 @@ _prog = {"running": False, "key": "", "kind": "", "done": 0, "total": 0, "msg": 
 
 def _ok_key(key):
     p = str(key or "").split("/")
-    return len(p) == 2 and bool(re.match(r"^[2-4]\d\. ", p[0])) and bool(p[1].strip()) and ".." not in key and not p[1].startswith(".")
+    return len(p) == 2 and bool(re.match(r"^0[1-9]\. ", p[0])) and bool(p[1].strip()) and ".." not in key and not p[1].startswith(".")
 
 
 def _files(root):
@@ -190,7 +190,7 @@ def scan(sheet, plan=None):
 
 # ---------- Inventori SEMUA footage (2026-11-28, Mira: "senang aku tengok kedudukan footage aku sekarang") ----------
 # Doc `sync/footinv` {rows:[{key, main, name, kind, n, size, disk, newest}], mounted, updated}. 0 token, hanya stat fail.
-# kind: edit (projek CLAUDE EDITS), final (00. TO POST FINAL), raw (WORK 2026/RAW), best (TO HARD DRIVE).
+# kind: edit (projek CLAUDE EDITS), final (00. SIAP POST), raw (WORK 2026/RAW), best (TO HARD DRIVE).
 # disk = bilangan video yang ada dalam PERTAMA dengan saiz sama (None = tiada tempat salinan dalam PERTAMA untuk jenis ni).
 WORK = os.path.expanduser("~/Desktop/WORK 2026")
 INV_CACHE = os.path.join(HOME, "footinv_cache.json")

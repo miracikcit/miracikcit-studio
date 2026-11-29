@@ -171,7 +171,7 @@ function shootHome(){const key=it=>it.sample?it.sample.postBy:String(it.shootDat
   return hpCard('to-shoot',L.length,'Perlu shoot','ikut tarikh paling hampir',L.slice(0,5).map(row).join('')+(L.length>5?`<p class="meta" style="margin:6px 0 0">+${L.length-5} lagi</p>`:'')||'<p class="meta" style="margin:4px 0 0">Tiada video menunggu shoot.</p>','Buka Shoot','bad')}
 A.go=el=>{try{const u=tabUse(),k=el.dataset.id;u[k]=(u[k]||0)+1;localStorage.setItem('tabUse',JSON.stringify(u))}catch(e){}go(el.dataset.id)};
 /* Folder di Mac mini diimbas sendiri oleh worker setiap 5 minit. Butang ni minta imbasan sekarang. */
-/* item siap render: fail muncul dalam 00. TO POST FINAL -> pindah sendiri ke Ready */
+/* item siap render: fail muncul dalam 00. SIAP POST -> pindah sendiri ke Ready */
 function itemMatches(it,f){const t=String(f.name||'').replace(/\.\w+$/,'').split(/[_-]+/).map(nrm);const b=nrm(it.brand),ti=nrm(it.title);
   return (b.length>=3&&t[0]&&(t[0]===b||t[0].startsWith(b)||b.startsWith(t[0])))||(t[1]&&t[1].length>=5&&ti.includes(t[1].slice(0,8)))||(t[0]&&t[0].length>=5&&ti.includes(t[0]))}
 function autoAdvance(){if(mode!=='live')return;const files=((S.sync.topost||{}).files)||[];if(!files.length)return;let n=0;

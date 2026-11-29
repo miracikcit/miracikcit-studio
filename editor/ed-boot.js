@@ -205,7 +205,7 @@
     return `FINAL PWA (mod jimat token) untuk ${p.title} (id editor ${VID}${multi ? ', ' + p.total + ' video' : ''}). Jangan baca PERATURAN-EDIT.md, jangan tengok frame.
 1. python3 ~/MiracikcitTranscribe/studio.py get 'edx/${VID}~edits~${multi ? 'pN' : 'current'}' > edits.json${multi ? ' (N = 1..' + p.total + ')' : ''}; project = medan project dalam studio.py get 'edpwa/${VID}'.
 2. python3 ~/.claude/assets/reel-page-template/render_draft.py <project> edits.json <build dalam scratchpad> --final <Produk>_N.mp4
-3. Salin mp4 ke 00. TO POST FINAL.
+3. Salin mp4 ke 00. SIAP POST.
 4. Sheet CONTENT 2026 tab ${p.sheet === 'product' ? 'PRODUCTS' : 'NON PRODUCT'}${p.product ? ' (produk ' + p.product + ')' : ''}: satu baris + caption setiap video.
 5. python3 ~/MiracikcitTranscribe/studio.py merge 'edpwa/${VID}' '{"final":"siap"}' dan studio.py scan.
 6. ${src}; product listing ${p.productListing === 'buang' ? 'ke Trash' : 'disimpan'}. Fail sementara ke Trash. Laporan 2-3 baris.`;

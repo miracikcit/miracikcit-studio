@@ -1,6 +1,6 @@
 /* ---------- TRIAL REELS (29 Nov 2026, Mira) ----------
    IG sahaja. Trial Reel = IG tunjuk pada BUKAN follower sahaja. Peraturan "opening / ending mesti berbeza" TAK terpakai di sini.
-   Mac mini (mac-mini/trial.py) buat dua versi setiap final dalam 00. TO POST FINAL: Trial A zoom 1.05x, Trial B hook baru
+   Mac mini (mac-mini/trial.py) buat dua versi setiap final dalam 00. SIAP POST: Trial A zoom 1.05x, Trial B hook baru
    (2 s pertama kabur + teks hook). Doc `trials/<id>` = worker sahaja tulis. App tulis `trialmeta/<id>`:
    {acc, p:{zoom|hook|feed90:{posted, at, views, shared, date}}}.
    Jadual (0 token, dikira dalam app): video lama (old) mula 30 Nov, video baru = final + 7 hari; Trial B = 7 hari lepas Trial A;

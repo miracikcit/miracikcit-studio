@@ -3,7 +3,7 @@
   Trial A = zoom 1.05x (IG baca macam upload baru)
   Trial B = hook baru: 2 saat pertama kabur + teks hook baru, kemudian video asal
 
-Fail ke `00. TO POST FINAL/TRIAL REELS/` dan Drive `TO POST FINAL/TRIAL REELS`. Status dalam doc
+Fail ke `00. SIAP POST/TRIAL REELS/` dan Drive `TO POST FINAL/TRIAL REELS`. Status dalam doc
 `trials/<id>` (worker sahaja tulis); tick Posted / views / tarikh dalam `trialmeta/<id>` (app sahaja tulis).
 Final yang dah ada masa mula (29 Nov) = `old` (video lama yang dah di feed). IG sahaja; peraturan opening
 berbeza TAK terpakai untuk trial. Hook baru video lama dari `trial_seed.json`; video baru: Claude (Sonnet) sekali.
@@ -14,7 +14,7 @@ import json, os, re, shutil, subprocess, tempfile, threading, time
 HOME = os.path.dirname(os.path.abspath(__file__))
 STATE = os.environ.get("TRIAL_STATE") or os.path.join(HOME, "trial_state.json")
 SEED = os.path.join(HOME, "trial_seed.json")
-SRC = os.environ.get("TRIAL_SRC") or os.path.expanduser("~/Desktop/WORK 2026/CLAUDE EDITS/00. TO POST FINAL")
+SRC = os.environ.get("TRIAL_SRC") or os.path.expanduser("~/Desktop/WORK 2026/CLAUDE EDITS/00. SIAP POST")
 OUT = os.environ.get("TRIAL_OUT") or os.path.join(SRC, "TRIAL REELS")
 NOUP = os.environ.get("TRIAL_NOUP") == "1"
 FONT = os.path.join(HOME, "fonts", "DMSans[opsz,wght].ttf")

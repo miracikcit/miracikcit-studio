@@ -2,7 +2,7 @@
    Mira paste link / upload video. Mac mini (job gaya_scan) tonton sekali dan cadang apa yang berbaloi diambil:
    tips (ayat pendek), rupa (caption / tajuk / transition / effect) dan template (slot ikut masa). Doc `gaya/<id>`:
    guess{kind,say}, tips[{g,t,on,saved}], looks[{type,name,d,recipe,on,saved,st bina|trial|siap|semak|lulus|gagal,pct,sample}  (trial = contoh siap, tunggu Mira; siap/lulus = dalam library)],
-   tpl{slots,need,saved}, fold ('21'.. atau '*' = semua folder), folderSug, pct (kemajuan scan).
+   tpl{slots,need,saved}, fold ('01'.. atau '*' = semua folder), folderSug, pct (kemajuan scan).
    Setiap style duduk dalam library SATU folder utama; skrin Edit Style (lepas EDIT NOW) hanya tunjuk library folder tu. */
 const gyImg=(id,w)=>id?`https://drive.google.com/thumbnail?id=${encodeURIComponent(id)}&sz=w${w||1200}`:'';
 const gyDView=id=>'https://drive.google.com/file/d/'+encodeURIComponent(id)+'/view';
@@ -258,7 +258,7 @@ A.gyUse=el=>{const g=get('gaya',el.dataset.id);const f=csFoldOf(g);const L=toEdi
 /* 2026-11-25 (Mira): "Satu Vlog Lima" = satu footage jadi lima jenis post. Senarai tetap (0 token, tiada scan semula);
    keluar untuk kad Video baru (START EDIT) dan folder vlog. Carousel ada aliran sendiri (belum dibina). */
 const ES_JENIS=[['pendek','Versi pendek + muzik','Potong vlog yang sama, tambah muzik dan teks'],['split','Split screen','Klip atas, klip atau gambar lain di bawah'],['broll','B-roll estetik + teks','Satu potongan B-roll dengan teks relatable'],['penuh','Vlog penuh','Cerita penuh, bercakap atau VO']];
-const esVlog=e=>!!e.round||/^(22|23|29)$/.test(fno(e.stage));
+const esVlog=e=>!!e.round||/^0[23]$/.test(fno(e.stage));
 function esBody(){const e=ui.es;const no=fno(e.stage);const lib=csLib(no);const off=macOff();const base=String(e.key).replace(/#r\d+$/,'');const used=redoStyles(base);
   const opt=(on,inner,act,x,type,grp)=>`<label class="esopt${on?' on':''}"><input type="${type}" name="es${grp||type}" data-act="${act}" data-x="${esc(x)}"${on?' checked':''}>${inner}</label>`;
   return `<div class="cs es"><p class="cseye">${esc(e.name)} · Library ${esc(csFoldName(no))}</p><h2>Edit Style</h2>

@@ -28,11 +28,9 @@ _busy = set()
 def ftype(rel):
     """Sama dengan engine.folder_type: jenis ikut nama folder utama."""
     main = (rel or "").split("/")[0].upper()
-    if re.search(r"VLOG BATCH", main):   # 23 Nov: B-roll hanya folder 29. VLOG BATCH
+    if re.match(r"0[23]\. ", main) or re.search(r"VLOG|SOFT SELL VO", main):   # 29 Nov: 02 SOFT SELL VO + 03 VLOG & RUMAH = VO dulu, B-roll auto
         return "vlog"
-    if re.search(r"VLOG|\+ ?VO|TUNGGU VO", main):
-        return "vo"
-    if re.search(r"SHOP|UNBOXING|COOK", main):
+    if re.match(r"0[14]\. ", main) or re.search(r"HARD SELL|MASAK|SHOP|UNBOXING|COOK", main):
         return "product"
     if "TALK" in main:
         return "talk"
@@ -40,9 +38,9 @@ def ftype(rel):
 
 
 def _finals():
-    """Nama fail final (00. TO POST FINAL), huruf kecil tanpa simbol: subfolder yang namanya ada di sini dah siap / published."""
+    """Nama fail final (00. SIAP POST), huruf kecil tanpa simbol: subfolder yang namanya ada di sini dah siap / published."""
     try:
-        return [re.sub(r"[^a-z0-9]", "", f.lower()) for f in os.listdir(os.path.join(BASE, "00. TO POST FINAL")) if not f.startswith(".")]
+        return [re.sub(r"[^a-z0-9]", "", f.lower()) for f in os.listdir(os.path.join(BASE, "00. SIAP POST")) if not f.startswith(".")]
     except Exception:
         return []
 
@@ -445,7 +443,7 @@ def job_broll_start(inp, sheet, up):
 
 
 def job_broll_start_main(inp, sheet, up):
-    """Butang Pre-cut satu folder utama (cth 21. EDIT SHOP): semua projek dan subfolder yang belum."""
+    """Butang Pre-cut satu folder utama (cth 01. HARD SELL): semua projek dan subfolder yang belum."""
     stage = str(inp.get("stage") or "")
     if ftype(stage) not in AUTO_TYPES:
         raise RuntimeError("B-roll hanya untuk folder VLOG / VO")

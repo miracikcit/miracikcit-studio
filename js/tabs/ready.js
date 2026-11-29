@@ -29,7 +29,7 @@ V.ready=()=>{const sv=sheetView();const items=appReady(sv);
   ${sv.unmatched.length?`<p class="eyebrow" style="margin-top:22px">Ada dalam folder, tiada dalam sheet · ${sv.unmatched.length}</p><div class="list">${sv.unmatched.map(f=>`<div class="card glass"><div class="rowh"><div><h3>${esc(f.name.replace(/\.(mp4|mov|m4v)$/i,'').replace(/_FINAL$/i,'').replace(/[_-]+/g,' '))}</h3><div class="meta">${esc(f.name)}</div></div><button class="btn sm" data-act="filePub" data-x="${esc(f.name)}">${IC.check}Published</button></div>${trk(deadline(f.mtime,7),'Publish dalam 1 minggu')}</div>`).join('')}</div>`:''}
 </div>`};
 const itemReady=items=>items.length?`<p class="eyebrow" style="margin-top:22px">Dari app, belum dalam sheet · ${items.length}</p><div class="list">${items.map(it=>`<div class="card glass"><div class="rowh"><div><h3>${esc(it.title)}</h3><div class="meta">${esc([it.account,it.note].filter(Boolean).join(' · '))}</div></div>${dlBtn(itemFile(it),it.downloaded,it.id,'dlItem')}</div>${it.sample?sampleBlock(it):trk(deadline((it.stageAt&&it.stageAt.ready)||it.created,7),'Publish dalam 1 minggu')}<div class="btns" style="margin-top:12px"><button class="btn sm solid tab" data-act="itemPub" data-id="${it.id}">${IC.check}Settled</button><button class="btn icon sm bad" data-act="delItem" data-id="${it.id}" aria-label="Padam">${IC.trash}</button></div></div>`).join('')}</div>`:'';
-/* Download: video final dari 00. TO POST FINAL, disalin ke Drive oleh Mac mini. */
+/* Download: video final dari 00. SIAP POST, disalin ke Drive oleh Mac mini. */
 function rowFile(r,sv){const fs=sv.gf.get(r.group)||[];return fs.find(f=>r.vid&&new RegExp('_'+r.vid+'_').test(f.name))||(fs.length===1||r.group.rows.length===1?fs[0]:null)||null}
 function itemFile(it){const files=((S.sync.topost||{}).files)||[];return files.find(f=>(it.files||[]).includes(f.name))||null}
 const dlUrl=id=>'https://drive.usercontent.google.com/download?id='+encodeURIComponent(id)+'&export=download&confirm=t';
@@ -37,7 +37,7 @@ const dlUrl=id=>'https://drive.usercontent.google.com/download?id='+encodeURICom
    kemudian butang "Simpan video" buka menu Share iPhone (pilih Save Video untuk masuk Photos). */
 const DLQ={};
 function dlBtn(f,done,id,act){
-  if(!f)return done?`<span class="pill" style="--pc:var(--ok)">${IC.check}Downloaded</span>`:`<span class="pill" title="Tiada fail dalam folder 00. TO POST FINAL">Tiada fail</span>`;
+  if(!f)return done?`<span class="pill" style="--pc:var(--ok)">${IC.check}Downloaded</span>`:`<span class="pill" title="Tiada fail dalam folder 00. SIAP POST">Tiada fail</span>`;
   if(!f.drive){const st=upState(f);return `<span class="pill" style="--pc:${st.c}"><i class="spin"></i>${st.pct!=null?'Upload '+st.pct+'%':st.t}</span>`}
   const q=DLQ[id];const a=`data-id="${esc(id)}" data-x="${act}" data-u="${esc(dlUrl(f.drive))}" data-n="${esc(f.name)}" data-f="${esc(f.drive)}" data-dlid="${esc(id)}"`;
   if(q&&q.file)return `<button class="btn sm solid tab" data-act="dlSave" ${a}>${IC.dl}Simpan video</button>`;

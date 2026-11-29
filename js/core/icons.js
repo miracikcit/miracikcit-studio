@@ -33,8 +33,8 @@ const NAV=['home','links','to-shoot','vo','to-edit','editor','ready','published'
 const navLabel=l=>l.replace('Ready to Publish','Ready').replace('Confirmed Projects','Projects');
 const TAB=Object.fromEntries(TABS_.map(t=>[t.k,t]));
 const STAGE_TAB={ideas:'ideas',toshoot:'to-shoot',shot:'shot',toedit:'to-edit',ready:'ready',published:'published'};
-const FCOL={21:'#9A4F5D',22:'#5A8FB5',23:'#A8763E',24:'#CF8A55',25:'#8676BE',26:'#6B5548',27:'#CF7A9A',28:'#9C6396',31:'#9A8C7A',32:'#3F6FB5',41:'#8C8179',42:'#7A6558'};
-const FOLDERS=['21. EDIT SHOP','22. EDIT VLOG','23. EDIT HOTEL VLOG','24. EDIT COOK','25. EDIT TALK','26. EDIT UNBOXING FACELESS','27. EDIT SIMPLE VIRAL','28. EDIT + VO','31. ENHANCE SHOP','32. ENHANCE VLOG','41. TUNGGU VO','42. EDITED TO SPLIT'];
+const FCOL={'01':'#9A4F5D','02':'#9C6396','03':'#5A8FB5','04':'#CF8A55'};
+const FOLDERS=['01. HARD SELL','02. SOFT SELL VO','03. VLOG & RUMAH','04. MASAK'];   /* 29 Nov 2026: 17 folder jadi 5 */
 const ACCOUNTS=['miracikcit','miracikcitjuga','bondamiracikcit'];
 const ACC_COL={miracikcit:'#9A4F5D',miracikcitjuga:'#5A7FA8',bondamiracikcit:'#B98A2E'};
 const accSel=(attrs,val,ph)=>`<select class="inp acc" style="--ac:${ACC_COL[val]||'transparent'}" ${attrs}><option value="">${ph||'Pilih akaun'}</option>${ACCOUNTS.concat(val&&!ACCOUNTS.includes(val)?[val]:[]).map(a=>`<option ${val===a?'selected':''}>${esc(a)}</option>`).join('')}</select>`;

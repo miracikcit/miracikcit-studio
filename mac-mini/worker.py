@@ -458,7 +458,7 @@ def save_finals(d):
 
 
 def finals_sync(sheet):
-    """Salin video dalam 00. TO POST FINAL ke Drive supaya phone boleh download. Buang dari Drive bila fail hilang dari folder."""
+    """Salin video dalam 00. SIAP POST ke Drive supaya phone boleh download. Buang dari Drive bila fail hilang dari folder."""
     if _finals["running"]:
         return
     _finals["running"] = True
@@ -467,7 +467,7 @@ def finals_sync(sheet):
 
 def _finals_run(sheet):
     try:
-        tp = os.path.join(STUDIO_BASE, "00. TO POST FINAL")
+        tp = os.path.join(STUDIO_BASE, "00. SIAP POST")
         if not os.path.isdir(tp):
             return
         state = load_finals()
@@ -639,7 +639,7 @@ def scan_folders():
     rel = os.path.relpath(base, os.path.expanduser("~"))
     now = int(time.time() * 1000)
     docs = {}
-    tp = os.path.join(base, "00. TO POST FINAL")
+    tp = os.path.join(base, "00. SIAP POST")
     if os.path.isdir(tp):
         fin = load_finals()
         files = []
@@ -657,7 +657,7 @@ def scan_folders():
                         rec2["hook"] = hk
                 files.append(rec2)
         files.sort(key=lambda x: -x["mtime"])
-        docs["sync/topost"] = {"path": rel + "/00. TO POST FINAL", "syncedAt": now, "files": files}
+        docs["sync/topost"] = {"path": rel + "/00. SIAP POST", "syncedAt": now, "files": files}
     pl = os.path.join(base, "R1. PRODUCT LISTING")
     if os.path.isdir(pl):
         folders = []
@@ -670,7 +670,7 @@ def scan_folders():
     stages = []
     for fn in sorted(os.listdir(base)) if os.path.isdir(base) else []:
         m = re.match(r"^(\d+)\.", fn)
-        if not m or not (21 <= int(m.group(1)) <= 42) or not os.path.isdir(os.path.join(base, fn)):
+        if not m or not (1 <= int(m.group(1)) <= 9) or not os.path.isdir(os.path.join(base, fn)):
             continue
         items = []
         for sub in sorted(os.listdir(os.path.join(base, fn))):
@@ -769,7 +769,7 @@ def _ed_parts_sync(d, files, nk):
 
 
 def editor_autosync(sheet, files):
-    """Tab Editor sync sendiri (2026-11-23, Mira): projek yang video finalnya dah ada dalam 00. TO POST FINAL ditanda Siap
+    """Tab Editor sync sendiri (2026-11-23, Mira): projek yang video finalnya dah ada dalam 00. SIAP POST ditanda Siap
     (editor/<id> status + final, edpwa/<id> final). Baca doc berubah sahaja (pull since), setiap 5 minit bersama scan."""
     j = sheet.call("pull", since=_edsync["since"])
     for x in j.get("docs", []):
@@ -1221,7 +1221,7 @@ PARTS_RULE = (" PROJEK BANYAK VIDEO: kalau footage ni jadi lebih dari satu video
               "'{{\"videos\":N,\"parts\":[{{\"id\":\"p1\",\"name\":\"<nama pendek video>\",\"file\":\"<awalan nama fail final, cth Genting_1>\","
               "\"url\":\"<link storyboard atau editor>\",\"status\":\"Storyboard\"}}]}}'. Hantar senarai parts PENUH setiap kali status "
               "satu video berubah (Storyboard > Draf > Siap). JANGAN tulis status Siap atau final untuk projek sebelum SEMUA video ada fail final; "
-              "worker tanda sendiri bila fail muncul dalam 00. TO POST FINAL.")
+              "worker tanda sendiri bila fail muncul dalam 00. SIAP POST.")
 # Jenis video "Satu Vlog Lima" (skrin Edit Style): kunci dari app -> (nama, cara)
 EDIT_JENIS = {"pendek": ("Versi pendek + muzik", "Pendekkan vlog yang sama, tambah muzik dan teks, jadi video baru."),
               "split": ("Split screen", "Klip atas, klip atau gambar lain di bawah; teks tak wajib, biar video bercerita sendiri."),
@@ -1233,7 +1233,7 @@ def _edit_main(stage):
     base = os.path.realpath(STUDIO_BASE)
     main = os.path.realpath(os.path.join(base, str(stage or "")))
     m = re.match(r"^(\d+)\.", os.path.basename(main))
-    if not m or os.path.dirname(main) != base or not os.path.isdir(main) or not (21 <= int(m.group(1)) <= 42):
+    if not m or os.path.dirname(main) != base or not os.path.isdir(main) or not (1 <= int(m.group(1)) <= 9):
         raise RuntimeError("Folder edit tak dijumpai: " + str(stage))
     return main, m.group(1)
 
@@ -1370,8 +1370,8 @@ def run_edit_now(inp, sheet, cfg):
                   + (" jenis_video = jenis post yang Mira nak (ikut cara tu)." if jenis else "")
                   + (" nota_mira = arahan Mira untuk video ni, utamakan." if nota else "")
                   + (f" VIDEO BARU #{rnd}: baca video_baru. Semak hook dan penutup video lama projek ni dulu supaya tak berulang; "
-                     f"nama fail final mesti baru (jangan tindih fail lama dalam 00. TO POST FINAL)." if rnd else "")
-                  + (" Terus draf (tiada storyboard): draf masuk Editor PWA dalam Studio, tunggu Mira lulus, final ke 00. TO POST FINAL." if picked else ""))
+                     f"nama fail final mesti baru (jangan tindih fail lama dalam 00. SIAP POST)." if rnd else "")
+                  + (" Terus draf (tiada storyboard): draf masuk Editor PWA dalam Studio, tunggu Mira lulus, final ke 00. SIAP POST." if picked else ""))
     else:
         sheet.call("dset", path="editstyle/" + ed_id, data=None)
     prompt += PARTS_RULE.format(ed=ed_id)
@@ -1470,14 +1470,14 @@ def run_ed_send(inp, sheet, cfg):
             f"Project: medan project dalam studio.py get 'edpwa/{vid}'.\n"
             "2. Render: python3 ~/.claude/assets/reel-page-template/render_draft.py <project> edits.json <build dalam scratchpad> --final <Nama>.mp4 "
             "(nama mula dengan perkataan pertama nama produk, cth PintuKabinet_1.mp4). Satu demi satu kalau banyak part.\n"
-            "3. Salin setiap mp4 dari <build>/**/renders/ ke '~/Desktop/WORK 2026/CLAUDE EDITS/00. TO POST FINAL/'.\n"
+            "3. Salin setiap mp4 dari <build>/**/renders/ ke '~/Desktop/WORK 2026/CLAUDE EDITS/00. SIAP POST/'.\n"
             "4. Sheet CONTENT 2026 (sekali untuk semua part): PRODUCTS = baca baris produk dulu, tambah satu baris setiap video (E VID, F caption), kemas kini D TOTAL VID, "
             "produk baru salin format baris lama (checkbox FALSE, Q templat TT:/IG:/FB:/SV:). NON PRODUCT = B nama, C caption. "
             "Caption: ayat hook santai dengan emoji, ayat kedua, baris kosong, baris terakhir #Produk #Kategori #shopeemy #shopeeaffiliatesmy #shopeelagimurah @shopee_my @shopeeaffiliates_my "
             "(bukan produk: 2 hashtag sahaja). Ikut peraturan TikTok Shop.\n"
             f"5. Studio: python3 ~/MiracikcitTranscribe/studio.py merge 'edpwa/{vid}' '{{\"final\":\"siap\"}}' dan python3 ~/MiracikcitTranscribe/studio.py scan.\n"
             + (f"6. Fail asal: PINDAH folder projek (yang ada footage asal) dengan mv ke '~/Desktop/WORK 2026/CLAUDE EDITS/{os.path.basename(str(pay.get('srcTo') or ''))}/' (jangan tindih folder sama nama; tambah ' 2'). Jangan buang apa-apa. "
-               if str(pay.get("failAsal") or "").startswith("pindah") and pay.get("srcTo") else "6. Raw footage JANGAN dibuang. ") + "Folder 28: selepas semua part final, curl -X POST localhost:8787/api/scan -d '{\"path\":\"28. EDIT + VO/<projek>\"}'. "
+               if str(pay.get("failAsal") or "").startswith("pindah") and pay.get("srcTo") else "6. Raw footage JANGAN dibuang. ") + "Folder 02 / 03 (VO): selepas semua part final, curl -X POST localhost:8787/api/scan -d '{\"path\":\"<folder utama>/<projek>\"}'. "
             "Storyboard artifact projek: padam bila semua video projek dah final.\n"
             "7. Kemas: build dan fail sementara ke Trash. Laporan 2-3 baris: fail final + baris Sheet. "
             f"Akhir sekali: python3 ~/MiracikcitTranscribe/studio.py merge 'edpwa/{vid}' '{{\"finPct\":100,\"finStatus\":\"siap\",\"finStep\":\"<nama fail final>\"}}'.")

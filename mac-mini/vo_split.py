@@ -517,14 +517,9 @@ def _cut_run(vid, sheet, cfg, W):
             n = _len(S, v["ids"])
             if not (MIN_S - 0.5 <= n <= MAX_S + 0.5):
                 raise RuntimeError("'%s' %d saat. Setiap video mesti 40 saat hingga 2 minit." % (v.get("title"), n))
-        # folder projek (41 dipindah ke 28 macam vo_final)
+        # folder projek (VO kekal dalam folder projek)
         proj = vo._dest_folder(vdoc)
         moved = ""
-        if proj and vdoc.get("folder") == "41. TUNGGU VO":
-            dest = os.path.join(vo.BASE, "28. EDIT + VO", vdoc["sub"])
-            if not os.path.exists(dest):
-                shutil.move(proj, dest)
-                proj, moved = dest, "28. EDIT + VO"
         vdir = os.path.join(proj, "VO") if proj else os.path.expanduser("~/Downloads/VO-" + vid)
         os.makedirs(os.path.join(vdir, "raw"), exist_ok=True)
         from_n = int(doc.get("fromN") or 0)

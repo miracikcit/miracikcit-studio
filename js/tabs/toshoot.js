@@ -81,11 +81,11 @@ function fuStat0(it){const u=(ui.fuUp||{})[it.id],d=get('footin',it.id);
 /* 2026-11-25 (Mira): butang Footage (Jobs dan Creative) buka TIGA cara: upload dari iPhone, pilih folder sedia ada dalam
    CLAUDE EDITS (paut sahaja), atau buat folder baru dalam folder utama (21, 22, 23...) terus dari phone. Semua 0 token. */
 const fuSafe=t=>String(t||'Footage').replace(/[\\/:*?"<>|]+/g,' ').replace(/\s+/g,' ').trim().slice(0,60);
-function fuMains(){const st=(((S.sync.toedit||{}).stages)||[]).map(x=>x.name);const all=[...new Set(st.concat(FOLDERS))].filter(n=>/^2\d\./.test(n));return all.sort((a,b)=>a.localeCompare(b))}
+function fuMains(){const st=(((S.sync.toedit||{}).stages)||[]).map(x=>x.name);const all=[...new Set(st.concat(FOLDERS))].filter(n=>/^0[1-9]\./.test(n));return all.sort((a,b)=>a.localeCompare(b))}
 const fuMainL=n=>{const m=String(n).match(/^(\d+)\.\s*(.*)$/);if(!m)return n;const t=m[2].replace(/^EDIT\b\s*/i,'').toLowerCase().replace(/(^|\s)([a-z])/g,(x,a,b)=>a+b.toUpperCase()).replace(/\bVo\b/g,'VO');return m[1]+' '+t};
 /* Cadangan folder utama ikut jenis kad; Mira tukar kalau salah */
 function fuGuess(it){const M=fuMains(),has=no=>M.find(n=>n.startsWith(no+'.'));if(it.folder&&has(fno(it.folder)))return has(fno(it.folder));
-  const t=nrm((it.title||'')+' '+(it.details||''));const pick=isJob(it)?(/unbox/.test(t)?'26':'21'):/hotel|resort|staycation/.test(t)?'23':/masak|resipi|recipe|cook/.test(t)?'24':/vlog|trip|jalan|cuti/.test(t)?'22':/cakap|talk|cerita/.test(t)?'25':'28';
+  const t=nrm((it.title||'')+' '+(it.details||''));const pick=isJob(it)?'01':/masak|resipi|recipe|cook/.test(t)?'04':'03';
   return has(pick)||M[0]||''}
 function fuBody(){const u=ui.fu,it=get('items',u.id);if(!it)return '';
   const opt=(m,ic,t,d)=>`<button type="button" class="fuo${u.mode===m?' on':''}" data-act="fuMode" data-id="${m}"><i>${ic}</i><span><b>${t}</b><small>${d}</small></span></button>`;

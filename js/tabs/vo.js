@@ -1,13 +1,13 @@
 /* ---------- VO (rakam VO terus dari phone) ----------
-   Senarai video perlu VO = folder 41. TUNGGU VO (sync/toedit) + doc vo/<id> status perlu (Claude tambah masa storyboard).
+   Senarai video perlu VO = folder 02 SOFT SELL VO + 03 VLOG & RUMAH (sync/toedit) + doc vo/<id> status perlu (Claude tambah masa storyboard).
    Point penting (bukan skrip), Jangan sebut, sasaran saat. Rakam: butang "Ulang ayat tadi" tanda ayat sebelumnya untuk dibuang.
    Mac mini (job vo_take) transkrip + kumpul ayat berulang (default simpan yang terakhir). Mira tick ayat, pilih gap,
    HANTAR (job vo_save): potong, buang senyap hujung, bersihkan bunyi, VO.wav ke folder projek, 41 dipindah ke 28. */
 const VO_ST={perlu:['Perlu VO','var(--warn)'],proses:['Mac mini sedang dengar…','var(--c)'],semak:['Semak ayat','#5A8FB5'],simpan:['Sedang simpan…','var(--c)'],siap:['Siap','#4E9B63'],error:['Ralat','var(--bad)']};
 const voId=sub=>'vo-'+String(sub).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60);
 const voRec={mr:null,chunks:[],t0:0,marks:[],timer:null,blob:null,url:''};
-/* Auto: 41. TUNGGU VO + semua folder yang ada "VLOG" pada nama. Mira boleh Buang dari senarai (status buang) atau Tambah video lain. */
-const voAuto=name=>name==='41. TUNGGU VO'||/vlog/i.test(name);
+/* Auto (29 Nov): folder 02 SOFT SELL VO + 03 VLOG & RUMAH, VO dulu baru edit. Mira boleh Buang dari senarai (status buang) atau Tambah video lain. */
+const voAuto=name=>/^0[23]\./.test(name)||/vlog|soft sell vo/i.test(name);
 function voAll(){
   const out=[],seen=new Set();
   ((S.sync.toedit||{}).stages||[]).filter(s=>voAuto(s.name)).forEach(st=>st.items.forEach(it=>{const id=voId(it.name);if(seen.has(id))return;const d=get('vo',id);seen.add(id);
@@ -66,7 +66,7 @@ A.voPlay=el=>{const d=get('vo',el.dataset.id);voPlaySegs(d,[d.take.segs[+el.data
 A.voPlayAll=el=>{const d=get('vo',el.dataset.id);voPlaySegs(d,d.take.segs.filter(x=>x.keep))};
 A.voSave=async el=>{const d=get('vo',el.dataset.id);const keep=d.take.segs.map((x,i)=>x.keep?i:-1).filter(i=>i>=0);if(!keep.length){toast('Pilih sekurang-kurangnya satu ayat');return}
   save('vo',Object.assign({},d,{status:'simpan',err:''}));
-  try{const r=await studioJob('vo_save',{id:d.id,keep,gap:d.gap||'tiada'},10*60000);toast(r&&r.moved?'VO siap. Folder dipindah ke 28. EDIT + VO':'VO siap disimpan')}catch(e){toast('Simpan gagal: '+String((e&&e.message)||'').slice(0,80))}};
+  try{const r=await studioJob('vo_save',{id:d.id,keep,gap:d.gap||'tiada'},10*60000);toast('VO siap disimpan')}catch(e){toast('Simpan gagal: '+String((e&&e.message)||'').slice(0,80))}};
 
 /* ---------- VO v3 (2026-11-23, Mira) ----------
    Satu kad = banyak VO; setiap VO jadi satu video utama yang Claude edit; ayat pertama VO = tajuk.

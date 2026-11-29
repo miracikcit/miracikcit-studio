@@ -6,7 +6,7 @@ mode "list": {vid, path}  -> senarai subfolder + video dalam <folder utama>/<pat
 mode "add":  {vid, base, files[]} -> setiap video dipotong (maks 15 s) dan DISAMBUNG di hujung proxy.mp4 bahagian tu (pStart klip lama
              tak berubah, jadi edit tersimpan kekal betul), strip.jpg dibina semula, klip baru masuk data.json bin, kemudian edpwa.py
              muat naik fail yang berubah. Editor muat semula dan klip baru keluar dalam ⇄ Tukar / Klip simpanan.
-Folder dibenarkan: dalam folder utama projek (cth 29. VLOG BATCH) sahaja.
+Folder dibenarkan: dalam folder utama projek (cth 03. VLOG & RUMAH) sahaja.
 """
 import json, os, re, shutil, subprocess, sys, tempfile, threading, time
 

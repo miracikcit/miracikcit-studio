@@ -28,7 +28,7 @@ function pubFoot(e){const key=pubFolderKey(e),fi=folderInfo(key);const best=(S.f
     :key?line('bad',`<b>Mac mini</b> · ${esc(folderLabel(key))} · folder tak dijumpai`)+rawBar(key)
     :line('bad','<b>Folder footage belum dipaut</b>');
   const bst=best.map(d=>{const hd=d.moved||d.location;return line(hd?'hd':'wait',`<b>Klip terbaik</b> · ${esc(d.name||'')} · ${esc(String(d.files||d.clips||'').slice(0,12))} klip <span class="pill" style="--pc:${hd?'#5A8FB5':'var(--warn)'}">${hd?'Dalam Hard Disk':'Waiting to transfer'}</span>${d.backedUp?' · Drive ✓':''}`)}).join('');
-  return raw+bst+(fin?line('ok',`<b>Video final</b> · 00 · TO POST FINAL · ${fin} fail`):'')+
+  return raw+bst+(fin?line('ok',`<b>Video final</b> · 00 · SIAP POST · ${fin} fail`):'')+
     `<button type="button" class="pblink" data-act="pubFolder" data-id="${esc(e.key)}">${key?'Tukar folder footage':'Pilih folder footage'}</button>`}
 V.published=()=>{if(ui.carOpen&&get('carousel',ui.carOpen))return carView(get('carousel',ui.carOpen));const sv=sheetView();const num=e=>{const g=e.groups.find(x=>x.tab==='PRODUCTS')||e.groups.find(x=>x.tab==='NON');return g?(+g.no||0):-1};
   const every=publishedEntries(sv).sort((a,b)=>num(b)-num(a)||a.name.localeCompare(b.name));const k=ui.pubTab||'job',nj=every.filter(e=>pubKind(e)==='job').length;const all=every.filter(e=>pubKind(e)===k);
@@ -115,7 +115,7 @@ A.rawBack=async el=>{el.disabled=true;try{await studioJob('raw_back',{key:el.dat
 /* ---------- CAROUSEL gambar 3:4 (2026-11-25, Mira) ----------
    Butang ＋ Carousel pada kad Published. Mac mini (carousel.py) kumpul gambar + frame paling tajam setiap video (0 token),
    Mira ketik ikut turutan slide, isi teks (sendiri / caption video / Claude Sonnet L), Mac mini render 1080x1440 + watermark
-   ke 00. TO POST FINAL/<nama> carousel dan Drive. Siap = keluar dalam To Publish sampai ditanda Posted. Doc `carousel/<id>`. */
+   ke 00. SIAP POST/<nama> carousel dan Drive. Siap = keluar dalam To Publish sampai ditanda Posted. Doc `carousel/<id>`. */
 const TOK_CAR=6000;
 const carFold=id=>'https://drive.google.com/drive/folders/'+encodeURIComponent(id);
 A.carNew=el=>{const e=pubEntry(el.dataset.id);if(!e)return;const key=pubFolderKey(e);if(!key){toast('Pilih folder footage dulu');A.pubFolder({dataset:{id:e.key}});return}

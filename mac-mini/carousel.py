@@ -3,7 +3,7 @@
 
 Doc `carousel/<id>` {title, folder "<folder utama>/<projek>", status scan|pick|make|siap|error, pct, msg,
   cands[{i, kind img|vid, src (laluan relatif), t (saat, video), thumb (id Drive), w, h}], drive (folder Drive),
-  picks[i...], texts[...], caption, slides[id Drive...], out (folder dalam 00. TO POST FINAL), posted}
+  picks[i...], texts[...], caption, slides[id Drive...], out (folder dalam 00. SIAP POST), posted}
 
 car_scan : kumpul gambar dalam folder + SATU frame paling tajam setiap video (3 titik dicuba, ukur ketajaman), gambar kecil ke Drive.
 car_make : ambil gambar / frame pada SAIZ PENUH dari fail asal dan susun 1080x1440. Gambar TAK dibesarkan lebih dari 15%:
@@ -14,7 +14,7 @@ import json, logging, os, re, shutil, subprocess, tempfile, threading, time
 log = logging.getLogger("miracikcit")
 HOME = os.path.dirname(os.path.abspath(__file__))
 BASE = os.path.expanduser("~/Desktop/WORK 2026/CLAUDE EDITS")
-OUT_BASE = os.path.join(BASE, "00. TO POST FINAL")
+OUT_BASE = os.path.join(BASE, "00. SIAP POST")
 WATERMARK = os.path.expanduser("~/.claude/assets/watermark-miracikcit.png")
 FONT = "/System/Library/Fonts/Avenir Next.ttc"
 FONT_DEMI, FONT_BOLD = 2, 0

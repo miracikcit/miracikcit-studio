@@ -4,7 +4,7 @@ job vo_take: ambil rakaman (asset Drive), transkrip (whisper local), pecah ikut 
              (default simpan yang terakhir), tanda ayat yang Mira tekan "Ulang ayat tadi". Tulis ke vo/<id> status `semak`.
 job vo_save: potong ayat yang Mira simpan, buang senyap hujung depan/belakang setiap ayat, sambung ikut gap
              (tiada / sikit / asli), bersihkan bunyi latar + seragam kekuatan. Simpan VO.wav dalam folder projek
-             (subfolder VO/), rakaman asal di VO/raw. Folder dalam 41. TUNGGU VO dipindah ke 28. EDIT + VO.
+             (subfolder VO/), rakaman asal di VO/raw. (29 Nov: folder 41 / 28 dah tiada; VO kekal dalam folder projek.)
 """
 import base64, difflib, logging, os, re, shutil, subprocess, tempfile, time
 
@@ -193,12 +193,6 @@ def job_vo_save(inp, sheet, cfg, worker):
                 outp = os.path.join(vdir, "VO-%s.wav" % stamp)
                 shutil.copy(final, outp)
                 shutil.copy(raw, os.path.join(vdir, "raw", "VO-%s-asal%s" % (stamp, os.path.splitext(raw)[1])))
-                if doc.get("folder") == "41. TUNGGU VO":
-                    dest = os.path.join(BASE, "28. EDIT + VO", doc["sub"])
-                    if not os.path.exists(dest):
-                        shutil.move(proj, dest)
-                        moved = "28. EDIT + VO"
-                        outp = os.path.join(dest, "VO", os.path.basename(outp))
             else:
                 dl = os.path.expanduser("~/Downloads")
                 outp = os.path.join(dl, "VO-%s-%s.wav" % (vid, time.strftime("%Y%m%d-%H%M")))
@@ -264,11 +258,6 @@ def job_vo_final(inp, sheet, cfg, worker):
                 log.info("Tajuk VO tak dapat (%s)", e)
             proj = _dest_folder(doc)
             moved = ""
-            if proj and doc.get("folder") == "41. TUNGGU VO":
-                dest = os.path.join(BASE, "28. EDIT + VO", doc["sub"])
-                if not os.path.exists(dest):
-                    shutil.move(proj, dest)
-                    proj, moved = dest, "28. EDIT + VO"
             vdir = os.path.join(proj, "VO") if proj else os.path.expanduser("~/Downloads")
             os.makedirs(vdir, exist_ok=True)
             for old in [x for x in os.listdir(vdir) if re.match(r"VO-%02d-" % n, x)]:

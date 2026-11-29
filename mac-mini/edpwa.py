@@ -57,7 +57,16 @@ def main_folders():
 
 
 def vid_of(d):
-    """id pendek dari laluan: '<no folder utama>-<projek>[-<subfolder>]', cth 26-mm-mellow"""
+    """id pendek dari laluan: '<no folder utama>-<projek>[-<subfolder>]', cth 26-mm-mellow.
+    29 Nov: folder dipindah / dinamakan semula = guna id lama yang dah berdaftar untuk folder ni (edpwa_local.json),
+    supaya edit dan Drive projek tak terpisah."""
+    try:
+        rp = os.path.realpath(d)
+        for k, v in json.load(open(LOCALMAP)).items():
+            if v and os.path.realpath(v) == rp:
+                return k
+    except Exception:
+        pass
     parts = os.path.abspath(d).split(os.sep)
     if "CLAUDE EDITS" in parts:
         parts = parts[parts.index("CLAUDE EDITS") + 1:]

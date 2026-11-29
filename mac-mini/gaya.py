@@ -476,7 +476,7 @@ def _claude(cfg, worker, tmp, scan, strips, data, doc, existing, alltags, extra=
 
 def _folders(worker):
     try:
-        return "; ".join(sorted(d for d in os.listdir(worker.STUDIO_BASE) if re.match(r"^(2[1-9]|3\d|4[0-2])\. ", d)))
+        return "; ".join(sorted(d for d in os.listdir(worker.STUDIO_BASE) if re.match(r"^0[1-9]\. ", d)))
     except Exception:
         return "-"
 
@@ -699,8 +699,8 @@ def job_look_build(inp, sheet, cfg, worker):
         raise RuntimeError("rupa tak sah")
     doc = sheet.call("dget", path="gaya/" + gid).get("doc") or {}
     looks = doc.get("looks") or []
-    no = str(doc.get("fold") or doc.get("folderSug") or "21")
-    mains = [d for d in os.listdir(worker.STUDIO_BASE) if d.startswith((no if no != "*" else "21") + ". ")]
+    no = str(doc.get("fold") or doc.get("folderSug") or "01")
+    mains = [d for d in os.listdir(worker.STUDIO_BASE) if d.startswith((no if no != "*" else "01") + ". ")]
     if not mains:
         raise RuntimeError("Folder utama tak dijumpai: " + no)
     for i in idx:
