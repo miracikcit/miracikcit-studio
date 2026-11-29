@@ -19,9 +19,10 @@ const smpPlat=p=>p==='shopee'?'Shopee':p==='whatsapp'?'WhatsApp':'TikTok';
 /* Lencana: nombor besar + label, tarikh akhir post di bawah (tekan untuk ubah) */
 function smpBadge(it){const p=samplePlan(it);return `<div class="smpb" style="--pc:${p.col}"><span class="pill smpp"><b>${Math.max(p.left,0)}</b>${esc(p.label.replace(/^\d+ /,''))}</span><button class="smpd" data-act="smpEdit" data-id="${it.id}">Akhir post ${dmy(it.sample.postBy)}</button></div>`}
 /* Baris gambar listing: thumbnail kecil + butang tambah (auto simpan ke R1. PRODUCT LISTING) */
-function smpListing(it){const l=it.listing||{};const busy=ui.lsUp&&ui.lsUp[it.id];const lk=it.shopee||it.tiktok;
-  const st=busy?' st-run':l.n?' st-done':'';
-  return `<button class="btn sm${st}" data-act="lsAdd" data-id="${it.id}"${busy?' disabled':''}>${busy?'<i class="spin"></i>'+esc(busy):(l.n?IC.check+l.n+' gambar':IC.up+'Gambar listing')}</button><button class="btn sm${lk?' st-done':''}" data-act="smpLink" data-id="${it.id}">${lk?IC.check+'Link':'+ Link'}</button>`}
+function smpListing(it){const l=it.listing||{};const busy=ui.lsUp&&ui.lsUp[it.id];const lk=it.shopee||it.tiktok;const air=lsAirOn(it.id);
+  if(l.due&&!air)setTimeout(()=>lsDue(it.id),0);
+  const st=busy||air?' st-run':l.n?' st-done':'';
+  return `<button class="btn sm${st}" data-act="${air?'lsAirBox':'lsAdd'}" data-id="${it.id}"${busy?' disabled':''}>${busy?'<i class="spin"></i>'+esc(busy):air?'<i class="spin"></i>AirDrop'+(air.done?' · '+air.done:''):(l.n?IC.check+l.n+' gambar':IC.up+'Gambar listing')}</button><button class="btn sm${lk?' st-done':''}" data-act="smpLink" data-id="${it.id}">${lk?IC.check+'Link':'+ Link'}</button>`}
 /* Butang Nota berwarna: kelabu = belum, kuning = sedang buat, hijau = siap */
 function notaBtn(it,act){const run=ui.notaUp&&ui.notaUp[it.id];const done=it.nota||it.productId;
   return `<button class="btn sm${run?' st-run':done?' st-done':''}" data-act="${act||'nota'}" data-id="${it.id}"${run?' disabled':''}>${run?'<i class="spin"></i>'+esc(run):done?IC.check+'Nota':'Nota'}</button>${done?'':tok(TOK.nota,'Claude baca gambar listing dan tulis nota')}`}
@@ -105,10 +106,36 @@ function smpPriceSheet(it){const sv=sheetView();const g=sv&&it&&it.sample&&it.sa
   if(g&&MCP)sheetWrite(`PRODUCTS!R${g.start}:S${g.start}`,[[g.kind||'SAMPLE',it.sample.price]]).then(()=>toast('Harga disimpan dalam Sheet')).catch(()=>{})}
 function smpPriceSave(id,v){const it=get('items',id);if(!it||!it.sample)return;const price=rmNum(v);if(price===(it.sample.price||''))return;
   save('items',Object.assign({},it,{sample:Object.assign({},it.sample,{price})}));toast('Harga disimpan');smpPriceSheet(get('items',id))}
-/* Gambar listing: upload, Mac mini simpan ke R1. PRODUCT LISTING/<produk>, baca teks (percuma), kemudian nota auto */
-A.lsAdd=el=>{if(!ASSETS){toast('Upload tak tersedia di sini');return}const id=el.dataset.id;const it0=get('items',id);
-  pickFile('image/*',async files=>{const fs=files.filter(f=>f.size<=20*1048576).slice(0,12);if(!fs.length){toast('Gambar terlalu besar');return}ui.lsUp=ui.lsUp||{};const ids=[];let step='upload';
-    try{for(let i=0;i<fs.length;i++){ui.lsUp[id]='Upload '+(i+1)+'/'+fs.length;render(true);ids.push((await ASSETS.upload(fs[i])).id)}
+/* Gambar listing: upload, Mac mini simpan ke R1. PRODUCT LISTING/<produk>, baca teks (percuma), kemudian nota auto.
+   29 Nov 2026 (Mira: upload dari kad gagal): pilih Upload dari phone ATAU AirDrop ke Mac mini (airdrop.py, job air_wait {listing}).
+   Upload kini kecilkan gambar dalam phone dulu (1600 px JPEG) supaya hantaran ke Apps Script kecil. */
+A.lsAdd=el=>{const id=el.dataset.id;
+  modal(`<h2>Gambar listing</h2><p class="meta" style="margin:0 0 12px">${esc((get('items',id)||{}).title||'')}</p>
+    <div class="btns" style="flex-direction:column;align-items:stretch;gap:8px"><button class="btn solid tab" data-act="lsAir" data-id="${id}">${IC.up}AirDrop ke Mac mini</button><button class="btn" data-act="lsUpGo" data-id="${id}">${IC.up}Upload dari phone</button><button class="btn" data-act="closeModal">Batal</button></div>`,TAB['to-shoot'].c)};
+const lsAirOn=id=>{const d=get('footin',id+'-ls');return d&&d.status==='tunggu'&&(d.until||0)>Date.now()?d:null};
+A.lsAir=async el=>{const id=el.dataset.id,it=get('items',id);if(!it)return;el.disabled=true;el.innerHTML='<i class="spin"></i>Beritahu Mac mini';
+  try{const now=Date.now();await studioCall('job_add',{type:'air_wait',input:{listing:1,item:id,name:it.title,folder:(it.listing&&it.listing.folder)||'',t0:now}});
+    save('footin',{id:id+'-ls',status:'tunggu',until:now+15*60000,at:now,air:true,ack:0,done:0});
+    modal(`<h2>AirDrop gambar listing</h2><p class="meta" style="margin:0 0 10px">Buka Photos, pilih gambar listing, tekan Share › AirDrop › <b>Mac mini</b>. Dalam 15 minit, semua gambar yang sampai masuk R1 / ${esc(it.title)}. Nota dibuat sendiri lepas siap.</p>
+      <div class="btns" style="justify-content:flex-end"><button class="btn solid tab" data-act="closeModal">Okay</button></div>`,TAB['to-shoot'].c)}
+  catch(e){el.disabled=false;toast('Mac mini tak jawab, cuba lagi')}};
+A.lsAirBox=el=>{const id=el.dataset.id,d=lsAirOn(id)||{};
+  modal(`<h2>Menunggu AirDrop</h2><p class="meta" style="margin:0 0 12px">${d.ack?'Mac mini sedia.':'Menunggu Mac mini...'} ${d.done?d.done+' gambar dah masuk.':'Belum ada gambar sampai.'} AirDrop gambar listing dari Photos ke Mac mini.</p>
+    <div class="btns" style="justify-content:flex-end"><button class="btn" data-act="lsAirStop" data-id="${id}">${d.done?'Selesai':'Batal'}</button><button class="btn solid tab" data-act="closeModal">Okay</button></div>`,TAB['to-shoot'].c)};
+A.lsAirStop=async el=>{const id=el.dataset.id,d=get('footin',id+'-ls')||{id:id+'-ls'};closeModal();
+  try{await studioCall('job_add',{type:'air_wait',input:{listing:1,item:id,cancel:1}});save('footin',Object.assign({},d,{status:d.done?'sedia':'batal',at:Date.now()}));toast(d.done?'Diterima · '+d.done+' gambar':'AirDrop dibatalkan')}
+  catch(e){toast('Mac mini tak jawab')}};
+/* Mac mini tandakan listing.due bila gambar AirDrop masuk: buat nota sekali (kalau belum ada) */
+function lsDue(id){ui.lsDueRun=ui.lsDueRun||{};if(ui.lsDueRun[id])return;const it=get('items',id);if(!it||!(it.listing&&it.listing.due))return;ui.lsDueRun[id]=1;
+  const l=Object.assign({},it.listing);delete l.due;save('items',Object.assign({},it,{listing:l}));
+  toast(l.n+' gambar listing dalam R1 / '+l.folder);if(!it.nota&&!it.productId)smpNota(get('items',id))}
+function lsShrink(f){return new Promise(res=>{const u=URL.createObjectURL(f),im=new Image();
+  im.onload=()=>{const k=Math.min(1,1600/Math.max(im.naturalWidth,im.naturalHeight));const c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);
+    c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>res(b&&b.size<f.size?new File([b],(f.name||'listing').replace(/\.\w+$/,'')+'.jpg',{type:'image/jpeg'}):f),'image/jpeg',0.85)};
+  im.onerror=()=>{URL.revokeObjectURL(u);res(f)};im.src=u})}
+A.lsUpGo=el=>{closeModal();if(!ASSETS){toast('Upload tak tersedia di sini');return}const id=el.dataset.id;const it0=get('items',id);
+  pickFile('image/*',async files=>{const fs=files.filter(f=>f.size<=40*1048576).slice(0,12);if(!fs.length){toast('Gambar terlalu besar');return}ui.lsUp=ui.lsUp||{};const ids=[];let step='upload';
+    try{for(let i=0;i<fs.length;i++){ui.lsUp[id]='Upload '+(i+1)+'/'+fs.length;render(true);ids.push((await ASSETS.upload(await lsShrink(fs[i]))).id)}
       step='simpan';ui.lsUp[id]='Simpan ke R1...';render(true);const it=get('items',id)||it0;
       const out=await studioJob('listing_save',{item:id,name:it.title,folder:(it.listing&&it.listing.folder)||'',files:ids,shopee:it.shopee||'',tiktok:it.tiktok||''},5*60000);
       step='kemas kini';const cur=get('items',id)||it;const text=[((cur.listing||{}).text||''),out.text||''].join('\n').trim().slice(0,12000);

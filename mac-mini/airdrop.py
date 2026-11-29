@@ -310,6 +310,7 @@ def tick(sheet, W, down=None):
         st, now = _load(), time.time()
         _flush(sheet)
         cand = _candidates(down)
+        cand = _listing_tick(sheet, W, st, cand, now)
         w = st.get("wait")
         moved = 0
         if w:
@@ -490,6 +491,95 @@ def _extra_run(sheet, W, key, e, files):
         _extra_put(sheet, st)
 
 
+# ---- Gambar listing melalui AirDrop (29 Nov 2026, Mira: upload gambar listing dari kad gagal) ----
+# Job air_wait {listing:1, item, name, folder, t0}: LIST_S seterusnya, GAMBAR AirDrop masuk R1. PRODUCT LISTING/<folder>
+# (dikecilkan + dibaca teks, sama macam upload app; fail asal ke Trash). Video tak disentuh (kekal untuk kad footage).
+# Status dalam doc footin/<item>-ls {status: tunggu|sedia|tamat|batal|error, done, until}; items/<id>.listing dikemas kini
+# terus oleh Mac mini dengan `due` = 1 supaya Studio buat nota sekali. {listing:1, item, cancel:1} = berhenti.
+LIST_S = 15 * 60
+
+
+def _listing_put(sheet, item, **kw):
+    kw.update(at=int(time.time() * 1000), air=True, ack=1)
+    _send(sheet, "footin/" + item + "-ls", kw)
+
+
+def _listing_tick(sheet, W, st, cand, now):
+    lw = st.get("lwait")
+    if not lw:
+        return cand
+    mine = [f for f in cand if not f["video"] and f["at"] >= lw["t0"] - 5]
+    if mine:
+        try:
+            folder, dest = W.listing_folder(lw["name"], lw.get("folder"))
+            os.makedirs(dest, exist_ok=True)
+            files = []
+            for f in mine:
+                with open(f["path"], "rb") as fh:
+                    files.append((f["name"], fh.read()))
+            out = W.listing_ingest(dest, lw["name"], files)
+            tr = os.path.expanduser("~/.Trash")
+            for f in mine:
+                b, e = os.path.splitext(f["name"])
+                try:
+                    shutil.move(f["path"], os.path.join(tr, "%s_listing%d%s" % (b, int(time.time() * 1000) % 10000000, e)))
+                except Exception:
+                    log.warning("AirDrop listing: tak dapat buang %s ke Trash", f["name"])
+            lw.update(folder=folder, done=lw.get("done", 0) + out["saved"], last=now)
+            _save(st)
+            try:
+                doc = (sheet.call("dget", path="items/" + lw["item"]) or {}).get("doc")
+                if doc:
+                    ls = doc.get("listing") or {}
+                    text = "\n".join(t for t in (ls.get("text") or "", out["text"]) if t).strip()[:12000]
+                    doc["listing"] = {"folder": folder, "n": out["total"], "text": text, "due": 1}
+                    sheet.call("dset", path="items/" + lw["item"], data=doc)
+            except Exception as e:
+                log.warning("AirDrop listing: gambar dah masuk R1, tapi kad belum dikemas kini (%s)", str(e)[:80])
+            _listing_put(sheet, lw["item"], status="tunggu", done=lw["done"], total=out["total"], until=int(lw["until"] * 1000), folder=folder)
+            log.info("AirDrop listing: %d gambar masuk R1 / %s", out["saved"], folder)
+        except Exception as e:
+            log.exception("AirDrop listing gagal")
+            _listing_put(sheet, lw["item"], status="error", msg=str(e)[:200], done=lw.get("done", 0))
+            st.pop("lwait", None)
+            _save(st)
+            return [f for f in cand if f not in mine]
+    quiet = lw.get("done") and not mine and not _incoming["n"] and now - lw.get("last", now) >= QUIET_S
+    if now > lw["until"] or quiet:
+        _listing_put(sheet, lw["item"], status="sedia" if lw.get("done") else "tamat", done=lw.get("done", 0), folder=lw.get("folder", ""))
+        st.pop("lwait", None)
+        _save(st)
+    return [f for f in cand if f not in mine]
+
+
+def _listing_job(inp, sheet, W, item):
+    if not item:
+        raise RuntimeError("Tiada kad")
+    with _lock:
+        st = _load()
+        old = st.get("lwait")
+        if inp.get("cancel"):
+            if old and old.get("item") == item:
+                _listing_put(sheet, item, status="sedia" if old.get("done") else "batal", done=old.get("done", 0), folder=old.get("folder", ""))
+                st.pop("lwait", None)
+                _save(st)
+            return {"ok": True}
+        now = time.time()
+        if old and old.get("item") != item and now <= old.get("until", 0):
+            _listing_put(sheet, item, status="error", msg="Kad lain masih menunggu gambar listing. Tunggu Diterima atau Batal dulu.", done=0)
+            raise RuntimeError("Kad lain masih menunggu gambar listing")
+        t0 = min(now, float(inp.get("t0") or 0) / 1000.0 or now)
+        if now - t0 > LIST_S:
+            t0 = now
+        keep = old if (old and old.get("item") == item) else {}
+        st["lwait"] = {"item": item, "name": str(inp.get("name") or "Produk")[:60], "folder": str(inp.get("folder") or ""),
+                       "t0": keep.get("t0", t0), "until": now + LIST_S, "done": keep.get("done", 0)}
+        _save(st)
+        _listing_put(sheet, item, status="tunggu", done=keep.get("done", 0), until=int((now + LIST_S) * 1000))
+    tick(sheet, W)
+    return {"until": int((now + LIST_S) * 1000)}
+
+
 def job_wait(inp, sheet, W):
     """Kad ditekan: 30 minit seterusnya, fail AirDrop masuk folder kad ni."""
     item = re.sub(r"[^\w-]", "", str(inp.get("item") or ""))
@@ -497,6 +587,8 @@ def job_wait(inp, sheet, W):
         return _extra_job(inp, sheet, W)
     if inp.get("move"):
         return _move_job(inp, sheet, W)
+    if inp.get("listing"):
+        return _listing_job(inp, sheet, W, item)
     if inp.get("cancel"):
         with _lock:
             st = _load()
