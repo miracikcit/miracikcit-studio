@@ -90,7 +90,7 @@ function crFormView(){const u=crUi(),f=u.form,o=f.opts,enh=o.format==='enhance',
     <div class="f" style="margin-top:12px"><span>Warna</span>${crChips('enhance',CR_COLS,o.enhance)}</div>
     ${o.enhance==='off'?'':`<label class="f"><span>Kekuatan warna: <b id="crStrV">${o.strength}%</b></span><input type="range" id="crStr" min="20" max="150" step="10" value="${o.strength}" style="width:100%"></label>`}
     <label class="f"><span>Nama (untuk folder Drive)</span><input class="inp" id="crTitle" value="${esc(f.title)}" placeholder="Contoh: Genting Nov 2026"></label>
-    <div class="btns" style="justify-content:flex-end"><button class="btn solid tab" data-act="crGo"${u.busy||!f.files.length?' disabled':''}>${u.busy?'<i class="spin"></i>'+esc(u.busy):enh?'Tukar warna':'3 · Generate'}</button></div>
+    <div class="btns" style="justify-content:flex-end"><button class="btn solid tab" data-act="crGo"${u.busy||!f.files.length?' disabled':''}>${u.busy?'<i class="spin"></i>'+esc(u.busy):enh?'Tukar warna':'3 · Generate'}</button>${tok(0)}</div>
    </div>`}
 AFTER.design=()=>{const s=$('#crStr');if(s)s.oninput=()=>{const f=crUi().form;if(f){f.opts.strength=+s.value;$('#crStrV').textContent=s.value+'%'}};
   const sl=$('#crSlides');if(sl)sl.onchange=()=>{const f=crUi().form;if(f){f.opts.slides=+sl.value;f.touched=true}};

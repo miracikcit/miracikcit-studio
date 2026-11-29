@@ -72,7 +72,7 @@ function vsView(d,x){const S=x.S||[],V=x.V||[],fk=+((ui.vsV||{})[d.id]||0),F=V.f
     <p class="eyebrow" style="margin:14px 0 6px">Semua ayat · ${S.length}${F?` · tekan = masuk / keluar <b style="color:${vsCol(F.k)}">V${F.k}</b>`:' · tekan ayat untuk pilih video'}</p>
     <div class="vsrows">${rows}</div>
     ${bank.length?`<details style="margin-top:10px"><summary class="meta">Bank ayat · ${bank.length} ayat tak masuk mana-mana video (disimpan untuk idea lain)</summary><div class="vsbank">${bank.map(i=>`<p>${esc(vsTxt(x,i))}</p>`).join('')}</div></details>`:''}
-    <div class="btns" style="margin-top:14px;flex-wrap:wrap"><button class="btn sm" data-act="vsCancel" data-id="${esc(d.id)}">Batal</button><button class="btn sm" data-act="vsReplan" data-id="${esc(d.id)}">Cadang semula (Claude)</button>
+    <div class="btns" style="margin-top:14px;flex-wrap:wrap"><button class="btn sm" data-act="vsCancel" data-id="${esc(d.id)}">Batal</button><button class="btn sm" data-act="vsReplan" data-id="${esc(d.id)}">Cadang semula (Claude)</button>${tok(18000,'Claude cadang pecahan VO (kebanyakannya cache)')}
       <button class="btn solid tab" style="margin-left:auto" data-act="vsOk" data-id="${esc(d.id)}">${IC.check}LULUS · potong ${V.filter(v=>v.ids.length).length} video</button></div></div>`}
 function vsBankBox(x){return `<details class="card glass vsbox"><summary><b>Bank ayat</b> <span class="meta">· ${x.bank.length} ayat dari memo yang tak masuk video${(x.made||[]).length?' · VO '+x.made.join(', ')+' dari memo terakhir':''}</span></summary>
   <div class="vsbank">${x.bank.map(b=>`<p>${esc(b.t)}</p>`).join('')}</div><div class="btns"><button class="btn sm" data-act="vsBankCopy" data-id="${esc(x.id)}">Copy semua</button></div></details>`}
@@ -109,7 +109,7 @@ A.vsSugAll=el=>{const x=vsX(el),seen={},l=[];(x.sug||[]).forEach(s=>{const k=s.f
 A.vsReplan=el=>{const x=vsX(el);
   modal(`<h2>Cadang semula?</h2><p class="meta">Claude baca semua ayat sekali lagi dan susun pecahan baru. Pecahan sekarang diganti. Guna usage Claude dalam Mac mini (±15–20k token, kebanyakannya cache).</p>
     <label class="f"><span>Nota untuk Claude (pilihan)</span><input class="inp" id="vsN" placeholder="cth: buat 3 video, satu khas pasal harga"></label>
-    <div class="btns" style="justify-content:flex-end"><button class="btn" data-act="closeModal">Batal</button><button class="btn solid tab" data-act="vsReplanGo" data-id="${esc(x.id)}">Cadang semula</button></div>`)};
+    <div class="btns" style="justify-content:flex-end"><button class="btn" data-act="closeModal">Batal</button><button class="btn solid tab" data-act="vsReplanGo" data-id="${esc(x.id)}">Cadang semula ${tok(18000)}</button></div>`)};
 A.vsReplanGo=async el=>{const x=vsX(el),note=($('#vsN')||{}).value||'';closeModal();vsSave(x,{status:'cadang',pct:90,msg:'Claude sedang cadang pecahan',err:''});
   try{await studioCall('job_add',{type:'vo_plan',input:{id:x.id,note}})}catch(e){vsSave(vsDoc(x.id),{status:'semak',err:'Tak dapat hantar ke Mac mini'})}};
 A.vsCancel=el=>{const x=vsX(el);if(!x)return;const go=async()=>{closeModal();vsSave(x,{status:(x.bank||[]).length?'siap':'batal'});try{await studioCall('job_add',{type:'vo_sdel',input:{id:x.id}})}catch(e){}};

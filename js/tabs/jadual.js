@@ -18,7 +18,11 @@ function schLine(k,v,late){if(v.status==='Excluded')return `<span class="pill">P
 /* Tick Scheduled (TT/IG/FB/SV) = status Scheduled dalam jadual; buang semua tick = kembali Tetap */
 A.tick=async el=>{const [tab,row,kind,idx]=el.dataset.x.split('|');const p=sheetTick(tab,+row,kind,+idx);if(kind!=='sched')return;await p;
   const r=(parseSheet()||[]).flatMap(g=>g.rows).find(x=>x.tab===tab&&x.row===+row);if(!r)return;const k=schKey(r);const v=schedPlan(parseSheet()).get(k)||{};const any=r.sched.some(Boolean);
-  if(any&&v.status!=='Scheduled'&&v.status!=='Excluded')schSet(k,{status:'Scheduled'},'Ditanda Scheduled');else if(!any&&v.status==='Scheduled')schSet(k,{status:'Tetap'},'Scheduled dibuang')};
+  if(any&&v.status!=='Scheduled'&&v.status!=='Excluded')schSet(k,{status:'Scheduled'},'Ditanda Scheduled');else if(!any&&v.status==='Scheduled')schSet(k,{status:'Tetap'},'Scheduled dibuang');
+  /* 29 Nov (Fasa 4, satu butang "Dah post"): bila semua platform yang dibenarkan (TT, dan IG / FB kalau soft) dah ditick, terus Settled
+     + tanda Posted dalam Sheet. Tak perlu tekan Settled lagi. SV pilihan. */
+  const need=[0,1,2].filter(i=>plOk(r,i));const id=rmKey(r),rm=get('readymeta',id)||{id};
+  if(need.length&&need.every(i=>r.sched[i])&&!rm.settled){save('readymeta',Object.assign({},rm,{settled:true,settledAt:Date.now(),auto:1}));r.sched.forEach((sc,i)=>{if(sc&&!r.posted[i])sheetTick(r.tab,r.row,'posted',i)});toast('Semua platform dah post: Settled, pindah ke Published')}};
 
 /* Tulis satu baris ke Sheet (U:Z / P:U) */
 async function schSet(k,patch,msg){const [tab,row]=k.split('|');const t=SH[tab],raw=sheetRaw[tab];if(!raw||!MCP){toast('Sheet belum bersambung');return}
