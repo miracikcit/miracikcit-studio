@@ -63,6 +63,12 @@ def _run(inp, sheet, W):
         if item:
             W._set_item(sheet, item, folder=stage + "/" + name)
         _put(sheet, item, status="sedia", done=len(done), n=len(files), folder=stage + "/" + name, files=done)
+        if os.path.basename(main)[:3] in ("01.", "02.") and any(str(n).lower().endswith((".jpg", ".jpeg", ".heic", ".png")) for n in done):
+            try:   # 29 Nov: gambar G1-G5 -> draf posting gambar auto
+                import phauto
+                phauto.start(sheet, W, item)
+            except Exception:
+                pass
         W._scan_last["t"] = 0
         W.push_scan(sheet, force=True)
         return {"folder": stage + "/" + name, "files": done}

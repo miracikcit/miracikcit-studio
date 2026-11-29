@@ -377,6 +377,12 @@ def tick(sheet, W, down=None):
                 _card(st, w["item"], w["stage"], w["name"], W)
                 _card_put(sheet, st, w["item"], status="sedia" if w.get("done") else "tamat", done=w.get("done", 0), n=w.get("done", 0),
                           folder=folder, files=(w.get("files") or [])[-50:], list=w.get("list") or [])
+                if any(str(n).startswith(PHOTO_SUB + "/") for n in (w.get("files") or [])):   # 29 Nov: gambar G1-G5 -> draf posting gambar auto
+                    try:
+                        import phauto
+                        phauto.start(sheet, W, w["item"])
+                    except Exception:
+                        log.exception("AirDrop: draf gambar auto tak dapat dimulakan")
                 st["last"] = {"item": w["item"], "stage": w["stage"], "name": w["name"], "at": now}
                 w = None
             if w:

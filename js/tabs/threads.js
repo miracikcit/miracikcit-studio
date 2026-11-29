@@ -200,8 +200,8 @@ function peKeepRow(k,no){const t=thUi(),txt=peTxt(k);if(!txt)return;const num=ty
   const p=save('threads',Object.assign({},o,{points:t.points.trim(),tone:t.tone,draft:base,final:txt,edited:txt!==String(base).trim()},num?{day:k+1}:{plat:k}),true);t.postIds[k]=p.id}
 A.peSend=async()=>{const t=thUi(),rows=peRows();if(!rows.length||t.sending)return;t.sending=true;const set=p=>{const b=$('#peSendB');if(b){b.disabled=true;b.innerHTML=`<i class="spin"></i>Hantar ${p}%`}};set(1);
   try{const imgs={},live=ASSETS&&mode==='live',rs=[...new Set(t.plats.map(p=>PE_PLAT[p].r))],no=thNextNo(),dir='P-'+String(no).padStart(3,'0');
-    if(t.imgs.length&&live){await tdFonts();const tot=rs.length*t.imgs.length;let n=0;
-      for(const r of rs){imgs[r]=[];for(const im of t.imgs){const b=await new Promise(z=>thCompose(im,1440,r).toBlob(z,'image/jpeg',.88));
+    if(t.imgs.length&&live){await tdFonts();await peWmReady();const tot=rs.length*t.imgs.length;let n=0;
+      for(const r of rs){imgs[r]=[];for(const im of t.imgs){const b=await new Promise(z=>peWm(thCompose(im,1440,r)).toBlob(z,'image/jpeg',.88));
         imgs[r].push((await ASSETS.upload(new File([b],dir+'-'+r.replace(':','x')+'-'+(imgs[r].length+1)+'.jpg',{type:'image/jpeg'}),'PHOTO POSTS/'+dir)).id);set(Math.max(1,Math.round(++n/tot*94)))}}}
     const mk=r=>({k:String(r.k),p:r.p,v:typeof r.k==='number'?r.k+1:0,text:peTxt(r.k),ok:false,link:''});
     const units=[{rows:rows.filter(r=>r.p!=='th'||r.k===0).map(mk)}];rows.filter(r=>r.p==='th'&&r.k>0).forEach(r=>units.push({rows:[mk(r)]}));
@@ -381,7 +381,7 @@ V.threads=()=>{const t=thUi();peDrLoad();const n=thPosts().filter(thFinal).lengt
   const work=sg==='buat'&&!peEmpty(t);
   return (work?'':head('Posting gambar, semua platform'))+
     `<div class="pe-top"><div class="seg" style="--c:${TAB.threads.c}">${b('buat','Buat')}${b('draf','Draf · <span id="peDrN">'+dn+'</span>')}${b('list','Senarai · '+n)}</div>${work?`<button class="btn sm" data-act="peNew">${IC.plus}Baru</button>`:''}</div>`+
-    (sg==='list'?thList():sg==='draf'?peDrList():`<div class="pe" style="--c:${TAB.threads.c}">`+peSteps()+[peGambar,peEdit,pePosting,pePost][Math.max(0,Math.min(3,(t.step||1)-1))]()+`</div>`)};
+    (sg==='list'?thList():sg==='draf'?peDrList():(peEmpty(t)?peAutoBox():'')+`<div class="pe" style="--c:${TAB.threads.c}">`+peSteps()+[peGambar,peEdit,pePosting,pePost][Math.max(0,Math.min(3,(t.step||1)-1))]()+`</div>`)};
 
 /* 24 Nov (Mira): ingat gaya dari gambar. Screenshot posting lama > Mac mini baca teks (Apple Vision, 0 token) > disimpan sebagai contoh gaya. */
 A.thShotOld=()=>pickFile('image/*',async fs=>{const t=thUi();if(!ASSETS||!window.studioJob){toast('Perlu sambungan Studio');return}let n=0;
@@ -391,3 +391,39 @@ A.thShotOld=()=>pickFile('image/*',async fs=>{const t=thUi();if(!ASSETS||!window
       if(txt.length>=15){save('threads',{final:txt,source:'gambar',edited:false},true);n++}}
     toast(n?n+' posting dari gambar disimpan sebagai contoh gaya':'Tiada teks dijumpai dalam gambar');if(n)thAutoStudy()}
   catch(e){toast('Tak dapat baca gambar. Semak Mac mini hidup')}finally{t.shotBusy=null;render(true)}},true);
+
+/* ---------- Watermark MIRACIKCIT pada setiap gambar yang dihantar (29 Nov 2026, Fasa 3) ----------
+   PNG sama dengan video (~/.claude/assets/watermark-miracikcit.png -> icons/). Saiz dan kedudukan ikut carousel.py:
+   pada 1080 lebar = 514 x 514, tengah, 400 px dari bawah (teks watermark ~123 px dari bawah). */
+const PE_WM=new Image();let peWmP=null;
+const peWmReady=()=>peWmP||(peWmP=new Promise(z=>{if(PE_WM.complete&&PE_WM.naturalWidth)return z();PE_WM.onload=()=>z();PE_WM.onerror=()=>z();PE_WM.src='icons/watermark-miracikcit.png'}));
+function peWm(cv){if(!PE_WM.naturalWidth)return cv;const s=cv.width/1080,z=514*s;cv.getContext('2d').drawImage(PE_WM,(cv.width-z)/2,cv.height-400*s,z,z);return cv}
+
+/* ---------- Draf auto dari folder GAMBAR (29 Nov 2026, Fasa 3) ----------
+   Worker phauto.py (auto lepas AirDrop / upload gambar G1-G5 untuk folder 01 / 02, atau job ph_auto): gambar ke Drive PHOTO DRAF/<produk>,
+   Claude Sonnet tulis 5 slide format Fasa B {k,g,t} + caption th / ig / tt / fb. Doc phdraft/<item> {status proses|baru|dibuka|error, pct, msg, imgs, slides, caps, points, mode}.
+   Buka draf = ambil gambar dari Drive, plBuild(slides) -> langkah Edit, caption terus isi langkah Posting. Watermark masa hantar (peWm). */
+const phDrafts=()=>(S.phdraft||[]).filter(d=>['proses','baru','error'].includes(d.status)).sort((a,b)=>(b.updated||0)-(a.updated||0));
+function peAutoBox(){const L=phDrafts(),it=id=>get('items',id)||{};
+  const row=d=>{const n=(d.slides||[]).length,ti=esc(d.title||it(d.item).title||'Produk');
+    if(d.status==='proses'){const pct=Math.max(3,Math.min(99,d.pct||5));return `<div class="kalload"><b><i class="spin"></i>${ti} · draf gambar ${pct}%</b><div class="kalbar"><span style="width:${pct}%"></span></div><small>Mac mini muat naik gambar, Claude tulis slide + caption</small></div>`}
+    if(d.status==='error')return `<div class="kalwarn"><b>Draf gambar gagal: ${ti}</b><span>${esc(String(d.msg||'cuba lagi').slice(0,160))}</span><div class="btns" style="gap:6px"><button class="btn sm" data-act="peAutoMake" data-id="${esc(d.item||d.id)}">Cuba lagi</button>${tok(8000,'Claude Sonnet tulis slide + caption','Sonnet')}</div></div>`;
+    return `<div class="card glass" style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px"><div style="min-width:0"><b>${ti}</b><div class="meta">${n} slide · ${(d.imgs||[]).length} gambar · caption ${d.mode==='vo'?'soft':'Hard Sell'} siap</div></div><button class="btn sm solid tab" data-act="peAutoGo" data-id="${esc(d.id)}">Buka draf ${tok(0)}</button></div>`};
+  return `<div class="peauto"><div class="rowh" style="align-items:center"><p class="eyebrow" style="margin:0">Draf auto dari GAMBAR${L.length?' · '+L.length:''}</p><button class="btn sm" data-act="peAutoPick">${IC.plus}Buat dari gambar produk</button></div>${L.map(row).join('')||'<p class="meta" style="margin:4px 0 0">Gambar G1–G5 yang kau AirDrop dengan footage produk jadi draf di sini sendiri.</p>'}</div>`}
+A.peAutoPick=()=>{const L=S.items.filter(it=>isJob(it)&&/^0[12]\./.test(String(it.folder||''))&&['toshoot','shot','toedit','photo'].includes(it.stage));
+  modal(`<h2>Draf gambar dari produk</h2><p class="meta">Mac mini guna gambar dalam folder GAMBAR produk tu. ${tok(8000,'Claude Sonnet tulis slide + caption','Sonnet')}</p>${L.length?`<div class="list">${L.map(it=>`<button class="btn" style="justify-content:flex-start" data-act="peAutoMake" data-id="${esc(it.id)}">${esc(it.title||'')}<span class="meta" style="margin-left:auto">${esc(String(it.folder).split('/')[0])}</span></button>`).join('')}</div>`:'<p class="meta">Belum ada produk dengan folder 01 / 02.</p>'}<div class="btns" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-act="closeModal">Tutup</button></div>`,TAB.threads.c)};
+A.peAutoMake=async el=>{const id=el.dataset.id;if(!id||!window.studioJob)return;closeModal();const cur=(S.phdraft||[]).find(d=>d.id===id)||{id,item:id};
+  save('phdraft',Object.assign({},cur,{status:'proses',pct:5,msg:'',t0:Date.now()}));render(true);
+  try{await studioJob('ph_auto',{item:id},10*60000);toast('Draf gambar siap')}catch(e){const d=(S.phdraft||[]).find(x=>x.id===id)||cur;save('phdraft',Object.assign({},d,{status:'error',msg:String((e&&(e.message||e.code))||'cuba lagi').slice(0,160)}))}
+  render(true)};
+A.peAutoGo=async el=>{const d=(S.phdraft||[]).find(x=>x.id===el.dataset.id);if(!d)return;const t=thUi();if(!peEmpty(t)){toast('Habiskan atau tekan Baru dulu');return}
+  const ids=(d.imgs||[]).slice(0,10),fs=[];
+  try{for(let i=0;i<ids.length;i++){el.innerHTML=`<i class="spin"></i>${Math.round(i/ids.length*90)}%`;
+      const r=await fetch('https://lh3.googleusercontent.com/d/'+String(ids[i]).split('~')[0]+'=w1440',{referrerPolicy:'no-referrer'});if(!r.ok)throw new Error('http');
+      fs.push(new File([await r.blob()],'G'+(i+1)+'.jpg',{type:'image/jpeg'}))}}
+  catch(e){el.textContent='Buka draf';toast('Tak dapat ambil gambar dari Drive. Cuba lagi.');return}
+  thAddImgs(fs);const pool=t.imgs.slice();await Promise.all(pool.map(p=>p.el.naturalWidth?0:new Promise(r=>{p.el.addEventListener('load',r,{once:true});p.el.addEventListener('error',r,{once:true})})));
+  try{const imgs=await plBuild((d.slides||[]).filter(Boolean),pool);if(imgs.length){t.imgs=imgs;t.sel=0}}catch(e){}
+  t.step=2;t.points=String(d.points||'');t.itemId=d.item||'';t.prod=d.prod||'';if(!t.plats||!t.plats.length)t.plats=['th','ig','tt','fb'];
+  const c=d.caps||{};t.res={versions:c.th?[{text:c.th}]:[],tips:[],fb:c.fb||'',ig:c.ig||'',tt:c.tt||''};t.edit={};t.postIds={};t.done=false;t.rp=c.th?'th':(t.plats.find(k=>c[k])||'th');t.from='Draf auto';
+  save('phdraft',Object.assign({},d,{status:'dibuka',opened:Date.now()}));if(typeof peSaveSoon==='function')peSaveSoon();render(true);toast('Draf dibuka: betulkan slide, kemudian Posting')};

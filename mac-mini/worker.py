@@ -2073,6 +2073,15 @@ def studio_jobs(sheet, cfg):
             elif j["type"] in ("vo_take", "vo_save", "vo_final", "vo_del"):
                 import vo
                 outp = getattr(vo, "job_" + j["type"])(inp, sheet, cfg, sys.modules[__name__])
+            elif j["type"] == "ph_auto":   # 29 Nov Fasa 3: draf posting gambar dari <kad>/GAMBAR (butang Photo Editor)
+                import phauto
+                iid = re.sub(r"[^A-Za-z0-9_-]", "", str(inp.get("item") or ""))[:60]
+                phauto._merge(sheet, iid, {"status": "proses", "pct": 5, "msg": "", "t0": int(time.time() * 1000)})
+                try:
+                    outp = phauto.make(sheet, sys.modules[__name__], iid, cfg)
+                except Exception as e:
+                    phauto._merge(sheet, iid, {"status": "error", "msg": str(e)[:200]})
+                    raise
             elif j["type"] == "vo_shots":   # 29 Nov Fasa 3: shot list B-roll ikut ayat VO (butang dalam tab VO; auto selepas VO siap)
                 import voshots
                 vid = re.sub(r"[^a-z0-9-]", "", str(inp.get("id") or ""))[:70]
