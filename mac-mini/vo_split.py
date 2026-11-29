@@ -374,6 +374,54 @@ def _plan_check(S, vids):
     return bad
 
 
+def _auto(S):
+    """Pecahan asas tanpa Claude (29 Nov 2026): ikut susunan asal, setiap video 40-120 s, panjang seimbang,
+    potong di jeda panjang bila boleh (DP, tiada token)."""
+    ids = [i for i, s in enumerate(S) if not s[3]]
+    if not ids:
+        return []
+    tot = _len(S, ids)
+    if tot <= MAX_S:
+        best = [ids]
+    else:
+        best, bc = None, None
+        lo, hi = int(-(-tot // MAX_S)), int(tot // MIN_S)
+        for n in range(max(lo, int(tot // 100)), max(lo, min(hi, int(tot // 60) + 1)) + 1):   # sasaran 60-100 s, cepat walaupun memo 40 min
+            tgt, N = tot / n, len(ids)
+            INF = float("inf")
+            dp = [[INF] * (N + 1) for _ in range(n + 1)]
+            bk = [[0] * (N + 1) for _ in range(n + 1)]
+            dp[0][0] = 0
+            for g in range(1, n + 1):
+                for e in range(1, N + 1):
+                    for b in range(e - 1, -1, -1):
+                        L = _len(S, ids[b:e])
+                        if L > MAX_S:
+                            break
+                        if L < MIN_S or dp[g - 1][b] == INF:
+                            continue
+                        gap = S[ids[e]][0] - S[ids[e - 1]][1] if e < N else 2
+                        c = dp[g - 1][b] + (L - tgt) ** 2 - 40 * min(gap, 2)
+                        if c < dp[g][e]:
+                            dp[g][e], bk[g][e] = c, b
+            if dp[n][N] == INF:
+                continue
+            c = dp[n][N] / n + abs(tgt - 80) * 2      # suka video sekitar 80 s
+            if bc is None or c < bc:
+                parts, e = [], N
+                for g in range(n, 0, -1):
+                    b = bk[g][e]
+                    parts.insert(0, ids[b:e])
+                    e = b
+                best, bc = parts, c
+        if not best:   # ayat terlalu panjang untuk dibahagi kemas: bahagi sama rata
+            n = int(-(-tot // MAX_S))
+            k = -(-len(ids) // n)
+            best = [ids[x:x + k] for x in range(0, len(ids), k)]
+    return [{"k": k, "title": _title(S[g[0]][2]) or "Video %d" % k, "ids": g, "why": "Pecahan asas ikut jeda (tanpa Claude)"}
+            for k, g in enumerate(best, 1)]
+
+
 def _plan_run(vid, sheet, cfg, W, note=""):
     try:
         doc = _get(sheet, vid)
@@ -425,10 +473,14 @@ def _plan_run(vid, sheet, cfg, W, note=""):
         log.exception("vo_plan gagal")
         try:
             d = _get(sheet, vid)
-            d.update({"status": "semak" if d.get("S") else "error", "err": "Claude tak dapat cadang: " + str(e)[:200], "msg": ""})
+            d.update({"status": "semak" if d.get("S") else "error", "msg": ""})
             if d.get("S") and not d.get("V"):
-                d["V"] = []
+                d["V"] = _auto(d["S"])
+                d["err"] = str(e)[:200] + " Sementara tu, pecahan asas ikut jeda dah dibuat. Boleh ubah sendiri, atau tekan Cuba lagi bila Claude dah okay."
+            else:
+                d["err"] = "Claude tak dapat cadang semula: " + str(e)[:200] + " Pecahan sedia ada tak diubah."
             _put(sheet, vid, d)
+            W.push_send(sheet, "Pecahan VO: Claude tak dapat", str(e)[:120])
         except Exception:
             pass
 

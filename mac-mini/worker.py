@@ -837,6 +837,16 @@ def push_scan(sheet, force=False):
             "toedit": sum(len(s["items"]) for s in docs.get("sync/toedit", {}).get("stages", []))}
 
 
+def claude_err(txt):
+    """Mesej ralat Claude yang Mira faham (29 Nov 2026)."""
+    lo = (txt or "").lower()
+    if any(k in lo for k in ("authenticat", "oauth", "not logged in", "login")):
+        return RuntimeError("Claude Mac mini terlog keluar. Di Mac mini, double-click 'Sambung Claude' dalam folder MiracikcitTranscribe.")
+    if any(k in lo for k in ("limit", "usage", "quota", "rate")):
+        return RuntimeError("Had usage Claude penuh buat masa ni. Cuba lagi bila had reset.")
+    return RuntimeError("Claude Mac mini ralat: " + (txt or "")[:200])
+
+
 def run_claude(prompt, cfg):
     cli = find_tool("claude", [cfg.get("claude_cli")])
     if not cli:
@@ -853,7 +863,7 @@ def run_claude(prompt, cfg):
         raise RuntimeError("Claude tak jawab: " + (r.stderr or r.stdout or "")[-300:])
     txt = str(d.get("result") or "")
     if d.get("is_error") or "not logged in" in txt.lower():
-        raise RuntimeError("Claude dalam Mac mini belum login atau had usage penuh: " + txt[:200])
+        raise claude_err(txt)
     m = re.search(r"\{.*\}", txt, re.S)
     if not m:
         raise RuntimeError("Jawapan Claude bukan JSON")
@@ -1067,7 +1077,7 @@ def run_nota(inp, sheet, cfg):
         raise RuntimeError("Claude tak jawab: " + (r.stderr or r.stdout or "")[-300:])
     txt = str(d.get("result") or "")
     if d.get("is_error") or "not logged in" in txt.lower():
-        raise RuntimeError("Claude dalam Mac mini belum login atau had usage penuh: " + txt[:200])
+        raise claude_err(txt)
     m = re.search(r"\{.*\}", txt, re.S)
     if not m:
         raise RuntimeError("Jawapan Claude bukan JSON")
@@ -1184,7 +1194,7 @@ def run_skrip(inp, sheet, cfg):
         raise RuntimeError("Claude tak jawab: " + (r.stderr or r.stdout or "")[-300:])
     txt = str(d.get("result") or "")
     if d.get("is_error") or "not logged in" in txt.lower():
-        raise RuntimeError("Claude dalam Mac mini belum login atau had usage penuh: " + txt[:200])
+        raise claude_err(txt)
     m = re.search(r"\{.*\}", txt, re.S)
     if not m:
         raise RuntimeError("Jawapan Claude bukan JSON")
@@ -1894,7 +1904,7 @@ def run_jobparse(inp, sheet, cfg):
         raise RuntimeError("Claude tak jawab: " + (r.stderr or r.stdout or "")[-300:])
     txt = str(d.get("result") or "")
     if d.get("is_error"):
-        raise RuntimeError("Claude dalam Mac mini belum login atau had usage penuh: " + txt[:200])
+        raise claude_err(txt)
     m = re.search(r"\{.*\}", txt, re.S)
     if not m:
         raise RuntimeError("Jawapan Claude bukan JSON")
@@ -2095,6 +2105,11 @@ def main():
             trial.quick(sheet, sys.modules[__name__])   # Trial Reels IG: versi zoom + hook baru setiap final (thread sendiri, 0 token render)
         except Exception as e:
             log.warning("trial gagal: %s", e)
+        try:
+            import claude_login
+            claude_login.quick(sheet, sys.modules[__name__])   # semak login Claude setiap 3 jam, push kalau terlog keluar (0 token)
+        except Exception as e:
+            log.warning("claude_login gagal: %s", e)
         try:
             push_scan(sheet)
         except Exception as e:

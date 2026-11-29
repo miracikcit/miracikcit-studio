@@ -64,7 +64,7 @@ function vsView(d,x){const S=x.S||[],V=x.V||[],fk=+((ui.vsV||{})[d.id]||0),F=V.f
   const bank=S.map((s,i)=>i).filter(i=>!S[i][3]&&!inV[i]);
   const u=x.usage||{};
   return `<div class="card glass vsbox"><div class="rowh" style="align-items:center"><h3 style="margin:0">Pecahan VO</h3><span class="meta">memo ${vsT(x.dur)} → ${V.length} video</span></div>
-    ${x.err?`<p style="color:var(--bad);margin:6px 0">${esc(x.err)}</p>`:''}
+    ${x.err?`<p style="color:var(--bad);margin:6px 0">${esc(x.err)}</p><button class="btn sm solid tab" data-act="vsReplanGo" data-id="${esc(d.id)}">↻ Cuba lagi (Claude)</button>`:''}
     ${u.in?`<p class="meta" style="margin:4px 0 0">Claude guna ±${Math.round((u.in+u.out)/1000)}k token (kebanyakannya cache)</p>`:''}
     <div class="vsvids">${vids}<button class="vsv add" data-act="vsAddV" data-id="${esc(d.id)}">${IC.plus}<span>Video</span></button></div>
     ${warn.length?`<div class="vswarn">${warn.map(w=>`<p>⚠ ${esc(w)}</p>`).join('')}</div>`:''}

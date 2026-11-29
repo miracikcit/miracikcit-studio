@@ -1,0 +1,6 @@
+#!/bin/sh
+# Claude untuk worker Mac mini (29 Nov 2026): guna token 1 tahun dari "Sambung Claude.command" kalau ada,
+# supaya tak terlog keluar bila login biasa tamat. Tiada token = guna login biasa.
+T="$HOME/MiracikcitTranscribe/.claude_token"
+if [ -s "$T" ]; then CLAUDE_CODE_OAUTH_TOKEN="$(cat "$T")"; export CLAUDE_CODE_OAUTH_TOKEN; fi
+exec "$HOME/.local/bin/claude" "$@"
