@@ -1,0 +1,170 @@
+/* Storyboard dalam app Editor (Fasa 4, 29 Nov 2026, Mira lulus rupa "Bahagian 7" claude.ai/artifact/TygWQ5FZjFXHYAXg5L8rdE).
+   Skrin 1 (#sb/<id>): senarai 6 video satu produk (pil HS kuning / CERITA biru, akaun, panjang) + "Lulus semua, buat draf" (0 token).
+   Skrin 2 (#sb/<id>/<k>): pratonton kecil (tajuk + caption), trek klip / B-roll, babak ikut saat (ayat + label take / shot),
+   Tukar hook (pilih = 0 token; hook baru = Claude Rendah), Buat semula (Sederhana), Lulus video ni (0).
+   Data: doc sb/<id tracker> (ditulis worker mac-mini/sbhs.py SAHAJA), pilihan hook Mira dalam doc sbsel/<id>.
+   Kerja: job sb_hs / sb_hook / sb_redo / sb_ok (Mac mini, tanpa sesi Terminal). Video Cerita = sesi EDIT NOW (job edit_now).
+   Gaya: ../css/editor-list.css blok "Storyboard (Fasa 4)", kelas .sb-*. Dipanggil oleh ed-list.js (EdSb.init / view / section). */
+(function () {
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const IC = { back: '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>', chev: '<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>',
+    swap: '<svg viewBox="0 0 24 24"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg>', redo: '<svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg>',
+    ok: '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>', cut: '<svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><path d="M8.2 7.5 20 18M8.2 16.5 20 6"/></svg>',
+    play: '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l10-6.5z"/></svg>', x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>', warn: '<svg viewBox="0 0 24 24"><path d="M12 4 2.5 20h19z"/><path d="M12 10v4M12 17h.01"/></svg>',
+    chat: '<svg viewBox="0 0 24 24"><path d="M5 5h14v10H9l-4 4z"/></svg>' };
+  const TK = { sbhs: [25000, 'Sonnet L'], sbhook: [5000, 'Sonnet L'], sbredo: [20000, 'Sonnet L'], edit: [250000, 'Opus M'] };
+  /* badge token sama dengan tok() Studio (js/core/utils.js); fallback kalau utils tak dimuat */
+  const tk = (k, note) => { const [n, m] = !k ? [0, ''] : (typeof TOK !== 'undefined' && TOK[k] ? [TOK[k], (typeof TOKM !== 'undefined' && TOKM[k]) || ''] : (TK[k] || [0, ''])); if (typeof window.tok === 'function') return window.tok(n, note || '', m);
+    return `<span class="tokn${n ? '' : ' free'}">${n ? esc(m) + ' · ~' + Math.round(n / 1000) + 'k' : '0 token'}</span>`; };
+  let E = null;   // { T, A, render, toast }
+  const U = { hk: null, redo: null, note: '', pend: {}, err: {}, spr: {} };
+  const now = () => Date.now();
+
+  /* ---- data ---- */
+  const docs = () => (E.T.sb || []).filter(d => d && d.v && !d.hidden);
+  const docOf = id => docs().find(d => d.id === id) || null;
+  const selOf = id => { const s = (E.T.sbsel || []).find(d => d.id === id); return Object.assign({}, s || {}, (U.pend[id] || {})); };
+  const route = () => { const m = location.hash.match(/^#sb\/([a-z0-9-]+)(?:\/(.+))?$/); return m ? { id: m[1], k: m[2] ? decodeURIComponent(m[2]) : '' } : null; };
+  const vOf = (d, k) => (d.vids || []).find(v => v.k === k) || null;
+  const isHS = v => v.kind === 'hs' || v.kind === 'faceless';
+  const hookI = (d, v) => { const s = selOf(d.id); const i = s[v.k] != null ? +s[v.k] : (v.hook || 0); return Math.max(0, Math.min(i, (v.hooks || []).length - 1)); };
+  const T0 = d => d.t0 || d.updated || now();
+  /* peratus anggaran ikut masa bila worker tak tulis peratus (kerja Claude / render) */
+  const est = (t0, secs, lo = 3, hi = 95) => Math.max(lo, Math.min(hi, Math.round(lo + (hi - lo) * (now() - (t0 || now())) / (secs * 1000))));
+  const stale = (t, mins) => t && now() - t > mins * 60000;
+
+  /* ---- sprite gambar babak (Drive, dimuat melalui ed_chunk, cache phone) ---- */
+  function sprite(d) { const sp = d.sprite; if (!sp || !sp.id) return null; const c = U.spr[sp.id]; if (c !== undefined) return c; U.spr[sp.id] = null;
+    (async () => { try { const ca = await caches.open('ed-posters'); let r = await ca.match('/sbs/' + sp.id);
+        if (!r) { const j = await studioCall('ed_chunk', { id: sp.id, start: 0, len: 2500000 }); const bin = atob(j.b64 || ''); if (!bin.length) throw 0; const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+          r = new Response(new Blob([u], { type: 'image/jpeg' })); await ca.put('/sbs/' + sp.id, r.clone()); }
+        U.spr[sp.id] = URL.createObjectURL(await r.blob()); E.render(true); } catch (e) { U.spr[sp.id] = ''; } })();
+    return null; }
+  function frame(d, i, cls) { const sp = d.sprite || {}, u = sprite(d); if (!u || i == null || i < 0) return `<span class="${cls} sb-ph"></span>`;
+    const cols = sp.cols || 20, rows = sp.rows || Math.ceil((sp.n || cols) / cols), c = i % cols, r = Math.floor(i / cols);
+    return `<span class="${cls}" style="background-image:url(${u});background-size:${cols * 100}% ${rows * 100}%;background-position:${cols > 1 ? c / (cols - 1) * 100 : 0}% ${rows > 1 ? r / (rows - 1) * 100 : 0}%"></span>`; }
+
+  /* ---- status ---- */
+  function vst(d, v) {
+    const busy = v.busy && !stale(v.bt0, 6) ? v.busy : '', pend = U.err[d.id + v.k];
+    if (pend === 'send') return { t: 'Menghantar…', c: 'var(--el-warn)', spin: 1 };
+    if (busy) return { t: (busy === 'hook' ? 'Hook baru ' : 'Buat semula ') + est(v.bt0, busy === 'hook' ? 45 : 80) + '%', c: 'var(--el-warn)', spin: 1, pct: est(v.bt0, busy === 'hook' ? 45 : 80) };
+    if (v.st === 'build') { const p = v.pct >= 72 ? Math.max(v.pct, est(v.dt0, 150, 72, 98)) : (v.pct || 3);
+      return stale(v.updated || v.bt0, 45) ? { t: 'Tersangkut', c: 'var(--el-bad)', bad: 1 } : { t: 'Membina ' + p + '%', c: 'var(--el-warn)', spin: 1, pct: p, sub: v.step || '' }; }
+    if (v.st === 'sedia') return v.err ? { t: 'Draf gagal', c: 'var(--el-bad)', bad: 1 } : { t: 'Draf siap', c: 'var(--el-ok)' };
+    if (v.st === 'error') return { t: 'Gagal', c: 'var(--el-bad)', bad: 1 };
+    if (v.st === 'kurang') return { t: 'Footage kurang', c: 'var(--el-bad)' };
+    if (v.st === 'cerita') return { t: 'EDIT NOW', c: '#7DB3EA' };
+    if (v.old) return { t: 'Storyboard baru', c: 'var(--el-warn)' };
+    return { t: 'Semak', c: 'var(--el-teal)' };
+  }
+  const pill = v => isHS(v) ? '<span class="sb-pl hs">HS</span>' : '<span class="sb-pl ct">CERITA</span>';
+  const accTxt = v => '@' + esc(v.acc || 'miracikcit') + ' · ' + (isHS(v) ? (v.acc === 'miracikcit' ? 'TikTok' : 'TT IG FB') : 'IG FB TT') + (v.dur ? ' · ' + Math.round(v.dur) + ' s' : '');
+  const loader = (txt, pct, sub) => `<div class="sb-ld" role="status"><div class="r"><span><i class="sb-spin"></i>${esc(txt)}</span><b>${Math.round(pct || 0)}%</b></div><div class="el-bar"><i style="width:${Math.max(3, Math.min(100, pct || 0))}%"></i></div>${sub ? `<span class="el-note">${esc(sub)}</span>` : ''}</div>`;
+  const fail = (title, msg, act, attrs, tkk) => `<div class="sb-fail" role="alert"><b>${IC.warn}${esc(title)}</b><span>${esc(msg || 'Mac mini tak jawab')}</span>${act ? `<button class="el-btn" data-act="${act}" ${attrs || ''}>Cuba lagi ${tk(tkk)}</button>` : ''}</div>`;
+
+  /* ---- senarai storyboard di atas senarai video (app Editor) ---- */
+  function section() {
+    const L = docs().filter(d => d.status === 'proses' || d.status === 'error' || (d.vids || []).some(v => isHS(v) && v.st !== 'sedia' && v.st !== 'kurang') || now() - (d.updated || 0) < 3 * 864e5)
+      .sort((a, b) => (b.updated || 0) - (a.updated || 0));
+    if (!L.length) return '';
+    return `<p class="el-eye">Storyboard</p><div class="sb-rows">${L.map(d => { const hs = (d.vids || []).filter(isHS), ok = hs.filter(v => v.st === 'sedia').length, bld = hs.filter(v => v.st === 'build').length;
+      const first = hs.find(v => (v.hooks || [])[0]) || null;
+      const sub = d.status === 'proses' ? `Disediakan ${Math.round(d.pct || 0)}% · ${d.step || 'Mac mini sedang buat'}` : d.status === 'error' ? 'Ralat: ' + (d.msg || '') :
+        `${(d.vids || []).length} video · ${hs.length} Hard Sell${ok ? ' · ' + ok + ' draf siap' : ''}${bld ? ' · ' + bld + ' sedang dibina' : ''}`;
+      return `<a class="sb-row" href="#sb/${esc(d.id)}">${first ? frame(d, (first.hooks[0] || {}).i, 'sb-rth') : '<span class="sb-rth sb-ph"></span>'}<span class="inf"><b>${esc(d.title || d.name)}</b><span class="el-meta" style="color:${d.status === 'error' ? 'var(--el-bad)' : ''}">${esc(sub)}</span>${d.status === 'proses' ? `<span class="el-bar"><i style="width:${Math.max(3, d.pct || 0)}%"></i></span>` : ''}</span>${IC.chev}</a>`; }).join('')}</div>`;
+  }
+
+  /* ---- Skrin 1: satu produk ---- */
+  function setView(d) {
+    const hs = (d.vids || []).filter(isHS), todo = hs.filter(v => v.st === 'draf' || v.st === 'error'), building = hs.some(v => v.st === 'build');
+    const head = `<div class="el-top sb-top"><button class="el-ib" data-act="sbBack" aria-label="Balik ke senarai">${IC.back}</button><b>${esc(d.title || d.name || 'Storyboard')}</b><span class="el-meta">${(d.vids || []).length} video</span></div>`;
+    if (d.status === 'proses' && !stale(d.updated, 20)) return `<div class="edlist sbv">${head}${loader('Mac mini buat storyboard', d.pct || 2, d.step)}<p class="el-note">Dengar setiap take, padan label shot list, pilih B-roll. Kau boleh tutup app, notifikasi masuk bila siap.</p></div>`;
+    if (d.status === 'error' || d.status === 'proses') return `<div class="edlist sbv">${head}${fail('Storyboard tak siap', d.status === 'proses' ? 'Mac mini senyap lebih 20 minit' : d.msg, 'sbMake', `data-id="${esc(d.id)}"`, 'sbhs')}</div>`;
+    const miss = (d.miss || []).length ? `<div class="sb-warn">${IC.warn}<div>${(d.miss || []).map(m => `<span>${esc(m)}</span>`).join('')}</div></div>` : '';
+    const notes = (d.notes || []).filter(Boolean).length ? `<details class="sb-notes"><summary>Nota Claude (${d.notes.filter(Boolean).length})</summary>${d.notes.filter(Boolean).map(n => `<p>${esc(n)}</p>`).join('')}</details>` : '';
+    const card = v => { const s = vst(d, v), hi = isHS(v) ? hookI(d, v) : 0, h = (v.hooks || [])[hi] || {}; v = hi && h.dur ? Object.assign({}, v, { dur: h.dur }) : v;
+      return `<button class="sb-vc" data-act="sbOpen" data-k="${esc(v.k)}">${frame(d, h.i, 'sb-th ' + (isHS(v) ? 'hs' : 'ct'))}<span class="inf"><b>${pill(v)}${esc(h.say || v.title || v.k)}</b><small>${esc(v.k)} · ${accTxt(v)}</small>${s.pct ? `<span class="el-bar"><i style="width:${s.pct}%"></i></span>` : ''}</span><span class="sb-st" style="--pc:${s.c}">${s.spin ? '<i class="sb-spin"></i>' : ''}${esc(s.t)}</span></button>`; };
+    const cer = (d.vids || []).filter(v => v.kind === 'cerita'), e = (E.T.tracker || []).find(x => x.id === d.id), chat = e && /^https?:\/\//.test(e.chat || '') ? e.chat : '';
+    return `<div class="edlist sbv">${head}${miss}${notes}<div class="sb-list">${[...hs, ...(d.vids || []).filter(v => !isHS(v))].map(card).join('')}</div>
+      ${todo.length ? `<button class="sb-cta" data-act="sbOkAll"${building ? ' disabled' : ''}><span>${building ? 'Sedang bina draf…' : 'Lulus semua, buat draf'}</span>${tk(0)}</button>` : hs.length && hs.every(v => v.st === 'sedia') ? `<p class="el-note sb-c">Semua draf Hard Sell siap. Buka setiap video dari senarai Editor.</p>` : ''}
+      ${cer.length ? `<div class="sb-cer"><span><b>${cer.length} video Cerita</b><span class="el-note">Dibuat dalam sesi Claude (EDIT NOW), effect berat Mod Cerita.</span></span>${chat ? `<a class="el-btn" href="${esc(chat)}" target="_blank" rel="noopener">${IC.chat}Chat Claude</a>` : `<button class="el-btn" data-act="sbCerita">${IC.chat}EDIT NOW ${tk('edit', 'sesi Claude untuk video Cerita')}</button>`}</div>` : ''}
+      <button class="el-btn sb-again" data-act="sbMake" data-id="${esc(d.id)}">${IC.redo}Buat storyboard semula ${tk('sbhs', 'dengar semula take + susun 4 video')}</button></div>`;
+  }
+
+  /* ---- Skrin 2: satu video ---- */
+  function vidView(d, v) {
+    const s = vst(d, v), hi = hookI(d, v), h = (v.hooks || [])[hi] || {}, dur = (hi && h.dur) || v.dur, SC = (hi && h.sc) || v.sc || [], TR = (hi && h.track) || v.track || [];
+    const head = `<div class="el-top sb-top"><button class="el-ib" data-act="sbUp" aria-label="Balik ke ${esc(d.title || '')}">${IC.back}</button><b>${esc(v.k)}${dur ? ' · ' + Math.round(dur) + ' s' : ''}</b><span class="sb-st" style="--pc:${s.c}">${s.spin ? '<i class="sb-spin"></i>' : ''}${esc(s.t)}</span></div>`;
+    if (v.kind === 'cerita') { const e = (E.T.tracker || []).find(x => x.id === d.id), chat = e && /^https?:\/\//.test(e.chat || '') ? e.chat : '';
+      return `<div class="edlist sbv">${head}<div class="sb-card"><b>${pill(v)}${esc(v.title || v.k)}</b><span class="el-meta">${accTxt(v)}</span><p class="el-note">Video Cerita (soft, 60–90 s) guna take V4 dengan effect berat Mod Cerita: highlight belakang kepala, sticker paper cut, end card. Buat masa ni dibuat dalam sesi Claude (EDIT NOW).</p>
+        ${chat ? `<a class="el-btn go" href="${esc(chat)}" target="_blank" rel="noopener">${IC.chat}Buka chat Claude</a>` : `<button class="el-btn go" data-act="sbCerita">${IC.chat}Buka sesi EDIT NOW ${tk('edit', 'sesi Claude untuk video Cerita')}</button>`}</div></div>`; }
+    if (v.st === 'kurang') return `<div class="edlist sbv">${head}<div class="sb-warn">${IC.warn}<div><span>${esc(v.note || 'Footage tak cukup untuk video ni')}</span><span>Shoot take yang tiada, AirDrop ke kad, kemudian Buat storyboard semula.</span></div></div></div>`;
+    const kw = new Set((v.kw || []).map(x => String(x).toLowerCase()));
+    const cap = String(v.cap || '').split(/\s+/).filter(Boolean).map(w => kw.has(w.toLowerCase().replace(/[^\w]/g, '')) ? `<em>${esc(w.toUpperCase())}</em>` : esc(w.toUpperCase())).join(' ');
+    const tot = TR.reduce((a, x) => a + (+x[0] || 0), 0) || 1;
+    const prev = `<div class="sb-prev">${frame(d, h.i, 'sb-pf')}<span class="tt">${esc((v.top || [])[0] || '')}<br><i>${esc((v.top || [])[1] || '')}</i></span><span class="hk">${esc(h.text || '')}</span><span class="cc">${cap}</span><span class="wm">MIRACIKCIT</span></div>`;
+    const track = `<div class="sb-track" aria-label="Trek klip dan B-roll">${TR.map(x => `<span class="${x[1] ? 'b' : ''}" style="flex:${(+x[0] / tot * 100).toFixed(2)}"></span>`).join('')}</div><div class="sb-leg"><span><i></i>A-roll</span><span><i class="b"></i>B-roll atas suara</span></div>`;
+    const sc = SC.map(x => `<div class="sb-sc">${frame(d, x[3], 'sb-sth')}<span class="s">${Math.round(+x[0] || 0)}s</span><div>${x[1] ? '“' + esc(x[1]) + '”' : '<span class="el-meta">(atas suara)</span>'}<small>${esc(x[2] || '')}</small></div></div>`).join('');
+    const busy = s.spin && v.busy, built = v.st === 'sedia' && v.vid, building = v.st === 'build';
+    const pw = built ? (E.T.edpwa || []).find(x => x.id === v.vid) : null, dr = pw && pw.draft;
+    const err = v.err ? fail(v.st === 'sedia' ? 'Draf tak jadi' : v.busy === '' && /hook|claude/i.test(v.err) ? 'Claude tak jawab' : 'Tak jadi', v.err, v.st === 'sedia' || v.st === 'error' ? 'sbOk' : '', `data-k="${esc(v.k)}"`, 0) : '';
+    const acts = building ? loader('Bina draf ' + v.k, s.pct, s.sub) : busy ? loader(v.busy === 'hook' ? 'Claude cari hook baru' : 'Claude susun semula', s.pct) :
+      built ? `<div class="sb-btns2"><a class="el-btn go" href="./?v=${encodeURIComponent(v.vid)}">${IC.cut}Buka editor</a>${dr && dr.status === 'sedia' && dr.id ? `<a class="el-btn" href="https://drive.google.com/file/d/${encodeURIComponent(dr.id)}/view" target="_blank" rel="noopener">${IC.play}Tengok draf</a>` : dr && dr.status === 'proses' ? `<span class="el-btn" aria-disabled="true"><i class="sb-spin"></i>Render draf</span>` : ''}</div>
+        <button class="el-btn sb-rb" data-act="sbOk" data-k="${esc(v.k)}">${IC.redo}Bina semula dari storyboard ${tk(0)}</button>` :
+      `<div class="sb-btns2"><button class="el-btn" data-act="sbHook" data-k="${esc(v.k)}">${IC.swap}<span>Tukar hook</span>${tk('sbhook', 'hanya bila minta hook baru')}</button><button class="el-btn" data-act="sbRedo" data-k="${esc(v.k)}">${IC.redo}<span>Buat semula</span>${tk('sbredo')}</button></div>
+       <button class="sb-cta" data-act="sbOk" data-k="${esc(v.k)}"><span>Lulus video ni</span>${tk(0)}</button>`;
+    return `<div class="edlist sbv">${head}<div class="sb-vtop">${prev}<div class="sb-vinf"><b>${pill(v)}${esc(v.title || v.k)}</b><span class="el-meta">${accTxt(Object.assign({}, v, { dur }))}</span>
+      <div class="sb-hook"><span class="el-eye">Hook ${hi + 1}/${(v.hooks || []).length}${h.type ? ' · ' + esc(h.type) : ''}</span><b>“${esc(h.say || '')}”</b><small>${esc(h.lab || '')} · teks: ${esc(h.text || '')}</small></div>
+      ${(v.kw || []).length ? `<div class="sb-kw">${v.kw.map(k => `<span>${esc(k)}</span>`).join('')}</div>` : ''}</div></div>
+      ${track}${err}${acts}${v.old && !built ? '<p class="el-note">Storyboard dibuat semula: Lulus sekali lagi untuk bina draf baru.</p>' : ''}
+      <p class="el-eye">Babak</p><div class="sb-scs">${sc}</div>${v.note ? `<p class="el-note">${esc(v.note)}</p>` : ''}
+      ${U.hk === v.k ? hookSheet(d, v) : U.redo === v.k ? redoSheet(v) : ''}</div>`;
+  }
+  function hookSheet(d, v) { const hi = hookI(d, v), busy = v.busy === 'hook' && !stale(v.bt0, 6);
+    return `<div class="el-dim" data-act="sbShut"></div><div class="el-sheet" role="dialog" aria-modal="true" aria-label="Tukar hook ${esc(v.k)}"><div class="hd"><b>Tukar hook · ${esc(v.k)}</b><button class="el-ib" data-act="sbShut" aria-label="Tutup">${IC.x}</button></div>
+      <div class="sb-hks">${(v.hooks || []).map((h, i) => `<button class="sb-hk" data-act="sbPick" data-k="${esc(v.k)}" data-i="${i}" aria-pressed="${i === hi}">${frame(d, h.i, 'sb-hth')}<span><b>${esc(h.text || '')}</b><small>“${esc(h.say || '')}”</small><small>${esc(h.lab || '')}${h.type ? ' · ' + esc(h.type) : ''}</small></span>${i === hi ? IC.ok : ''}</button>`).join('')}</div>
+      <span class="el-note">Pilih hook = 0 token. Ayat hook dikeluarkan dari tengah video dan hujung loop ikut hook baru.</span>
+      ${busy ? loader('Claude cari hook baru', est(v.bt0, 45)) : `<button class="el-btn" data-act="sbHookNew" data-k="${esc(v.k)}">${IC.redo}Minta 3 hook baru ${tk('sbhook')}</button>`}</div>`; }
+  function redoSheet(v) { const busy = v.busy === 'redo' && !stale(v.bt0, 6);
+    return `<div class="el-dim" data-act="sbShut"></div><div class="el-sheet" role="dialog" aria-modal="true" aria-label="Buat semula ${esc(v.k)}"><div class="hd"><b>Buat semula · ${esc(v.k)}</b><button class="el-ib" data-act="sbShut" aria-label="Tutup">${IC.x}</button></div>
+      <label class="el-fld"><span>Apa nak ubah? (boleh kosong)</span><textarea class="inp" id="sbNote" rows="3" placeholder="Contoh: pendekkan, buang bahagian sinki, B-roll lebih awal">${esc(U.note)}</textarea></label>
+      ${busy ? loader('Claude susun semula', est(v.bt0, 80)) : `<button class="sb-cta" data-act="sbRedoGo" data-k="${esc(v.k)}"><span>Buat semula video ni</span>${tk('sbredo')}</button>`}</div>`; }
+
+  function view() { const r = route(); if (!r) return ''; const d = docOf(r.id);
+    if (!d) return `<div class="edlist sbv"><div class="el-top sb-top"><button class="el-ib" data-act="sbBack" aria-label="Balik">${IC.back}</button><b>Storyboard</b></div><div class="el-empty">${E.T.loaded ? 'Storyboard ni tiada lagi. Tekan Storyboard auto dalam Studio › Edit.' : 'Memuatkan…'}</div></div>`;
+    const v = r.k ? vOf(d, r.k) : null; return v ? vidView(d, v) : setView(d); }
+
+  /* ---- tindakan ---- */
+  async function job(type, input, key) { if (key) { U.err[key] = 'send'; E.render(true); }
+    try { await studioCall('job_add', { type, input }); return true; }
+    catch (e) { E.toast('Tak dapat hantar ke Mac mini. Cuba lagi'); return false; }
+    finally { if (key) { delete U.err[key]; E.render(true); } } }
+  const cur = () => { const r = route(); return r ? docOf(r.id) : null; };
+  function init(api) { E = api; const A = E.A;
+    A.sbBack = () => { U.hk = U.redo = null; location.hash = ''; };
+    A.sbUp = () => { const r = route(); U.hk = U.redo = null; location.hash = r ? '#sb/' + r.id : ''; };
+    A.sbOpen = el => { const r = route(); if (r) location.hash = '#sb/' + r.id + '/' + encodeURIComponent(el.dataset.k); };
+    A.sbShut = () => { U.hk = U.redo = null; E.render(true); };
+    A.sbHook = el => { U.hk = el.dataset.k; U.redo = null; E.render(true); };
+    A.sbRedo = el => { U.redo = el.dataset.k; U.hk = null; E.render(true); setTimeout(() => { const t = document.getElementById('sbNote'); if (t) t.focus(); }, 60); };
+    A.sbPick = async el => { const d = cur(); if (!d) return; const k = el.dataset.k, i = +el.dataset.i; U.pend[d.id] = Object.assign({}, U.pend[d.id], { [k]: i }); E.render(true);
+      try { const db = await claude.use('db'); const s = Object.assign({}, (E.T.sbsel || []).find(x => x.id === d.id) || {}, U.pend[d.id], { at: now() }); delete s.id; await db.doc('sbsel/' + d.id).set(s); E.toast('Hook ' + (i + 1) + ' dipilih'); }
+      catch (e) { E.toast('Pilihan disimpan dalam phone ni sahaja'); } };
+    A.sbHookNew = async el => { const d = cur(); if (!d) return; const k = el.dataset.k, v = vOf(d, k); if (await job('sb_hook', { id: d.id, key: d.key, k }, d.id + k)) { v.busy = 'hook'; v.bt0 = now(); v.err = ''; E.toast('Claude cari hook baru'); E.render(true); } };
+    A.sbRedoGo = async el => { const d = cur(); if (!d) return; const t = document.getElementById('sbNote'); U.note = t ? t.value.trim() : ''; const k = el.dataset.k, v = vOf(d, k);
+      if (await job('sb_redo', { id: d.id, key: d.key, k, note: U.note }, d.id + k)) { v.busy = 'redo'; v.bt0 = now(); v.err = ''; U.note = ''; E.toast('Claude susun semula ' + k); E.render(true); } };
+    const okGo = async (d, ks) => { const sel = selOf(d.id), hooks = {}; ks.forEach(k => { const v = vOf(d, k); if (v) hooks[k] = hookI(d, v); });
+      if (await job('sb_ok', { id: d.id, key: d.key, ks, hooks }, d.id + (ks.length === 1 ? ks[0] : '*'))) { ks.forEach(k => { const v = vOf(d, k); if (v) Object.assign(v, { st: 'build', pct: 3, step: 'Menunggu Mac mini', bt0: now(), updated: now(), err: '' }); }); E.toast(ks.length > 1 ? 'Mac mini bina ' + ks.length + ' draf satu-satu' : 'Mac mini bina draf ' + ks[0]); E.render(true); } };
+    A.sbOk = el => { const d = cur(); if (d) okGo(d, [el.dataset.k]); };
+    A.sbOkAll = () => { const d = cur(); if (!d) return; const ks = (d.vids || []).filter(v => isHS(v) && (v.st === 'draf' || v.st === 'error')).map(v => v.k); if (ks.length) okGo(d, ks); };
+    A.sbMake = async el => { const d = docOf(el.dataset.id) || cur(); if (!d) return; if (await job('sb_hs', { key: d.key, stage: d.stage, name: d.name, item: d.item || '', product: d.product || '' }, d.id)) { Object.assign(d, { status: 'proses', pct: 2, step: 'Menunggu Mac mini', updated: now(), t0: now() }); E.render(true); } };
+    A.sbCerita = async () => { const d = cur(); if (!d) return;
+      if (await job('edit_now', { stage: d.stage, name: d.name, key: d.key, style: { tpl: '', looks: [] }, round: 0, jenis: '', product: d.product || '',
+        nota: 'Buat video CERITA SAHAJA (Cerita 1, Cerita 2, ikut skrip). Video Hard Sell HS1-HS4 dah dibina oleh Mac mini dari storyboard dalam app Editor, jangan buat semula.' }, d.id + 'cer')) E.toast('Sesi Claude dibuka di Mac mini. Link chat muncul di sini sekejap lagi'); };
+    window.addEventListener('hashchange', () => { U.hk = U.redo = null; E.render(true); scrollTo(0, 0); });
+    setInterval(() => { if (document.visibilityState === 'visible' && route() && !U.hk && !U.redo) { const d = cur(); if (d && (d.status === 'proses' || (d.vids || []).some(v => v.st === 'build' || v.busy))) E.render(); } }, 4000);
+    const q = new URLSearchParams(location.search).get('sb'); if (q && !route()) location.hash = '#sb/' + q.replace(/[^a-z0-9-]/g, '');
+  }
+  window.EdSb = { init, view, section, route, U };
+})();

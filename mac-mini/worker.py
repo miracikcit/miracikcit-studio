@@ -2108,6 +2108,9 @@ def studio_jobs(sheet, cfg):
                 outp = edfoot.run(inp, sheet, cfg, sys.modules[__name__])
             elif j["type"] == "ed_send":
                 outp = run_ed_send(inp, sheet, cfg)
+            elif j["type"] in ("sb_hs", "sb_hook", "sb_redo", "sb_ok"):   # 29 Nov Fasa 4: storyboard Hard Sell dalam app Editor (sbhs.py; sb_ok 0 token)
+                import sbhs
+                outp = getattr(sbhs, "job_" + j["type"])(inp, sheet, cfg, sys.modules[__name__])
             elif j["type"] == "edit_now":
                 outp = run_edit_now(inp, sheet, cfg)
             elif j["type"] == "foot_in":   # UPLOAD FOOTAGE dari kad Shoot (0 token)

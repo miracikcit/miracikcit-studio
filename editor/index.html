@@ -42,7 +42,7 @@ async function edList(m) {
   const bust = '?v=' + Date.now();
   const load = src => new Promise((res, rej) => { const t = document.createElement('script'); t.src = src + bust; t.onload = res; t.onerror = rej; document.head.appendChild(t); });
   await new Promise(res => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '../css/editor-list.css' + bust; l.onload = l.onerror = res; document.head.appendChild(l); });
-  await load('../js/config.js'); await load('../js/runtime.js'); await load('ed-list.js');
+  await load('../js/config.js'); await load('../js/runtime.js'); await load('../js/core/utils.js'); await load('ed-sb.js'); await load('ed-list.js');   /* utils: badge token tok(); ed-sb: storyboard (Fasa 4) */
   document.body.className = 'list'; m.remove();
   const box = document.createElement('div'); box.className = 'elroot'; document.body.appendChild(box);
   await EdList.start(box);

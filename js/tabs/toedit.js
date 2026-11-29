@@ -21,8 +21,25 @@ V['to-edit']=()=>{const te=S.sync.toedit;const folders=toEditFolders();const fse
     ${trk(r.d,r.t)}
     ${brSteps(r,e)}
     ${edPartsList(e,r)}
-    <div class="btns tem" style="margin-top:12px">${edBtns(r,e,busy,off)}${r.kind==='f'||r.kind==='r'?`<button class="btn icon sm" data-act="peek" data-id="${esc(r.key)}" data-x="${esc(r.stage)}" data-n="${esc(r.name)}" aria-label="Lihat footage" title="Lihat footage">${IC.footage}</button>`:''}${r.kind==='f'?`<button class="btn icon sm" data-act="airMore" data-x="${esc(r.stage)}" data-n="${esc(r.name)}" aria-label="Tambah footage dengan AirDrop" title="Tambah footage dengan AirDrop">${IC.up}</button>`:''}<button class="btn icon sm bad" data-act="${r.kind==='f'?'fHide':r.kind==='r'?'redoDel':'delItem'}" data-id="${esc(r.kind==='r'?r.rid:r.key)}" aria-label="Buang">${IC.trash}</button></div>
+    <div class="btns tem" style="margin-top:12px">${edBtns(r,e,busy,off)}${sbBtn(r)}${r.kind==='f'||r.kind==='r'?`<button class="btn icon sm" data-act="peek" data-id="${esc(r.key)}" data-x="${esc(r.stage)}" data-n="${esc(r.name)}" aria-label="Lihat footage" title="Lihat footage">${IC.footage}</button>`:''}${r.kind==='f'?`<button class="btn icon sm" data-act="airMore" data-x="${esc(r.stage)}" data-n="${esc(r.name)}" aria-label="Tambah footage dengan AirDrop" title="Tambah footage dengan AirDrop">${IC.up}</button>`:''}<button class="btn icon sm bad" data-act="${r.kind==='f'?'fHide':r.kind==='r'?'redoDel':'delItem'}" data-id="${esc(r.kind==='r'?r.rid:r.key)}" aria-label="Buang">${IC.trash}</button></div>
     ${r.kind==='f'?airRowStatus(r):''}${edNote(r,e)}${tipRep(e)}</div>`}).join('')||`<div class="empty">${te?'Tiada video tunggu edit.':'Belum sync. Tekan Sync folder di Home.'}</div>`}</div>`};
+/* 29 Nov (Fasa 4): aliran baru di SEBELAH EDIT NOW untuk 01. HARD SELL. "Storyboard auto" = job sb_hs (Mac mini dengar take, padan label shot list,
+   Claude Sonnet susun 4 video Hard Sell ikut templat, tanpa sesi Terminal). Storyboard dibuka + dilulus dalam APP EDITOR (#sb/<id>), bukan dalam Studio.
+   Video Cerita kekal guna EDIT NOW. Doc sb/<id> = id tracker editor/ed-f-... (ditulis worker mac-mini/sbhs.py). */
+const sbIdOf=key=>'ed-f-'+String(key||'').toLowerCase().replace(/[^a-z0-9]+/g,'').slice(0,40);
+const sbItem=r=>(S.items||[]).find(it=>it.productId&&(it.id===r.key||it.folder===r.key||nrm(it.title)===nrm(r.name)))||null;
+function sbBtn(r){if(!/^01\./.test(r.stage||'')||r.kind==='r')return '';const d=get('sb',sbIdOf(r.key)),it=sbItem(r),sk=it&&typeof skOf==='function'?skOf(it):null,run=ui.sbRun&&ui.sbRun[r.key];
+  if(d&&d.status==='proses'&&Date.now()-(d.updated||0)<20*60000)return `<span class="pill" style="--pc:var(--warn)"><i class="spin"></i>Storyboard ${Math.round(d.pct||0)}%</span>`;
+  if(d&&d.status==='sedia'){const hs=(d.vids||[]).filter(v=>v.kind==='hs'||v.kind==='faceless'),ok=hs.filter(v=>v.st==='sedia').length;
+    return `<button class="btn sm solid tab" data-act="edGo" data-u="${esc(EDAPP+'&sb='+d.id)}">${IC.ext}Storyboard${ok?' '+ok+'/'+hs.length:''}</button>`}
+  const bad=d&&(d.status==='error'||d.status==='proses');
+  if(!sk||sk.mode==='vo')return `<button class="btn sm" disabled title="Perlu skrip HARD SELL dalam kad Shoot">Storyboard auto</button>`;
+  return `<button class="btn sm" data-act="sbGo" data-id="${esc(r.key)}" data-x="${esc(r.stage)}" data-n="${esc(r.name)}"${run||off2()?' disabled':''}>${run?'<i class="spin"></i>Menghantar':bad?'Cuba lagi storyboard':'Storyboard auto'}</button>${tok(TOK.sbhs,'Mac mini dengar take, Claude susun 4 video Hard Sell',TOKM.sbhs)}${bad?`<div class="banner" style="--pc:var(--bad);width:100%;margin:6px 0 0;color:var(--bad)">Storyboard tak siap: ${esc(d.status==='proses'?'Mac mini senyap lebih 20 minit':d.msg||'gagal')}</div>`:''}`}
+const off2=()=>typeof macOff==='function'&&!!macOff();
+A.sbGo=async el=>{const key=el.dataset.id,it=sbItem({key,name:el.dataset.n});ui.sbRun=Object.assign({},ui.sbRun,{[key]:1});render();
+  try{await studioJob('sb_hs',{key,stage:el.dataset.x,name:el.dataset.n,item:it?it.id:'',product:it?it.productId:''},3*60000);toast('Mac mini buat storyboard. Buka app Editor bila siap')}
+  catch(x){toast('Tak dapat hantar ke Mac mini: '+String((x&&(x.message||x.code))||'semak Mac mini hidup').slice(0,70))}
+  finally{const b=Object.assign({},ui.sbRun);delete b[key];ui.sbRun=b;render()}};
 /* Butang kad: belum mula = EDIT NOW; dah tekan = link terus ke chat Claude (Remote Control) atau status */
 function edBtns(r,e,busy,off){if(r.kind==='r'&&!r.clips)return rawBackBtn(String(r.key).replace(/#r\d+$/,''));
   /* 23 Nov: EDIT NOW tak lagi tunggu semua B-roll disemak; Claude guna klip Final yang dah ada */

@@ -85,8 +85,10 @@
         : `<div class="el-acts"><button class="el-btn bad" data-act="delAsk" data-k="${esc(it.k)}">Buang projek</button></div>`) : ''}</div>`; }
   function render(force) {
     if (!root) return; const ae = document.activeElement;
-    if (!force && ae && root.contains(ae) && /^(INPUT|SELECT)$/.test(ae.tagName)) { pending = true; return; }
+    if (!force && ae && root.contains(ae) && /^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName)) { pending = true; return; }
     pending = false;
+    /* 29 Nov (Fasa 4): storyboard dalam app Editor, #sb/<id>[/<video>] (ed-sb.js) */
+    if (window.EdSb && EdSb.route()) { const y0 = scrollY; root.innerHTML = EdSb.view(); scrollTo(0, y0); return; }
     const all = items(), sets = { all, own: all.filter(it => it.own), claude: all.filter(it => !it.own) }, F = T.F, q = T.q.trim();
     const cont = F === 'all' && !q ? all.find(ready) : null, list = (sets[F] || []).filter(it => it !== cont);
     const chip = (k, l, n) => `<button class="el-chip" data-act="filt" data-f="${k}" aria-pressed="${F === k}">${l}<i>${n}</i></button>`;
@@ -95,6 +97,7 @@
       <div class="el-top"><b>Editor</b><button class="el-ib" data-act="search" aria-pressed="${!!(T.qOpen || q)}" aria-label="Cari">${IC.search}</button></div>
       ${T.qOpen || q ? `<div class="el-search">${IC.search}<input class="inp" id="elQ" value="${esc(T.q)}" placeholder="Cari video" autocomplete="off"></div>` : ''}
       <button class="el-new" data-act="nwOpen"><span class="p">${IC.plus}</span><span><b>New Video</b><span>Tambah video dari phone, atau pilih folder di Mac mini</span></span></button>
+      ${window.EdSb ? EdSb.section() : ''}
       <div class="el-chips">${chip('all', 'Semua', all.length)}${chip('own', 'Edit sendiri', sets.own.length)}${chip('claude', 'Dari Claude', sets.claude.length)}</div>
       ${cont ? `<p class="el-eye">Sambung edit</p><div class="el-cont">${thumb(cont)}</span><div class="inf"><h3>${esc(cont.name)}</h3><span class="el-meta">${esc([cont.e && cont.e.style, cont.at ? 'diedit ' + ago(cont.at) : ''].filter(Boolean).join(' · '))}</span>
         <div class="el-btns"><a class="el-btn go" href="./?v=${encodeURIComponent(cont.pw.id)}">${IC.cut}Buka editor</a>${draftUrl(cont) ? `<a class="el-btn" href="${draftUrl(cont)}" target="_blank" rel="noopener">${IC.play}Draf</a>` : ''}<button class="el-btn" data-act="menu" data-k="${esc(cont.k)}" aria-label="Lagi">${IC.dots}</button></div></div></div>${xtra(cont)}` : ''}
@@ -149,14 +152,14 @@
     catch (e) { ids.forEach(x => studioCall('file_delete', { id: x.id }).catch(() => {})); n.up = null; toast('Muat naik tak jadi: ' + String((e && e.message) || 'semak internet').slice(0, 70)); render(true); } };
 
   window.EdList = { T, A, render,
-    async start(box) { root = box; document.body.classList.add('edapp'); render(true);
+    async start(box) { root = box; document.body.classList.add('edapp'); if (window.EdSb) EdSb.init({ T, A, render, toast }); render(true);
       root.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (!el || el.disabled) return; const f = A[el.dataset.act]; if (f) f(el); });
       root.addEventListener('input', e => { if (e.target.id === 'elQ') { T.q = e.target.value; pending = true; } });
-      root.addEventListener('focusout', () => setTimeout(() => { const ae = document.activeElement; if (pending && !(ae && root.contains(ae) && /^(INPUT|SELECT)$/.test(ae.tagName))) render(); }, 250));
+      root.addEventListener('focusout', () => setTimeout(() => { const ae = document.activeElement; if (pending && !(ae && root.contains(ae) && /^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName))) render(); }, 250));
       root.addEventListener('keydown', e => { if (e.target.id === 'elQ' && e.key === 'Enter') e.target.blur(); });
       await Studio.ready(); const db = await claude.use('db');
       const col = (name, key) => db.collection(name).onSnapshot(snap => { T[key] = snap.docs.map(d => Object.assign({}, d.data(), { id: d.id })); if (name === 'edpwa') T.loaded = true; render(); });
-      col('edpwa', 'edpwa'); col('editor', 'tracker');
+      col('edpwa', 'edpwa'); col('editor', 'tracker'); col('sb', 'sb'); col('sbsel', 'sbsel');
       db.doc('sync/edextra').onSnapshot(s => { T.extra = s.exists ? s.data() : null; render(); });
       setInterval(() => { if (Object.values((T.extra || {}).items || {}).some(e => e && e.status === 'proses') && document.visibilityState === 'visible' && !T.nw && !T.menu) render(); }, 5000);
       db.doc('sync/toedit').onSnapshot(s => { T.toedit = s.exists ? s.data() : null; if (T.nw && T.nw.src === 'mac') render(); });
