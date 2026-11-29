@@ -1078,3 +1078,18 @@ button.sellb.on.h:not(.sellg *){border-radius:999px}
 /* 29 Nov: kerja Mac mini dengan % (utils.js jobGo): baris status bawah butang, kotak gagal penuh lebar */
 .jbw{flex-basis:100%;font-size:.72rem;margin:-2px 0 2px}
 .jbf{flex-basis:100%;width:100%}
+
+/* 29 Nov: Shot list jelas: Buat (arahan kamera) + Cakap (ayat sebenar disorot kuning) */
+.skshot .sksp{display:flex;flex-direction:column;gap:4px;min-width:0;font-size:13px;flex:1}
+.skshot .skdo{font-style:normal;font-weight:700;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#7A4E2D;margin-right:6px}
+.sksay{display:flex;flex-direction:column;gap:4px;margin:4px 0 2px;padding:8px 10px;border-radius:12px;background:rgba(242,183,5,.12);border:1px solid rgba(242,183,5,.45)}
+.sksay>i{font-style:normal;font-weight:700;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#7A5300}
+.sksay b{font-size:11px;font-weight:700;color:#7A5300;margin-top:2px}
+.sksay p{margin:0;font-size:14px;line-height:1.45}
+.sksay ol,.sksay ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:5px;font-size:14px;line-height:1.45}
+.sksay ul{font-size:13px;color:var(--ink)}
+.sksay mark{background:#FCE38A;color:#1B1F2A;padding:1px 3px;border-radius:4px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.sksay small{display:inline-block;margin-left:6px;font-size:10px;font-weight:700;color:var(--muted)}
+.skts{font-style:normal;font-size:12px;color:var(--muted)}
+.skuse{font-style:normal;font-size:12px;color:var(--muted)}
+.skshot{cursor:default}.skshot input{width:24px;height:24px;cursor:pointer}
