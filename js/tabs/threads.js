@@ -34,7 +34,7 @@ function thF(im,key){key=key||im.ratio;if(im.mkS!=='ok'||!im.mk)return null;
   if(!im.F[key]){const c=thCrop(im.el,key),kx=(im.mk.naturalWidth||im.mk.width)/im.el.naturalWidth,ky=(im.mk.naturalHeight||im.mk.height)/im.el.naturalHeight,Hd=Math.round(300*c.sh/c.sw),cv=document.createElement('canvas');
     cv.width=300;cv.height=Hd;cv.getContext('2d').drawImage(im.mk,c.sx*kx,c.sy*ky,c.sw*kx,c.sh*ky,0,0,300,Hd);im.F[key]=tdField(cv,Hd)}
   return im.F[key]}
-function thCompose(im,max,ratio){const r=ratio||im.ratio,cv=thRender(im,max,r);const d=r===im.ratio?im.deco:Object.assign({},im.deco,{pos:{}});
+function thCompose(im,max,ratio){if(plOn(im))return plCompose(im,max,ratio);const r=ratio||im.ratio,cv=thRender(im,max,r);const d=r===im.ratio?im.deco:Object.assign({},im.deco,{pos:{}});
   if(d&&d.style)tdDraw(cv,d,thF(im,r),thDecoText(im));return cv}
 const thBlob=async(im,ratio)=>{await tdFonts();return new Promise(r=>thCompose(im,2160,ratio).toBlob(r,'image/jpeg',0.92))};
 async function thPaint(){await tdFonts();const cv=$('#thCv'),t=thUi(),im=t.imgs[t.sel];if(!cv||!im||!im.deco.style||!im.el.naturalWidth)return;
@@ -63,7 +63,7 @@ A.peStep=el=>{thUi().step=+el.dataset.x;render(true);window.scrollTo(0,0);peSave
 function peGambar(){const t=thUi();
   if(!t.imgs.length)return `<div class="card big glass"><span class="num">1 · Gambar</span><div class="pe-act"><button class="btn solid tab" data-act="thPick">${IC.up}Upload gambar</button><button class="btn" data-act="peCar">Dari video</button><button class="btn" data-act="peDesign">Dari Design</button></div><div class="pe-act"><button class="btn" data-act="peStep" data-x="3">Tanpa gambar</button></div></div>`;
   return `<div class="card big glass"><div class="rowh" style="align-items:center"><span class="num">1 · Gambar</span><span class="meta">${t.imgs.length}/10</span></div>
-    <div class="pe-grid">${t.imgs.map((x,i)=>`<div class="pe-tile"><button type="button" data-act="peGo" data-x="${i}" aria-label="Edit gambar ${i+1}"><img src="${x.url}" style="filter:${thFilter(x.e)}" alt=""></button><b>${i+1}</b><button type="button" class="pe-x" data-act="peDelAt" data-x="${i}" aria-label="Buang gambar ${i+1}">${IC.x}</button></div>`).join('')}${t.imgs.length<10?`<button type="button" class="pe-tile add" data-act="thPick" aria-label="Tambah gambar">${IC.plus}</button>`:''}</div>
+    <div class="pe-grid">${t.imgs.map((x,i)=>`<div class="pe-tile"><button type="button" data-act="peGo" data-x="${i}" aria-label="Edit gambar ${i+1}">${plThumb(x)}</button><b>${i+1}</b><button type="button" class="pe-x" data-act="peDelAt" data-x="${i}" aria-label="Buang gambar ${i+1}">${IC.x}</button></div>`).join('')}${t.imgs.length<10?`<button type="button" class="pe-tile add" data-act="thPick" aria-label="Tambah gambar">${IC.plus}</button>`:''}</div>
     <div class="pe-act"><button class="btn" data-act="peCar">Dari video</button><button class="btn" data-act="peDesign">Dari Design</button><button class="btn solid tab" data-act="peStep" data-x="2">Seterusnya: Edit</button></div></div>`}
 A.thPick=()=>pickFile('image/*',fs=>thAddImgs(fs),true);
 A.peGo=el=>{const t=thUi();t.sel=+el.dataset.x;t.step=2;render(true);window.scrollTo(0,0)};
@@ -75,14 +75,14 @@ async function peDood(){const t=thUi(),im=t.imgs[t.sel];if(!im||!im.el.naturalWi
   if(!im._dd||im._dd.k!==key){const u={},F=thF(im,'1:1');for(const k of Object.keys(TD_STY)){const c=thRender(im,160,'1:1');tdDraw(c,Object.assign({},im.deco,{style:k,pos:{}}),F,thDecoText(im));u[k]=c.toDataURL('image/jpeg',.7)}im._dd={k:key,u}}
   document.querySelectorAll('[data-pedd]').forEach(n=>{const s=im._dd.u[n.dataset.pedd];if(s&&n.getAttribute('src')!==s)n.src=s})}
 const peDlLab=k=>{const d=thUi().dl;if(d&&d.k===k){if(d.p!=null)return `<i class="spin"></i>Sedia ${d.p}%`;if(d.files)return IC.dl+'Simpan ke phone'}return IC.dl+(k==='edit'?'Download image':'Gambar')};
-function peEdit(){const t=thUi();const im=t.imgs[t.sel];if(!im)return peGambar();
+function peEdit(){const t=thUi();const im=t.imgs[t.sel];if(!im)return peGambar();if(plOn(im))return plEdit(t,im);
   const dk=im.deco,dc=dk.style?(dk.col!=null?dk.col:TD_STY[dk.style].c):0;if(!dk.style)t.lasso=false;if(dk.style)requestAnimationFrame(thPaint);requestAnimationFrame(peDood);requestAnimationFrame(()=>peGrow($('#thDtx')));
   const many=t.imgs.length>1,dd=im._dd&&im._dd.u||{};
   const sl=(k,lab,min,max)=>`<label class="thsl"><span>${lab}<b data-v="${k}">${im.e[k]>0?'+':''}${im.e[k]}</b></span><input type="range" min="${min}" max="${max}" step="1" value="${im.e[k]}" data-thsl="${k}"></label>`;
   return `<div class="card big glass pe-ed">
     <div class="thstage pe-stage${t.lasso?' las':''}" style="${im.ratio!=='asal'?'aspect-ratio:'+im.ratio.replace(':','/'):''}">${dk.style?`<canvas id="thCv" class="thcv"></canvas>`:`<img id="thPrev" src="${im.url}" style="filter:${thFilter(im.e)};${im.ratio!=='asal'?'object-fit:cover;width:100%;height:100%':''}" alt="">${im.e.w<0?`<i class="thcool" style="opacity:${-im.e.w/100}"></i>`:''}`}${im.mkS==='busy'?`<span class="pill pe-busy" style="--pc:var(--c)"><i class="spin"></i>Cari bentuk <b id="thMkP">0</b>%</span>`:''}${t.lasso?`<span class="pill pe-busy" style="--pc:var(--c)">Lukis keliling benda tu</span>`:''}${dk.style&&im.mkS!=='busy'?`<div class="pe-pick"><button class="btn sm ${t.lasso?'solid tab':''}" data-act="peLasso">${IC.edit}${t.lasso?'Batal':'Pilih benda'}</button>${im.mkU&&!t.lasso?`<button class="btn sm" data-act="peAuto">Auto</button>`:''}</div>`:''}<button class="btn icon sm bad pe-del" data-act="thDelImg" aria-label="Buang gambar ni">${IC.trash}</button></div>
-    ${many?`<div class="thrail pe-rail">${t.imgs.map((x,i)=>`<button class="thth ${i===t.sel?'on':''}" data-act="thSel" data-x="${i}" aria-label="Gambar ${i+1}"><img src="${x.url}" style="filter:${thFilter(x.e)}" alt=""></button>`).join('')}</div>`:''}
-    <div class="pe-dood"><button type="button" class="pe-dd ${!dk.style?'on':''}" data-act="thDeco" data-x="" aria-pressed="${!dk.style}"><img src="${im.url}" style="filter:${thFilter(im.e)}" alt=""><span>Tiada</span></button>${Object.entries(TD_STY).map(([k,s])=>`<button type="button" class="pe-dd ${dk.style===k?'on':''}" data-act="thDeco" data-x="${k}" aria-pressed="${dk.style===k}"><img data-pedd="${k}" src="${dd[k]||im.url}" alt=""><span>${s.l}</span></button>`).join('')}</div>
+    ${many?`<div class="thrail pe-rail">${t.imgs.map((x,i)=>`<button class="thth ${i===t.sel?'on':''}" data-act="thSel" data-x="${i}" aria-label="Gambar ${i+1}">${plThumb(x)}</button>`).join('')}</div>`:''}
+    ${plChips(im)}<div class="pe-dood"><button type="button" class="pe-dd ${!dk.style?'on':''}" data-act="thDeco" data-x="" aria-pressed="${!dk.style}"><img src="${im.url}" style="filter:${thFilter(im.e)}" alt=""><span>Tiada</span></button>${Object.entries(TD_STY).map(([k,s])=>`<button type="button" class="pe-dd ${dk.style===k?'on':''}" data-act="thDeco" data-x="${k}" aria-pressed="${dk.style===k}"><img data-pedd="${k}" src="${dd[k]||im.url}" alt=""><span>${s.l}</span></button>`).join('')}</div>
     <textarea class="inp pe-tx" id="thDtx" data-thf="dtxt" rows="1" placeholder="${many?'Tulisan gambar '+(t.sel+1)+'. ':''}Baris pertama = tajuk, baris lain = satu tulisan.">${esc(thDecoText(im))}</textarea>
     <details class="pe-more"${t.more?' open':''}><summary>Lain-lain</summary>
       ${dk.style?`<span class="num" style="display:block;margin:6px 0 2px">Font</span><div class="thrail pe-fonts"><button type="button" class="pe-fn ${!dk.font?'on':''}" data-act="peFont" data-x="">Asal</button>${Object.entries(TD_FACE).map(([k,f])=>`<button type="button" class="pe-fn ${dk.font===k?'on':''}" data-act="peFont" data-x="${k}" style="font:${f[1].replace('SZ','17')}">${f[0]}</button>`).join('')}</div>`:''}
@@ -97,7 +97,7 @@ function peEdit(){const t=thUi();const im=t.imgs[t.sel];if(!im)return peGambar()
     </details>
     <div class="pe-act"><button class="btn" data-act="peDl" data-x="">${peDlLab('edit')}</button><button class="btn solid tab" data-act="peStep" data-x="3">Seterusnya</button></div></div>`}
 document.addEventListener('toggle',e=>{const n=e.target;if(n&&n.classList&&n.classList.contains('pe-more')&&ui.th)ui.th.more=n.open},true);
-A.thSel=el=>{const t=thUi();t.sel=+el.dataset.x;t.lasso=false;render(true)};
+A.thSel=el=>{const t=thUi();t.sel=+el.dataset.x;t.lasso=false;t.plSel=null;t.plCrop=null;t.plEdit=null;render(true)};
 A.thDeco=el=>{const im=thUi().imgs[thUi().sel];if(!im)return;im.deco.style=el.dataset.x;thDirty();if(im.deco.style&&!im.mkS)thMask(im);else render(true)};
 A.thCol=el=>{const im=thUi().imgs[thUi().sel];if(!im)return;im.deco.col=+el.dataset.x;thDirty();render(true)};
 A.thShuf=()=>{const im=thUi().imgs[thUi().sel];if(!im)return;im.deco.seed=(im.deco.seed||1)+1;im.deco.pos={};thDirty();thPaint();peDood()};
