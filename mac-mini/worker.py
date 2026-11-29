@@ -1351,6 +1351,19 @@ def run_edit_now(inp, sheet, cfg):
     else:
         sheet.call("dset", path="editstyle/" + ed_id, data=None)
     prompt += PARTS_RULE.format(ed=ed_id)
+    # 29 Nov (Imbang Dua Akaun fasa 3): skrip dua muka produk -> akaun + soft/hard setiap video
+    pid = re.sub(r"[^a-z0-9-]", "", str(inp.get("product") or ""))[:60]
+    if pid and not rnd:
+        try:
+            sk = (sheet.call("dget", path="products/" + pid).get("doc") or {}).get("skrip") or {}
+        except Exception:
+            sk = {}
+        if sk.get("scripts"):
+            lst = "; ".join("V%d @%s %s%s: %s" % (i + 1, s.get("acc"), (s.get("gaya") or "").upper(), " (TikTok sahaja)" if s.get("ttOnly") else "", s.get("title", ""))
+                            for i, s in enumerate(sk["scripts"]))
+            prompt += (f" SKRIP DUA MUKA ada untuk produk ni: python3 ~/MiracikcitTranscribe/studio.py get products/{pid} (medan skrip: scripts + shots). "
+                       f"Rancang 6 video ikut skrip tu (hook, beat, CTA), sesuaikan dengan footage sebenar: {lst}. "
+                       "Ikut seksyen 'Gaya jualan soft / hard' dalam PERATURAN-EDIT, termasuk tanda sell dan akaun selepas final.")
     q = lambda x: "'" + str(x).replace("'", "'\\''") + "'"
     d = os.path.join(HOME, "edit-now")
     os.makedirs(d, exist_ok=True)

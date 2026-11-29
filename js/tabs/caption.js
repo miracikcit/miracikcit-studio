@@ -35,6 +35,8 @@ V.caption=()=>{const c=ui.cap||(ui.cap={link:'',name:'',what:'',angle:'Auto',res
     ${(byLink||c.name.trim())?(f?`<div class="evrow" style="cursor:default;margin:2px 0 10px"><span style="flex:1;min-width:0"><strong>${esc(f.name)}</strong><span class="meta" style="display:block">Jumpa dalam ${f.g?'Sheet PRODUCTS':'nota Studio'}${f.prod?' · nota produk ada':''}${f.caps.length?' · '+f.caps.length+' caption lama akan dielak':''}</span></span><span class="pill" style="--pc:var(--ok)">Padan</span></div>`
       :`<p class="meta" style="margin:0 0 10px">${byLink&&!c.name.trim()?'Link ni tiada dalam Sheet. Isi nama produk di atas.':'Produk baru, tiada dalam Sheet. Bila simpan, ia masuk sebagai produk baru.'}</p>`):''}
     <label class="f"><span>Apa yang ada dalam video (pilihan)</span><input class="inp" id="capWhat" data-capf="what" value="${esc(c.what)}" placeholder="cth. unboxing, test bau, pasang kat aircond"></label>
+    <span class="num" style="display:block;margin:4px 0 6px">Gaya jualan</span>
+    <div class="btns" style="gap:6px;margin-bottom:10px">${[['soft','Soft · @miracikcit'],['hard','Hard · @miracikcitjuga']].map(([k,l])=>`<button class="btn sm ${(c.sell||'soft')===k?'solid tab':''}" data-act="capSell" data-x="${k}" aria-pressed="${(c.sell||'soft')===k}">${l}</button>`).join('')}</div>
     <span class="num" style="display:block;margin:4px 0 6px">Sudut hook</span>
     <div class="btns" style="gap:6px">${CAP_ANG.map(a=>`<button class="btn sm ${c.angle===a?'solid tab':''}" data-act="capAng" data-x="${a}" aria-pressed="${c.angle===a}">${a}</button>`).join('')}</div>
     <div class="btns" style="margin-top:14px"><button class="btn ${nm?'solid tab':''}" data-act="capGen"${c.busy?' disabled':''}>${c.busy?'Sedang generate...':nm?IC.ideas+'Generate 3 pilihan':'Taip nama produk dulu'}</button>${tok(TOK.caption,'3 pilihan caption')}</div>
@@ -103,6 +105,7 @@ document.addEventListener('input',e=>{const el=e.target;if(!el.dataset)return;
 A.capPaste=async()=>{try{const t=await navigator.clipboard.readText();const p=shareParse(t);if(!p.link&&!p.name){toast('Clipboard kosong');return}
   if(p.link)ui.cap.link=p.link;if(p.name)ui.cap.name=p.name;render(true);toast(p.link&&p.name?'Link dan nama produk diisi':p.link?'Link diisi':'Nama diisi')}catch(e){toast('Tekan lama dalam kotak, kemudian Paste')}};
 A.capAng=el=>{ui.cap.angle=el.dataset.x;render(true)};
+A.capSell=el=>{ui.cap.sell=el.dataset.x;render(true)};   /* 29 Nov: Imbang Dua Akaun, soft @miracikcit / hard @miracikcitjuga */
 A.capPick=el=>{ui.cap.pick=+el.dataset.x;render(true)};
 A.capCopy=el=>{const t=($('#cap-'+el.dataset.x)||{}).value||'';copyText(t,el.dataset.x==='sh'?'Caption Shopee dicopy':'Caption TikTok dicopy')};
 A.capGen=async()=>{const c=ui.cap;const f=capFind(c.link,c.name);const name=(f?f.name:c.name).trim();if(!name){toast('Taip nama produk dulu');const n=$('#capName');if(n)n.focus();return}
@@ -111,7 +114,7 @@ A.capGen=async()=>{const c=ui.cap;const f=capFind(c.link,c.name);const name=(f?f
   const prompt=`Tulis 3 caption media sosial untuk video produk Mira (@miracikcit), content creator Malaysia. Video ni video lama yang masih dalam draf, belum di-post.
 ${VOICE_MIRA}Produk: ${name}
 ${n.usp?'Nota produk (USP):\n'+n.usp+'\n':''}${c.what.trim()?'Apa dalam video: '+c.what.trim()+'\n':''}Sudut hook: ${c.angle==='Auto'?'pilih 3 sudut STOP berbeza (Shock, Target, Open loop, Proof)':c.angle+' (formula STOP), 3 variasi berbeza'}
-${f&&f.caps.length?'Hook caption lain produk ni yang dah ada, JANGAN ulang ayat atau idea yang sama:\n- '+f.caps.slice(0,12).join('\n- ')+'\n':''}${n.ban.length?'JANGAN SEBUT: '+n.ban.join('; ')+'\n':''}
+${(c.sell||'soft')==='hard'?'GAYA HARD (@miracikcitjuga): hook terus pada masalah atau hasil produk, yakin dan laju; line2 sebut kelebihan paling kuat dan ajak tekan beg kuning sekarang.\n':'GAYA SOFT (@miracikcit): hook cerita atau perasaan Mira dalam rutin harian, produk tak disebut dalam hook; line2 pengalaman Mira guna produk, lembut, tiada ajakan beli yang keras (boleh tutup dengan link kat bio).\n'}${f&&f.caps.length?'Hook caption lain produk ni yang dah ada, JANGAN ulang ayat atau idea yang sama:\n- '+f.caps.slice(0,12).join('\n- ')+'\n':''}${n.ban.length?'JANGAN SEBUT: '+n.ban.join('; ')+'\n':''}
 Format setiap caption:
 - hook: satu ayat ikut SUARA MIRA (rojak santai, cerita Mira sendiri, maks 12 perkataan), satu emoji di hujung
 - line2: satu ayat yang sebut nama produk penuh (huruf besar kecil biasa, bukan semua huruf besar) dan satu USP
@@ -121,6 +124,6 @@ Balas JSON sahaja: {"tags":["#..","#.."],"captions":[{"angle":"..","hook":"..","
   c.busy=true;c.t0=Date.now();render(true);
   try{const j=await SAMPLE.json(prompt,{cache:false});const caps=(j&&Array.isArray(j.captions)?j.captions:[]).filter(x=>x&&x.hook).slice(0,3).map(x=>({angle:String(x.angle||''),hook:String(x.hook).trim(),line2:String(x.line2||'').trim()}));
     if(!caps.length)throw new Error('kosong');const tags=(Array.isArray(j.tags)?j.tags:[]).map(t=>'#'+String(t).replace(/^#+/,'').replace(/\s+/g,'')).filter(t=>t.length>1).slice(0,2);
-    c.res={captions:caps,tags};c.pick=0;c.edit={};c.saved={};const h=save('captions',{name:name,link:c.link.trim(),what:c.what.trim(),tags,captions:caps},true);c.histId=h.id;toast('3 pilihan siap')}
+    c.res={captions:caps,tags};c.pick=0;c.edit={};c.saved={};const h=save('captions',{name:name,link:c.link.trim(),what:c.what.trim(),sell:c.sell||'soft',tags,captions:caps},true);c.histId=h.id;toast('3 pilihan siap')}
   catch(e){if(!(e&&(e.code==='declined'||e.name==='AbortError')))toast(e&&e.code==='timeout'?'Mac mini lambat jawab. Cuba lagi sekejap':'Tak berjaya generate. Semak Mac mini hidup')}
   finally{c.busy=false;render(true)}};
