@@ -2,7 +2,7 @@
    Senarai video perlu VO = folder 02 SOFT SELL VO + 03 VLOG & RUMAH (sync/toedit) + doc vo/<id> status perlu (Claude tambah masa storyboard).
    Point penting (bukan skrip), Jangan sebut, sasaran saat. Rakam: butang "Ulang ayat tadi" tanda ayat sebelumnya untuk dibuang.
    Mac mini (job vo_take) transkrip + kumpul ayat berulang (default simpan yang terakhir). Mira tick ayat, pilih gap,
-   HANTAR (job vo_save): potong, buang senyap hujung, bersihkan bunyi, VO.wav ke folder projek, 41 dipindah ke 28. */
+   HANTAR (job vo_save): potong, buang senyap hujung, bersihkan bunyi, VO.wav ke folder projek (29 Nov: tiada pindah folder; shot list B-roll auto). */
 const VO_ST={perlu:['Perlu VO','var(--warn)'],proses:['Mac mini sedang dengar…','var(--c)'],semak:['Semak ayat','#5A8FB5'],simpan:['Sedang simpan…','var(--c)'],siap:['Siap','#4E9B63'],error:['Ralat','var(--bad)']};
 const voId=sub=>'vo-'+String(sub).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60);
 const voRec={mr:null,chunks:[],t0:0,marks:[],timer:null,blob:null,url:''};
@@ -24,7 +24,7 @@ V.vo=()=>{const d=ui.voOpen&&voList().find(x=>x.id===ui.voOpen);if(d)return voDe
   const hid=voHidden();
   return head(n?n+' video perlu VO':'Rakam atau upload VO dari phone',`<button class="btn sm" data-act="vsKamus" aria-label="Kamus ejaan">📖 Kamus</button><button class="btn sm" data-act="voAdd">${IC.plus}Tambah</button>`)+`<div class="list">${list.map(d=>`<div class="card glass" style="position:relative">
     <button style="all:unset;display:block;cursor:pointer;width:100%" data-act="voOpen" data-id="${esc(d.id)}"><div class="rowh" style="align-items:center;padding-right:34px"><div><h3 style="margin:0">${esc(d.sub||d.title||d.id)}</h3><div class="meta">${esc((d.folder||'').replace(/^\d+\.\s*/,''))}${d.target?' · sasaran ±'+d.target+' s':''}${(d.vos||[]).length?' · '+d.vos.length+' VO · '+voTot(d)+' s'+(d.target?' / '+d.target+' s':''):d.status==='siap'&&d.voDur?' · VO '+d.voDur+' s':''}</div></div>${voPill(d)}</div></button>
-    ${d.status==='siap'?'':`<button class="btn sm" style="position:absolute;top:8px;right:8px;padding:6px" data-act="voHide" data-id="${esc(d.id)}" aria-label="Buang dari senarai VO" title="Buang dari senarai">${IC.x}</button>`}</div>`).join('')||`<div class="empty">Tiada video perlu VO. Folder 41. TUNGGU VO dan semua folder VLOG masuk sini sendiri.</div>`}</div>
+    ${voShots(d)}${d.status==='siap'?'':`<button class="btn sm" style="position:absolute;top:8px;right:8px;padding:6px" data-act="voHide" data-id="${esc(d.id)}" aria-label="Buang dari senarai VO" title="Buang dari senarai">${IC.x}</button>`}</div>`).join('')||`<div class="empty">Tiada video perlu VO. Folder 41. TUNGGU VO dan semua folder VLOG masuk sini sendiri.</div>`}</div>
     ${hid.length?`<details style="margin-top:14px"><summary class="meta">Dibuang dari senarai (${hid.length})</summary><div class="list" style="margin-top:8px">${hid.map(d=>`<div class="rowh" style="align-items:center;padding:6px 4px"><span>${esc(d.sub||d.id)} <small class="meta">${esc((d.folder||'').replace(/^\d+\.\s*/,''))}</small></span><button class="btn sm" data-act="voUnhide" data-id="${esc(d.id)}">Pulihkan</button></div>`).join('')}</div></details>`:''}`};
 A.voHide=el=>{const d=voAll().find(x=>x.id===el.dataset.id);if(!d)return;const o=voEnsure(d);save('vo',Object.assign({},o,{status:'buang',prev:o.status==='buang'?'perlu':o.status}));toast('Dibuang dari senarai VO')};
 A.voUnhide=el=>{const d=get('vo',el.dataset.id);if(d)save('vo',Object.assign({},d,{status:d.prev&&d.prev!=='buang'?d.prev:'perlu'}))};
@@ -164,3 +164,21 @@ let WL=null;
 async function wakeOn(){try{if(navigator.wakeLock&&!WL){WL=await navigator.wakeLock.request('screen');WL.addEventListener('release',()=>{WL=null})}}catch(e){}}
 function wakeOff(){try{if(WL)WL.release()}catch(e){}WL=null}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&(VR.on||Object.keys(ui.fuUp||{}).length))wakeOn()});
+
+/* ---------- Shot list B-roll ikut ayat VO (29 Nov 2026, Fasa 3) ----------
+   Worker voshots.py: auto selepas VO siap (vo_final / vo_cut), atau butang ni (job vo_shots, Sonnet ~8k token).
+   vo/<id>.shots [{n, ayat, shot, how, have[kunci library]}], shotsSt proses|siap|error, shotsMsg, shotsT0. */
+const VOSH_EST=60;
+function voShots(d){const run=(ui.vshRun&&ui.vshRun[d.id])||(d.shotsSt==='proses'&&d.shotsT0&&Date.now()-d.shotsT0<10*60000?{t0:d.shotsT0}:null);
+  if(run){const pct=Math.min(95,Math.round((Date.now()-run.t0)/1000/VOSH_EST*100));return `<div class="kalload"><b><i class="spin"></i>Shot list B-roll ikut ayat VO · ${pct}%</b><div class="kalbar"><span style="width:${pct}%"></span></div><small>Claude padankan ayat dengan B-ROLL LIBRARY (anggaran ikut masa)</small></div>`}
+  const err=(ui.vshErr&&ui.vshErr[d.id])||(d.shotsSt==='error'?d.shotsMsg||'Gagal':'');
+  const btn=lab=>`<button class="btn sm" data-act="voShotsMake" data-id="${esc(d.id)}">${lab}</button>${tok(8000,'Claude Sonnet padankan ayat VO dengan library','Sonnet')}`;
+  if(err)return `<div class="kalwarn"><b>Shot list B-roll gagal</b><span>${esc(String(err).slice(0,160))}</span><div class="btns" style="gap:6px">${btn('Cuba lagi')}</div></div>`;
+  const sh=d.shots||[];
+  if(sh.length){const have=sh.filter(s=>(s.have||[]).length).length;return `<details class="vosh"><summary>Shot B-roll · ${sh.length} shot · ${have} dah ada dalam library · ${sh.length-have} perlu shoot</summary><ol>${sh.map(s=>`<li class="${(s.have||[]).length?'ok':''}"><small>“${esc(s.ayat||'')}”</small><b>${esc(s.shot||'')}</b>${(s.have||[]).length?`<em>✓ ${(s.have||[]).length} klip dalam library</em>`:`<em>Perlu shoot: ${esc(s.how||'')}</em>`}</li>`).join('')}</ol><div class="btns" style="gap:6px;margin-top:6px">${btn('Buat semula')}</div></details>`}
+  const hasTxt=(d.vos||[]).some(v=>v.text)||(d.points||[]).length;
+  return hasTxt?`<div class="btns" style="gap:6px;margin-top:8px">${btn('Buat shot list B-roll')}</div>`:''}
+A.voShotsMake=async el=>{const id=el.dataset.id;if(!id||!window.studioJob)return;ui.vshRun=ui.vshRun||{};ui.vshErr=ui.vshErr||{};delete ui.vshErr[id];ui.vshRun[id]={t0:Date.now()};
+  const tick=setInterval(()=>{if(!ui.vshRun[id])return clearInterval(tick);render(true)},3000);render(true);
+  try{const r=await studioJob('vo_shots',{id},10*60000);toast('Shot list B-roll siap: '+((r&&r.n)||'')+' shot')}catch(e){ui.vshErr[id]=String((e&&(e.message||e.code))||'cuba lagi').slice(0,160)}
+  finally{delete ui.vshRun[id];clearInterval(tick);render(true)}};

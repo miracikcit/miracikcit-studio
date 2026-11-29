@@ -248,10 +248,11 @@ def job_vo_final(inp, sheet, cfg, worker):
                                capture_output=True, text=True, timeout=300)
             if r.returncode:
                 raise RuntimeError("Bersihkan VO gagal: " + (r.stderr or "")[-200:])
-            title = ""
+            title, full = "", ""
             try:
                 wav = worker.to_wav(final, tmp)
                 _, segs = worker.transcribe(wav, cfg)
+                full = " ".join(str(s[2]).strip() for s in segs) if segs else ""   # 29 Nov: teks penuh untuk shot list B-roll
                 txt = " ".join(str(s[2]).strip() for s in segs[:3]) if segs else ""
                 title = re.split(r"(?<=[.?!])\s", txt.strip())[0][:90] if txt else ""
             except Exception as e:
@@ -268,12 +269,17 @@ def job_vo_final(inp, sheet, cfg, worker):
                                         "-of", "csv=p=0", outp], capture_output=True, text=True).stdout.strip() or 0)
         rel = os.path.relpath(outp, BASE) if outp.startswith(BASE) else outp
         doc = sheet.call("dget", path="vo/" + vid).get("doc") or doc
-        vos = [v for v in (doc.get("vos") or []) if v.get("n") != n] + [{"n": n, "asset": asset, "status": "siap", "file": rel, "dur": round(dur, 1), "title": title, "at": int(time.time() * 1000)}]
+        vos = [v for v in (doc.get("vos") or []) if v.get("n") != n] + [{"n": n, "asset": asset, "status": "siap", "file": rel, "dur": round(dur, 1), "title": title, "text": full, "at": int(time.time() * 1000)}]
         fields = {"vos": sorted(vos, key=lambda v: v["n"]), "status": "siap", "done": int(time.time() * 1000)}
         if moved:
             fields["folder"] = moved
         _merge(sheet, vid, fields)
         worker._scan_last["t"] = 0
+        try:
+            import voshots
+            voshots.start(sheet, worker, vid, " ".join(str(v.get("text") or "") for v in fields["vos"]), cfg)
+        except Exception:
+            log.exception("Shot list B-roll VO tak dapat dimulakan")
         return {"file": rel, "title": title, "dur": round(dur, 1), "moved": moved}
     except Exception as e:
         doc = sheet.call("dget", path="vo/" + vid).get("doc") or {}

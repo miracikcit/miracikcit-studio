@@ -601,6 +601,11 @@ def _cut_run(vid, sheet, cfg, W):
         if moved:
             f2["folder"] = moved
         vo._merge(sheet, vid, f2)
+        try:   # 29 Nov: shot list B-roll ikut ayat VO (thread sendiri)
+            import voshots
+            voshots.start(sheet, W, vid, " ".join(str(x.get("text") or "") for x in f2["vos"]), cfg)
+        except Exception:
+            log.exception("Shot list B-roll VO tak dapat dimulakan")
         try:
             sheet.call("dtrash", id=str(doc.get("prev") or "").split("~")[0])
         except Exception:

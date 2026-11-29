@@ -2073,6 +2073,17 @@ def studio_jobs(sheet, cfg):
             elif j["type"] in ("vo_take", "vo_save", "vo_final", "vo_del"):
                 import vo
                 outp = getattr(vo, "job_" + j["type"])(inp, sheet, cfg, sys.modules[__name__])
+            elif j["type"] == "vo_shots":   # 29 Nov Fasa 3: shot list B-roll ikut ayat VO (butang dalam tab VO; auto selepas VO siap)
+                import voshots
+                vid = re.sub(r"[^a-z0-9-]", "", str(inp.get("id") or ""))[:70]
+                vdoc = sheet.call("dget", path="vo/" + vid).get("doc") or {}
+                text = " ".join(str(v.get("text") or "") for v in (vdoc.get("vos") or [])) or " ".join(str(p) for p in (vdoc.get("points") or []))
+                voshots._merge(sheet, vid, {"shotsSt": "proses", "shotsMsg": "", "shotsT0": int(time.time() * 1000)})
+                try:
+                    outp = {"n": voshots.make(sheet, sys.modules[__name__], vid, text, cfg)}
+                except Exception as e:
+                    voshots._merge(sheet, vid, {"shotsSt": "error", "shotsMsg": str(e)[:200]})
+                    raise
             elif j["type"] in ("vo_memo", "vo_plan", "vo_cut", "vo_sdel"):   # Tab VO: Voice Memo + Pecahan VO (29 Nov; hanya vo_plan guna token)
                 import vo_split
                 outp = getattr(vo_split, "job_" + j["type"])(inp, sheet, cfg, sys.modules[__name__])

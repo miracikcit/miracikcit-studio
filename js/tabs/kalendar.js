@@ -8,6 +8,8 @@ const KAL_STEPS={hs:[[0,'shoot','Shoot'],[2,'sb','Storyboard siap'],[3,'lulus','
 const KAL_LEAD={hs:5,vo:4},KAL_MIN={hs:35,vo:15,cre:20};
 const KAL_HARI=['Ahad','Isnin','Selasa','Rabu','Khamis','Jumaat','Sabtu'];
 const kalMode=it=>it.mode==='vo'?'vo':'hs';
+const kalVo=it=>(S.vo||[]).find(x=>x.sub===it.title||x.id===voId(it.title||''));
+const kalVoTxt=it=>{const v=kalVo(it),n=v&&(v.shots||[]).length;if(!n)return 'B-roll ikut VO';const h=v.shots.filter(s=>(s.have||[]).length).length;return n+' shot ikut VO ('+h+' dah ada)'};
 const kalItems=()=>S.items.filter(it=>['toshoot','shot','toedit'].includes(it.stage)&&(isJob(it)||it.shootDate));
 const kalOff=()=>new Set((S.settings&&S.settings.shootOff)||[]);
 const kalLatest=it=>it.sample&&it.sample.postBy&&!sampleDone(it)?addDays(it.sample.postBy,-KAL_LEAD[kalMode(it)]):'';
@@ -20,7 +22,7 @@ const kalLbl=d=>{const t=new Date(d+'T00:00:00');return KAL_HARI[t.getDay()]+' '
 const kalTag=it=>isJob(it)?(it.mode==='vo'?'<span class="kaltag vo">VO</span>':it.mode==='hs'?'<span class="kaltag hs">HS</span>':'<span class="kaltag">HS / VO?</span>'):'<span class="kaltag">Creative</span>';
 function kalRow(e){const it=e.it,shoot=e.k==='shoot',late=shoot&&kalLatest(it)&&e.d>kalLatest(it);
   return `<button type="button" class="kalev ${shoot?'shoot':''} ${late?'late':''}" data-act="kalPick" data-id="${esc(it.id)}"><span><b>${shoot?(isJob(it)&&kalMode(it)==='vo'?'SHOOT B-roll':'SHOOT')+' · ':''}${esc(shoot?(it.title||''):e.t+': '+(it.title||''))}</b>
-    <small>${shoot?(isJob(it)?(kalMode(it)==='vo'?'B-roll ikut VO · ± '+KAL_MIN.vo+' min':'Cerita dulu, baru Hard Sell · ± '+KAL_MIN.hs+' min'):'± '+KAL_MIN.cre+' min'):'auto ikut hari shoot'}${late?' · lewat untuk sample':''}</small></span>
+    <small>${shoot?(isJob(it)?(kalMode(it)==='vo'?kalVoTxt(it)+' · ± '+KAL_MIN.vo+' min':'Cerita dulu, baru Hard Sell · ± '+KAL_MIN.hs+' min'):'± '+KAL_MIN.cre+' min'):'auto ikut hari shoot'}${late?' · lewat untuk sample':''}</small></span>
     <span class="kalr">${it.sample&&!sampleDone(it)&&shoot?`<span class="kaltag smp">Post ${dmy(it.sample.postBy)}</span>`:''}${shoot?kalTag(it):''}</span></button>`}
 V.kalendar=()=>{const w0=kalWeek0(),days=[...Array(7)].map((_,i)=>addDays(w0,i)),today=ymd(new Date()),off=kalOff();
   const ev=kalItems().flatMap(it=>kalPlan(it));
