@@ -22,7 +22,7 @@ async function initStore(){
   claude.use('sample').then(a=>{SAMPLE=a}).catch(()=>{});
   claude.use('dictation').then(a=>{DICT=a;render()}).catch(()=>{});
   if(!db){clearTimeout(timer);mode='local';localLoad();render();return}
-  DB=db;let got=0;const done=()=>{if(++got>=COLS.length&&mode!=='live'){mode='live';clearTimeout(timer);setTimeout(()=>{jobsFromSheet();autoAdvance()},800)}};
+  DB=db;let got=0;const done=()=>{if(++got>=COLS.length&&mode!=='live'){mode='live';clearTimeout(timer);setTimeout(()=>{jobsFromSheet();autoAdvance();if(typeof jbResume==='function')jbResume()},800)}};
   COLS.forEach(col=>{let first=true;DB.collection(col).onSnapshot(snap=>{S[col]=snap.docs.map(d=>Object.assign({},d.data(),{id:d.id}));if(col==='brlib')S[col]=brMerge(S[col]);if(col==='broll')S[col]=S[col].filter(b=>BR_VO.test(String(b.key||b.project||'').split('/')[0]));if(first){first=false;done()}render()},()=>{clearTimeout(timer);mode='error';render()})});
   ['folders','topost','toedit','toeditmarks','brfolders','storage','finalsup','pubfoot','rawfoot','footinv','rawplan','rawhold','sorterrun','airdrop','edextra','sessions','kits','rasa','stickers','kitfonts','kitfav'].forEach(k=>DB.doc('sync/'+k).onSnapshot(snap=>{S.sync[k]=snap.exists?snap.data():null;render();if(k==='topost')autoAdvance()},()=>{}));
   DB.doc('reference/editstyles').onSnapshot(snap=>{S.styles=snap.exists?snap.data():null;render()},()=>{});

@@ -1074,3 +1074,7 @@ button.sellb.on.h:not(.sellg *){border-radius:999px}
 .vosh li em{font-style:normal;font-size:.76rem;color:var(--warn,#a8763e)}
 .vosh li.ok em{color:var(--ok,#3f8f63)}
 .peauto{display:flex;flex-direction:column;gap:8px;margin:0 0 14px}
+
+/* 29 Nov: kerja Mac mini dengan % (utils.js jobGo): baris status bawah butang, kotak gagal penuh lebar */
+.jbw{flex-basis:100%;font-size:.72rem;margin:-2px 0 2px}
+.jbf{flex-basis:100%;width:100%}

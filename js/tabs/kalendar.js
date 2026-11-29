@@ -56,9 +56,10 @@ A.kalClear=el=>{const it=get('items',el.dataset.id);if(!it)return;save('items',O
 /* ---------- Butang HARD SELL / SOFT VO (kad Shoot + helaian hari shoot) ----------
    items.mode = 'hs' | 'vo'. Pilih = Claude tulis skrip ikut mod (HS: 4 Hard Sell + 2 Cerita; VO: point VO ke senarai VO).
    Loader dengan peratus anggaran (ikut masa biasa ~2 min) + amaran gagal dengan Cuba lagi. */
-const SK_EST={hs:120,vo:70};
-function modeBtns(it,inSheet){if(!isJob(it))return '';const m=it.mode||'',has=!!(it.productId&&get('products',it.productId)),run=ui.skRun&&ui.skRun[it.id],err=ui.skErr&&ui.skErr[it.id];
-  if(run){const pct=Math.min(95,Math.round((Date.now()-run.t0)/1000/SK_EST[run.m]*100));return `<div class="kalload"><b><i class="spin"></i>${run.m==='vo'?'Tulis point VO':'Tulis skrip 6 video'} · ${pct}%</b><div class="kalbar"><span style="width:${pct}%"></span></div><small>Claude baca nota produk (anggaran ikut masa biasa)</small></div>`}
+const SK_EST={hs:90,vo:60};   /* saat biasa Mac mini tulis skrip (29 Nov: 70-90 s) */
+function modeBtns(it,inSheet){if(!isJob(it))return '';const m=it.mode||'',has=!!(it.productId&&get('products',it.productId)),j=jbOf('sk:'+it.id)||jbOf('nota:'+it.id),je=jbErr('sk:'+it.id),err=(je&&je.m)||(ui.skErr&&ui.skErr[it.id]);
+  /* 29 Nov: % sebenar dari giliran Mac mini (jobGo): Menunggu giliran, kemudian % sejak Mac mini mula. Nota masih dibuat = tunjuk % nota (skrip dibuat terus lepas nota). */
+  if(j){const pct=jbPct(j),nota=j.type==='nota';return `<div class="kalload"><b><i class="spin"></i>${nota?'Tulis nota + skrip':j.est<=SK_EST.vo?'Tulis point VO':'Tulis skrip 6 video'} · ${pct}%</b><div class="kalbar"><span style="width:${pct}%"></span></div><small>${esc(jbTxt(j))}</small></div>`}
   const b=(k,lab,sub,t)=>`<button type="button" class="kalmb${m===k?' on':''}" data-act="modeSet" data-id="${esc(it.id)}" data-x="${k}"${inSheet?' data-s="1"':''}><b>${lab}</b><small>${sub}</small>${tok(has?t:0,has?'Claude tulis skrip ikut mod':'Pilih mod sahaja; skrip dibuat bila nota siap','Opus L')}</button>`;
   return (err?`<div class="kalwarn"><b>Skrip gagal</b><span>${esc(err)}</span><button class="btn sm" data-act="modeSet" data-id="${esc(it.id)}" data-x="${esc(m||'hs')}" data-r="1">Cuba lagi</button></div>`:'')
     +`<div class="kalmbs">${b('hs','HARD SELL','4 HS + 2 Cerita · 01',TOK.nota)}${b('vo','SOFT VO','Point VO · 02',15000)}</div>`}
@@ -66,8 +67,8 @@ A.modeSet=async el=>{const it=get('items',el.dataset.id),k=el.dataset.x;if(!it||
   if(sk&&(sk.mode||'hs')===k&&!el.dataset.r){if(el.dataset.s)kalSheet(it.id);toast(k==='vo'?'Dah mod Soft VO':'Dah mod Hard Sell');return}
   save('items',Object.assign({},it,{mode:k}));ui.skErr=ui.skErr||{};delete ui.skErr[it.id];
   if(!it.productId||!get('products',it.productId)||!window.studioJob){toast(k==='vo'?'Mod Soft VO. Skrip dibuat bila nota siap':'Mod Hard Sell. Skrip dibuat bila nota siap');el.dataset.s?kalSheet(it.id):render(true);return}
-  ui.skRun=ui.skRun||{};ui.skRun[it.id]={m:k,t0:Date.now()};const tick=setInterval(()=>{if(!ui.skRun[it.id])return clearInterval(tick);if(el.dataset.s&&ui.kalItem===it.id&&$('#modal .kalmode'))$('#modal .kalmode').innerHTML=modeBtns(get('items',it.id),1);else render(true)},3000);
-  el.dataset.s?kalSheet(it.id):render(true);
-  try{const r=await studioJob('skrip',{product:it.productId,item:it.id,mode:k},15*60000);if(r&&r.product)save('products',r.product);toast(k==='vo'?'Point VO siap, masuk senarai VO':'Skrip siap: 4 Hard Sell + 2 Cerita')}
-  catch(e){ui.skErr[it.id]=String((e&&(e.message||e.code))||'cuba lagi').slice(0,140)}
-  finally{delete ui.skRun[it.id];clearInterval(tick);if(el.dataset.s&&ui.kalItem===it.id&&$('#modal .kalmode'))kalSheet(it.id);render(true)}};
+  if(jbOf('sk:'+it.id))return;
+  const tick=setInterval(()=>{if(!jbOf('sk:'+it.id))return clearInterval(tick);if(el.dataset.s&&ui.kalItem===it.id&&$('#modal .kalmode'))$('#modal .kalmode').innerHTML=modeBtns(get('items',it.id),1)},3000);
+  try{await jobGo('sk:'+it.id,'skrip',{product:it.productId,item:it.id,mode:k},{est:k==='vo'?SK_EST.vo:SK_EST.hs,lab:k==='vo'?'Claude tulis point VO':'Claude tulis 4 Hard Sell + 2 Cerita'})}
+  catch(e){ui.skErr[it.id]='Tak dapat hantar ke Mac mini: '+String((e&&(e.message||e.code))||'semak internet').slice(0,100);clearInterval(tick)}
+  el.dataset.s?kalSheet(it.id):render(true)};

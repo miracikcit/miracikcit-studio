@@ -3,15 +3,20 @@
    Worker `run_skrip` tulis products/<id>.skrip {at, step, mode, bagLabel, scripts[6]{label, kind, acc, gaya, ttOnly, points, title, angle, hook{say,text}, beats[{t,shot,do,say,text}], cta, caption}, shots[{id,shot,how,for[]}], prep[]}.
    Dibuat sendiri selepas nota; butang Buat skrip untuk produk yang dah ada nota. Tick shot disimpan dalam items/<id>.shotDone [id shot]. */
 const skOf=it=>{const p=it&&it.productId&&get('products',it.productId);return p&&p.skrip&&(p.skrip.scripts||[]).length?p.skrip:null};
-function skripBtn(it){if(!it.productId||!get('products',it.productId))return '';const sk=skOf(it),run=ui.skUp&&ui.skUp[it.id];
+/* 29 Nov: skrip = kerja Mac mini dengan % sebenar (jobGo, kunci 'sk:<item>', sama dengan butang HARD SELL / SOFT VO). Nota masih dibuat = tunjuk % nota. */
+function skripBtn(it){const nk='nota:'+it.id,k='sk:'+it.id;
+  if(!it.productId||!get('products',it.productId))return jbOf(nk)?`<button class="btn sm st-run" disabled><i class="spin"></i>Skrip lepas nota</button>`:'';
+  const sk=skOf(it),run=ui.skUp&&ui.skUp[it.id];
+  if(jbOf(k))return jbBtn(k,'Skrip')+(typeof isJob==='function'&&isJob(it)?'':jbWait(k));   /* kad kerja: status penuh dalam kotak HARD SELL / SOFT VO */
   if(run)return `<button class="btn sm st-run" disabled><i class="spin"></i>${esc(run)}</button>`;
-  if(!sk)return `<button class="btn sm" data-act="skMake" data-id="${it.id}">Buat skrip</button>${tok(TOK.nota,'Claude tulis 4 Hard Sell + 2 Cerita (atau point VO) dan shot list dari nota')}`;
+  if(!sk)return `<button class="btn sm" data-act="skMake" data-id="${it.id}">Buat skrip</button>${tok(TOK.nota,'Claude tulis 4 Hard Sell + 2 Cerita (atau point VO) dan shot list dari nota')}${jbFail(k,'Skrip gagal','skMake',it.id)}`;
   const n=(sk.shots||[]).length,d=(it.shotDone||[]).filter(x=>(sk.shots||[]).some(s=>s.id===x)).length;
   return `<button class="btn sm${d&&d>=n?' st-done':''}" data-act="skOpen" data-id="${it.id}">${d&&d>=n?IC.check:''}Skrip · ${d}/${n} shot</button>`}
-A.skMake=async el=>{const it=get('items',el.dataset.id);if(!it||!window.studioJob)return;ui.skUp=ui.skUp||{};ui.skUp[it.id]='Tulis skrip...';render(true);
-  try{const r=await studioJob('skrip',{product:it.productId,item:it.id},15*60000);if(r&&r.product)save('products',r.product);toast('Skrip siap: '+(r.n||6)+' video')}
-  catch(e){toast('Skrip gagal: '+String((e&&(e.message||e.code))||'cuba lagi').slice(0,80))}
+A.skMake=async el=>{const it=get('items',el.dataset.id);if(!it||!window.studioCall||jbOf('sk:'+it.id))return;ui.skUp=ui.skUp||{};ui.skUp[it.id]='Hantar…';render(true);
+  try{await jobGo('sk:'+it.id,'skrip',{product:it.productId,item:it.id},{lab:'Claude tulis skrip 6 video'})}
+  catch(e){ui.jbErr=ui.jbErr||{};ui.jbErr['sk:'+it.id]={m:'Tak dapat hantar ke Mac mini: '+String((e&&(e.message||e.code))||'semak internet').slice(0,80)}}
   finally{delete ui.skUp[it.id];render(true)}};
+JB_DONE.skrip=(key,r)=>{if(r&&r.product)save('products',r.product);toast(r&&r.mode==='vo'?'Point VO siap, masuk senarai VO':'Skrip siap: '+((r&&r.n)||6)+' video')};
 const SK_ACC=s=>`<span class="tpwho ${s.acc==='miracikcitjuga'?'j':'m'}">@${esc(s.acc)}</span><span class="sellb on${s.gaya==='hard'?' h':''} skg">${s.kind==='faceless'?'Hard Sell · faceless':s.kind==='hs'?(s.ttOnly?'Hard Sell · TikTok sahaja':'Hard Sell'):s.kind==='cerita'?'Cerita · soft':s.kind==='vo'?'Soft VO':(s.gaya==='hard'?(s.ttOnly?'Hard · TikTok sahaja':'Hard'):'Soft')}</span>`;
 function skBody(it){const sk=skOf(it);if(!sk)return '<p class="meta">Belum ada skrip.</p>';const tab=ui.skTab==null?'shots':ui.skTab;const done=new Set(it.shotDone||[]);
   const seg=`<div class="skseg" role="tablist">${[['shots','Shot list']].concat(sk.scripts.map((s,i)=>[String(i),s.label||'V'+(i+1)])).map(([k,l])=>{const s=sk.scripts[+k];

@@ -24,8 +24,10 @@ function smpListing(it){const l=it.listing||{};const busy=ui.lsUp&&ui.lsUp[it.id
   const st=busy||air?' st-run':l.n?' st-done':'';
   return `<button class="btn sm${st}" data-act="lsAdd" data-id="${it.id}"${busy?' disabled':''}>${busy?'<i class="spin"></i>'+esc(busy):air?'<i class="spin"></i>AirDrop'+(air.done?' · '+air.done:''):(l.n?IC.check+l.n+' gambar':IC.up+'Gambar listing')}</button><button class="btn sm${lk?' st-done':''}" data-act="smpLink" data-id="${it.id}">${lk?IC.check+'Link':'+ Link'}</button>`}
 /* Butang Nota berwarna: kelabu = belum, kuning = sedang buat, hijau = siap */
-function notaBtn(it,act){const run=ui.notaUp&&ui.notaUp[it.id];const done=it.nota||it.productId;
-  return `<button class="btn sm${run?' st-run':done?' st-done':''}" data-act="${act||'nota'}" data-id="${it.id}"${run?' disabled':''}>${run?'<i class="spin"></i>'+esc(run):done?IC.check+'Nota':'Nota'}</button>${done?'':tok(TOK.nota,'Claude baca gambar listing dan tulis nota')}`}
+/* 29 Nov: nota = kerja Mac mini dengan % sebenar (jobGo, kunci 'nota:<item>'), Menunggu giliran bila beratur, kotak merah + Cuba lagi bila gagal */
+function notaBtn(it,act){const k='nota:'+it.id,run=jbOf(k)||(ui.notaUp&&ui.notaUp[it.id]);const done=it.nota||it.productId;
+  if(run)return (jbOf(k)?jbBtn(k,'Nota'):`<button class="btn sm st-run" disabled><i class="spin"></i>${esc(run)}</button>`)+(typeof isJob==='function'&&isJob(it)?'':jbWait(k));
+  return `<button class="btn sm${done?' st-done':''}" data-act="${act||'nota'}" data-id="${it.id}">${done?IC.check+'Nota':'Nota'}</button>${done?'':tok(TOK.nota,'Claude baca gambar listing dan tulis nota, kemudian skrip')}${done?'':jbFail(k,'Nota gagal','smpNotaBtn',it.id)}`}
 function sampleBlock(it){if(!it.sample||sampleDone(it))return '';
   return `<div class="rowh" style="align-items:center;margin-top:10px;border-top:1px solid var(--line);padding-top:10px"><span class="meta">Sample ${smpPlat(it.sample.plat)}</span>${smpBadge(it)}</div>`}
 const activeSamples=()=>S.items.filter(it=>it.sample&&!sampleDone(it)).sort((a,b)=>a.sample.postBy.localeCompare(b.sample.postBy));
@@ -162,12 +164,15 @@ A.lsUpGo=el=>{closeModal();if(!ASSETS){toast('Upload tak tersedia di sini');retu
     catch(e){delete ui.lsUp[id];render(true);toast('Gagal masa '+step+': '+String((e&&(e.message||e.code))||'cuba lagi').slice(0,80))}
     finally{ids.forEach(x=>ASSETS.delete(x).catch(()=>{}))}},true)};
 /* Nota: Claude Opus 5.5 (effort low) dalam Mac mini baca gambar listing terus, templat sama macam nota Bath Garden */
-async function smpNota(it){if(!window.studioJob||!(it.listing&&it.listing.folder))return;ui.notaUp=ui.notaUp||{};ui.notaUp[it.id]='Buat nota...';render(true);
-  try{const r=await studioJob('nota',{item:it.id,folder:it.listing.folder,name:it.title,plat:it.sample?smpPlat(it.sample.plat):'',link:it.shopee||it.tiktok||''},15*60000);
-    if(r.product)save('products',r.product);const cur=get('items',it.id)||it;const nx=Object.assign({},cur,{productId:r.productId,noteAt:Date.now()});delete nx.nota;save('items',nx);toast('Nota siap untuk '+it.title)}
-  catch(e){toast('Nota gagal: '+String((e&&(e.message||e.code))||'cuba lagi').slice(0,80))}
+async function smpNota(it){if(!window.studioCall||!(it.listing&&it.listing.folder)||jbOf('nota:'+it.id))return;ui.notaUp=ui.notaUp||{};ui.notaUp[it.id]='Hantar…';render(true);
+  try{await jobGo('nota:'+it.id,'nota',{item:it.id,folder:it.listing.folder,name:it.title,plat:it.sample?smpPlat(it.sample.plat):'',link:it.shopee||it.tiktok||''},{lab:'Claude tulis nota + skrip'})}
+  catch(e){ui.jbErr=ui.jbErr||{};ui.jbErr['nota:'+it.id]={m:'Tak dapat hantar ke Mac mini: '+String((e&&(e.message||e.code))||'semak internet').slice(0,80)}}
   finally{delete ui.notaUp[it.id];render(true)}}
-A.smpNotaBtn=el=>{const it=get('items',el.dataset.id);if(it.nota||it.productId){A.nota(el);return}if(!(it.listing&&it.listing.n)){toast('Tambah gambar listing dulu, nota dibuat sendiri');return}smpNota(it)};
+/* nota siap (walaupun app ditutup masa tunggu): worker dah simpan products/<id> dan pautkan item; app salin ke data sendiri */
+JB_DONE.nota=(key,r)=>{const id=key.slice(5),it=get('items',id);if(r.product)save('products',r.product);
+  if(it&&r.productId&&it.productId!==r.productId){const nx=Object.assign({},it,{productId:r.productId,noteAt:Date.now()});delete nx.nota;save('items',nx)}
+  toast('Nota + skrip siap'+(it?' untuk '+it.title:''))};
+A.smpNotaBtn=el=>{const it=get('items',el.dataset.id);if(!it)return;if(it.nota||it.productId){A.nota(el);return}if(!(it.listing&&it.listing.n)){toast('Tambah gambar listing dulu, nota dibuat sendiri');return}smpNota(it)};
 /* Link produk (Shopee / TikTok): simpan dalam kad + link.txt dalam folder R1. Caption generator terus jumpa link ni. */
 A.smpLink=el=>{const it=get('items',el.dataset.id);
   modal(`<h2>Link produk</h2><p class="meta">${esc(it.title)}</p>
