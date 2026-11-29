@@ -117,7 +117,7 @@
     return `<div class="edlist sbv">${head}<div class="sb-vtop">${prev}<div class="sb-vinf"><b>${pill(v)}${esc(v.title || v.k)}</b><span class="el-meta">${accTxt(Object.assign({}, v, { dur }))}</span>
       <div class="sb-hook"><span class="el-eye">Hook ${hi + 1}/${(v.hooks || []).length}${h.type ? ' · ' + esc(h.type) : ''}</span><b>“${esc(h.say || '')}”</b><small>${esc(h.lab || '')} · teks: ${esc(h.text || '')}</small></div>
       ${(v.kw || []).length ? `<div class="sb-kw">${v.kw.map(k => `<span>${esc(k)}</span>`).join('')}</div>` : ''}</div></div>
-      ${track}${err}${acts}${v.old && !built ? '<p class="el-note">Storyboard dibuat semula: Lulus sekali lagi untuk bina draf baru.</p>' : ''}
+      ${track}${err}${acts}${v.old && !built && !building ? '<p class="el-note">Storyboard dibuat semula: Lulus sekali lagi untuk bina draf baru.</p>' : ''}
       <p class="el-eye">Babak</p><div class="sb-scs">${sc}</div>${v.note ? `<p class="el-note">${esc(v.note)}</p>` : ''}
       ${U.hk === v.k ? hookSheet(d, v) : U.redo === v.k ? redoSheet(v) : ''}</div>`;
   }

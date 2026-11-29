@@ -485,8 +485,15 @@ def _clean_vplan(plan, v, j):
             seen.add(pk)
             br.append({"seg": sid, "pick": pk})
     lst = str(j.get("listing") or "")
-    kw = [re.sub(r"[^\w]", "", str(x)).lower() for x in (j.get("kw") or [])][:8]
-    top2 = re.sub(r"\s+", " ", str(j.get("top2") or "PROMO MURAH")).strip()[:24]
+    kw = []   # satu perkataan setiap kata kunci (Claude kadang beri frasa): pecah, buang perkataan biasa
+    for x in j.get("kw") or []:
+        for w in re.findall(r"[^\W_]+", str(x).lower()):
+            if (len(w) >= 3 or w.isdigit()) and w not in STOP and w not in kw:
+                kw.append(w)
+    kw = kw[:8]
+    top2 = re.sub(r"\s+", " ", str(j.get("top2") or "PROMO MURAH")).strip()
+    if len(top2) > 24:   # potong pada sempadan perkataan
+        top2 = top2[:25].rsplit(" ", 1)[0]
     if PRICE.search(top2):
         top2 = "PROMO MURAH"
     cm = re.sub(r"\s+", " ", str(j.get("comment") or "")).strip()[:90]
@@ -1021,6 +1028,8 @@ def _one_run(ctx, plan, folder, k, cfg, mode, note):
             got = _clean_vplan(plan, v, j)
             if not got:
                 raise RuntimeError("Jawapan Claude tak boleh dipakai")
+            first = got["hooks"][0]["seg"]   # hook pilihan lain dikekalkan selepas hook baru (Tukar hook masih ada pilihan)
+            got["hooks"] = (got["hooks"] + [h for h in vp["hooks"] if h["seg"] not in [x["seg"] for x in got["hooks"]] and h["seg"] not in got["body"]])[:6]
             v["plan"] = got
         with PLOCK:   # gabung dengan plan.json terkini (video lain mungkin berubah sementara Claude jawab)
             pf = os.path.join(folder, "sb", "plan.json")
@@ -1040,6 +1049,12 @@ def _one_run(ctx, plan, folder, k, cfg, mode, note):
                 keep["st"] = "draf"
         _publish(ctx, plan, folder, only=k)
         ctx.vid(k, **keep)
+        try:   # pilihan hook Mira dalam app ikut senarai hook baru
+            sel = ctx.sheet.call("dget", path="sbsel/" + ctx.sid).get("doc") or {}
+            sel[k] = keep.get("hook", 0)
+            ctx.sheet.call("dset", path="sbsel/" + ctx.sid, data=sel)
+        except Exception:
+            pass
     except Exception as e:
         W.log.exception("sb_%s gagal: %s %s", mode, ctx.sid, k)
         try:
