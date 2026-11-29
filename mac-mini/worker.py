@@ -912,24 +912,42 @@ def run_subjek(file_id, sheet):
 def run_listing_save(inp, sheet):
     """Simpan gambar listing dari app ke R1. PRODUCT LISTING/<produk>, kemudian baca teks gambar (Apple Vision, percuma)."""
     import base64
+    folder, dest = listing_folder(inp.get("name"), inp.get("folder"))
+    os.makedirs(dest, exist_ok=True)
+    files = []
+    for fid in inp.get("files") or []:
+        f = sheet.call("file_get", id=fid)
+        files.append((f.get("name") or "", base64.b64decode(f["b64"])))
+    out = listing_ingest(dest, str(inp.get("name") or "Produk"), files)
+    links = [("Shopee", inp.get("shopee")), ("TikTok", inp.get("tiktok"))]
+    if any(v for _, v in links):
+        with open(os.path.join(dest, "link.txt"), "w") as fh:
+            fh.write("".join("%s: %s\n" % (k, v) for k, v in links if v))
+    out["folder"] = folder
+    return out
+
+
+def listing_folder(name, folder=""):
+    """(nama folder, path) dalam R1. PRODUCT LISTING: folder sedia ada kalau sah, jika tidak padan nama produk."""
     base = os.path.join(STUDIO_BASE, "R1. PRODUCT LISTING")
-    name = re.sub(r'[\\/:*?"<>|]+', " ", str(inp.get("name") or "Produk")).strip()[:60] or "Produk"
-    folder = str(inp.get("folder") or "").strip()
+    name = re.sub(r'[\\/:*?"<>|]+', " ", str(name or "Produk")).strip()[:60] or "Produk"
+    folder = str(folder or "").strip()
     if not folder or os.path.sep in folder or not os.path.isdir(os.path.join(base, folder)):
         folder = name
-        low = name.lower()
         for d in (os.listdir(base) if os.path.isdir(base) else []):
-            if d.lower() == low:
+            if d.lower() == name.lower():
                 folder = d
                 break
-    dest = os.path.join(base, folder)
-    os.makedirs(dest, exist_ok=True)
+    return folder, os.path.join(base, folder)
+
+
+def listing_ingest(dest, name, files):
+    """files: [(nama asal, bytes)] -> JPEG 1600 px dalam dest + teks (Apple Vision). 29 Nov: dikongsi upload app dan AirDrop."""
     tag = re.sub(r"\W+", "", name.split()[0] if name.split() else "listing") or "listing"
     tool = os.path.join(os.path.dirname(os.path.abspath(__file__)), "bin", "ocr")
     texts, saved = [], 0
-    for fid in inp.get("files") or []:
-        f = sheet.call("file_get", id=fid)
-        raw = base64.b64decode(f["b64"])
+    for fname, raw in files:
+        ext = (os.path.splitext(fname or "")[1]) or ".img"
         n = len([x for x in os.listdir(dest) if not x.startswith(".") and x != "link.txt"]) + 1
         path = os.path.join(dest, "%s_listing_%02d.jpg" % (tag, n))
         while os.path.exists(path):
@@ -937,13 +955,13 @@ def run_listing_save(inp, sheet):
             path = os.path.join(dest, "%s_listing_%02d.jpg" % (tag, n))
         # Jimat ruang: kecilkan ke 1600 px, JPEG 80 %. Kalau sips gagal, simpan fail asal.
         with tempfile.TemporaryDirectory(prefix="miracikcit-ls-") as tmp:
-            src = os.path.join(tmp, "in" + ((os.path.splitext(f.get("name") or "")[1]) or ".img"))
+            src = os.path.join(tmp, "in" + ext)
             with open(src, "wb") as fh:
                 fh.write(raw)
             r = subprocess.run(["sips", "-Z", "1600", "-s", "format", "jpeg", "-s", "formatOptions", "80", src, "--out", path],
                                capture_output=True, text=True, timeout=60)
             if r.returncode != 0 or not os.path.exists(path):
-                path = os.path.splitext(path)[0] + ((os.path.splitext(f.get("name") or "")[1]) or ".jpg").lower()
+                path = os.path.splitext(path)[0] + (ext if ext != ".img" else ".jpg").lower()
                 with open(path, "wb") as fh:
                     fh.write(raw)
         saved += 1
@@ -952,12 +970,8 @@ def run_listing_save(inp, sheet):
             texts.append(" ".join(l.get("t", "") for l in json.loads(r.stdout or "[]")))
         except Exception:
             log.warning("OCR listing gagal: %s", path)
-    links = [("Shopee", inp.get("shopee")), ("TikTok", inp.get("tiktok"))]
-    if any(v for _, v in links):
-        with open(os.path.join(dest, "link.txt"), "w") as fh:
-            fh.write("".join("%s: %s\n" % (k, v) for k, v in links if v))
     total = len([x for x in os.listdir(dest) if not x.startswith(".") and x != "link.txt"])
-    return {"folder": folder, "saved": saved, "total": total, "text": "\n".join(t for t in texts if t.strip())[:12000]}
+    return {"saved": saved, "total": total, "text": "\n".join(t for t in texts if t.strip())[:12000]}
 
 
 NOTA_PROMPT = """Kau sediakan NOTA VIDEO JUALAN untuk @miracikcit, content creator Malaysia yang jual produk melalui video pendek TikTok / Reels / Shopee (Bahasa Melayu santai). Ini nota rujukan dan idea, BUKAN skrip.
