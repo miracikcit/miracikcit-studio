@@ -61,7 +61,7 @@ A.peStep=el=>{thUi().step=+el.dataset.x;render(true);window.scrollTo(0,0);peSave
 
 /* 1 · Gambar */
 function peGambar(){const t=thUi();
-  if(!t.imgs.length)return plMakeBox(t)+`<div class="card big glass"><span class="num">1 · Gambar</span><div class="pe-act"><button class="btn solid tab" data-act="thPick">${IC.up}Upload gambar</button><button class="btn" data-act="peCar">Dari video</button><button class="btn" data-act="peDesign">Dari Design</button></div><div class="pe-act"><button class="btn" data-act="peStep" data-x="3">Tanpa gambar</button></div></div>`;
+  if(!t.imgs.length)return plMakeBox(t)+`<div class="card big glass"><span class="num">1 · Gambar</span><div class="pe-act"><button class="btn solid tab" data-act="thPick">${IC.up}Upload gambar</button><button class="btn" data-act="peCar">Dari video</button><button class="btn" data-act="peDesign">Dari Design</button><button class="btn" data-act="peKit">Kit Design</button></div><div class="pe-act"><button class="btn" data-act="peStep" data-x="3">Tanpa gambar</button></div></div>`;
   return plMakeBox(t)+`<div class="card big glass"><div class="rowh" style="align-items:center"><span class="num">1 · Gambar</span><span class="meta">${t.imgs.length}/10</span></div>
     <div class="pe-grid">${t.imgs.map((x,i)=>`<div class="pe-tile"><button type="button" data-act="peGo" data-x="${i}" aria-label="Edit gambar ${i+1}">${plThumb(x)}</button><b>${i+1}</b><button type="button" class="pe-x" data-act="peDelAt" data-x="${i}" aria-label="Buang gambar ${i+1}">${IC.x}</button></div>`).join('')}${t.imgs.length<10?`<button type="button" class="pe-tile add" data-act="thPick" aria-label="Tambah gambar">${IC.plus}</button>`:''}</div>
     <div class="pe-act"><button class="btn" data-act="peCar">Dari video</button><button class="btn" data-act="peDesign">Dari Design</button><button class="btn solid tab" data-act="peStep" data-x="2">Seterusnya: Edit</button></div></div>`}
@@ -427,3 +427,7 @@ A.peAutoGo=async el=>{const d=(S.phdraft||[]).find(x=>x.id===el.dataset.id);if(!
   t.step=2;t.points=String(d.points||'');t.itemId=d.item||'';t.prod=d.prod||'';if(!t.plats||!t.plats.length)t.plats=['th','ig','tt','fb'];
   const c=d.caps||{};t.res={versions:c.th?[{text:c.th}]:[],tips:[],fb:c.fb||'',ig:c.ig||'',tt:c.tt||''};t.edit={};t.postIds={};t.done=false;t.rp=c.th?'th':(t.plats.find(k=>c[k])||'th');t.from='Draf auto';
   save('phdraft',Object.assign({},d,{status:'dibuka',opened:Date.now()}));if(typeof peSaveSoon==='function')peSaveSoon();render(true);toast('Draf dibuka: betulkan slide, kemudian Posting')};
+
+/* 29 Nov 2026 (Fasa 3): Design digabung ke Posting Gambar. Kit Design (doodle / comel / majalah) dibuka dari langkah Gambar;
+   bila siap, "Hantar ke Posting Gambar" bawa slide balik ke sini. Tile Design dibuang dari Lagi. */
+A.peKit=()=>{ui.crFromPe=1;go('design')};

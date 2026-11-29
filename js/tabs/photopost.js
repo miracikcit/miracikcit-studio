@@ -2,24 +2,28 @@
    Photo Editor langkah 4 "Hantar ke To Publish" simpan satu doc `photos/<id>`:
    {no, title, prod, created, th, imgs:{'3:4':[id Drive], '4:5':[..], '9:16':[..]}, units:[{rows:[{k,p,v,text,ok,link}], date,time,acc,fixed}]}.
    Unit 0 = Threads versi 1 + Facebook + Instagram + TikTok (hari yang sama); unit 1, 2 = Threads versi 2, 3 (hari berikutnya).
-   Slot: app pilih sendiri, HANYA pada hari yang slot videonya tak cukup (ada slot kosong), satu unit sehari. Dikira semula setiap kali
+   Slot (29 Nov, ganti 'hari slot video kosong'): Threads setiap hari, carousel Isnin / Rabu / Jumaat (ppSched). Dikira semula setiap kali
    (video baru boleh ambil slot tu) sehingga Mira tanda Scheduled pada mana-mana baris: masa tu tarikh dikunci (`fixed`).
-   Dalam kad hari: Reels di atas, posting gambar di bawah. Rekod dalam Studio sahaja, tiada Sheet. 0 token. */
+   Dalam kad hari: Reels di atas, posting gambar di bawah. Rekod juga ke tab Sheet PHOTO POSTS (29 Nov). 0 token. */
 const PP_L={th:'Threads',fb:'Facebook',ig:'Instagram',tt:'TikTok'};
 const PP_R={th:'3:4',fb:'4:5',ig:'4:5',tt:'9:16'};
 const ppNo=p=>'P-'+String(p.no||0).padStart(3,'0');
 const ppDone=u=>!!(u.rows||[]).length&&u.rows.every(r=>r.ok);
-function ppPlan(plan,groups,now){now=now||new Date();const today=ymd(now),out=[],used=new Set(),last={};
-  let days;
-  if(plan&&groups)days=schedWarn(plan,groups,now).days;
-  else days=Array.from({length:14},(_,i)=>({date:addDays(today,i+1),empty:[{t:'12:00',a:'miracikcit',k:'J'}]}));
+/* 29 Nov 2026 (Mira, workflow baru): posting gambar dapat SLOT SENDIRI, tak lagi tunggu slot video kosong.
+   Threads setiap hari (thT, lalai 21:00), carousel (unit yang ada IG / TikTok / FB) hari car (lalai Isnin, Rabu, Jumaat) pukul carT (12:00).
+   Boleh ubah dalam settings/main.photoSched {car:[1,3,5], carT, thT, acc}. Rekod ke tab Sheet PHOTO POSTS (ppSheetSync). */
+const PP_SCHED_DEF={car:[1,3,5],carT:'12:00',thT:'21:00',acc:'miracikcit'};
+const ppSched=()=>Object.assign({},PP_SCHED_DEF,(S.settings&&S.settings.photoSched)||{});
+const ppIsCar=u=>(u.rows||[]).some(r=>r.p!=='th'),ppHasTh=u=>(u.rows||[]).some(r=>r.p==='th');
+function ppPlan(plan,groups,now){now=now||new Date();const today=ymd(now),nowT=pad(now.getHours())+':'+pad(now.getMinutes()),cf=ppSched(),out=[],uC=new Set(),uT=new Set(),last={};
   const all=(S.photos||[]).slice().sort((a,b)=>(a.created||0)-(b.created||0)).flatMap(p=>(p.units||[]).map((u,i)=>({p,u,i})));
-  all.forEach(x=>{const u=x.u,dn=ppDone(u);if(u.date&&(dn||(u.fixed&&u.date>=today))){out.push(Object.assign({date:u.date,time:u.time,acc:u.acc,st:dn?'done':'fixed'},x));used.add(u.date);if(!last[x.p.id]||last[x.p.id]<u.date)last[x.p.id]=u.date}});
-  all.filter(x=>!out.some(o=>o.p===x.p&&o.i===x.i)).forEach(x=>{const after=last[x.p.id]||'';
-    const d=days.find(d=>d.empty.length&&!used.has(d.date)&&d.date>after);
-    if(!d){out.push(Object.assign({date:'',time:'',acc:'',st:'wait'},x));return}
-    const s=d.empty.find(s=>s.a==='miracikcit'&&s.k!=='C')||d.empty.find(s=>s.k!=='C')||d.empty[0];
-    out.push(Object.assign({date:d.date,time:s.t,acc:s.a,st:'auto'},x));used.add(d.date);last[x.p.id]=d.date});
+  const mark=(u,d)=>{if(ppIsCar(u))uC.add(d);if(ppHasTh(u))uT.add(d)};
+  all.forEach(x=>{const u=x.u,dn=ppDone(u);if(u.date&&(dn||(u.fixed&&u.date>=today))){out.push(Object.assign({date:u.date,time:u.time,acc:u.acc,st:dn?'done':'fixed'},x));mark(u,u.date);if(!last[x.p.id]||last[x.p.id]<u.date)last[x.p.id]=u.date}});
+  all.filter(x=>!out.some(o=>o.p===x.p&&o.i===x.i)).forEach(x=>{const u=x.u,car=ppIsCar(u),t=car?cf.carT:cf.thT,after=last[x.p.id]||'';let got='';
+    for(let i=0;i<70&&!got;i++){const d=addDays(today,i);if(d<=after||(i===0&&nowT>=t))continue;const wd=new Date(d+'T00:00:00').getDay();
+      if(car?(cf.car.includes(wd)&&!uC.has(d)&&(!ppHasTh(u)||!uT.has(d))):!uT.has(d))got=d}
+    if(!got){out.push(Object.assign({date:'',time:'',acc:'',st:'wait'},x));return}
+    out.push(Object.assign({date:got,time:t,acc:cf.acc,st:'auto'},x));mark(u,got);last[x.p.id]=got});
   return out}
 let ppC=null,ppAt=0;
 function ppPlanC(){if(!ppC||Date.now()-ppAt>3000){try{const g=typeof parseSheet==='function'?parseSheet():null;ppC=g?ppPlan(schedPlan(g),g):ppPlan(null,null)}catch(e){ppC=[]}ppAt=Date.now()}return ppC}
@@ -64,3 +68,14 @@ A.ppDel=el=>confirmBox('Buang posting gambar ni? Gambarnya dalam Drive dibuang s
 A.ppJump=()=>{const o=ppOpen()[0];const c=o&&document.getElementById(o.date?'pp-'+o.p.id+'-'+o.i:'pp-wait');if(c)tpFlash(c)};
 /* Published: senarai posting gambar di bawah senarai video */
 (()=>{const base=V.published;V.published=()=>{const h=base();return ui.carOpen&&get('carousel',ui.carOpen)?h:h+ppPublished()}})();
+
+/* ---------- Rekod posting gambar ke Sheet tab PHOTO POSTS (29 Nov 2026) ----------
+   No | Tajuk | Produk | Tarikh | Masa | Akaun | Platform | Jenis | Status | Link. Ditulis semula (A2:J) paling kerap setiap 3 minit bila Studio dibuka. */
+let ppShAt=0,ppShN=0,ppShSig='';
+async function ppSheetSync(force){if(mode!=='live'||!MCP||typeof sheetWrite!=='function')return;if(!force&&Date.now()-ppShAt<180000)return;ppShAt=Date.now();
+  const st=o=>o.st==='done'?'Posted':o.st==='fixed'?'Dijadual':o.st==='wait'?'Tunggu slot':'Auto';
+  const rows=ppPlanC().slice().sort((a,b)=>(a.date||'9').localeCompare(b.date||'9')||(a.time||'').localeCompare(b.time||'')).flatMap(o=>(o.u.rows||[]).map(r=>{const pr=o.p.prod&&get('products',o.p.prod);
+    return [ppNo(o.p),String(o.p.title||''),pr?String(pr.name||''):String(o.p.prod||''),o.date||'',o.time||'',o.acc||'',PP_L[r.p]||r.p,ppIsCar(o.u)?'Carousel':'Threads',r.ok?'Posted':st(o),r.link||'']}));
+  const sig=JSON.stringify(rows);if(sig===ppShSig&&!force)return;
+  const n=Math.max(rows.length,ppShN),vals=rows.concat(Array.from({length:n-rows.length},()=>Array(10).fill('')));
+  if(n)await sheetWrite('PHOTO POSTS!A2:J'+(n+1),vals);ppShN=rows.length;ppShSig=sig}

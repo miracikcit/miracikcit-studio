@@ -194,12 +194,13 @@ function autoSheet(){if(mode!=='live'||!sheetRaw.PRODUCTS||Date.now()-autoSheetA
   /* 24 Nov: tanda doc edpwa yang dah published (sama syarat dengan tab Editor) supaya app Editor sendiri sorok dari senarai */
   (S.edpwa||[]).forEach(e=>{const pub=e.final==='siap'&&edPublished({name:e.title,folder:String(e.dir||'').split('/CLAUDE EDITS/')[1]||''});if(!!e.pub!==pub)save('edpwa',Object.assign({},e,{pub}),true)});
   autoSched().catch(()=>{});   /* 24 Nov: jadual posting */
+  if(typeof ppSheetSync==='function')ppSheetSync().catch(()=>{});   /* 29 Nov: rekod posting gambar ke Sheet PHOTO POSTS */
   try{rawPlanSync()}catch(e){}   /* 25 Nov: pelan raw footage untuk Mac mini */
   if(moved){render();toast(moved+' item lama dipindah ke Published (video dah ada dalam Sheet)')}}
 
 /* Lagi: semua alat dan rekod yang jarang guna */
 V.lagi=()=>{const sv=sheetView();const t=(k,num,lab,icon)=>{const c=TAB[k].c;return `<button class="hbox glass mini" style="--c:${c}" data-act="go" data-id="${k}">${icon?`<b style="display:flex;color:${c}">${IC[icon].replace('<svg ','<svg style="width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round" ')}</b>`:`<b>${num}</b>`}<span class="l">${lab}</span></button>`};
-  return head('Alat dan rekod')+`<div class="mgrid">${t('inspiration',S.inspo.length+S.gaya.length,'Rujukan')}${t('design',S.design.filter(c=>!c.gone).length,'Design')}${t('media-kit',3,'Media Kit')}${t('footage',S.footage.length,'Footage')}${t('caption',0,'Caption','caption')}${t('threads',0,'Posting Gambar','threads')}${t('transcribe',0,'Transcribe','transcribe')}${t('ideas',byStage('ideas').length,'Ideas')}${t('kalendar',kalItems().filter(it=>it.shootDate&&it.shootDate>=ymd(new Date())).length,'Kalendar shoot','kalendar')}</div>
+  return head('Alat dan rekod')+`<div class="mgrid">${t('inspiration',S.inspo.length+S.gaya.length,'Rujukan')}${t('media-kit',3,'Media Kit')}${t('footage',S.footage.length,'Footage')}${t('caption',0,'Caption','caption')}${t('threads',0,'Posting Gambar + Kit','threads')}${t('transcribe',0,'Transcribe','transcribe')}${t('ideas',byStage('ideas').length,'Ideas')}${t('kalendar',kalItems().filter(it=>it.shootDate&&it.shootDate>=ymd(new Date())).length,'Kalendar shoot','kalendar')}</div>
   ${(()=>{const v=sorterRaw||[],cell=(r,c)=>String(((v[r]||[])[c])??'').trim();return `<div class="card glass tp hpc" style="--c:#8676BE"><div class="hphd" style="cursor:default"><b class="tpn hpn zero">${IC.footage}</b><span><strong>Sort gambar peribadi</strong><em>Footage Sorter di Mac mini · iCloud ke PERTAMA</em></span></div>${sorterPersonal(+cell(4,2)||0,+cell(4,3)||0)}</div>`})()}`};
 
 /* 2026-11-25 (Mira): gambar peribadi. Kad beritahu bila patut sort (iCloud 80% ke atas, atau 30 hari sejak Start sort terakhir)

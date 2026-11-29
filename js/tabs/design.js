@@ -25,7 +25,7 @@ V.design=()=>{const u=crUi();
   if(u.form)return crFormView();
   const c=u.open&&get('design',u.open);if(c)return crDetail(c);
   const L=crSorted();
-  return head('Edit gambar · 0 token',`<button class="btn solid tab" data-act="crNew">${IC.plus}Buat baru</button>`)+
+  return head('Kit Design · 0 token',`<button class="btn sm" data-act="go" data-id="threads">← Posting Gambar</button><button class="btn solid tab" data-act="crNew">${IC.plus}Buat baru</button>`)+
    `<div class="card glass crsteps"><div><b>1</b>Pilih gambar</div><div><b>2</b>Pilih templat</div><div><b>3</b>Generate</div></div>`+
    `<p class="meta" style="margin:10px 0 14px">Templat baru datang dari <a href="#inspiration">Rujukan</a>: dump apa yang kau suka di sana.</p>`+
    (L.length?`<div class="crlist">${L.map(crCard).join('')}</div>`:`<div class="empty">Belum ada design. Tekan Buat baru, pilih gambar kau.</div>`)};
