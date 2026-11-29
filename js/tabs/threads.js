@@ -61,8 +61,8 @@ A.peStep=el=>{thUi().step=+el.dataset.x;render(true);window.scrollTo(0,0);peSave
 
 /* 1 · Gambar */
 function peGambar(){const t=thUi();
-  if(!t.imgs.length)return `<div class="card big glass"><span class="num">1 · Gambar</span><div class="pe-act"><button class="btn solid tab" data-act="thPick">${IC.up}Upload gambar</button><button class="btn" data-act="peCar">Dari video</button><button class="btn" data-act="peDesign">Dari Design</button></div><div class="pe-act"><button class="btn" data-act="peStep" data-x="3">Tanpa gambar</button></div></div>`;
-  return `<div class="card big glass"><div class="rowh" style="align-items:center"><span class="num">1 · Gambar</span><span class="meta">${t.imgs.length}/10</span></div>
+  if(!t.imgs.length)return plMakeBox(t)+`<div class="card big glass"><span class="num">1 · Gambar</span><div class="pe-act"><button class="btn solid tab" data-act="thPick">${IC.up}Upload gambar</button><button class="btn" data-act="peCar">Dari video</button><button class="btn" data-act="peDesign">Dari Design</button></div><div class="pe-act"><button class="btn" data-act="peStep" data-x="3">Tanpa gambar</button></div></div>`;
+  return plMakeBox(t)+`<div class="card big glass"><div class="rowh" style="align-items:center"><span class="num">1 · Gambar</span><span class="meta">${t.imgs.length}/10</span></div>
     <div class="pe-grid">${t.imgs.map((x,i)=>`<div class="pe-tile"><button type="button" data-act="peGo" data-x="${i}" aria-label="Edit gambar ${i+1}">${plThumb(x)}</button><b>${i+1}</b><button type="button" class="pe-x" data-act="peDelAt" data-x="${i}" aria-label="Buang gambar ${i+1}">${IC.x}</button></div>`).join('')}${t.imgs.length<10?`<button type="button" class="pe-tile add" data-act="thPick" aria-label="Tambah gambar">${IC.plus}</button>`:''}</div>
     <div class="pe-act"><button class="btn" data-act="peCar">Dari video</button><button class="btn" data-act="peDesign">Dari Design</button><button class="btn solid tab" data-act="peStep" data-x="2">Seterusnya: Edit</button></div></div>`}
 A.thPick=()=>pickFile('image/*',fs=>thAddImgs(fs),true);

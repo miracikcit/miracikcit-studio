@@ -6,6 +6,12 @@
    dua ketik gambar = crop (Tunjuk penuh / Isi frame / Siap, seret alih, cubit besar). Kelas CSS berawalan pl-. */
 const PL_LAY={cover:'Cover',step:'Langkah',pair:'Banding',grid:'Grid',text:'Teks',cta:'CTA'};
 const PL_F={s:['Serif',"400 SZpx 'Instrument Serif',Georgia,serif"],h:['Tangan',"700 SZpx Caveat,'Bradley Hand',cursive"],n:['Sans',"500 SZpx 'Helvetica Neue',Helvetica,Arial,sans-serif"]};
+/* Gaya aku (Fasa B): fon setiap peranan (s tajuk, h tulisan tangan, n tulisan kecil), latar, warna tulisan, tag akaun. settings/main.plGaya */
+const PL_FAM={'Instrument Serif':"400 SZpx 'Instrument Serif',Georgia,serif",'Fraunces':"italic 600 SZpx Fraunces,Georgia,serif",'Caveat':"700 SZpx Caveat,'Bradley Hand',cursive",'Patrick Hand':"400 SZpx 'Patrick Hand',cursive",'Gochi Hand':"400 SZpx 'Gochi Hand',cursive",'Chewy':"400 SZpx Chewy,cursive",'Fredoka':"700 SZpx Fredoka,sans-serif",'Jost':"500 SZpx Jost,sans-serif",'Helvetica Neue':"500 SZpx 'Helvetica Neue',Helvetica,Arial,sans-serif"};
+const PL_GDEF={s:'Instrument Serif',h:'Caveat',n:'Helvetica Neue',bg:'#f1ede6',ink:'#1d1b22',tag:'@miracikcit'};
+const PL_SLOT={s:'Tajuk',h:'Tangan',n:'Kecil'};
+const plGaya=()=>Object.assign({},PL_GDEF,(S.settings&&S.settings.plGaya)||{});
+const plFS=f=>PL_FAM[plGaya()[f]]||(PL_F[f]||PL_F.n)[1];
 const PL_INK=['#ffffff','#1d1b22','#f6e7a8','#ff8fb1','#c9a98c'];
 const PL_BG=['#f1ede6','#ffffff','#1d1b22','#e9dfd3','#dfe6dc','#f4d9de'];
 /* peranan tulisan setiap layout: [font, saiz, x, y, jajar, contoh] (contoh hanya nampak samar dalam pratonton, tak masuk gambar) */
@@ -28,7 +34,7 @@ const plCells=L=>L.k==='cta'&&L.blank?[]:(L.k==='text'&&L.blank?[]:PL_CELL[L.k]|
 
 /* ---------- fon + gambar tambahan ---------- */
 let plFontsP=null;
-function plFonts(){if(!plFontsP)plFontsP=document.fonts&&document.fonts.load?Promise.all(Object.values(PL_F).flatMap(f=>[f[1],'italic '+f[1]]).map(f=>document.fonts.load(f.replace('SZ','24'),'Aa')).map(p=>p.catch(()=>{}))).then(()=>true):Promise.resolve(true);return plFontsP}
+function plFonts(){if(!plFontsP)plFontsP=document.fonts&&document.fonts.load?Promise.all(Object.values(PL_FAM).flatMap(f=>/^italic/.test(f)?[f]:[f,'italic '+f]).map(f=>document.fonts.load(f.replace('SZ','24'),'Aa')).map(p=>p.catch(()=>{}))).then(()=>true):Promise.resolve(true);return plFontsP}
 function plImg(im,i){const L=im.deco.L,c=L&&L.cells[i];if(!c||!c.src)return null;im._ci=im._ci||{};let m=im._ci[i];
   if(!m||m._s!==c.src){m=new Image();m._s=c.src;m.onload=()=>{if($('#plCv'))plPaint()};m.src=c.src;im._ci[i]=m}return m.complete&&m.naturalWidth?m:null}
 function plReady(im){if(!plOn(im))return Promise.resolve();const L=im.deco.L;
@@ -38,7 +44,7 @@ const plTdFonts=tdFonts;tdFonts=function(){return Promise.all([plTdFonts(),plFon
 
 /* ---------- lukis ---------- */
 function plSegs(t){const out=[];String(t).split(/(\*[^*]+\*)/).forEach(p=>{if(!p)return;const it=/^\*[^*]+\*$/.test(p);out.push({t:it?p.slice(1,-1):p,it})});return out}
-function plFont(l,u,it){const f=(PL_F[l.f]||PL_F.n)[1].replace('SZ',Math.round(l.sz*u));return (it&&l.f!=='h'?'italic ':'')+f}
+function plFont(l,u,it){const f=plFS(l.f).replace('SZ',Math.round(l.sz*u));return (it&&l.f!=='h'&&!/^italic/.test(f)?'italic ':'')+f}
 /* bahagi ayat ikut lebar maks; setiap baris = senarai segmen {t,it,w} */
 function plWrap(x,l,u,maxW){const words=[];plSegs(l.t).forEach(s=>s.t.split(/(\s+)/).forEach(w=>{if(w)words.push({t:w,it:s.it})}));
   const rows=[[]];let w=0;for(const wd of words){x.font=plFont(l,u,wd.it);const ww=x.measureText(wd.t).width;
@@ -73,6 +79,7 @@ function plDraw(cv,im,opt){opt=opt||{};const L=im.deco.L,x=cv.getContext('2d'),W
     if(light){x.shadowColor='rgba(0,0,0,.35)';x.shadowBlur=10*u;x.shadowOffsetY=2*u}
     rows.forEach((r,k)=>{let px=ln.al==='l'?ln.x*W:cx-r.w/2;const py=top+lh*(k+.5);r.segs.forEach(s=>{x.font=plFont(ln,u,s.it);x.textAlign='left';x.fillText(s.t,px,py);px+=s.w})});
     x.restore();out.lines.push({x:(cx-bw/2)/W,y:top/H,w:bw/W,h:bh/H})});
+  const tg=plGaya().tag;if(tg){x.save();x.font=plFont({f:'n',sz:24},u);x.textAlign='right';x.textBaseline='bottom';x.globalAlpha=.75;x.fillStyle=light?'#ffffff':(L.ink||'#1d1b22');x.fillText(tg,W-40*u,H-26*u);x.restore()}
   return out}
 function plCompose(im,max,ratio){let r=ratio||im.ratio;if(!r||r==='asal')r='4:5';const [a,b]=r.split(':').map(Number),long=Math.min(max||2160,2160);
   const cv=document.createElement('canvas');if(a<=b){cv.height=long;cv.width=Math.round(long*a/b)}else{cv.width=long;cv.height=Math.round(long*b/a)}plDraw(cv,im,{});return cv}
@@ -88,13 +95,16 @@ function plOv(){const ov=$('#plOv'),t=thUi(),im=t.imgs[t.sel];if(!ov||!im||!im._
 
 /* ---------- ubah + undo ---------- */
 function plSnap(){const t=thUi(),im=t.imgs[t.sel];if(!plOn(im))return;(t.plU=t.plU||[]).push({id:im.id,L:JSON.stringify(im.deco.L)});if(t.plU.length>40)t.plU.shift();t.plR=[]}
-function plSwap(from,to){const t=thUi(),s=(t[from]||[]).pop();if(!s)return toast(from==='plU'?'Tiada lagi untuk undo':'Tiada lagi untuk redo');const im=t.imgs.find(x=>x.id===s.id);if(!im)return;
+/* snapshot seluruh carousel (✦ buat / ubah): susunan slide + L setiap slide */
+function plSnapAll(){const t=thUi();return {all:1,imgs:t.imgs.slice(),Ls:t.imgs.map(x=>JSON.stringify(x.deco.L||null)),sel:t.sel}}
+function plSwap(from,to){const t=thUi(),s=(t[from]||[]).pop();if(!s)return toast(from==='plU'?'Tiada lagi untuk undo':'Tiada lagi untuk redo');
+  if(s.all){(t[to]=t[to]||[]).push(plSnapAll());t.imgs=s.imgs;s.imgs.forEach((x,i)=>{x.deco.L=JSON.parse(s.Ls[i])});t.sel=Math.max(0,Math.min(s.sel,t.imgs.length-1));t.step=t.imgs.length?2:1;t.plSel=null;t.plCrop=null;t.plMsg=null;thDirty();render(true);if(typeof plThumbs==='function')plThumbs(t);return}const im=t.imgs.find(x=>x.id===s.id);if(!im)return;
   (t[to]=t[to]||[]).push({id:im.id,L:JSON.stringify(im.deco.L||null)});im.deco.L=JSON.parse(s.L);t.sel=t.imgs.indexOf(im);t.plSel=null;t.plCrop=null;thDirty();render(true)}
 A.plUndo=()=>plSwap('plU','plR');A.plRedo=()=>plSwap('plR','plU');
-function plDef(k,im){const old=im.deco.L,texts=old&&old.lines?old.lines.map(l=>l.t||''):String(thDecoText(im)||'').split('\n').map(s=>s.trim()).filter(Boolean).slice(0,6);
+function plDef(k,im,tx){const old=im.deco.L,G=plGaya(),texts=tx?tx.map(String):old&&old.lines?old.lines.map(l=>l.t||''):String(thDecoText(im)||'').split('\n').map(s=>s.trim()).filter(Boolean).slice(0,6);
   const R=PL_ROLE[k],lines=R.map((r,i)=>({t:texts[i]||'',f:r[0],sz:r[1],x:r[2],y:r[3],al:r[4],ph:r[5]}));
   for(let i=R.length;i<texts.length;i++)if(texts[i])lines.push({t:texts[i],f:'n',sz:38,x:.5,y:Math.min(.95,.3+.07*(i-R.length)),al:'c',ph:'tulisan'});
-  return {k,lines,cells:old&&old.cells?old.cells:[{m:'fill',z:1,px:0,py:0}],sh:old?old.sh??80:80,shh:old?old.shh??55:55,bg:old&&old.bg||'#f1ede6',ink:old&&old.ink||'#1d1b22',blank:old&&old.blank?1:0}}
+  return {k,lines,cells:old&&old.cells?old.cells:[{m:'fill',z:1,px:0,py:0}],sh:old?old.sh??80:80,shh:old?old.shh??55:55,bg:old&&old.bg||G.bg,ink:old&&old.ink||G.ink,blank:old&&old.blank?1:0}}
 A.plLay=el=>{const t=thUi(),im=t.imgs[t.sel];if(!im)return;const k=el.dataset.x;plSnap();
   if(!k){if(im.deco.L)im.deco.L.k=''}else{im.deco.L=plDef(k,im);if(!im.ratio||im.ratio==='asal')im.ratio='4:5'}
   t.plSel=null;t.plCrop=null;t.plEdit=null;thDirty();render(true)};
@@ -114,7 +124,7 @@ function plPickCell(i){const t=thUi(),im=t.imgs[t.sel];pickFile('image/*',f=>{co
     c.width=Math.round(m.naturalWidth*k);c.height=Math.round(m.naturalHeight*k);c.getContext('2d').drawImage(m,0,0,c.width,c.height);URL.revokeObjectURL(url);
     if(!plOn(im))return;plSnap();const L=im.deco.L;L.cells[i]=Object.assign({m:'fill',z:1,px:0,py:0},L.cells[i]||{},{src:c.toDataURL('image/jpeg',.88),z:1,px:0,py:0});if(i===0)L.blank=0;thDirty();render(true)};m.src=url},false)}
 /* slide: tambah slide teks, alih kiri / kanan */
-A.plAddText=()=>{const t=thUi();if(t.imgs.length>=10)return toast('Maksimum 10 slide');const c=document.createElement('canvas');c.width=1080;c.height=1350;const x=c.getContext('2d');x.fillStyle='#f1ede6';x.fillRect(0,0,1080,1350);
+A.plAddText=()=>{const t=thUi();if(t.imgs.length>=10)return toast('Maksimum 10 slide');const c=document.createElement('canvas');c.width=1080;c.height=1350;const x=c.getContext('2d');x.fillStyle=plGaya().bg;x.fillRect(0,0,1080,1350);
   c.toBlob(b=>{thAddImgs([new File([b],'slide-teks.png',{type:'image/png'})]);const im=t.imgs[t.imgs.length-1];if(!im)return;im.pre='asli';im.e=Object.assign({},TH_PRE.asli);im.ratio='4:5';im.deco.t='';
     im.deco.L=plDef('text',im);im.deco.L.blank=1;t.sel=t.imgs.length-1;t.step=2;thDirty();render(true)},'image/png')};
 A.plMove=el=>{const t=thUi(),i=t.sel,j=i+(+el.dataset.x);if(j<0||j>=t.imgs.length)return;[t.imgs[i],t.imgs[j]]=[t.imgs[j],t.imgs[i]];t.sel=j;thDirty();render(true)};
@@ -126,7 +136,7 @@ function plEdit(t,im){const L=im.deco.L,k=plRatio(im),n=t.imgs.length,l=t.plSel!
   if(l==null)t.plSel=null;plReady(im).then(()=>plPaint());requestAnimationFrame(plPaint);
   const sl=(f,lab,v,min,max)=>`<label class="thsl"><span>${lab}<b id="plV_${f}">${v}%</b></span><input type="range" min="${min}" max="${max}" step="1" value="${v}" data-pls="${f}"></label>`;
   const tools=crop?`<div class="pl-tools">${sl('z','Besar',Math.round((crop.z||1)*100),30,400)}</div><div class="pl-tools"><button class="btn sm" data-act="plCellPick">${IC.up}Tukar gambar</button><span class="meta">Seret untuk alih, cubit untuk besar / kecil.</span></div>`
-    :l?`<div class="pl-tools">${Object.entries(PL_F).map(([x,f])=>`<button type="button" class="pl-chip ${l.f===x?'on':''}" data-act="plFont" data-x="${x}" style="font:${f[1].replace('SZ','15')}">${f[0]}</button>`).join('')}<button class="btn sm" data-act="plSz" data-x="-" aria-label="Kecilkan">A−</button><button class="btn sm" data-act="plSz" data-x="+" aria-label="Besarkan">A+</button></div>
+    :l?`<div class="pl-tools">${Object.keys(PL_F).map(x=>`<button type="button" class="pl-chip ${l.f===x?'on':''}" data-act="plFont" data-x="${x}" style="font:${plFS(x).replace('SZ','15')}">${PL_SLOT[x]}</button>`).join('')}<button class="btn sm" data-act="plSz" data-x="-" aria-label="Kecilkan">A−</button><button class="btn sm" data-act="plSz" data-x="+" aria-label="Besarkan">A+</button></div>
       <div class="pl-tools">${PL_INK.map(c=>`<button type="button" class="pl-sw ${(l.c||'')===c?'on':''}" style="background:${c}" data-act="plInk" data-x="${c}" aria-label="Warna ${c}"></button>`).join('')}<button class="btn sm" data-act="plInk" data-x="">Auto</button><button class="btn icon sm bad" data-act="plDelL" aria-label="Buang tulisan ni">${IC.trash}</button><button class="btn sm" data-act="plDesel">Siap</button></div>`
     :`<div class="pl-tools">${plFull(L)?sl('sh','Bayang',L.sh??80,0,100)+sl('shh','Tinggi bayang',L.shh??55,10,100):`<span class="num">Latar</span>${PL_BG.map(c=>`<button type="button" class="pl-sw ${L.bg===c?'on':''}" style="background:${c}" data-act="plBg" data-x="${c}" aria-label="Latar ${c}"></button>`).join('')}`}</div><div class="pl-tools"><button class="btn sm" data-act="plAddL">${IC.plus}Tulisan</button><span class="meta">Ketik tulisan untuk pilih, dua ketik untuk taip, dua ketik gambar untuk crop.</span></div>`;
   return `<div class="card big glass pe-ed pl-ed">
@@ -135,6 +145,7 @@ function plEdit(t,im){const L=im.deco.L,k=plRatio(im),n=t.imgs.length,l=t.plSel!
       ${crop?`<div class="pl-crop"><button type="button" class="${crop.m==='full'?'on':''}" data-act="plCropM" data-x="full">Tunjuk penuh</button><button type="button" class="${crop.m!=='full'?'on':''}" data-act="plCropM" data-x="fill">Isi frame</button><button type="button" class="k" data-act="plCropDone">Siap</button></div>`:''}
       <button class="btn icon sm bad pe-del" data-act="thDelImg" aria-label="Buang slide ni">${IC.trash}</button></div>
     <div class="thrail pe-rail pl-rail">${t.imgs.map((x,i)=>`<button class="thth ${i===t.sel?'on':''}" data-act="thSel" data-x="${i}" aria-label="Slide ${i+1}">${plThumb(x)}</button>`).join('')}${n<10?`<button class="thth add" data-act="plAddText" aria-label="Tambah slide teks">${IC.plus}</button>`:''}${n>1?`<button class="btn sm" data-act="plMove" data-x="-1" aria-label="Alih slide ke kiri"${t.sel?'':' disabled'}>‹</button><button class="btn sm" data-act="plMove" data-x="1" aria-label="Alih slide ke kanan"${t.sel<n-1?'':' disabled'}>›</button>`:''}</div>
+    ${plFixBox(t)}
     ${plChips(im)}
     ${tools}
     <textarea class="inp pe-tx" id="plTx" data-plt="1" rows="1" placeholder="Satu baris = satu tulisan atas slide">${esc(L.lines.map(x=>x.t||'').join('\n'))}</textarea>
@@ -143,6 +154,7 @@ function plEdit(t,im){const L=im.deco.L,k=plRatio(im),n=t.imgs.length,l=t.plSel!
       ${['b','Cerah',-40,40,'c','Kontras',-40,40,'s','Warna',-60,60,'w','Hangat / sejuk',-40,40].reduce((a,v,i,arr)=>i%4?a:a+`<label class="thsl"><span>${arr[i+1]}<b data-v="${v}">${im.e[v]>0?'+':''}${im.e[v]}</b></span><input type="range" min="${arr[i+2]}" max="${arr[i+3]}" step="1" value="${im.e[v]}" data-thsl="${v}"></label>`,'')}
       <span class="num" style="display:block;margin:12px 0 6px">Saiz asas</span>
       <div class="btns" style="gap:6px">${['4:5','3:4','1:1','9:16'].map(r=>`<button class="btn sm ${(im.ratio==='asal'?'4:5':im.ratio)===r?'solid tab':''}" data-act="thRatio" data-x="${r}">${r}</button>`).join('')}</div>
+      ${plGayaHtml()}
     </details>
     <div class="pe-act"><button class="btn" data-act="peDl" data-x="">${peDlLab('edit')}</button><button class="btn solid tab" data-act="peStep" data-x="3">Seterusnya</button></div></div>`}
 

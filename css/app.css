@@ -985,6 +985,19 @@ button.sellb.on.h:not(.sellg *){border-radius:999px}
 .pl-ur{display:flex;gap:4px}
 .pl-rail{align-items:center}.pl-rail .thth{width:36px;height:45px}.pl-rail .btn.sm{flex:none;min-width:30px}
 .pl-ed .pe-tx{margin-top:8px}
+/* Photo Editor Fasa B + C: kotak ✦ (peai.js) */
+.pl-ai{margin-bottom:12px}
+.pl-ask{display:flex;align-items:flex-end;gap:6px;margin-top:8px;background:rgba(255,255,255,.8);border:1px solid rgba(0,0,0,.1);border-radius:16px;padding:6px 6px 6px 4px}
+.pl-ask textarea{flex:1;min-width:0;border:0;background:none;resize:none;box-shadow:none;margin:0;padding:6px 8px;font-size:15px;line-height:1.35}
+.pl-ask textarea:focus{outline:0}
+.pl-mic,.pl-go{flex:none;width:34px;height:34px;border-radius:50%;border:0;display:grid;place-items:center;cursor:pointer;font-size:15px;background:#efebe5;color:#1d1b22}
+.pl-mic.on{background:#e2514a;color:#fff}
+.pl-go{background:var(--c);color:#fff;font-weight:700}.pl-go[disabled]{opacity:.6}
+.pl-fix{margin-top:10px}
+.pl-wait{display:flex;align-items:center;gap:6px;margin:6px 0 0}
+.pl-done{display:flex;align-items:center;gap:8px;margin-top:6px;padding:6px 6px 6px 10px;border-radius:12px;font-size:13px;background:rgba(31,174,155,.1);border:1px solid rgba(31,174,155,.4)}
+.pl-done b{color:#1a8f80}.pl-done span{flex:1;min-width:0}.pl-done .pe-x{position:static;flex:none}
+.pl-gf{display:flex;align-items:center;gap:8px;margin-top:6px}.pl-gf span{width:72px;flex:none;font-size:13px;color:var(--muted)}.pl-gf .inp{flex:1;min-width:0;margin:0}
 /* Tab VO: Upload Voice Memo + Pecahan VO (29 Nov 2026, vosplit.js). Warna video: teal, oren, biru, hijau, merah jambu, kuning (tiada ungu: ungu khas Trial Reels) */
 .vsgo{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:18px 0 14px}
 .vsgo .btn{font-size:16px;padding:14px 20px;border-radius:999px;flex:1 1 150px;justify-content:center;max-width:260px}
