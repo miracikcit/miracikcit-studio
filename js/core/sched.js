@@ -95,7 +95,7 @@ function prodPlan(now){now=now||new Date();const today=ymd(now);const groups=par
   const cap={},cre={};for(let d=0;d<75;d++){const date=addDays(today,d);cap[date]={};SCHED_ACC.forEach(a=>cap[date][a]=0);cre[date]=0}
   for(let d=0;d<75;d++){const date=addDays(today,d);const nowT=pad(now.getHours())+':'+pad(now.getMinutes());
     slots.forEach(s=>{if(d===0&&s.t<=nowT)return;let used=false;plan.forEach(v=>{if(v.date===date&&v.time===s.t&&v.acc===s.a)used=true});if(used)return;if(s.k==='C')cre[date]++;else cap[date][s.a]++})}
-  const isVO=it=>/VO|VLOG/i.test(String(it.folder||''));
+  const isVO=it=>it.mode==='vo'||/^0[23]\.|VO|VLOG/i.test(String(it.folder||''));
   const due=it=>it.sample&&it.sample.postBy||it.postDate||'';
   const up=S.items.filter(it=>['toshoot','shot','toedit'].includes(it.stage));
   const jobs=up.filter(isJob).sort((a,b)=>(due(a)||'9').localeCompare(due(b)||'9')||(a.created||0)-(b.created||0));

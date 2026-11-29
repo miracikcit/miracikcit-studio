@@ -33,10 +33,14 @@ def _run(inp, sheet, W):
     try:
         for k, f in enumerate(files, 1):
             fn = re.sub(r'[\\/:*?"<>|]+', "_", os.path.basename(str(f.get("name") or "video.mov")))
-            out = os.path.join(dest, fn)
+            dd = dest
+            if os.path.basename(main)[:3] in ("01.", "02.") and fn.lower().endswith((".jpg", ".jpeg", ".heic", ".png")):
+                dd = os.path.join(dest, "GAMBAR")   # 29 Nov: gambar posting produk ke GAMBAR/
+                os.makedirs(dd, exist_ok=True)
+            out = os.path.join(dd, fn)
             if os.path.exists(out):
                 b, e = os.path.splitext(fn)
-                out = os.path.join(dest, "%s_%d%s" % (b, int(time.time()) % 100000, e))
+                out = os.path.join(dd, "%s_%d%s" % (b, int(time.time()) % 100000, e))
             start, total = 0, None
             with open(out + ".part", "wb") as fh:
                 while total is None or start < total:

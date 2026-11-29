@@ -28,6 +28,7 @@ HOME = os.path.dirname(os.path.abspath(__file__))
 DOWN = os.path.expanduser("~/Downloads")
 STATE = os.path.join(HOME, "airdrop_state.json")
 VIDEO = (".mp4", ".mov", ".m4v")
+PHOTO_SUB = "GAMBAR"   # 29 Nov: gambar posting produk dalam <folder kad>/GAMBAR
 IMAGE = (".jpg", ".jpeg", ".heic", ".png")
 WAIT_S = 30 * 60
 PENDING_S = 48 * 3600
@@ -95,8 +96,13 @@ def _thumb(path, key=None):
 
 
 def _listdir(folder):
+    """Video + gambar dalam folder kad. 29 Nov: gambar posting produk (folder 01 / 02) duduk dalam subfolder GAMBAR/, disenarai sebagai 'GAMBAR/<nama>'."""
     try:
-        return sorted(n for n in os.listdir(folder) if not n.startswith(".") and n.lower().endswith(VIDEO + IMAGE) and os.path.isfile(os.path.join(folder, n)))
+        out = [n for n in os.listdir(folder) if not n.startswith(".") and n.lower().endswith(VIDEO + IMAGE) and os.path.isfile(os.path.join(folder, n))]
+        g = os.path.join(folder, PHOTO_SUB)
+        if os.path.isdir(g):
+            out += [PHOTO_SUB + "/" + n for n in os.listdir(g) if not n.startswith(".") and n.lower().endswith(IMAGE) and os.path.isfile(os.path.join(g, n))]
+        return sorted(out)
     except OSError:
         return None
 
@@ -330,7 +336,13 @@ def tick(sheet, W, down=None):
                     main, _ = W._edit_main(w["stage"])
                     dest = os.path.join(main, w["name"])
                     c = _card(st, w["item"], w["stage"], w["name"], W)
-                    names = _move(mine, dest)
+                    if os.path.basename(main)[:3] in ("01.", "02."):   # 29 Nov: produk = video di folder kad, gambar (G1-G5) ke GAMBAR/
+                        names = _move([f for f in mine if f["video"]], dest)
+                        imgs = [f for f in mine if not f["video"]]
+                        if imgs:
+                            names += [PHOTO_SUB + "/" + n for n in _move(imgs, os.path.join(dest, PHOTO_SUB))]
+                    else:
+                        names = _move(mine, dest)
                     moved = len(names)
                     w["done"] = w.get("done", 0) + moved
                     w["files"] = (w.get("files") or []) + names

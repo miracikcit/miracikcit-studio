@@ -1107,51 +1107,113 @@ def run_nota(inp, sheet, cfg):
 
 
 # ---------------------------------------------------------------- Skrip dua muka (29 Nov 2026, Imbang Dua Akaun fasa 2)
-# 6 video setiap produk: 3 @miracikcit (soft; semasa peralihan TikTok sebahagian Hard = TikTok sahaja) + 3 @miracikcitjuga (hard).
+# 6 video setiap produk (Mira 29 Nov): @miracikcit Cerita 1, Cerita 2, HS1 (TikTok sahaja) + @miracikcitjuga HS2, HS3, HS4 faceless.
+# Mod VO (items.mode = 'vo'): point VO + shot B-roll, tulis vo/<id> untuk senarai VO Studio.
 # Berdasarkan nota produk + formula Insight. Satu shot list gabungan supaya Mira shoot sekali. Simpan products/<id>.skrip.
 SKRIP_HARD = [100, 75, 50, 25, 0]   # sama dengan IMB_HARD dalam imbang.js
 
-SKRIP_PROMPT = """Kau tulis SKRIP SHOOT untuk video jualan pendek (TikTok / Reels, 15-35 saat) untuk content creator Malaysia @miracikcit.
+SKRIP_PROMPT = """Kau tulis SKRIP SHOOT untuk video jualan TikTok / Reels untuk content creator Malaysia @miracikcit.
 Satu produk = 6 video dari SATU sesi shoot. Balas SATU objek JSON sahaja, tanpa markdown.
 
 PRODUK (dari nota):
 {nota}
 
-FORMULA YANG MENANG DALAM INSIGHT AKAUN MIRA (guna bila sesuai dengan produk):
+FORMULA YANG MENANG DALAM INSIGHT AKAUN MIRA (guna bila sesuai):
 {insight}
 
-VIDEO YANG PERLU (ikut susunan ni):
+VIDEO YANG PERLU (ikut susunan ni, 6 skrip):
 {plan}
 
-GAYA:
-- SOFT (@miracikcit): hook = situasi / perasaan / cerita hidup Mira, BUKAN harga. Produk keluar separuh kedua, dalam rutin sebenar. Harga TAK keluar dalam video. CTA sekali di hujung, lembut ("link aku letak kat bio / beg kuning kalau nak"). Rasa kawan kongsi, bukan iklan.
-- HARD (@miracikcitjuga, dan @miracikcit yang ditanda "Hard · TikTok sahaja"): produk atau masalah dalam saat pertama, harga / promo besar atas skrin (kalau nota ada harga; kalau tiada tulis "[harga]"), before/after atau bukti, 3 kelebihan atas skrin, CTA DUA kali (tengah dan hujung): "tekan beg kuning".
-- Setiap video WAJIB ada hook, shot pembuka dan ending/CTA yang BERLAINAN dari 5 video lain (peraturan Mira: tiada dua video guna opening atau ending sama).
-- Bahasa Melayu santai rojak macam Mira cakap: je, la, weh, memang, honestly. Tiada "anda", tiada "Hai semua", tiada "Dalam video ni". Tanpa emoji.
-- Ikut senarai "JANGAN Sebut" dalam nota. Jangan reka fakta yang tiada dalam nota.
-- Shot mesti boleh dirakam di rumah dalam satu sesi. Guna semula shot yang sama untuk banyak video bila boleh (contoh close-up produk sama untuk semua). Sasaran 10-16 shot untuk semua 6 video.
+JENIS VIDEO:
+- CERITA (soft, @miracikcit IG / FB / TikTok, 60-90 saat): Mira cakap BEBAS, bukan skrip perkataan demi perkataan. Beri 3-4 POINT cerita (masalah -> cuba -> hasil -> kelebihan) dalam "points", hook situasi / perasaan, produk keluar dalam rutin sebenar, CTA lembut sekali di hujung. Cerita 1 dan Cerita 2 guna hook dan penutup berbeza dari take yang sama.
+- HARD SELL (HS, 45-60 saat), formula video winning TikTok Shop:
+  * Hook 0-2 saat, SATU jenis setiap video dan setiap HS jenis LAIN: "rezeki" (Memang rezeki korang hari ni, tengah promo), "tunjuk" (Cantik kan ... saya pakai ni?), "jangan" (amaran terbalik: Jangan pakai/beli ... kalau ...), "masalah" (Susah ..., susah ..., senarai masalah), "carabaru" (Orang sekarang dah tak ... tau). Tiada salam, produk dalam frame.
+  * Susunan: hook -> siapa + masalah (2-8 s) -> nama produk + kelebihan utama (8-15 s) -> 3-6 benefit setiap satu ada demo / close-up / nombor guna (saiz, muat berapa, tahan berapa lama) (15-45 s) -> bukti komen / review di tengah -> promo + desakan + "tekan beg kuning" (45-55 s) -> LOOP: ayat terakhir mula ulang ayat hook (Mira sebut hook semula di hujung take, editor potong di tengah ayat).
+  * HS1, HS2: "say" = skrip 6 baris yang Mira baca dalam take Hard Sell, hook lain setiap satu. HS3: hook = ayat paling kuat dari take Hard Sell. HS4 FACELESS: tangan sahaja, Mira cakap sambil buat demo.
+- WAJIB (peraturan Mira 29 Nov): TIADA nombor harga langsung (tiada RM, "tak sampai RM...", harga asal vs hari ni, diskaun %, separuh harga). Guna: murah, tengah promo, harga jatuh, stok terhad, promo tak lama, beli combo lagi jimat, terjual banyak, ramai repeat. Tiada health claim.
+- Tiada dua video guna hook, ayat pertama atau penutup yang sama.
+- Bahasa Melayu santai rojak macam Mira cakap: je, la, weh, memang, honestly, tau. Tiada "anda", tiada "Hai semua". Tanpa emoji. Ikut "JANGAN Sebut" dalam nota. Jangan reka fakta.
+- Cakap terus kepada pembeli sasaran (ibu ayah, mak-mak, akak, orang lelaki, 25 tahun ke atas...) ikut produk.
+
+SHOT LIST TETAP (susunan shoot Mira: Cerita DULU, baru Hard Sell). Guna id ni sahaja, isi "how" ikut produk:
+V4 take Cerita (cakap bebas ikut points) | V1 hook A | V2 hook B | V3 take Hard Sell (skrip 6 baris, hujung ulang hook A) |
+C1 produk depan label jelas | C2 buka / unboxing | C3 isi / tekstur | C4 demo guna | C5 saiz banding | C6 hasil / before-after | C7 visual besar (semua varian / warna / bertingkat) | C8 faceless: take tangan sahaja, cakap sambil buat |
+G1 gambar hero 3:4 latar kemas | G2 dalam tangan / dipakai | G3 flatlay isi kotak | G4 detail dekat | G5 Mira + produk senyum |
+K1 jenis promo + tarikh tamat (BUKAN harga) | K2 screenshot 2 review / komen terbaik | K3 ayat label beg kuning.
+Boleh tambah X1-X4 untuk shot khas jenis produk (skincare: tekstur di tangan, sapu; pakaian: pakai penuh, regang kain; rumah: saiz dengan badan, guna sebenar; gadget: port, uji; makanan: cara makan, label halal).
 
 BENTUK JSON:
-{{"scripts": [{{"acc": "miracikcit"|"miracikcitjuga", "gaya": "soft"|"hard", "title": "nama pendek video", "angle": "sudut / formula satu baris",
-   "hook": {{"say": "ayat 3 saat pertama", "text": "teks atas skrin"}},
-   "beats": [{{"t": "0-3s", "shot": "S1", "do": "apa yang nampak", "say": "VO / cakap (boleh kosong)", "text": "teks skrin (boleh kosong)"}}],
-   "cta": "ayat penutup", "caption": "idea caption satu baris"}}],
- "shots": [{{"id": "S1", "shot": "nama shot pendek", "how": "cara rakam: sudut, close-up / wide, gerakan, prop", "for": [nombor video 1-6 yang guna shot ni]}}],
+{{"scripts": [{{"label": "Cerita 1"|"Cerita 2"|"HS1"|"HS2"|"HS3"|"HS4", "title": "nama pendek video", "angle": "sudut satu baris", "hookType": "rezeki|tunjuk|jangan|masalah|carabaru|cerita",
+   "hook": {{"say": "ayat 2-3 saat pertama", "text": "teks atas skrin"}}, "points": ["untuk Cerita sahaja: 3-4 point"],
+   "beats": [{{"t": "0-2s", "shot": "V1", "do": "apa yang nampak", "say": "cakap (boleh kosong)", "text": "teks skrin (boleh kosong)"}}],
+   "cta": "ayat penutup", "caption": "idea caption satu baris tanpa harga"}}],
+ "shots": [{{"id": "V4", "how": "cara rakam ikut produk ni: sudut, jarak, prop, apa nak cakap / tunjuk"}}],
+ "bagLabel": "ayat label beg kuning tanpa harga, max 25 aksara",
  "prep": ["barang / persediaan sebelum shoot"]}}
-- 6 skrip ikut susunan VIDEO YANG PERLU. Setiap beat rujuk id shot dalam "shots". Shot list disusun ikut tempat / setup supaya senang rakam berturut-turut."""
+- 6 skrip ikut susunan VIDEO YANG PERLU. Setiap beat rujuk id shot dari SHOT LIST TETAP."""
+
+SKRIP_VO_PROMPT = """Kau sediakan bahan video SOFT SELL melalui VOICEOVER untuk content creator Malaysia @miracikcit.
+Produk ni Mira TAK nak hard sell. Aliran: Mira rakam VO dulu, kemudian shoot B-roll ikut ayat VO. Balas SATU objek JSON sahaja, tanpa markdown.
+
+PRODUK (dari nota):
+{nota}
+
+PERATURAN:
+- 4-6 POINT VO pendek ikut beat (bukan skrip penuh; Mira cakap ayat sendiri). Point pertama = hook (situasi / perasaan / soalan), point terakhir = penutup lembut. 45-75 saat.
+- Tiada harga, tiada ayat desak, tiada "tekan beg kuning", tiada health claim. Ikut "JANGAN Sebut" dalam nota. Jangan reka fakta.
+- Setiap point dapat 1-2 shot B-roll yang tunjuk apa yang disebut (tiada bercakap depan kamera). Shot mesti boleh dirakam di rumah dalam satu sesi.
+- Bahasa santai rojak macam Mira cakap. Tanpa emoji.
+
+BENTUK JSON:
+{{"title": "nama pendek video", "points": ["..."], "banned": ["perkataan / claim yang jangan disebut"], "target": saat,
+ "shots": [{{"id": "B1", "shot": "nama shot pendek", "how": "cara rakam", "for": [nombor point 1-6]}}],
+ "caption": "idea caption satu baris", "prep": ["persediaan"]}}"""
+
+SKRIP_SHOTS = [("V4", "Take Cerita", "Cakap bebas ikut 3-4 point Cerita, 60-90 s. Rakam DULU."),
+               ("V1", "Hook A", "Ikut skrip, 3 s, produk paras dagu, tiada salam."),
+               ("V2", "Hook B", "Setup sama, jenis hook lain, ekspresi lain."),
+               ("V3", "Take Hard Sell", "Skrip 6 baris satu take 45-60 s; hujung sebut hook A semula (untuk loop)."),
+               ("C1", "Produk depan", "Label jelas, statik, produk penuh dalam frame."), ("C2", "Buka / unboxing", "Tangan buka produk."),
+               ("C3", "Isi / tekstur", "Dekat, tuang / picit / regang."), ("C4", "Demo guna", "Produk berfungsi depan kamera."),
+               ("C5", "Saiz banding", "Dengan tangan atau benda harian."), ("C6", "Hasil / before-after", "Cahaya sama untuk kedua-dua."),
+               ("C7", "Visual besar", "Semua varian / warna disusun atau bertingkat."), ("C8", "Faceless", "Satu take tangan sahaja, cakap sambil buat (untuk HS4)."),
+               ("G1", "Gambar hero 3:4", "Latar kemas."), ("G2", "Gambar dalam tangan / dipakai", ""), ("G3", "Gambar flatlay isi kotak", ""),
+               ("G4", "Gambar detail dekat", ""), ("G5", "Gambar Mira + produk", "Senyum ke kamera, untuk cover carousel / Threads."),
+               ("K1", "Jenis promo + tarikh tamat", "Bukan harga."), ("K2", "Screenshot 2 review / komen", "Dari listing."), ("K3", "Ayat label beg kuning", "Tanpa harga.")]
+SKRIP_FOR = {"V4": ["Cerita 1", "Cerita 2"], "V1": ["HS1"], "V2": ["HS2"], "V3": ["HS1", "HS2", "HS3"], "C8": ["HS4"]}
 
 
 def _skrip_plan(sheet):
-    """Berapa video @miracikcit yang Hard (TikTok sahaja) ikut langkah peralihan dalam settings/main.imbang."""
+    """Set 6 video (Mira 29 Nov 2026): @miracikcit Cerita 1, Cerita 2, HS1 (TikTok sahaja); @miracikcitjuga HS2, HS3, HS4 faceless.
+    Peringkat Imbang Dua Akaun: bila % hard TikTok @miracikcit jadi 0, HS1 jadi Cerita 3 (@miracikcit kekal 3 video)."""
     try:
         st = (sheet.call("dget", path="settings/main").get("doc") or {}).get("imbang") or {}
     except Exception:
         st = {}
     step = max(1, min(4, int(st.get("step") or 1))) if st.get("base") else 1
-    hard_m = int(round(3 * SKRIP_HARD[step] / 100.0))
-    vids = [("miracikcit", "hard") for _ in range(hard_m)] + [("miracikcit", "soft") for _ in range(3 - hard_m)]
-    vids += [("miracikcitjuga", "hard")] * 3
+    hs1 = int(round(3 * SKRIP_HARD[step] / 100.0)) > 0
+    vids = [{"label": "Cerita 1", "acc": "miracikcit", "gaya": "soft", "kind": "cerita"},
+            {"label": "Cerita 2", "acc": "miracikcit", "gaya": "soft", "kind": "cerita"},
+            ({"label": "HS1", "acc": "miracikcit", "gaya": "hard", "kind": "hs", "ttOnly": True} if hs1 else
+             {"label": "Cerita 3", "acc": "miracikcit", "gaya": "soft", "kind": "cerita"}),
+            {"label": "HS2", "acc": "miracikcitjuga", "gaya": "hard", "kind": "hs"},
+            {"label": "HS3", "acc": "miracikcitjuga", "gaya": "hard", "kind": "hs"},
+            {"label": "HS4", "acc": "miracikcitjuga", "gaya": "hard", "kind": "faceless"}]
     return step, vids
+
+
+def _skrip_shots(model_shots, labels):
+    """Shot list tetap (susunan shoot Cerita dulu) + 'how' khas produk dari model + shot X tambahan."""
+    got = {str(x.get("id") or "").upper(): x for x in (model_shots or []) if isinstance(x, dict)}
+    out = []
+    for sid, name, how in SKRIP_SHOTS:
+        m = got.get(sid) or {}
+        f = [l for l in SKRIP_FOR.get(sid, ["HS1", "HS2", "HS3", "Cerita 1", "Cerita 2"] if sid[0] == "C" else []) if l in labels]
+        out.append({"id": sid, "shot": name, "how": str(m.get("how") or how), "for": sorted(labels.index(l) + 1 for l in f)})
+    for sid, m in got.items():
+        if re.match(r"^X\d$", sid):
+            out.append({"id": sid, "shot": str(m.get("shot") or "Shot khas"), "how": str(m.get("how") or ""), "for": [i + 1 for i in range(len(labels))]})
+    return out
 
 
 def _skrip_nota_text(p):
@@ -1181,10 +1243,19 @@ def run_skrip(inp, sheet, cfg):
     fl = ["- %s%s: %s" % ("" if f.get("good", True) else "ELAK ", f.get("title", ""), f.get("stat", "")) for f in (ins.get("formulas") or [])[:8]]
     for k in ("tt", "ig", "ttj"):
         fl += ["- best %s: %s (%s view)" % (k, b.get("t", ""), b.get("v", "")) for b in ((ins.get("best") or {}).get(k) or [])[:2]]
+    mode = str(inp.get("mode") or "")
+    if not mode and inp.get("item"):
+        try:
+            mode = str((sheet.call("dget", path="items/" + str(inp["item"])).get("doc") or {}).get("mode") or "")
+        except Exception:
+            mode = ""
     step, vids = _skrip_plan(sheet)
-    plan = "\n".join("%d. @%s · %s" % (i + 1, a, "Hard · TikTok sahaja" if (a == "miracikcit" and g == "hard") else g.upper())
-                     for i, (a, g) in enumerate(vids))
-    prompt = SKRIP_PROMPT.format(nota=_skrip_nota_text(p), insight="\n".join(fl) or "- (tiada data Insight)", plan=plan)
+    if mode == "vo":
+        prompt = SKRIP_VO_PROMPT.format(nota=_skrip_nota_text(p))
+    else:
+        plan = "\n".join("%d. %s · @%s · %s" % (i + 1, v["label"], v["acc"], {"cerita": "CERITA (soft)", "hs": "HARD SELL" + (" · TikTok sahaja" if v.get("ttOnly") else ""), "faceless": "HARD SELL FACELESS"}[v["kind"]])
+                         for i, v in enumerate(vids))
+        prompt = SKRIP_PROMPT.format(nota=_skrip_nota_text(p), insight="\n".join(fl) or "- (tiada data Insight)", plan=plan)
     cmd = [cli, "-p", prompt, "--model", cfg.get("nota_model", "claude-opus-5-5"), "--effort", cfg.get("nota_effort", "low"),
            "--tools", "", "--system-prompt", AI_SYSTEM, "--no-session-persistence", "--output-format", "json", "--setting-sources", ""]
     r = subprocess.run(cmd, capture_output=True, text=True, timeout=900)
@@ -1199,18 +1270,42 @@ def run_skrip(inp, sheet, cfg):
     if not m:
         raise RuntimeError("Jawapan Claude bukan JSON")
     j = json.loads(m.group(0))
-    sc = j.get("scripts") or []
-    for i, s in enumerate(sc):   # kunci akaun / gaya ikut pelan, bukan ikut jawapan model
-        if i < len(vids):
-            s["acc"], s["gaya"] = vids[i]
-            s["ttOnly"] = vids[i] == ("miracikcit", "hard")
     now = int(time.time() * 1000)
     p = sheet.call("dget", path="products/" + str(pid)).get("doc") or p
-    p["skrip"] = {"at": now, "step": step, "scripts": sc[:6], "shots": j.get("shots") or [], "prep": j.get("prep") or []}
+    if mode == "vo":
+        pts = [str(x) for x in (j.get("points") or []) if str(x).strip()][:6]
+        shots = [{"id": str(x.get("id") or "B%d" % (i + 1)), "shot": str(x.get("shot") or ""), "how": str(x.get("how") or ""), "for": x.get("for") or []}
+                 for i, x in enumerate(j.get("shots") or []) if isinstance(x, dict)]
+        shots += [{"id": sid, "shot": nm, "how": hw, "for": []} for sid, nm, hw in SKRIP_SHOTS if sid[0] in "GK"]
+        sc = [{"label": "VO", "acc": "miracikcit", "gaya": "soft", "kind": "vo", "title": j.get("title") or p.get("name") or "",
+               "hook": {"say": pts[0] if pts else "", "text": ""}, "points": pts,
+               "beats": [{"t": "point %d" % (i + 1), "shot": ", ".join(s["id"] for s in shots if (i + 1) in [int(v) for v in s["for"] if str(v).isdigit()]), "do": "", "say": pt, "text": ""} for i, pt in enumerate(pts)],
+               "cta": pts[-1] if pts else "", "caption": j.get("caption") or ""}]
+        p["skrip"] = {"at": now, "step": step, "mode": "vo", "scripts": sc, "shots": shots, "prep": j.get("prep") or []}
+        sub = str(p.get("name") or (inp.get("title") or "produk"))
+        vid = "vo-" + re.sub(r"[^a-z0-9]+", "-", sub.lower()).strip("-")[:60]
+        try:
+            cur = sheet.call("dget", path="vo/" + vid).get("doc") or {}
+            if cur.get("status") not in ("siap",):
+                cur.update({"folder": "02. SOFT SELL VO", "sub": sub, "status": "perlu", "points": pts, "banned": j.get("banned") or [],
+                            "target": int(j.get("target") or 60), "updated": now})
+                cur.setdefault("created", now)
+                sheet.call("dset", path="vo/" + vid, data=cur)
+        except Exception as e:
+            log.info("Point VO tak dapat ditulis ke vo/%s (%s)", vid, e)
+    else:
+        sc = j.get("scripts") or []
+        for i, s0 in enumerate(sc):   # kunci label / akaun / gaya ikut pelan, bukan ikut jawapan model
+            if i < len(vids):
+                s0.update({k: v for k, v in vids[i].items()})
+                s0.setdefault("ttOnly", False)
+        labels = [v["label"] for v in vids]
+        p["skrip"] = {"at": now, "step": step, "mode": "hs", "scripts": sc[:6], "shots": _skrip_shots(j.get("shots"), labels),
+                      "bagLabel": str(j.get("bagLabel") or "")[:40], "prep": j.get("prep") or []}
     p["updated"] = now
     sheet.call("dset", path="products/" + str(pid), data=p)
     u = d.get("usage") or {}
-    return {"productId": pid, "n": len(sc), "product": p, "usage": {"in": u.get("input_tokens", 0) + u.get("cache_read_input_tokens", 0) + u.get("cache_creation_input_tokens", 0), "out": u.get("output_tokens", 0)}}
+    return {"productId": pid, "n": len(sc), "mode": mode or "hs", "product": p, "usage": {"in": u.get("input_tokens", 0) + u.get("cache_read_input_tokens", 0) + u.get("cache_creation_input_tokens", 0), "out": u.get("output_tokens", 0)}}
 
 
 # ---------------------------------------------------------------- EDIT NOW, folder edit, paid job
@@ -1383,11 +1478,12 @@ def run_edit_now(inp, sheet, cfg):
         except Exception:
             sk = {}
         if sk.get("scripts"):
-            lst = "; ".join("V%d @%s %s%s: %s" % (i + 1, s.get("acc"), (s.get("gaya") or "").upper(), " (TikTok sahaja)" if s.get("ttOnly") else "", s.get("title", ""))
+            lst = "; ".join("%s @%s %s%s: %s" % (s.get("label") or "V%d" % (i + 1), s.get("acc"), (s.get("kind") or s.get("gaya") or "").upper(), " (TikTok sahaja)" if s.get("ttOnly") else "", s.get("title", ""))
                             for i, s in enumerate(sk["scripts"]))
             prompt += (f" SKRIP DUA MUKA ada untuk produk ni: python3 ~/MiracikcitTranscribe/studio.py get products/{pid} (medan skrip: scripts + shots). "
                        f"Rancang 6 video ikut skrip tu (hook, beat, CTA), sesuaikan dengan footage sebenar: {lst}. "
-                       "Ikut seksyen 'Gaya jualan soft / hard' dalam PERATURAN-EDIT, termasuk tanda sell dan akaun selepas final.")
+                       "Ikut seksyen 'Gaya jualan soft / hard', 'Mod Hard Sell' (HS: tiada nombor harga, loop, tiada end card) dan 'Mod Cerita' dalam PERATURAN-EDIT, termasuk tanda sell dan akaun selepas final. "
+                       "Take footage ikut label shot list (V4 = Cerita, V1 / V2 = hook, V3 = take Hard Sell, C8 = faceless), jangan teka.")
     q = lambda x: "'" + str(x).replace("'", "'\\''") + "'"
     d = os.path.join(HOME, "edit-now")
     os.makedirs(d, exist_ok=True)
