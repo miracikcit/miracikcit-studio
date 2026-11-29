@@ -22,7 +22,7 @@ function smpBadge(it){const p=samplePlan(it);return `<div class="smpb" style="--
 function smpListing(it){const l=it.listing||{};const busy=ui.lsUp&&ui.lsUp[it.id];const lk=it.shopee||it.tiktok;const air=lsAirOn(it.id);
   if(l.due&&!air)setTimeout(()=>lsDue(it.id),0);
   const st=busy||air?' st-run':l.n?' st-done':'';
-  return `<button class="btn sm${st}" data-act="${air?'lsAirBox':'lsAdd'}" data-id="${it.id}"${busy?' disabled':''}>${busy?'<i class="spin"></i>'+esc(busy):air?'<i class="spin"></i>AirDrop'+(air.done?' · '+air.done:''):(l.n?IC.check+l.n+' gambar':IC.up+'Gambar listing')}</button><button class="btn sm${lk?' st-done':''}" data-act="smpLink" data-id="${it.id}">${lk?IC.check+'Link':'+ Link'}</button>`}
+  return `<button class="btn sm${st}" data-act="lsAdd" data-id="${it.id}"${busy?' disabled':''}>${busy?'<i class="spin"></i>'+esc(busy):air?'<i class="spin"></i>AirDrop'+(air.done?' · '+air.done:''):(l.n?IC.check+l.n+' gambar':IC.up+'Gambar listing')}</button><button class="btn sm${lk?' st-done':''}" data-act="smpLink" data-id="${it.id}">${lk?IC.check+'Link':'+ Link'}</button>`}
 /* Butang Nota berwarna: kelabu = belum, kuning = sedang buat, hijau = siap */
 function notaBtn(it,act){const run=ui.notaUp&&ui.notaUp[it.id];const done=it.nota||it.productId;
   return `<button class="btn sm${run?' st-run':done?' st-done':''}" data-act="${act||'nota'}" data-id="${it.id}"${run?' disabled':''}>${run?'<i class="spin"></i>'+esc(run):done?IC.check+'Nota':'Nota'}</button>${done?'':tok(TOK.nota,'Claude baca gambar listing dan tulis nota')}`}
@@ -109,21 +109,39 @@ function smpPriceSave(id,v){const it=get('items',id);if(!it||!it.sample)return;c
 /* Gambar listing: upload, Mac mini simpan ke R1. PRODUCT LISTING/<produk>, baca teks (percuma), kemudian nota auto.
    29 Nov 2026 (Mira: upload dari kad gagal): pilih Upload dari phone ATAU AirDrop ke Mac mini (airdrop.py, job air_wait {listing}).
    Upload kini kecilkan gambar dalam phone dulu (1600 px JPEG) supaya hantaran ke Apps Script kecil. */
-A.lsAdd=el=>{const id=el.dataset.id;
-  modal(`<h2>Gambar listing</h2><p class="meta" style="margin:0 0 12px">${esc((get('items',id)||{}).title||'')}</p>
-    <div class="btns" style="flex-direction:column;align-items:stretch;gap:8px"><button class="btn solid tab" data-act="lsAir" data-id="${id}">${IC.up}AirDrop ke Mac mini</button><button class="btn" data-act="lsUpGo" data-id="${id}">${IC.up}Upload dari phone</button><button class="btn" data-act="closeModal">Batal</button></div>`,TAB['to-shoot'].c)};
+A.lsAdd=el=>{const id=el.dataset.id;ui.lsM={id,mode:'air'};modal(lsBody(),TAB['to-shoot'].c)};
+/* 29 Nov (Mira): "sebiji macam cara upload footage": pilihan sama gaya kad Footage, tekan terus buka Photos, bar % dalam kad */
+function lsBody(){const u=ui.lsM,it=get('items',u.id);if(!it)return '';
+  const opt=(m,ic,t,d)=>`<button type="button" class="fuo${u.mode===m?' on':''}" data-act="lsMode" data-id="${m}"><i>${ic}</i><span><b>${t}</b><small>${d}</small></span></button>`;
+  return `<h2>Gambar listing</h2><p class="meta">${esc(it.title||'')}</p><div class="fuos">
+    ${opt('air',IC.next,'AirDrop ke Mac mini','Paling laju. Di rumah, dekat Mac mini.')}
+    ${opt('up',IC.up,'Upload dari iPhone','Di luar rumah. Perlu internet.')}</div>
+    <div class="fubody">${u.mode==='air'?`<p class="meta">Masuk R1 / ${esc((it.listing&&it.listing.folder)||it.title)}. Nota dibuat sendiri lepas gambar sampai.</p>
+      <div class="btns fub"><button class="btn solid tab" data-act="lsAir" data-id="${it.id}">${IC.up}Buka Photos dan AirDrop</button></div>`
+     :`<div class="btns fub"><button class="btn solid tab" data-act="lsUpGo" data-id="${it.id}">${IC.up}Pilih gambar</button></div>`}</div>
+    <div class="btns" style="justify-content:flex-end;margin-top:10px"><button class="btn" data-act="closeModal">Tutup</button></div>`}
+A.lsMode=el=>{if(!ui.lsM)return;ui.lsM.mode=el.dataset.id;modal(lsBody(),TAB['to-shoot'].c)};
 const lsAirOn=id=>{const d=get('footin',id+'-ls');return d&&d.status==='tunggu'&&(d.until||0)>Date.now()?d:null};
-A.lsAir=async el=>{const id=el.dataset.id,it=get('items',id);if(!it)return;el.disabled=true;el.innerHTML='<i class="spin"></i>Beritahu Mac mini';
+A.lsAir=async el=>{const id=el.dataset.id,it=get('items',id);if(!it)return;const old=el.innerHTML;el.disabled=true;el.innerHTML='<i class="spin"></i>Beritahu Mac mini';
   try{const now=Date.now();await studioCall('job_add',{type:'air_wait',input:{listing:1,item:id,name:it.title,folder:(it.listing&&it.listing.folder)||'',t0:now}});
-    save('footin',{id:id+'-ls',status:'tunggu',until:now+15*60000,at:now,air:true,ack:0,done:0});
-    modal(`<h2>AirDrop gambar listing</h2><p class="meta" style="margin:0 0 10px">Buka Photos, pilih gambar listing, tekan Share › AirDrop › <b>Mac mini</b>. Dalam 15 minit, semua gambar yang sampai masuk R1 / ${esc(it.title)}. Nota dibuat sendiri lepas siap.</p>
-      <div class="btns" style="justify-content:flex-end"><button class="btn solid tab" data-act="closeModal">Okay</button></div>`,TAB['to-shoot'].c)}
-  catch(e){el.disabled=false;toast('Mac mini tak jawab, cuba lagi')}};
-A.lsAirBox=el=>{const id=el.dataset.id,d=lsAirOn(id)||{};
-  modal(`<h2>Menunggu AirDrop</h2><p class="meta" style="margin:0 0 12px">${d.ack?'Mac mini sedia.':'Menunggu Mac mini...'} ${d.done?d.done+' gambar dah masuk.':'Belum ada gambar sampai.'} AirDrop gambar listing dari Photos ke Mac mini.</p>
-    <div class="btns" style="justify-content:flex-end"><button class="btn" data-act="lsAirStop" data-id="${id}">${d.done?'Selesai':'Batal'}</button><button class="btn solid tab" data-act="closeModal">Okay</button></div>`,TAB['to-shoot'].c)};
-A.lsAirStop=async el=>{const id=el.dataset.id,d=get('footin',id+'-ls')||{id:id+'-ls'};closeModal();
-  try{await studioCall('job_add',{type:'air_wait',input:{listing:1,item:id,cancel:1}});save('footin',Object.assign({},d,{status:d.done?'sedia':'batal',at:Date.now()}));toast(d.done?'Diterima · '+d.done+' gambar':'AirDrop dibatalkan')}
+    save('footin',{id:id+'-ls',status:'tunggu',until:now+15*60000,at:now,air:true,ack:0,done:0});closeModal();render();
+    if(/iPhone|iPad|iPod/.test(navigator.userAgent))setTimeout(()=>{location.href='photos-redirect://'},700);else toast('Tunggu kad tunjuk "Mac mini sedia", kemudian AirDrop gambar')}
+  catch(e){el.disabled=false;el.innerHTML=old;toast('Mac mini tak jawab: '+String((e&&(e.message||e.code))||'semak internet').slice(0,70))}};
+/* Bar status dalam kad, sama macam footage: Beritahu Mac mini % > Mac mini sedia (baki minit) > Diterima */
+function lsStat(it){const d=get('footin',it.id+'-ls');if(!d)return '';const now=Date.now();
+  if(d.status==='tunggu'&&now<(d.until||0)){const left=Math.max(1,Math.ceil((d.until-now)/60000)),age=now-(d.at||0);
+    if(!d.ack&&age>40000)return `<div class="stbar" style="--c:var(--bad)"><div class="stt"><span style="color:var(--bad)">Listing: Mac mini belum terima. Jangan AirDrop dulu</span><span><button type="button" class="airx" data-act="lsAirRetry" data-id="${it.id}">Cuba lagi</button> · <button type="button" class="airx" data-act="lsAirStop" data-id="${it.id}">Batal</button></span></div></div>`;
+    if(!d.ack)return `<div class="stbar" style="--c:var(--warn)"><div class="stt"><span><i class="spin"></i> Listing: beritahu Mac mini</span><span class="afr-pc" data-t0="${d.at||0}">${Math.min(95,Math.round(age/400))}%</span></div><div class="stg"><i style="width:${Math.min(95,Math.round(age/400))}%"></i></div></div>`;
+    const pc=d.recv?Math.min(95,Math.round((d.done||0)/((d.done||0)+d.recv)*100)):Math.max(3,Math.round(left/15*100));
+    return `<div class="stbar" style="--c:var(--warn)"><div class="stt"><span><i class="spin"></i> ${d.recv?'Menerima '+d.recv+' gambar listing':'Mac mini sedia · '+(d.done?d.done+' gambar listing masuk':'AirDrop gambar listing sekarang')}</span><span>${d.recv?pc+'%':'baki '+left+' min'} · <button type="button" class="airx" data-act="lsAirStop" data-id="${it.id}">${d.done?'Semua dah sampai':'Batal'}</button></span></div><div class="stg"><i style="width:${pc}%"></i></div></div>`}
+  if(d.status==='sedia'&&d.done&&now-(d.at||0)<864e5)return `<div class="stbar" style="--c:var(--ok)"><div class="stt"><span>${IC.check} Listing diterima · ${d.done} gambar</span><span>R1 / ${esc(d.folder||'')}</span></div></div>`;
+  if(d.status==='error'&&now-(d.at||0)<864e5)return `<p class="meta" style="color:var(--bad);margin:6px 0 0">AirDrop listing gagal: ${esc(d.msg||'')}</p>`;
+  return ''}
+A.lsAirRetry=async el=>{const id=el.dataset.id,it=get('items',id),d=get('footin',id+'-ls')||{id:id+'-ls'};
+  try{const now=Date.now();await studioCall('job_add',{type:'air_wait',input:{listing:1,item:id,name:it.title,folder:(it.listing&&it.listing.folder)||'',t0:now}});save('footin',Object.assign({},d,{status:'tunggu',at:now,until:now+15*60000,ack:0}));render();toast('Dihantar semula. Tunggu "Mac mini sedia"')}
+  catch(e){toast('Mac mini tak jawab')}};
+A.lsAirStop=async el=>{const id=el.dataset.id,d=get('footin',id+'-ls')||{id:id+'-ls'};
+  try{await studioCall('job_add',{type:'air_wait',input:{listing:1,item:id,cancel:1}});save('footin',Object.assign({},d,{status:d.done?'sedia':'batal',at:Date.now()}));render();toast(d.done?'Diterima · '+d.done+' gambar':'AirDrop dibatalkan')}
   catch(e){toast('Mac mini tak jawab')}};
 /* Mac mini tandakan listing.due bila gambar AirDrop masuk: buat nota sekali (kalau belum ada) */
 function lsDue(id){ui.lsDueRun=ui.lsDueRun||{};if(ui.lsDueRun[id])return;const it=get('items',id);if(!it||!(it.listing&&it.listing.due))return;ui.lsDueRun[id]=1;

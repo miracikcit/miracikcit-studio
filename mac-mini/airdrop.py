@@ -525,7 +525,7 @@ def _listing_tick(sheet, W, st, cand, now):
                     shutil.move(f["path"], os.path.join(tr, "%s_listing%d%s" % (b, int(time.time() * 1000) % 10000000, e)))
                 except Exception:
                     log.warning("AirDrop listing: tak dapat buang %s ke Trash", f["name"])
-            lw.update(folder=folder, done=lw.get("done", 0) + out["saved"], last=now)
+            lw.update(folder=folder, done=lw.get("done", 0) + out["saved"], last=now, recv=_incoming["n"])
             _save(st)
             try:
                 doc = (sheet.call("dget", path="items/" + lw["item"]) or {}).get("doc")
@@ -536,7 +536,7 @@ def _listing_tick(sheet, W, st, cand, now):
                     sheet.call("dset", path="items/" + lw["item"], data=doc)
             except Exception as e:
                 log.warning("AirDrop listing: gambar dah masuk R1, tapi kad belum dikemas kini (%s)", str(e)[:80])
-            _listing_put(sheet, lw["item"], status="tunggu", done=lw["done"], total=out["total"], until=int(lw["until"] * 1000), folder=folder)
+            _listing_put(sheet, lw["item"], status="tunggu", done=lw["done"], recv=lw["recv"], total=out["total"], until=int(lw["until"] * 1000), folder=folder)
             log.info("AirDrop listing: %d gambar masuk R1 / %s", out["saved"], folder)
         except Exception as e:
             log.exception("AirDrop listing gagal")
@@ -544,6 +544,11 @@ def _listing_tick(sheet, W, st, cand, now):
             st.pop("lwait", None)
             _save(st)
             return [f for f in cand if f not in mine]
+    if not mine and _incoming["n"] != lw.get("recv", 0):
+        # 29 Nov: bar % dalam kad semasa gambar masih diterima
+        lw["recv"] = _incoming["n"]
+        _save(st)
+        _listing_put(sheet, lw["item"], status="tunggu", done=lw.get("done", 0), recv=lw["recv"], until=int(lw["until"] * 1000), folder=lw.get("folder", ""))
     quiet = lw.get("done") and not mine and not _incoming["n"] and now - lw.get("last", now) >= QUIET_S
     if now > lw["until"] or quiet:
         _listing_put(sheet, lw["item"], status="sedia" if lw.get("done") else "tamat", done=lw.get("done", 0), folder=lw.get("folder", ""))
