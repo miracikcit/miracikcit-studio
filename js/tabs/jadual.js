@@ -68,16 +68,19 @@ async function schedCal(){if(schCalBusy||mode!=='live'||calState!=='ok'||!MCP||!
   try{const J=jadualRows();if(!J)return;const today=ymd(new Date()),end=addDays(today,7);const want=[];
     J.list.forEach(({r,v})=>{if(v.status==='Excluded'||!v.date||v.date<today||v.date>end)return;
       want.push({ref:'post-'+r.tab+'-'+r.row,date:v.date,time:v.time,title:`${timeLbl(v.time).toUpperCase()} · @${v.acc} · ${v.kind} · ${v.prod}`,acc:v.acc})});
-    const P=prodPlanC();if(P)P.jobs.concat(P.cres).forEach(it=>{const p=P.res[it.id];if(!p)return;
+    const P=prodPlanC();if(P)P.jobs.concat(P.cres).forEach(it=>{const p=P.res[it.id];if(!p||it.shootDate)return;
       if(p.shootBy&&p.shootBy>=today)want.push({ref:'shoot-'+it.id,date:p.shootBy,title:'Shoot by: '+(it.title||'')+' ('+p.need+' video)'});
       if(p.editBy&&p.editBy>=today)want.push({ref:'edit-'+it.id,date:p.editBy,title:'Edit by: '+(it.title||'')})});
+    /* 29 Nov: kad yang ada hari shoot (Kalendar) = acara ikut hari shoot + langkah auto (rakam VO, lulus storyboard, semak draf) */
+    kalItems().filter(it=>it.shootDate).forEach(it=>kalPlan(it).forEach(e=>{if(e.d<today||e.k==='sb'||e.k==='post')return;
+      const ref={shoot:'shoot',vo:'vo',lulus:'sb',draf:'edit'}[e.k]+'-'+it.id;want.push({ref,date:e.d,title:(e.k==='shoot'?'Shoot: ':e.t+': ')+(it.title||'')})}));
     let n=0;const keep=new Set(want.map(w=>w.ref));
     for(const w of want){if(n>=15)break;const ex=calEvents.find(e=>e.note.includes('Ref: '+w.ref));if(ex&&ex.date===w.date&&(ex.time||'')===(w.time||'')&&ex.title===w.title)continue;
       const nx=addDays(w.date,1);const st=w.time?w.date+'T'+w.time+':00':w.date+'T00:00:00';const en=w.time?w.date+'T'+(()=>{const [h,m]=w.time.split(':').map(Number);const t=h*60+m+15;return pad(Math.floor(t/60))+':'+pad(t%60)})()+':00':nx+'T00:00:00';
       const p={summary:w.title,description:[w.acc?'Akaun: '+w.acc:'','Ref: '+w.ref,MARK].filter(Boolean).join('\n'),allDay:!w.time,startTime:st,endTime:en,noRemind:true};
       if(ex)await MCP.callTool(GC,'update_event',Object.assign({eventId:ex.id},p));else await MCP.callTool(GC,'create_event',p);n++}
     /* slot / deadline yang dah tiada (Excluded, ditukar, dah lepas) dibuang */
-    for(const e of calEvents){const m=e.note.match(/Ref: ((?:post|shoot|edit)-\S+)/);if(!m||keep.has(m[1])||e.date<today||n>=25)continue;await MCP.callTool(GC,'delete_event',{eventId:e.id});n++}
+    for(const e of calEvents){const m=e.note.match(/Ref: ((?:post|shoot|edit|vo|sb)-\S+)/);if(!m||keep.has(m[1])||e.date<today||n>=25)continue;await MCP.callTool(GC,'delete_event',{eventId:e.id});n++}
     if(n)loadCal()}catch(e){}finally{schCalBusy=false}}
 
 /* ---------- 25 Nov 2026 (Mira): rupa baru To Publish ----------
