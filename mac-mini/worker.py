@@ -1967,6 +1967,9 @@ def studio_jobs(sheet, cfg):
             elif j["type"] in ("vo_take", "vo_save", "vo_final", "vo_del"):
                 import vo
                 outp = getattr(vo, "job_" + j["type"])(inp, sheet, cfg, sys.modules[__name__])
+            elif j["type"] in ("vo_memo", "vo_plan", "vo_cut", "vo_sdel"):   # Tab VO: Voice Memo + Pecahan VO (29 Nov; hanya vo_plan guna token)
+                import vo_split
+                outp = getattr(vo_split, "job_" + j["type"])(inp, sheet, cfg, sys.modules[__name__])
             elif j["type"] == "ed_new":
                 outp = run_ed_new(inp, sheet, cfg)
             elif j["type"] == "ed_draft":

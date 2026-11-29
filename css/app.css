@@ -985,3 +985,33 @@ button.sellb.on.h:not(.sellg *){border-radius:999px}
 .pl-ur{display:flex;gap:4px}
 .pl-rail{align-items:center}.pl-rail .thth{width:36px;height:45px}.pl-rail .btn.sm{flex:none;min-width:30px}
 .pl-ed .pe-tx{margin-top:8px}
+/* Tab VO: Upload Voice Memo + Pecahan VO (29 Nov 2026, vosplit.js). Warna video: teal, oren, biru, hijau, merah jambu, kuning (tiada ungu: ungu khas Trial Reels) */
+.vsgo{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:18px 0 14px}
+.vsgo .btn{font-size:16px;padding:14px 20px;border-radius:999px;flex:1 1 150px;justify-content:center;max-width:260px}
+.vsbox{margin-top:14px}
+.vsbar{height:8px;border-radius:99px;background:rgba(0,0,0,.08);overflow:hidden}.vsbar i{display:block;height:100%;background:var(--c);border-radius:99px;transition:width .4s}
+.vsvids{display:flex;gap:8px;overflow-x:auto;padding:10px 2px 4px;scrollbar-width:none}
+.vsv{all:unset;cursor:pointer;flex:0 0 auto;min-width:118px;max-width:170px;border-radius:14px;padding:8px 10px;background:rgba(255,255,255,.65);border:2px solid color-mix(in srgb,var(--vc) 45%,transparent);display:flex;flex-direction:column;gap:2px;box-sizing:border-box}
+.vsv b{color:var(--vc);font-size:15px}.vsv span{font-size:12px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vsv em{font-style:normal;font-size:12px;font-weight:600}.vsv em.ok{color:#4E9B63}.vsv em.bad{color:var(--bad)}
+.vsv .vsl{display:block;height:4px;border-radius:9px;background:rgba(0,0,0,.08);margin-top:3px;position:relative}.vsv .vsl i{display:block;height:100%;border-radius:9px;background:var(--vc)}
+.vsv .vsl::after{content:"";position:absolute;left:33.3%;top:-2px;bottom:-2px;width:1px;background:rgba(0,0,0,.35)}
+.vsv.on{background:var(--vc);border-color:var(--vc)}.vsv.on b,.vsv.on span,.vsv.on em{color:#fff}.vsv.on .vsl{background:rgba(255,255,255,.35)}.vsv.on .vsl i{background:#fff}
+.vsv.add{align-items:center;justify-content:center;min-width:76px;border:2px dashed var(--line);color:var(--muted);--vc:var(--muted)}
+.vswarn{margin:8px 0 0;padding:8px 10px;border-radius:12px;background:color-mix(in srgb,var(--bad) 10%,#fff)}.vswarn p{margin:2px 0;font-size:13px;color:var(--bad)}
+.vsfoc{margin-top:10px;padding:10px;border-radius:14px;border:2px solid var(--vc);background:color-mix(in srgb,var(--vc) 7%,rgba(255,255,255,.7))}
+.vsord{margin:6px 0 0;padding-left:22px;display:flex;flex-direction:column;gap:4px}
+.vsord li{display:flex;align-items:center;gap:4px;font-size:14px;line-height:1.35}.vsord li span{flex:1}.vsord li.seam{list-style:none;margin-left:-22px;font-size:12px;color:var(--muted);padding:2px 0}
+.vssug{margin-top:10px;padding:10px;border-radius:14px;background:rgba(209,162,58,.12);border:1px solid rgba(209,162,58,.35)}
+.vssr{display:flex;align-items:center;gap:6px;padding:4px 0;font-size:14px}.vssr span{flex:1}
+.vsrows{display:flex;flex-direction:column;gap:2px}
+.vsr{display:flex;align-items:center;gap:4px;border-radius:12px;padding:2px 4px;border:1px solid transparent}
+.vsr .vsrt{all:unset;cursor:pointer;flex:1;display:grid;grid-template-columns:30px 40px 1fr;align-items:start;gap:6px;padding:7px 2px;font-size:15px;line-height:1.4}
+.vsr .vsrt small{color:var(--muted);font-variant-numeric:tabular-nums;padding-top:2px}
+.vsd{display:flex;flex-wrap:wrap;gap:3px;padding-top:6px}.vsd i{width:9px;height:9px;border-radius:50%}
+.vsr.cut .vstx{text-decoration:line-through;opacity:.5}
+.vsr.on{background:color-mix(in srgb,var(--vc) 14%,transparent);border-color:color-mix(in srgb,var(--vc) 50%,transparent)}
+.vsr.ban{border-color:var(--bad)}
+.vsr.play{background:rgba(42,157,143,.18)}
+.vsbank{max-height:40vh;overflow:auto;padding:6px 2px}.vsbank p{margin:0 0 6px;font-size:14px;line-height:1.4}
+.vsord .btn.icon,.vsr .btn.icon{width:32px;height:32px;min-width:32px;padding:0;flex:none}.vsord li{gap:2px}
