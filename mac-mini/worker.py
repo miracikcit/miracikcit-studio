@@ -1073,7 +1073,120 @@ def run_nota(inp, sheet, cfg):
             item["noteAt"] = now
             sheet.call("dset", path="items/" + inp["item"], data=item)
     u = d.get("usage") or {}
+    # 29 Nov (Imbang Dua Akaun fasa 2): skrip dua muka terus selepas nota. Gagal = nota kekal, skrip boleh dibuat semula dari Studio.
+    try:
+        run_skrip({"product": pid, "item": inp.get("item")}, sheet, cfg)
+        doc = sheet.call("dget", path="products/" + pid).get("doc") or doc   # app simpan r.product: mesti ada skrip
+    except Exception as e:
+        log.warning("skrip selepas nota gagal: %s", e)
     return {"productId": pid, "product": doc, "usage": {"in": u.get("input_tokens", 0) + u.get("cache_read_input_tokens", 0) + u.get("cache_creation_input_tokens", 0), "out": u.get("output_tokens", 0)}}
+
+
+# ---------------------------------------------------------------- Skrip dua muka (29 Nov 2026, Imbang Dua Akaun fasa 2)
+# 6 video setiap produk: 3 @miracikcit (soft; semasa peralihan TikTok sebahagian Hard = TikTok sahaja) + 3 @miracikcitjuga (hard).
+# Berdasarkan nota produk + formula Insight. Satu shot list gabungan supaya Mira shoot sekali. Simpan products/<id>.skrip.
+SKRIP_HARD = [100, 75, 50, 25, 0]   # sama dengan IMB_HARD dalam imbang.js
+
+SKRIP_PROMPT = """Kau tulis SKRIP SHOOT untuk video jualan pendek (TikTok / Reels, 15-35 saat) untuk content creator Malaysia @miracikcit.
+Satu produk = 6 video dari SATU sesi shoot. Balas SATU objek JSON sahaja, tanpa markdown.
+
+PRODUK (dari nota):
+{nota}
+
+FORMULA YANG MENANG DALAM INSIGHT AKAUN MIRA (guna bila sesuai dengan produk):
+{insight}
+
+VIDEO YANG PERLU (ikut susunan ni):
+{plan}
+
+GAYA:
+- SOFT (@miracikcit): hook = situasi / perasaan / cerita hidup Mira, BUKAN harga. Produk keluar separuh kedua, dalam rutin sebenar. Harga TAK keluar dalam video. CTA sekali di hujung, lembut ("link aku letak kat bio / beg kuning kalau nak"). Rasa kawan kongsi, bukan iklan.
+- HARD (@miracikcitjuga, dan @miracikcit yang ditanda "Hard · TikTok sahaja"): produk atau masalah dalam saat pertama, harga / promo besar atas skrin (kalau nota ada harga; kalau tiada tulis "[harga]"), before/after atau bukti, 3 kelebihan atas skrin, CTA DUA kali (tengah dan hujung): "tekan beg kuning".
+- Setiap video WAJIB ada hook, shot pembuka dan ending/CTA yang BERLAINAN dari 5 video lain (peraturan Mira: tiada dua video guna opening atau ending sama).
+- Bahasa Melayu santai rojak macam Mira cakap: je, la, weh, memang, honestly. Tiada "anda", tiada "Hai semua", tiada "Dalam video ni". Tanpa emoji.
+- Ikut senarai "JANGAN Sebut" dalam nota. Jangan reka fakta yang tiada dalam nota.
+- Shot mesti boleh dirakam di rumah dalam satu sesi. Guna semula shot yang sama untuk banyak video bila boleh (contoh close-up produk sama untuk semua). Sasaran 10-16 shot untuk semua 6 video.
+
+BENTUK JSON:
+{{"scripts": [{{"acc": "miracikcit"|"miracikcitjuga", "gaya": "soft"|"hard", "title": "nama pendek video", "angle": "sudut / formula satu baris",
+   "hook": {{"say": "ayat 3 saat pertama", "text": "teks atas skrin"}},
+   "beats": [{{"t": "0-3s", "shot": "S1", "do": "apa yang nampak", "say": "VO / cakap (boleh kosong)", "text": "teks skrin (boleh kosong)"}}],
+   "cta": "ayat penutup", "caption": "idea caption satu baris"}}],
+ "shots": [{{"id": "S1", "shot": "nama shot pendek", "how": "cara rakam: sudut, close-up / wide, gerakan, prop", "for": [nombor video 1-6 yang guna shot ni]}}],
+ "prep": ["barang / persediaan sebelum shoot"]}}
+- 6 skrip ikut susunan VIDEO YANG PERLU. Setiap beat rujuk id shot dalam "shots". Shot list disusun ikut tempat / setup supaya senang rakam berturut-turut."""
+
+
+def _skrip_plan(sheet):
+    """Berapa video @miracikcit yang Hard (TikTok sahaja) ikut langkah peralihan dalam settings/main.imbang."""
+    try:
+        st = (sheet.call("dget", path="settings/main").get("doc") or {}).get("imbang") or {}
+    except Exception:
+        st = {}
+    step = max(1, min(4, int(st.get("step") or 1))) if st.get("base") else 1
+    hard_m = int(round(3 * SKRIP_HARD[step] / 100.0))
+    vids = [("miracikcit", "hard") for _ in range(hard_m)] + [("miracikcit", "soft") for _ in range(3 - hard_m)]
+    vids += [("miracikcitjuga", "hard")] * 3
+    return step, vids
+
+
+def _skrip_nota_text(p):
+    out = [p.get("name") or "", p.get("brand") or "", p.get("jenis") or "", p.get("subtitle") or ""]
+    for s in p.get("sections") or []:
+        out.append("## " + str(s.get("title") or ""))
+        out += ["- " + str(x) for x in (s.get("items") or [])]
+        for g in s.get("groups") or []:
+            out.append("# " + str(g.get("title") or ""))
+            out += ["- " + str(x) for x in (g.get("items") or [])]
+    return "\n".join(x for x in out if x)[:9000]
+
+
+def run_skrip(inp, sheet, cfg):
+    """Skrip dua muka + shot list gabungan untuk satu produk (Claude Opus effort low, tanpa gambar, guna teks nota)."""
+    pid = inp.get("product")
+    p = sheet.call("dget", path="products/" + str(pid)).get("doc") if pid else None
+    if not p:
+        raise RuntimeError("Nota produk tiada, buat nota dulu")
+    cli = find_tool("claude", [cfg.get("claude_cli")])
+    if not cli:
+        raise RuntimeError("Claude Code tak dijumpai dalam Mac mini.")
+    try:
+        ins = sheet.call("dget", path="insight/latest").get("doc") or {}
+    except Exception:
+        ins = {}
+    fl = ["- %s%s: %s" % ("" if f.get("good", True) else "ELAK ", f.get("title", ""), f.get("stat", "")) for f in (ins.get("formulas") or [])[:8]]
+    for k in ("tt", "ig", "ttj"):
+        fl += ["- best %s: %s (%s view)" % (k, b.get("t", ""), b.get("v", "")) for b in ((ins.get("best") or {}).get(k) or [])[:2]]
+    step, vids = _skrip_plan(sheet)
+    plan = "\n".join("%d. @%s · %s" % (i + 1, a, "Hard · TikTok sahaja" if (a == "miracikcit" and g == "hard") else g.upper())
+                     for i, (a, g) in enumerate(vids))
+    prompt = SKRIP_PROMPT.format(nota=_skrip_nota_text(p), insight="\n".join(fl) or "- (tiada data Insight)", plan=plan)
+    cmd = [cli, "-p", prompt, "--model", cfg.get("nota_model", "claude-opus-5-5"), "--effort", cfg.get("nota_effort", "low"),
+           "--tools", "", "--system-prompt", AI_SYSTEM, "--no-session-persistence", "--output-format", "json", "--setting-sources", ""]
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=900)
+    try:
+        d = json.loads(r.stdout)
+    except Exception:
+        raise RuntimeError("Claude tak jawab: " + (r.stderr or r.stdout or "")[-300:])
+    txt = str(d.get("result") or "")
+    if d.get("is_error") or "not logged in" in txt.lower():
+        raise RuntimeError("Claude dalam Mac mini belum login atau had usage penuh: " + txt[:200])
+    m = re.search(r"\{.*\}", txt, re.S)
+    if not m:
+        raise RuntimeError("Jawapan Claude bukan JSON")
+    j = json.loads(m.group(0))
+    sc = j.get("scripts") or []
+    for i, s in enumerate(sc):   # kunci akaun / gaya ikut pelan, bukan ikut jawapan model
+        if i < len(vids):
+            s["acc"], s["gaya"] = vids[i]
+            s["ttOnly"] = vids[i] == ("miracikcit", "hard")
+    now = int(time.time() * 1000)
+    p = sheet.call("dget", path="products/" + str(pid)).get("doc") or p
+    p["skrip"] = {"at": now, "step": step, "scripts": sc[:6], "shots": j.get("shots") or [], "prep": j.get("prep") or []}
+    p["updated"] = now
+    sheet.call("dset", path="products/" + str(pid), data=p)
+    u = d.get("usage") or {}
+    return {"productId": pid, "n": len(sc), "product": p, "usage": {"in": u.get("input_tokens", 0) + u.get("cache_read_input_tokens", 0) + u.get("cache_creation_input_tokens", 0), "out": u.get("output_tokens", 0)}}
 
 
 # ---------------------------------------------------------------- EDIT NOW, folder edit, paid job
@@ -1782,6 +1895,8 @@ def studio_jobs(sheet, cfg):
                 outp = run_listing_delete(inp, sheet)
             elif j["type"] == "nota":
                 outp = run_nota(inp, sheet, cfg)
+            elif j["type"] == "skrip":
+                outp = run_skrip(inp, sheet, cfg)
             elif j["type"] == "listing_restore":
                 outp = run_listing_restore(inp, sheet)
             elif j["type"] == "listing_save":

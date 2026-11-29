@@ -942,3 +942,23 @@ textarea.inp.pe-tx{margin-top:6px;min-height:40px;resize:none;overflow:auto;padd
 span.sellg .sellb+.sellb{border-left:1px solid var(--line)}
 button.sellb.on.h:not(.sellg *){border-radius:999px}
 .tptk .lock,.tpacts .lock{opacity:.3;cursor:not-allowed}
+/* ---------- Skrip dua muka + Shot list (29 Nov 2026, skrip.js) ---------- */
+.skseg{display:flex;gap:4px;overflow-x:auto;margin:6px 0 10px;padding-bottom:2px}
+.skseg button{font:inherit;font-size:12px;font-weight:600;padding:6px 10px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.55);color:var(--muted);white-space:nowrap;cursor:pointer}
+.skseg button.s{border-color:rgba(127,166,160,.7)}.skseg button.h{border-color:rgba(122,78,45,.55)}
+.skseg button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.skn{margin:0 0 8px}
+.skshots{display:flex;flex-direction:column;gap:6px}
+.skshot{display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border-radius:14px;background:rgba(255,255,255,.55);border:1px solid var(--line);cursor:pointer}
+.skshot input{width:20px;height:20px;flex:none;margin-top:1px;accent-color:#7A4E2D}
+.skshot span{display:flex;flex-direction:column;gap:2px;min-width:0;font-size:13px}.skshot b{font-weight:600}.skshot em{font-style:normal;color:var(--muted);font-size:12px}
+.skshot.on{opacity:.55}.skshot.on b{text-decoration:line-through}
+.skfor{font-style:normal;font-size:11px;color:var(--muted)}.skfor u{text-decoration:none;font-weight:600;padding:0 6px;border-radius:999px;margin-left:2px}
+.skfor u.s{background:#7FA6A0;color:#fff}.skfor u.h{background:#7A4E2D;color:#fff}
+.skhd{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.skg{border-radius:999px;cursor:default}
+.skt{margin:8px 0 2px}
+.skhook{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.6);border:1px solid var(--line);margin:10px 0}
+.skhook span{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:600}.skhook b{font-weight:600}.skhook em{font-style:normal;font-size:12px;color:var(--muted)}
+.skbeats{display:flex;flex-direction:column;gap:8px}
+.skb{display:grid;grid-template-columns:58px 1fr;gap:8px;font-size:13px}.skb p{margin:3px 0 0;font-style:italic}.skb em{display:block;font-style:normal;font-size:12px;color:var(--muted);margin-top:2px}
+.skbt{font-variant-numeric:tabular-nums;color:var(--muted);font-size:12px;display:flex;flex-direction:column}.skbt i{font-style:normal;font-weight:600;color:var(--ink)}
