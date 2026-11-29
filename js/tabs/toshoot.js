@@ -74,7 +74,7 @@ function fuStat0(it){const u=(ui.fuUp||{})[it.id],d=get('footin',it.id);
     /* 27 Nov: selagi Mac mini belum sahkan (ack), jangan nampak macam okay. 40 saat tanpa jawapan = amaran + Cuba lagi. */
     if(!d.ack&&age>40000)return `<div class="stbar" style="--c:var(--bad)"><div class="stt"><span style="color:var(--bad)">Mac mini belum terima. Jangan AirDrop dulu</span><span><button type="button" class="airx" data-act="airRetry" data-id="${it.id}">Cuba lagi</button> · <button type="button" class="airx" data-act="airCancel" data-id="${it.id}">Batal</button></span></div></div>`;
     if(!d.ack)return `<div class="stbar" style="--c:var(--warn)"><div class="stt"><span><i class="spin"></i> Beritahu Mac mini</span><span class="afr-pc" data-t0="${d.at||0}">${Math.min(95,Math.round(age/400))}%</span></div><div class="stg"><i style="width:${Math.min(95,Math.round(age/400))}%"></i></div></div>`;
-    return `<div class="stbar" style="--c:var(--warn)"><div class="stt"><span><i class="spin"></i> Mac mini sedia · ${d.done?d.done+' dah masuk':'hantar AirDrop sekarang'}</span><span>baki ${left} min · <button type="button" class="airx" data-act="airCancel" data-id="${it.id}">${d.done?'Semua dah sampai':'Batal'}</button></span></div><div class="stg"><i style="width:${Math.max(3,Math.round(left/30*100))}%"></i></div></div>`+afrRec(it,d)}
+    return `<div class="stbar" style="--c:var(--warn)"><div class="stt"><span><i class="spin"></i> Mac mini sedia · ${d.done?d.done+' dah masuk':'hantar AirDrop sekarang'}${airAuto(d)}</span><span>baki ${left} min · <button type="button" class="airx" data-act="airCancel" data-id="${it.id}">${d.done?'Semua dah sampai':'Batal'}</button></span></div><div class="stg"><i style="width:${Math.max(3,Math.round(left/30*100))}%"></i></div></div>`+afrRec(it,d)}
   if(d&&d.air&&d.status==='sedia'&&(d.done||d.have)&&Date.now()-(d.at||0)<7*864e5)return `<div class="stbar" style="--c:var(--ok)"><div class="stt"><span>${IC.check} ${d.done?'Diterima · '+d.done+' fail':'Folder dikemas kini'}</span><span>${esc((d.folder||it.folder||'').replace(/^(\d+)\.\s*/,'$1 · ').replace('/',' › '))}</span></div></div>`+afrRec(it,d);
   if(d&&d.status==='error')return `<p class="meta" style="color:var(--bad);margin:6px 0 0">Upload footage gagal: ${esc(d.msg||'')}</p>`;
   return it.folder?`<p class="meta" style="margin:6px 0 0">📁 ${esc(it.folder.replace(/^(\d+)\.\s*/,'$1 · ').replace('/',' › '))}${d&&d.status==='sedia'&&Date.now()-(d.at||0)<864e5?` · ${d.done} video baru masuk`:''}</p>${sbtThs(d,'afr-ths')}`:''}
@@ -115,6 +115,8 @@ A.fuOpen=el=>{const it=get('items',el.dataset.id);if((ui.fuUp||{})[it.id]){toast
   ui.fu={id:it.id,mode:'air',main:fuGuess(it),name:fuSafe(it.title),sel:it.folder||'',b:''};if(sbtOn(it))sbtPick(it,el.dataset.b||sbtNext(it));modal(fuBody(),TAB['to-shoot'].c)};
 /* 2026-11-26 (Mira): "aku nak transfer files je". AirDrop dari Photos ke Mac mini; worker (mac-mini/airdrop.py) pindahkan fail yang
    sampai dalam 30 minit ke <folder utama>/<nama kad>. Mira pilih folder utama sahaja; subfolder = nama kad. 0 token. */
+/* 29 Nov: pembantu Accept di Mac mini (Miracikcit AirDrop.app). auto false = belum ada kebenaran Accessibility. */
+const airAuto=d=>d&&d.auto===false?' · <b style="color:var(--bad)">tekan Accept di Mac mini</b>':'';
 const airPend=()=>((S.sync.airdrop||{}).files)||[];
 A.fuAir=async el=>{const it0=get('items',el.dataset.id),u=ui.fu||{},take=!!el.dataset.take,T=fuT(it0,u);let stage=T.stage,name=T.name;
   if(!stage){if(!u.main){toast('Pilih folder utama dulu');return}stage=u.main}
