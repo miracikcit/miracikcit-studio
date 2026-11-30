@@ -1195,6 +1195,11 @@
 .e-illus .qone { width: 64cqw; margin-top: 4.5cqw; }
 .e-illus .qone img { display: block; width: 100%; aspect-ratio: 1; object-fit: contain; }
 
+/* ===== p42 (30 Nov 2026): Set Gaya. Templat tajuk Hi Lilac 3D + effect berteks ikut fon set (x.gs -> .gsf + --gsF) ===== */
+.hi .a, .hi .b { font: 800 13.5cqw/.95 "Poppins", sans-serif; letter-spacing: -.07em; color: #e3b5f2; }
+.hi .c { font: 800 16cqw/1.15 "Poppins", sans-serif; letter-spacing: -.06em; color: #fff; text-transform: uppercase; text-shadow: .5cqw .5cqw 0 #b9a6ff, 1cqw 1cqw 0 #8f7de0; margin-top: 1cqw; }
+.gsf, .gsf * { font-family: var(--gsF), sans-serif !important; }
+
 /* Layout: desktop keeps video + panel on top, timeline below. On a phone: video and tabs stay stuck at the top, timeline comes right under the video, panel last. The Caption tab keeps its panel above the timeline. Look follows Cikcit Studio: warm light theme by the owner's choice. */
 :root {
   --bg: #faf7f4; --panel: #ffffff; --panel2: #f3eeea; --line: #ece5df;
@@ -1959,7 +1964,7 @@ input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; }
 .catbar.two .cr + .cr { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--gline); }
 .catbar .cat.sub { font-size: 12px; padding: 5px 11px; }
 </style>
-<link rel="stylesheet" href="../../ed-capcut.css?v=3d2157bc86">
+<link rel="stylesheet" href="../../ed-capcut.css?v=cfcc48fd5d">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="i-fback" viewBox="0 0 24 24"><path d="M15 6L7 12l8 6z" fill="currentColor"/><path d="M18 5v14"/></symbol>
@@ -2074,9 +2079,9 @@ input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; }
 <audio id="vo" preload="metadata"></audio>
 <audio id="bgm" loop preload="none"></audio>
 
-<script src="../../../js/config.js?v=3d2157bc86"></script>
-<script src="../../../js/runtime.js?v=3d2157bc86"></script>
-<script src="../../ed-boot.js?v=3d2157bc86"></script>
+<script src="../../../js/config.js?v=cfcc48fd5d"></script>
+<script src="../../../js/runtime.js?v=cfcc48fd5d"></script>
+<script src="../../ed-boot.js?v=cfcc48fd5d"></script>
 <script>
 const T0 = performance.now(), DIAG = { id: Date.now().toString(36), ua: navigator.userAgent.slice(0, 120), w: innerWidth, marks: {}, long: [], taps: [] };
 const mark = n => { DIAG.marks[n] = Math.round(performance.now() - T0); };
@@ -2142,7 +2147,15 @@ const OPTS = {
     { id: "bathgarden", n: "Bath Garden", d: "Krim botol, pink kotak, butter.", t: "#fff6e4", k: "#f6e3a1", tag: "Bath Garden" },
     { id: "aerocool", n: "Aerocool", d: "Denim, biru ais, putih frost.", t: "#f6f9fd", k: "#bfe3ff", tag: "Aerocool" },
     { id: "kathwi", n: "Kathwi", d: "Rose gold, blush pink, krim.", t: "#fff6f0", k: "#f2b8bf", tag: "Kathwi" },
-    { id: "tjean", n: "Tjean", d: "Krim, latte, tembaga.", t: "#fbf6ee", k: "#e8c39e", tag: "Tjean" }
+    { id: "tjean", n: "Tjean", d: "Krim, latte, tembaga.", t: "#fbf6ee", k: "#e8c39e", tag: "Tjean" },
+    { id: "gs-halus", n: "Set Halus + Tebal", d: "Palet set gaya.", t: "#ffffff", k: "#ffffff", gs: 1 },
+    { id: "gs-krim", n: "Set Tangan + Krim", d: "Palet set gaya.", t: "#ffffff", k: "#fbf1c7", gs: 1 },
+    { id: "gs-pastel", n: "Set Italic + Pastel", d: "Palet set gaya.", t: "#ffffff", k: "#f6a8d8", gs: 1 },
+    { id: "gs-tinggi", n: "Set Huruf Tinggi", d: "Palet set gaya.", t: "#fff6e4", k: "#d9a72f", gs: 1 },
+    { id: "gs-butter", n: "Set Butter + Italic", d: "Palet set gaya.", t: "#ffffff", k: "#fbf3a6", gs: 1 },
+    { id: "gs-campur", n: "Set Pastel Campur", d: "Palet set gaya.", t: "#ffffff", k: "#a9c6ff", gs: 1 },
+    { id: "gs-sign", n: "Set Sans + Tandatangan", d: "Palet set gaya.", t: "#ffffff", k: "#ffffff", gs: 1 },
+    { id: "gs-lilac", n: "Set Lilac 3D", d: "Palet set gaya.", t: "#ffffff", k: "#e3b5f2", gs: 1 }
   ],
   font: [
     { id: "campur", n: "Campur", d: "Gaya kau sekarang.", hf: '"Outfit"', hw: 600, hs: "normal", kf: '"Playfair Display"', kw: 500, ks: "italic", cf: '"Outfit"', cw: 600, tag: "dari 28" },
@@ -2163,7 +2176,15 @@ const OPTS = {
     { id: "h2", n: "H2 Sans + italic", d: "Sans tebal, serif italic besar.", pal: "bathgarden", tp: "top", hf: '"Montserrat"', hw: 900, hs: "normal", kf: '"Instrument Serif"', kw: 400, ks: "italic", cf: '"Nunito"', cw: 800, hz: .85, kz: 1.6, cz: 1, ku: "lowercase", fit: .44, tag: "Bath Garden" },
     { id: "h3", n: "H3 Marker + skrip", d: "Marker besar, satu perkataan skrip.", pal: "bathgarden", tp: "top", hf: '"Permanent Marker"', hw: 400, hs: "normal", kf: '"Caveat"', kw: 700, ks: "normal", cf: '"Nunito"', cw: 800, hz: .95, kz: 1.6, cz: 1, up: 1, ku: "lowercase", fit: .42, tag: "Bath Garden" },
     { id: "h4", n: "H4 Satu perkataan", d: "Baris kecil, satu perkataan skrip besar.", pal: "bathgarden", tp: "top", hf: '"Montserrat"', hw: 900, hs: "normal", kf: '"Caveat"', kw: 700, ks: "normal", cf: '"Nunito"', cw: 800, hz: .6, kz: 2.1, cz: 1, ku: "lowercase", fit: .4, tag: "Bath Garden" },
-    { id: "caveat", n: "Caveat Nunito", d: "Tulisan tangan bulat.", hf: '"Caveat"', hw: 700, hs: "normal", kf: '"Caveat"', kw: 700, ks: "normal", cf: '"Nunito"', cw: 800 }
+    { id: "caveat", n: "Caveat Nunito", d: "Tulisan tangan bulat.", hf: '"Caveat"', hw: 700, hs: "normal", kf: '"Caveat"', kw: 700, ks: "normal", cf: '"Nunito"', cw: 800 },
+    { id: "gs-halus", n: "Set Halus + Tebal", d: "Fon set gaya.", gs: 1, hf: '"Poppins"', hw: 300, hs: "normal", kf: '"Poppins"', kw: 800, ks: "normal", cf: '"Poppins"', cw: 500, hz: 1, kz: 1, cz: 1 },
+    { id: "gs-krim", n: "Set Tangan + Krim", d: "Fon set gaya.", gs: 1, hf: '"Patrick Hand SC"', hw: 400, hs: "normal", kf: '"Fredoka"', kw: 700, ks: "normal", cf: '"Patrick Hand SC"', cw: 400, hz: 1, kz: 1, cz: 1.5 },
+    { id: "gs-pastel", n: "Set Italic + Pastel", d: "Fon set gaya.", gs: 1, hf: '"Instrument Serif"', hw: 400, hs: "italic", kf: '"Poppins"', kw: 800, ks: "normal", cf: '"Instrument Serif"', cw: 400, hz: 1, kz: 1, cz: 1.3 },
+    { id: "gs-tinggi", n: "Set Huruf Tinggi", d: "Fon set gaya.", gs: 1, hf: '"Libre Caslon Text"', hw: 400, hs: "normal", kf: '"Anton"', kw: 400, ks: "normal", cf: '"Josefin Sans"', cw: 300, hz: 1, kz: 1, cz: 1 },
+    { id: "gs-butter", n: "Set Butter + Italic", d: "Fon set gaya.", gs: 1, hf: '"Poppins"', hw: 800, hs: "normal", kf: '"Instrument Serif"', kw: 400, ks: "italic", cf: '"Poppins"', cw: 500, hz: 1, kz: 1, cz: 1 },
+    { id: "gs-campur", n: "Set Pastel Campur", d: "Fon set gaya.", gs: 1, hf: '"Fredoka"', hw: 700, hs: "normal", kf: '"Fredoka"', kw: 700, ks: "normal", cf: '"Fredoka"', cw: 700, hz: 1, kz: 1, cz: 1 },
+    { id: "gs-sign", n: "Set Sans + Tandatangan", d: "Fon set gaya.", gs: 1, hf: '"Poppins"', hw: 800, hs: "normal", kf: '"Mrs Saint Delafield"', kw: 400, ks: "normal", cf: '"Libre Caslon Text"', cw: 400, hz: 1, kz: 1, cz: 1 },
+    { id: "gs-lilac", n: "Set Lilac 3D", d: "Fon set gaya.", gs: 1, hf: '"Poppins"', hw: 800, hs: "normal", kf: '"Poppins"', kw: 800, ks: "normal", cf: '"Caveat"', cw: 500, hz: 1, kz: 1, cz: 1.6 }
   ],
   capStyle: [
     { id: "biasa", n: "Caption A", d: "Teks bersih, satu kata kunci.", tag: "dari 28" },
@@ -2413,7 +2434,7 @@ function keyName(key) {
 }
 const CATN = { gset: "Set gaya", fx: "Effects", hook: "Gaya tajuk", pal: "Palette", font: "Fonts", capStyle: "Gaya caption", trans: "Transitions", titleFx: "Animasi tajuk", capFx: "Animasi caption", preset: "Preset warna", zoom: "Zoom", look: "Looks", efek: "Zoom" };
 const lk = key => `<span class="lk"><button class="lkb y" data-like="${esc(key)}" aria-pressed="${liked(key)}" aria-label="Suka gaya ni" title="Aku suka gaya ni">✅</button><button class="lkb n" data-nope="${esc(key)}" aria-label="Tak suka, buang dari editor" title="Tak suka: buang dari editor">❌</button></span>`;
-const vis = g => OPTS[g].filter(o => ok(g + ":" + o.id) || S.style[g] === o.id);
+const vis = g => OPTS[g].filter(o => (ok(g + ":" + o.id) && !o.gs) || S.style[g] === o.id);   /* p42: entri set gaya (gs) tak keluar dalam senarai */
 function prefsNeed() { const out = []; ["pal", "font", "capStyle", "trans"].forEach(g => { const n = OPTS[g].filter(o => ok(g + ":" + o.id)).length; if (n < 6) out.push(`${CATN[g]}: tinggal ${n}, perlu ${6 - n} design baru`); }); const np = GRADE_PRESETS.filter(p => p[0] !== "none" && ok("preset:" + p[0])).length; if (np < 6) out.push(`Preset warna: tinggal ${np}, perlu ${6 - np} design baru`); const nz = ZOOMS.filter(z => ok("zoom:" + z[0])).length; if (nz < 6) out.push(`Zoom: tinggal ${nz}, perlu ${6 - nz} design baru`); return out; }
 const isFxS = x => x.k.startsWith("e-");
 const isTxt = x => x.k.startsWith("t-");
@@ -2508,37 +2529,79 @@ const LOOKS = [
   { id: "miracikcit", n: "Miracikcit", d: "Gaya kau sekarang.", s: { pal: "brand", font: "campur", capStyle: "biasa", trans: "cut", punch: false, titlePos: "left", titleOutline: false, titleFx: "land", capFx: "fade" } }
 ];
 /* p41 Set Gaya: satu set = templat tajuk (hook) + palet + fon caption + gaya caption. Parameter sedia ada sahaja, render tak berubah. */
+/* p42: fon dan palet khas setiap set (gs-*), fxf = fon paparan untuk effect berteks (x.gs) */
 const GSETS = [
-  { id: "halus", n: "Halus + Tebal", hook: "7", s: { pal: "putih", font: "pop", capStyle: "biasa" } },
-  { id: "krim", n: "Tangan + Krim", hook: "8", s: { pal: "krim", font: "retro", capStyle: "biasa" } },
-  { id: "pastel", n: "Italic + Pastel", hook: "9", s: { pal: "pink", font: "bigb", capStyle: "bigkey" } },
-  { id: "tinggi", n: "Huruf Tinggi", hook: "a", s: { pal: "brand", font: "gothic", capStyle: "biasa" } },
-  { id: "butter", n: "Butter + Italic", hook: "d", s: { pal: "butter", font: "italic", capStyle: "biasa" } },
-  { id: "campur", n: "Pastel Campur", hook: "e", s: { pal: "rose", font: "pop", capStyle: "biasa" } },
-  { id: "sign", n: "Sans + Tandatangan", hook: "f", s: { pal: "putih", font: "caslon", capStyle: "biasa" } }
+  { id: "halus", n: "Halus + Tebal", hook: "7", fxf: "Poppins", s: { pal: "gs-halus", font: "gs-halus", capStyle: "bigkey" } },
+  { id: "krim", n: "Tangan + Krim", hook: "8", fxf: "Fredoka", s: { pal: "gs-krim", font: "gs-krim", capStyle: "bigkey" } },
+  { id: "pastel", n: "Italic + Pastel", hook: "9", fxf: "Poppins", s: { pal: "gs-pastel", font: "gs-pastel", capStyle: "bigkey" } },
+  { id: "tinggi", n: "Huruf Tinggi", hook: "a", fxf: "Anton", s: { pal: "gs-tinggi", font: "gs-tinggi", capStyle: "bigkey" } },
+  { id: "butter", n: "Butter + Italic", hook: "d", fxf: "Poppins", s: { pal: "gs-butter", font: "gs-butter", capStyle: "bigkey" } },
+  { id: "campur", n: "Pastel Campur", hook: "e", fxf: "Fredoka", s: { pal: "gs-campur", font: "gs-campur", capStyle: "biasa" } },
+  { id: "sign", n: "Sans + Tandatangan", hook: "f", fxf: "Poppins", s: { pal: "gs-sign", font: "gs-sign", capStyle: "bigkey" } },
+  { id: "lilac", n: "Lilac 3D", hook: "i", fxf: "Poppins", s: { pal: "gs-lilac", font: "gs-lilac", capStyle: "biasa" } }
 ];
+const gsFxOk = y => /^e-/.test(y.k) && !/^e-hook/.test(y.k) && y.k !== "e-cut" && !/^e-endc/.test(y.k);
 let gsOpen = true;
-function gsOn(g) { const hx = hookFx(), st = S.style; return (!hx || (hx.k === "e-hook" + g.hook && !hx.sk && !hx.fset)) && Object.keys(g.s).every(k => st[k] === g.s[k]); }
+/* p43: set sendiri dari data Studio (koleksi gsets, dimuat oleh ed-boot.js -> gsLoad). Tajuk = templat Hx + fon setiap baris (x.ff),
+   caption / kata kunci / palet = S.style.fontDef + palDef (render baca terus: font_of / pal_of, tiada jadual baru). */
+const gsQ = f => '"' + String(f || "Poppins").replace(/["'<>\;]/g, "") + '"';
+function gsxFont() { const d = S.style.fontDef; if (!Array.isArray(d) || d.length < 11) return null; ffLoad(d[0], d[1], d[2] === "italic" ? 1 : 0); ffLoad(d[3], d[4], d[5] === "italic" ? 1 : 0); ffLoad(d[6], d[7], 0);
+  return { id: "gsx", n: "Set sendiri", gs: 1, hf: gsQ(d[0]), hw: d[1], hs: d[2], kf: gsQ(d[3]), kw: d[4], ks: d[5], cf: gsQ(d[6]), cw: d[7], hz: d[8], kz: d[9], cz: d[10] }; }
+function gsxPal() { const d = S.style.palDef; return Array.isArray(d) && d.length === 2 ? { id: "gsx", n: "Set sendiri", gs: 1, t: d[0], k: d[1] } : null; }
+function gsFromDoc(o) {
+  if (!o || !o.id || !o.b || !o.b.f || o.status === "semak" || o.off) return null;
+  const L = k => { const q = o[k] || o.b; return { f: q.f, w: +q.w || 400, i: q.i ? 1 : 0, u: q.u || "", c: q.c || "", al: q.al || "" }; };
+  const hz = {}; ["a", "b", "c"].forEach(k => { const z = Math.min(220, Math.max(40, Math.round((+((o[k] || {}).size) || 100) / 10) * 10)); if (z !== 100) hz[k] = z; });
+  const a = o.a || o.b, cap = o.cap || { f: a.f, w: a.w }, key = o.key || o.b, col = o.col || {};
+  return { id: "u-" + o.id, n: String(o.name || "Set saya").slice(0, 40), hook: "x", fxf: String(o.fxf || o.b.f).replace(/[^A-Za-z0-9 ]/g, ""), user: 1, ff: { a: L("a"), b: L("b"), c: L("c") }, hz,
+    s: { pal: "gsx", font: "gsx", capStyle: o.capStyle || "bigkey", fontDef: [a.f, +a.w || 400, a.i ? "italic" : "normal", key.f, +key.w || 400, key.i ? "italic" : "normal", cap.f, +cap.w || 400, 1, 1, +cap.z || 1], palDef: [col.t || "#ffffff", col.k || "#ffd447"] } };
+}
+window.gsLoad = list => {
+  for (let i = GSETS.length - 1; i >= 0; i--) if (GSETS[i].user) GSETS.splice(i, 1);
+  (list || []).map(gsFromDoc).filter(Boolean).forEach(g => GSETS.push(g));
+  try { if (D && $("panel")) drawPanel(); } catch (e) {}
+};
+try { if (window.ED_GSETS) window.gsLoad(window.ED_GSETS()); } catch (e) {}
+const gsSame = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+function gsOn(g) { const hx = hookFx(), st = S.style; return (!hx || (hx.k === "e-hook" + g.hook && !hx.sk && (g.ff ? hx.fset === "gs:" + g.id : !hx.fset))) && Object.keys(g.s).every(k => gsSame(st[k], g.s[k])); }
+function gsLines(x, g, main) {   /* templat + fon setiap baris pada satu sticker tajuk (main = tajuk utama, bukan highlight) */
+  x.k = "e-hook" + g.hook; delete x.sk;
+  if (g.ff) { x.ff = JSON.parse(JSON.stringify(g.ff)); x.hz = { ...(g.hz || {}) }; x.fset = "gs:" + g.id; } else { delete x.ff; delete x.fset; if (main) delete x.hz; }
+  if (main) { const z = g.ff ? ttTn(x).replace(/^hlw ?/, "") : ""; if (z) x.tn = "x " + z; else delete x.tn; } else x.tn = ttTn(x);
+}
 function gsRow(smp) {
   const sm = smp || hookFx() || { a: "", text: "tajuk", b: "" }, list = GSETS.filter(g => ok("gset:" + g.id));
-  return `<div class="row gsrow"><span class="lab">Set gaya<button class="chip gstog" data-gstog="1">${gsOpen ? "Sorok" : "Tunjuk"}</button></span><div class="grid gsgrid">${gsOpen ? list.map(g => `<div class="opt"><button class="mini hk" aria-pressed="${gsOn(g)}" data-gset="${g.id}" aria-label="Guna set ${esc(g.n)}"><div>${effectHTML({ a: sm.a || "", text: sm.text || "", b: sm.b || "", items: [""], k: "e-hook" + g.hook, al: "", ol: 0, fx: "" }, photoUrl)}</div></button><h3>${esc(g.n)}</h3><p></p>${lk("gset:" + g.id)}</div>`).join("") : ""}</div></div>`;
+  return `<div class="row gsrow"><span class="lab">Set gaya<span class="gsbtn">${window.ED_GSAVE && hookFx() ? `<button class="chip gstog" data-gssave="1">Simpan set</button>` : ""}<button class="chip gstog" data-gstog="1">${gsOpen ? "Sorok" : "Tunjuk"}</button></span></span><div class="grid gsgrid">${gsOpen ? list.map(g => `<div class="opt"><button class="mini hk" aria-pressed="${gsOn(g)}" data-gset="${g.id}" aria-label="Guna set ${esc(g.n)}"><div>${effectHTML({ a: sm.a || "", text: sm.text || "", b: sm.b || "", items: [""], k: "e-hook" + g.hook, al: "", ol: 0, fx: "", ff: g.ff }, photoUrl)}</div></button><h3>${esc(g.n)}</h3><p></p>${lk("gset:" + g.id)}</div>`).join("") : ""}</div></div>`;
 }
 function gsApply(id) {
   const g = GSETS.find(q => q.id === id); if (!g) return; snapshot();
-  const hx = hookFx();
-  if (!hx) {   /* video tanpa tajuk editor: gaya dulu, kemudian tambah tajuk templat set (laluan data-hadd sedia ada) */
-    S.ttLast = g.hook; S.style = { ...S.style, ...g.s }; refreshGroups();
-    const hb = document.createElement("button"); hb.dataset.hadd = "e-hook" + g.hook; hb.hidden = true; $("panel").appendChild(hb); hb.click(); hb.remove(); return toast(`Set "${g.n}" dipakai`);
+  const st = { ...S.style, ...g.s }; if (!g.s.fontDef) { delete st.fontDef; delete st.palDef; }
+  S.ttLast = g.hook; S.style = st;
+  let hx = hookFx();
+  if (!hx) {   /* video tanpa tajuk editor: tambah tajuk templat set (laluan data-hadd sedia ada) */
+    refreshGroups(); const hb = document.createElement("button"); hb.dataset.hadd = "e-hook" + g.hook; hb.hidden = true; $("panel").appendChild(hb); hb.click(); hb.remove();
+    hx = hookFx(); if (!hx) return;
   }
-  hx.k = "e-hook" + g.hook; delete hx.sk; delete hx.tn; delete hx.ff; delete hx.fset;
-  S.stickers.forEach(y => { if (y.hl && /^e-hook/.test(y.k)) { y.k = "e-hook" + g.hook; delete y.ff; delete y.fset; y.tn = ttTn(y); } });
-  S.ttLast = g.hook; S.style = { ...S.style, ...g.s };
+  gsLines(hx, g, 1);
+  S.stickers.forEach(y => { if (y.hl && /^e-hook/.test(y.k)) gsLines(y, g, 0); });
+  S.stickers.forEach(y => { if (gsFxOk(y) && (y.gs || y.text || y.a || y.b)) y.gs = g.fxf; });
   touched(); refreshGroups(); drawStickers(); drawTimeline(); drawPanel(); drawStageStatic(); toast(`Set "${g.n}" dipakai`);
   return hookDemo();
 }
+function gsSave() {   /* Simpan set: baca fon, warna dan saiz tajuk yang sedang dipakai (gaya terkira), + caption dan palet semasa */
+  const hx = hookFx(), el = hx && document.querySelector(`#stlayer .stk[data-st="${S.stickers.indexOf(hx)}"] .e-hook`);
+  if (!hx || !el || !window.ED_GSAVE) return toast("Perlu ada tajuk dalam video untuk simpan set");
+  const rd = k => { const n = el.querySelector(".eu." + k); if (!n) return null; const c = getComputedStyle(n), hex = (c.color.match(/\d+/g) || [255, 255, 255]).slice(0, 3).map(v => (+v).toString(16).padStart(2, "0")).join("");
+    return { f: c.fontFamily.split(",")[0].replace(/["']/g, "").trim(), w: +c.fontWeight || 400, i: c.fontStyle === "italic" ? 1 : 0, u: { uppercase: "upper", lowercase: "lower", capitalize: "title" }[c.textTransform] || "", c: "#" + hex, al: "", size: (hx.hz || {})[k] || 100 }; };
+  const f = optOf("font", S.style.font), p = optOf("pal", S.style.pal), un = v => String(v || "").replace(/["']/g, ""), cur = GSETS.find(gsOn);
+  const doc = { id: "g" + Date.now().toString(36), name: "Set saya " + (GSETS.filter(g => g.user).length + 1), a: rd("a"), b: rd("b"), c: rd("c"), cap: { f: un(f.cf), w: f.cw, z: f.cz || 1 }, key: { f: un(f.kf), w: f.kw, i: f.ks === "italic" ? 1 : 0 },
+    col: { t: p.t, k: p.k }, capStyle: S.style.capStyle, fxf: cur ? cur.fxf : un(f.kf), status: "aktif", from: "editor", at: Date.now() };
+  if (!doc.b) return toast("Tajuk tak dapat dibaca");
+  Promise.resolve(window.ED_GSAVE(doc)).then(() => toast(`"${doc.name}" disimpan. Tukar nama dalam Studio › Gaya`), () => toast("Gagal simpan set. Cuba lagi"));
+}
 const BRAND_KEYS = ["pal", "font", "capStyle", "trans", "punch", "titlePos", "titleOutline", "titleFx", "capFx"];
 const DEF_STYLE = { pal: "brand", font: "campur", capStyle: "biasa", trans: "cut", punch: false, titlePos: "left", titleOutline: false, titleFx: "land", capFx: "fade", more: [], note: "" };
-const optOf = (g, id) => OPTS[g].find(o => o.id === id) || OPTS[g][0];
+const optOf = (g, id) => (id === "gsx" && (g === "font" ? gsxFont() : g === "pal" ? gsxPal() : null)) || OPTS[g].find(o => o.id === id) || OPTS[g][0];   /* p43: gsx = set sendiri (fontDef / palDef) */
 
 let room = null, comments = null, canRoom = null, canComments = null;
 let D = null, db = null, dbDoc = null;
@@ -2855,7 +2918,7 @@ const HOOKS = [[1, "H1 Serif + skrip", "Serif besar, tulisan tangan kecil."], [2
   /* p17: inspiration board Mira */ [7, "H7 Nipis + tebal", "Sans nipis atas, tebal besar, nipis bawah, bintang."], [8, "H8 Bold + tangan", "Tulisan tangan kecil, bold bulat berbayang."], [9, "H9 Pastel stack", "Serif italic, bold pastel pink + kuning."],
   ["a", "Ha Majalah", "Huruf tinggi mustard, serif kecil, putih besar."], ["b", "Hb Typewriter kertas", "Typewriter merah atas kertas."], ["c", "Hc Huruf jarang", "Huruf besar nipis, jarak lebar."],
   ["d", "Hd Kuning pucat", "Bold kuning pucat besar, serif italic, sari kata kecil."], ["e", "He Pastel warna-warni", "Setiap baris warna pastel lain."], ["f", "Hf Bold + tandatangan", "Bold, tulisan tandatangan bertindih, serif nipis."],
-  /* p38: gaya reel unboxing */ ["g", "Hg Kata gergasi", "Kecil atas kiri, perkataan putih gergasi, kecil bawah kanan.", true], ["h", "Hh Kata berus", "Perkataan besar font berus, baris kecil tebal.", true], /* p39 */ ["x", "Hx Set saya", "Asas putih untuk set font dari Font Library.", true]];
+  /* p38: gaya reel unboxing */ ["g", "Hg Kata gergasi", "Kecil atas kiri, perkataan putih gergasi, kecil bawah kanan.", true], ["h", "Hh Kata berus", "Perkataan besar font berus, baris kecil tebal.", true], /* p42 */ ["i", "Hi Lilac 3D", "Bold lilac rapat, perkataan putih berbayang 3D.", true], /* p39 */ ["x", "Hx Set saya", "Asas putih untuk set font dari Font Library.", true]];
 const HOOK_FX = [["pop", "Pop"], ["rise", "Naik"], ["slam", "Slam"], ["blur", "Blur in"], ["slide", "Slide"]];
 /* replay the title on the video right after any Title button */
 function hookDemo() {
@@ -2923,7 +2986,7 @@ function stickerInner(x) {
 const libOf = k => (D.stickerLib || []).find(l => l.k === k);
 const stStyle = x => x.k === "e-cut" ? "left:50%;top:50%;width:100%;height:100%;" : FULLFX(x) ? "left:50%;top:50%;" + fxVars(x) : `left:${x.x * 100}%;top:${x.y * 100}%;${x.k.startsWith("t-") || isFxS(x) ? "" : `width:${x.s * 100}%`}`;
 function drawStickers() {
-  $("stlayer").innerHTML = S.stickers.map((x, i) => { const one = (y, bh) => `<div class="stk${i === stSel ? " sel" : ""}${bh ? " bh" : ""}${x.k === "e-cut" ? " cut" : ""}${x.sk ? " sk-" + x.sk : ""}${x.tn ? " tn-" + x.tn : ""}" data-st="${i}" style="${stStyle(x)}">${stickerInner(y)}</div>`;
+  $("stlayer").innerHTML = S.stickers.map((x, i) => { const one = (y, bh) => `<div class="stk${i === stSel ? " sel" : ""}${bh ? " bh" : ""}${x.k === "e-cut" ? " cut" : ""}${x.sk ? " sk-" + x.sk : ""}${x.tn ? " tn-" + x.tn : ""}${x.gs ? " gsf" : ""}" data-st="${i}" style="${stStyle(x)}${x.gs ? `;--gsF:'${String(x.gs).replace(/[^A-Za-z0-9 ]/g, "")}'` : ""}">${stickerInner(y)}</div>`;
     return x.k === "e-orbit" && CUT.meta && !x.bh ? one({ ...x, _half: "ob" }, 1) + one({ ...x, _half: "of" }, 0) : one(x, x.bh); }).join("");   /* p29: orbit = separuh pusingan di belakang badan (bila cutout ada) */
   showStickers(); drawHL(); planCaps();
 }
@@ -4047,7 +4110,7 @@ function fxPanel() {
       ${o.ph ? `<span class="lab">Pilih ${o.ph} gambar${x.k === "e-usph" ? " (pertama = latar)" : ""}</span><div class="phgrid">${(D.photos || []).map(p => `<button data-eph="${p.id}" aria-pressed="${(x.photos || []).includes(p.id)}" aria-label="${esc(p.n)}"><img src="${photoUrl(p.id)}" alt="" loading="lazy"></button>`).join("")}</div>` : ""}
       <label class="lab" for="stSize">Saiz: <span id="stSizeV">${Math.round(x.s * 100)}%</span></label><input id="stSize" type="range" min="8" max="50" value="${Math.round(x.s * 100)}">${FX5.includes(x.k) ? fx5Form(x) : ""}
       ${fam ? `<span class="lab">Tukar gaya</span><div class="grid etkgrid">${fam[1].filter(k => fxDef(k) && (ok("fx:" + k) || x.k === k)).map(k => { const f = fxDef(k); return `<div class="opt"><button class="mini ecard" data-etk="${k}" aria-pressed="${x.k === k}" aria-label="Tukar ke ${esc(f[1])}"><div>${fxPreview(vBase(k), { ...f[3], ...(x.text ? { text: x.text } : {}) })}</div></button><h3>${f[1]}</h3>${lk("fx:" + k)}</div>`; }).join("")}</div>` : ""}
-      <div class="chips">${bhChip(x, "st")}<button class="chip" data-minesave="1">Simpan sebagai templat</button><button class="chip" data-stdel="${stSel}">Buang effect ni</button></div>
+      <div class="chips">${bhChip(x, "st")}${gsFxOk(x) && (x.gs || GSETS.some(gsOn)) ? chip("Ikut set", !!x.gs, 'data-gsfx="1"') : ""}<button class="chip" data-minesave="1">Simpan sebagai templat</button><button class="chip" data-stdel="${stSel}">Buang effect ni</button></div>
       <span class="legend">Seret atas video untuk alih tempat. Tarik blok di baris Effects untuk alih masa dan tempoh.</span></div>`;
   }
   const placed = S.stickers.map((y, i) => inFx(y) && !y.k.startsWith("e-hook") ? [y, i] : null).filter(Boolean).sort((a, b) => a[0].t - b[0].t).map(([y, i]) => `<div${i === stSel ? ' style="outline:2px solid var(--fg);outline-offset:-2px"' : ""}><span>${fmt(y.t)} · ${esc((fxDef(y.k) || [0, y.k])[1])}${y.text ? `: ${esc(y.text.slice(0, 22))}` : ""}</span><span style="display:flex;gap:4px"><button class="chip" data-sefx="${i}">Edit</button><button class="chip" data-stdel="${i}">Delete</button></span></div>`).join("");
@@ -4916,6 +4979,8 @@ document.addEventListener("click", e => {
   if (d.evid !== undefined && stSel >= 0) { snapshot(); const y = S.stickers[stSel]; if (d.evid) y.vid = d.evid; else delete y.vid; touched(); drawStickers(); showStickers(); return drawPanel(); }
   if (d.gset) return gsApply(d.gset);   /* p41 */
   if (d.gstog) { gsOpen = !gsOpen; return drawPanel(); }
+  if (d.gssave) return gsSave();   /* p43 */
+  if (d.gsfx) { const x = S.stickers[stSel]; if (!x) return; snapshot(); if (x.gs) delete x.gs; else x.gs = (GSETS.find(gsOn) || GSETS[0]).fxf; touched(); drawStickers(); return drawPanel(); }
   if (d.hks) { const hx = hookFx(); if (hx) { snapshot(); const v = vSkin(d.hks); hx.k = "e-hook" + vBase(d.hks); if (v.sk) hx.sk = v.sk; else delete hx.sk; if (v.tn) hx.tn = v.tn; else delete hx.tn; touched(); drawPanel(); return hookDemo(); } }
   if (d.readd !== undefined) { snapshot(); const list = d.readd === "all" ? origMissing().map(m => m.i) : [+d.readd]; list.forEach(readdOrig); clearPick(); touched(); draw(); return toast(list.length > 1 ? `${list.length} effects ditambah balik` : "Effect ditambah balik"); }
   if (d.fp) { if (d.v === "buang" && (d.fp === "src" || d.fp === "list") && !canDeleteSrc()) return toast("Hanya masa render final video terakhir"); S.final[d.fp] = d.v; if (d.fp === "render" && !canDeleteSrc()) { S.final.src = "simpan"; S.final.list = "simpan"; } touched(); return drawPanel(); }
@@ -4945,6 +5010,7 @@ document.addEventListener("click", e => {
     const y = { k, t: +Math.min(pos, Math.max(0, total() - .5)).toFixed(2), d: k.startsWith("t-") ? 1.7 : ["e-check", "e-checkg", "e-badges", "e-chart"].includes(k) ? 2.5 : k.startsWith("e-usp") ? 4 : ["e-cover", "e-hwall", "e-wipe"].includes(k) ? 3 : BODYFX.includes(k) ? 2.6 : FX5.includes(k) ? 3.5 : 2, x: .5, y: full ? .5 : o.y || .32, s: .19 };
     if ((o.bh || BODYFX.includes(k) || k === "e-orbit") && cutApi()) { if (o.bh) y.bh = 1; if (CUT.st !== "ok" && CUT.st !== "wait") cutPrep(); }
     if (BODYFX.includes(k)) y.y = .14;
+    { const ga = GSETS.find(gsOn); if (ga && gsFxOk(y)) y.gs = ga.fxf; }   /* p42: effect baru ikut set yang sedang dipakai */
     if (o.text !== undefined) y.text = o.text; if (o.a !== undefined) y.a = o.a; if (o.b !== undefined) y.b = o.b; if (o.items) y.items = o.items.slice(); if (o.ph) y.photos = (D.photos || []).slice(0, o.ph).map(p => p.id);
     if (endc) { const old = S.stickers.find(q => q.k.startsWith("e-endc")); if (old) { ["a", "text"].forEach(f => { if (old[f]) y[f] = old[f]; }); if (old.items && old.items.length) y.items = old.items.slice(); } S.stickers = S.stickers.filter(q => !q.k.startsWith("e-endc")); y.t = +total().toFixed(2); y.d = 2; }
     if (vv.sk) y.sk = vv.sk; if (vv.tn) y.tn = vv.tn;

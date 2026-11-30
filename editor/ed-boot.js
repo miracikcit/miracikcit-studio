@@ -66,6 +66,11 @@
     await Studio.ready();
     pullOk = await Studio.pulled;
     base = await orig('db');
+    /* p43 Set Gaya sendiri: koleksi gsets (Studio \u203a Gaya) -> enjin gsLoad; ED_GSAVE = Simpan set dari editor */
+    { let gsL = [];
+      window.ED_GSETS = () => gsL;
+      window.ED_GSAVE = o => base.doc('gsets/' + o.id).set(o);
+      try { base.collection('gsets').onSnapshot(snap => { gsL = snap.docs.map(d => Object.assign({ id: d.id }, d.data())); if (window.gsLoad) window.gsLoad(gsL); }); } catch (e) {} }
   })();
 
   const shim = {

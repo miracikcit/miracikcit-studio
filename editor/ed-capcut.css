@@ -413,3 +413,4 @@ html.pwa #panel .grid.gsgrid { display: flex !important; overflow-x: auto; gap: 
 html.pwa #panel .grid.gsgrid::-webkit-scrollbar { display: none; }
 html.pwa #panel .grid.gsgrid > .opt { flex: 0 0 27%; min-width: 0; }
 html.pwa #panel .grid.gsgrid:empty { display: none !important; }
+html.pwa #panel .gsrow .gsbtn { display: flex; gap: 6px; }
