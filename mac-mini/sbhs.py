@@ -147,8 +147,76 @@ class Ctx:
 
 
 # ---------------------------------------------------------------- 1. transkrip
-def _tx(W, cfg, path, info, cache):
-    """Perkataan dengan masa (MLX whisper, percuma). Cache ikut saiz + masa fail."""
+# 1 Dis 2026 (Mira lulus "kamus transkripsi"): petunjuk ejaan dari nota / skrip produk. Diuji pada rakaman Joybos (143 s): "mop" betul 12 -> 19 daripada 21 ("mob / mok / mod"
+# hilang), "balgi" -> "baldi", "perak / pera" -> "perah". Ia TAK membetulkan salah dengar umum (cth "besi" didengar "bersih"): 2 daripada 12 pembetulan tangan Mira, sama
+# dengan tanpa petunjuk. mlx_whisper hanya guna initial_prompt pada tetingkap 30 s PERTAMA (condition_on_previous_text=False), jadi audio dipotong di tempat senyap
+# setiap 20-28 s dan setiap keping ditranskrip dengan petunjuk yang sama. Apa-apa gagal = cara lama (satu laluan, tanpa petunjuk).
+TXSTOP = STOP | set("atau pada dari di ke oleh juga lebih bila kalau sudah telah akan sedang masih hanya sahaja saja semua setiap tanpa tiada bukan jadi buat".split())
+
+
+def _tx_prompt(prod, cap=70):
+    """Jenama + nama produk, kemudian perkataan khas produk ikut kekerapan (nota: Idea, Hook, Point, USP, Spesifikasi; skrip + kamus kalau ada)."""
+    if not isinstance(prod, dict):
+        return ""
+    texts = [str(prod.get(k) or "") for k in ("brand", "name", "subtitle", "jenis")]
+
+    def walk(o):
+        if isinstance(o, str):
+            texts.append(o)
+        elif isinstance(o, list):
+            for x in o:
+                walk(x)
+        elif isinstance(o, dict):
+            for k, v in o.items():
+                if k in ("items", "groups", "title", "text", "lines", "hook", "say", "scripts", "sections", "t", "m", "kamus"):
+                    walk(v)
+
+    walk(prod.get("sections") or [])
+    sk = prod.get("skrip") or {}
+    walk(sk.get("scripts") or [])
+    walk(sk.get("kamus") or [])
+    cnt, first = {}, {}
+    for i, w in enumerate(re.findall(r"[A-Za-z][A-Za-z\-']{2,}", " ".join(texts))):
+        k = w.lower()
+        if k in TXSTOP:
+            continue
+        cnt[k] = cnt.get(k, 0) + 1
+        first.setdefault(k, (i, w))
+    if len(cnt) < 5:
+        return ""
+    brand = str(prod.get("brand") or "").lower()
+    words = [first[k][1] if k in brand else k for k in sorted(cnt, key=lambda k: (-cnt[k], first[k][0]))][:cap]
+    return (str(prod.get("name") or "").strip() + ". " + ", ".join(words) + ".").strip(". ") + "."
+
+
+def _tx_chunks(wav, lo=20.0, hi=28.0):
+    """(audio float32, kadar sampel, [(mula, tamat)]): potong di bingkai 50 ms paling senyap antara saat ke-20 dan ke-28 setiap keping."""
+    import wave
+    import numpy as np
+    w = wave.open(wav)
+    sr = w.getframerate()
+    a = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16).astype(np.float32) / 32768.0
+    w.close()
+    fr = int(sr * 0.05)
+    n = len(a) // fr
+    rms = np.sqrt(np.mean(a[:n * fr].reshape(n, fr) ** 2, axis=1) + 1e-12) if n else np.zeros(0)
+    out, s0, total = [], 0.0, len(a) / sr
+    while total - s0 > 30.0:   # keping akhir sampai 30 s (satu tetingkap). Baki 30-36 s dibahagi dua sama, supaya tiada ekor pendek (ekor 1.3 s buat whisper reka "Selamat menikmati.")
+        rem = total - s0
+        w0, w1 = (rem / 2 - 3, rem / 2 + 3) if rem < 36.0 else (lo, hi)
+        i0, i1 = int((s0 + w0) / 0.05), int((s0 + w1) / 0.05)
+        c = (i0 + int(np.argmin(rms[i0:i1])) + 0.5) * 0.05
+        out.append((s0, c))
+        s0 = c
+    out.append((s0, total))
+    return a, sr, out
+
+
+TXHALLU = re.compile(r"^(selamat menikmati|sampai jumpa( lagi)?|terima kasih( (kerana|sudah|telah|kerana sudi))? ?(menonton|menyaksikan)?|jangan lupa (like|subscribe|follow).*|sekian)[.! ]*$", re.I)
+
+
+def _tx(W, cfg, path, info, cache, prompt=""):
+    """Perkataan dengan masa (MLX whisper, percuma). Cache ikut saiz + masa fail. prompt = petunjuk ejaan produk (_tx_prompt)."""
     os.makedirs(cache, exist_ok=True)
     st = os.stat(path)
     key = "%d-%d" % (st.st_size, int(st.st_mtime))
@@ -171,16 +239,35 @@ def _tx(W, cfg, path, info, cache):
             r = subprocess.run([ff, "-v", "error", "-y", "-i", path, "-map", "0:%d" % info["a"], "-vn", "-ac", "1", "-ar", "16000", wav],
                                capture_output=True, timeout=600)
             if r.returncode == 0 and os.path.exists(wav):
-                with W.TLOCK:
-                    res = mlx_whisper.transcribe(wav, path_or_hf_repo=cfg["mlx_model"], language="ms", task="transcribe",
-                                                 condition_on_previous_text=False, word_timestamps=True, verbose=None)
-                for sg in res.get("segments", []):
-                    if W.HALLU.match((sg.get("text") or "").strip()):
-                        continue
-                    for x in sg.get("words", []) or []:
-                        t = (x.get("word") or "").strip()
-                        if t:
-                            words.append({"t": t, "s": round(float(x["start"]), 3), "e": round(float(x["end"]), 3), "p": round(float(x.get("probability") or 1), 2)})
+                def take(res, off=0.0):
+                    for sg in res.get("segments", []):
+                        if W.HALLU.match((sg.get("text") or "").strip()) or TXHALLU.match((sg.get("text") or "").strip()):
+                            continue
+                        for x in sg.get("words", []) or []:
+                            t = (x.get("word") or "").strip()
+                            if t:
+                                words.append({"t": t, "s": round(float(x["start"]) + off, 3), "e": round(float(x["end"]) + off, 3), "p": round(float(x.get("probability") or 1), 2)})
+
+                done = False
+                if prompt:
+                    try:
+                        a, sr, cs = _tx_chunks(wav)
+                        with W.TLOCK:
+                            for c0, c1 in cs:
+                                seg = a[int(c0 * sr):int(c1 * sr)]
+                                if len(seg) < sr * 0.3:
+                                    continue
+                                take(mlx_whisper.transcribe(seg, path_or_hf_repo=cfg["mlx_model"], language="ms", task="transcribe", initial_prompt=prompt,
+                                                            condition_on_previous_text=False, word_timestamps=True, verbose=None), c0)
+                        done = True
+                    except Exception as e:
+                        W.log.warning("transkrip dengan petunjuk gagal (%s), guna cara lama: %s", os.path.basename(path), e)
+                        del words[:]
+                if not done:
+                    with W.TLOCK:
+                        res = mlx_whisper.transcribe(wav, path_or_hf_repo=cfg["mlx_model"], language="ms", task="transcribe",
+                                                     condition_on_previous_text=False, word_timestamps=True, verbose=None)
+                    take(res)
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
     json.dump({"key": key, "words": words}, open(cf, "w"), ensure_ascii=False)
@@ -963,12 +1050,16 @@ def _sb_hs_run(ctx, inp, cfg, key, stage, name, folder):
         vids = _videos(folder)
         if not vids:
             raise RuntimeError("Tiada video dalam folder " + key)
+        try:
+            tx_hint = _tx_prompt(prod)   # 1 Dis 2026: petunjuk ejaan dari nota / skrip produk
+        except Exception:
+            tx_hint = ""
         takes = []
         for i, f in enumerate(vids):
             _step(ctx, 5 + 45 * i / len(vids), "Dengar take %d daripada %d" % (i + 1, len(vids)))
             p = os.path.join(folder, f)
             info = _probe(W, p)
-            words = _tx(W, cfg, p, info, os.path.join(folder, "sb", "tx"))
+            words = _tx(W, cfg, p, info, os.path.join(folder, "sb", "tx"), tx_hint)
             takes.append({"f": f, "dur": info["dur"], "t0": info["t0"], "words": words, "text": " ".join(w["t"] for w in words)})
         cdur = {t["f"]: t["dur"] for t in takes}
         takes.sort(key=lambda t: (t["t0"], t["f"]))

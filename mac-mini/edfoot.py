@@ -34,13 +34,38 @@ def _inside(base, p):
     return rp == rb or rp.startswith(rb + os.sep)
 
 
+_PUTS = {}
+_DPATH = {}
+
+
 def _put(sh, vid, **kw):
+    """Status kerja dalam doc edfoot/<vid>. 1 Dis 2026: setiap panggilan ke Studio ~2.5 s, jadi status "proses" (peratus) dihantar di BELAKANG supaya kerja tak menunggu;
+    status akhir (sedia / error) dihantar terus. Nombor giliran pastikan status lama tak menimpa yang baru."""
     kw["at"] = int(time.time() * 1000)
-    sh.call("dset", path="edfoot/" + vid, data=kw)
+    st = _PUTS.setdefault(vid, {"seq": 0, "lock": threading.Lock()})
+    st["seq"] += 1
+    my = st["seq"]
+
+    def send():
+        with st["lock"]:
+            if st["seq"] != my:
+                return
+            try:
+                sh.call("dset", path="edfoot/" + vid, data=kw)
+            except Exception:
+                if kw.get("status") != "proses":
+                    raise
+
+    if kw.get("status") == "proses":
+        threading.Thread(target=send, daemon=True).start()
+    else:
+        send()
 
 
 def run(inp, sheet, cfg, W):
     vid = re.sub(r"[^a-z0-9-]", "", str(inp.get("vid") or ""))
+    if (inp.get("mode") or "") == "wake":   # 1 Dis 2026: editor buka panel footage / B-roll = worker masuk mod semak laju (5 s) sebelum kerja sebenar tiba; tiada status ditulis
+        return {"vid": vid, "mode": "wake"}
     doc = sheet.call("dget", path="edpwa/" + vid).get("doc") or {}
     if not doc.get("dir") or not os.path.isdir(doc["dir"]):
         raise RuntimeError("Folder editor tak dijumpai dalam Mac mini")
@@ -177,18 +202,19 @@ def _list(inp, sheet, cfg, W, vid, doc):
                 items = json.load(open(cj))
                 shutil.copy(cs, out)
             else:
+                from concurrent.futures import ThreadPoolExecutor   # 1 Dis 2026: 4 video serentak (dulu satu-satu)
+                good = [(n, os.path.join(here, n)) for n in vids]
+                with ThreadPoolExecutor(max_workers=4) as ex:
+                    durs = list(ex.map(lambda a: _dur(W, a[1]), good))
+                good = [(n, p, d) for (n, p), d in zip(good, durs) if d >= 0.4]
                 k, last = 0, time.time()
-                for n in vids:
-                    p = os.path.join(here, n)
-                    d = _dur(W, p)
-                    if d < 0.4:
-                        continue
-                    k += 1
-                    _thumb(W, ffmpeg, p, d, per, os.path.join(tmp, "t%04d.jpg" % k))
-                    items.append({"n": n, "d": round(d, 1)})
-                    if time.time() - last > 5:   # peratus untuk editor
-                        last = time.time()
-                        _put(sheet, vid, mode="list", status="proses", path=full, pct=int(90 * k / len(vids)))
+                with ThreadPoolExecutor(max_workers=4) as ex:
+                    for _ in ex.map(lambda a: _thumb(W, ffmpeg, a[1][1], a[1][2], per, os.path.join(tmp, "t%04d.jpg" % a[0])), enumerate(good, 1)):
+                        k += 1
+                        if time.time() - last > 4:   # peratus untuk editor
+                            last = time.time()
+                            _put(sheet, vid, mode="list", status="proses", path=full, pct=int(90 * k / len(good)))
+                items = [{"n": n, "d": round(d, 1)} for n, p, d in good]
                 if items:
                     tc = cols // per
                     rows = (len(items) + tc - 1) // tc
@@ -206,9 +232,15 @@ def _list(inp, sheet, cfg, W, vid, doc):
             if items:
                 slug = re.sub(r"[^a-z0-9]+", "-", full.lower()).strip("-")[:50] or "utama"
                 sheet_path = f"foot/{slug}-{int(time.time())}.jpg"
-                pid = sheet.call("dpath", base="studio", path=["EDITOR PWA", vid])["id"]
-                fid = W.drive_upload(sheet, out, pid, sheet_path.replace("/", "__"))
-                cur = sheet.call("dget", path="edpwa/" + vid).get("doc") or doc
+                # 1 Dis 2026 (percepat): id folder Drive diingat sepanjang worker hidup, dan doc edpwa yang baru dibaca di run() diguna terus (dua panggilan ~2.5 s dijimat)
+                try:
+                    if vid not in _DPATH:
+                        _DPATH[vid] = sheet.call("dpath", base="studio", path=["EDITOR PWA", vid])["id"]
+                    fid = W.drive_upload(sheet, out, _DPATH[vid], sheet_path.replace("/", "__"))
+                except Exception:   # folder dibuang / id lama: tanya semula sekali
+                    _DPATH[vid] = sheet.call("dpath", base="studio", path=["EDITOR PWA", vid])["id"]
+                    fid = W.drive_upload(sheet, out, _DPATH[vid], sheet_path.replace("/", "__"))
+                cur = doc if doc.get("files") else (sheet.call("dget", path="edpwa/" + vid).get("doc") or doc)
                 cur.setdefault("files", {})
                 for key in [x for x in cur["files"] if x.startswith("foot/")]:   # satu jalur gambar sahaja dalam manifest
                     del cur["files"][key]
@@ -596,24 +628,22 @@ def _bradd(inp, sheet, cfg, W, vid, doc):
     os.makedirs(pbr, exist_ok=True)
     os.makedirs(brd, exist_ok=True)
     _put(sheet, vid, mode="bradd", status="proses", pct=8)
+    # 1 Dis 2026 (Mira: percepat): klip PRATONTON 540x960 dibuat terus dari footage dan dimuat naik dulu, lalu editor diberitahu "sedia". Fail penuh 1080x1920 untuk render
+    # dibuat SELEPAS itu di belakang; sementara menunggu, salinan pratonton berdiri sebagai fail render (entri project.json bertanda "q": "lo"), jadi render tak pernah tergantung.
     tmp = tempfile.mkdtemp(prefix="edbr-")
+    tm = M.TM if M.is_hlg(Path(src)) else ""
+    hi_dst = os.path.join(pbr, bid + ".mp4")
     try:
-        hi, lo, th = os.path.join(tmp, "hi.mp4"), os.path.join(tmp, "lo.mp4"), os.path.join(tmp, "th.jpg")
-        tm = M.TM if M.is_hlg(Path(src)) else ""
+        lo, th = os.path.join(tmp, "lo.mp4"), os.path.join(tmp, "th.jpg")
         r = subprocess.run([ffmpeg, "-v", "error", "-y", "-ss", f"{ss:.3f}", "-t", f"{seg:.3f}", "-i", src, "-an",
-                            "-vf", f"scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,{tm}fps=30,setsar=1,format=yuv420p",
-                            "-c:v", "libx264", "-preset", "medium", "-crf", "22", "-movflags", "+faststart", hi], capture_output=True, text=True, timeout=3600)
-        if r.returncode != 0 or not os.path.isfile(hi):
-            raise RuntimeError("potong: " + (r.stderr or "")[-200:])
-        _put(sheet, vid, mode="bradd", status="proses", pct=50)
-        r = subprocess.run([ffmpeg, "-v", "error", "-y", "-i", hi, "-an", "-vf", "scale=540:960", "-c:v", "libx264", "-preset", "veryfast", "-profile:v", "main", "-crf", "27", "-g", "15",
-                            "-movflags", "+faststart", lo], capture_output=True, text=True, timeout=1800)
+                            "-vf", f"scale=540:960:force_original_aspect_ratio=increase,crop=540:960,{tm}fps=30,setsar=1,format=yuv420p",
+                            "-c:v", "libx264", "-preset", "veryfast", "-profile:v", "main", "-crf", "27", "-g", "15", "-movflags", "+faststart", lo], capture_output=True, text=True, timeout=1800)
         if r.returncode != 0 or not os.path.isfile(lo):
-            raise RuntimeError("salinan ringan: " + (r.stderr or "")[-200:])
+            raise RuntimeError("potong: " + (r.stderr or "")[-200:])
+        _put(sheet, vid, mode="bradd", status="proses", pct=45)
         d = _br_strip(W, ffmpeg, lo, th)
         if not d:
             raise RuntimeError("Jalur gambar tak dapat dibuat")
-        _put(sheet, vid, mode="bradd", status="proses", pct=70)
         stem = os.path.splitext(os.path.basename(src))[0]
         name = (str(inp.get("n") or "").strip() or stem)[-22:]
         # project.json: salinan keselamatan dulu (20 terakhir), kemudian tambah entri broll (render salin fail ni ke assets/br)
@@ -622,20 +652,21 @@ def _bradd(inp, sheet, cfg, W, vid, doc):
         open(os.path.join(bdir, f"{vid}-{int(time.time())}.json"), "w").write(ptxt)
         for f in sorted((os.path.join(bdir, f) for f in os.listdir(bdir)), key=os.path.getmtime)[:-20]:
             os.remove(f)
-        shutil.move(hi, os.path.join(pbr, bid + ".mp4"))
         shutil.move(lo, os.path.join(brd, bid + ".mp4"))
         shutil.move(th, os.path.join(brd, bid + ".jpg"))
-        P.setdefault("broll", []).append({"id": bid, "n": name, "file": f"br/{bid}.mp4", "src": src, "ss": round(ss, 3)})
+        shutil.copy2(os.path.join(brd, bid + ".mp4"), hi_dst)   # berdiri sementara sampai fail penuh siap
+        P.setdefault("broll", []).append({"id": bid, "n": name, "file": f"br/{bid}.mp4", "src": src, "ss": round(ss, 3), "q": "lo"})
         m = re.search(r"\n( +)\S", ptxt)
-        json.dump(P, open(pj, "w"), ensure_ascii=False, indent=(len(m.group(1)) if m else None))
+        pind = len(m.group(1)) if m else None
+        json.dump(P, open(pj, "w"), ensure_ascii=False, indent=pind)
         data.setdefault("broll", []).append({"id": bid, "n": name, "d": round(d, 2), "th": BRTH})
         _br_thumbs(W, ffmpeg, data, brd)   # klip lama yang belum ada jalur gambar dapat sekali
         json.dump(data, open(dj, "w"), ensure_ascii=False)
-        _put(sheet, vid, mode="bradd", status="proses", pct=80)
+        _put(sheet, vid, mode="bradd", status="proses", pct=60)
         try:
             _br_upload(doc)
         except Exception:   # muat naik gagal: undur semua supaya cubaan seterusnya tak tinggalkan klip berganda
-            for f in (os.path.join(pbr, bid + ".mp4"), os.path.join(brd, bid + ".mp4"), os.path.join(brd, bid + ".jpg")):
+            for f in (hi_dst, os.path.join(brd, bid + ".mp4"), os.path.join(brd, bid + ".jpg")):
                 try:
                     os.remove(f)
                 except OSError:
@@ -644,10 +675,25 @@ def _bradd(inp, sheet, cfg, W, vid, doc):
             data["broll"] = [b for b in data.get("broll") or [] if b.get("id") != bid]
             json.dump(data, open(dj, "w"), ensure_ascii=False)
             raise
+        note = f"Video ni {dsrc:.0f} s; {BRMAX:.0f} s pertama yang disediakan" if dsrc - ss > BRMAX + 0.5 else ""
+        _put(sheet, vid, mode="bradd", status="sedia", id=bid, vs=0, broll=data.get("broll") or [], note=note)
+        # di belakang: fail penuh untuk render
+        hi = os.path.join(tmp, "hi.mp4")
+        r = subprocess.run([ffmpeg, "-v", "error", "-y", "-ss", f"{ss:.3f}", "-t", f"{seg:.3f}", "-i", src, "-an",
+                            "-vf", f"scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,{tm}fps=30,setsar=1,format=yuv420p",
+                            "-c:v", "libx264", "-preset", "medium", "-crf", "22", "-movflags", "+faststart", hi], capture_output=True, text=True, timeout=3600)
+        if r.returncode == 0 and os.path.isfile(hi):
+            os.replace(hi, hi_dst)
+            with _BRLOCK:
+                P2 = json.load(open(pj))
+                for e in P2.get("broll") or []:
+                    if e.get("id") == bid:
+                        e.pop("q", None)
+                json.dump(P2, open(pj, "w"), ensure_ascii=False, indent=pind)
+        else:
+            W.log.warning("br %s (%s): fail penuh gagal, render guna salinan pratonton: %s", bid, vid, (r.stderr or "")[-160:])
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
-    note = f"Video ni {dsrc:.0f} s; {BRMAX:.0f} s pertama yang disediakan" if dsrc - ss > BRMAX + 0.5 else ""
-    _put(sheet, vid, mode="bradd", status="sedia", id=bid, vs=0, broll=data.get("broll") or [], note=note)
     if not base:   # editor dah boleh terus; di belakang, klip baru ditolak ke video lain yang sama footage supaya ia dah ada bila video tu dibuka
         try:
             with _BRLOCK:

@@ -96,12 +96,6 @@ def main():
     if not os.path.isfile(os.path.join(d, "data.json")) and not os.path.isfile(os.path.join(d, "parts.json")):
         sys.exit("Folder ni bukan page editor (tiada data.json / parts.json): " + d)
     title = a[a.index("--title") + 1] if "--title" in a else ""
-    if not title:
-        try:
-            title = json.load(open(os.path.join(d, "data.json"))).get("title") or ""
-        except Exception:
-            title = ""
-    title = title or (os.path.basename(os.path.dirname(d)) if os.path.basename(d) == "editor" else os.path.basename(d))
     vid = vid_of(d)
     rels = files_of(d)
     lm = json.load(open(LOCALMAP)) if os.path.exists(LOCALMAP) else {}
@@ -112,24 +106,69 @@ def main():
         return
     st = json.load(open(STATE)) if os.path.exists(STATE) else {"shared": {}, "videos": {}}
     vs = st["videos"].setdefault(vid, {})
-    pv = call("dpath", base="studio", path=["EDITOR PWA", vid])["id"]
-    ps = None
-    files, up, t0 = {}, 0, time.time()
+    # 1 Dis 2026 (percepat): id folder Drive diingat (dulu ditanya setiap kali, ~2.5 s), dan fail dimuat naik 3 serentak. Folder yang dah dibuang = tanya semula sekali.
+    import threading
+    from concurrent.futures import ThreadPoolExecutor
+    dirs, lock = st.setdefault("dirs", {}), threading.Lock()
+
+    def folder(key, fresh=False):
+        with lock:
+            if fresh or key not in dirs:
+                dirs[key] = call("dpath", base="studio", path=["EDITOR PWA", key])["id"]
+            return dirs[key]
+
+    def put(p, key, name):
+        try:
+            return upload(p, folder(key), name)
+        except Exception:
+            return upload(p, folder(key, True), name)
+
+    files, jobs, t0 = {}, [], time.time()
     for rel in rels:
         p = os.path.join(d, rel)
         h = sha(p)
         if rel.startswith(SHARED):
-            if h not in st["shared"]:
-                ps = ps or call("dpath", base="studio", path=["EDITOR PWA", "_shared"])["id"]
-                st["shared"][h] = upload(p, ps, h + os.path.splitext(rel)[1]); up += 1
-            files[rel] = st["shared"][h]
-        else:
-            if (vs.get(rel) or [None])[0] != h:
-                vs[rel] = [h, upload(p, pv, rel.replace("/", "__"))]; up += 1
+            if h in st["shared"]:
+                files[rel] = st["shared"][h]
+            elif not any(j[0] == "s" and j[2] == h for j in jobs):
+                jobs.append(("s", rel, h, p))
+        elif (vs.get(rel) or [None])[0] == h:
             files[rel] = vs[rel][1]
+        else:
+            jobs.append(("v", rel, h, p))
+
+    def one(j):
+        kind, rel, h, p = j
+        fid = put(p, "_shared", h + os.path.splitext(rel)[1]) if kind == "s" else put(p, vid, rel.replace("/", "__"))
+        with lock:
+            if kind == "s":
+                st["shared"][h] = fid
+            else:
+                vs[rel] = [h, fid]
+            json.dump(st, open(STATE, "w"), indent=1)
+        return fid
+
+    up = len(jobs)
+    if jobs:
+        if "v" in {j[0] for j in jobs}:
+            folder(vid)
+        with ThreadPoolExecutor(max_workers=3) as ex:
+            list(ex.map(one, jobs))
+    else:
         json.dump(st, open(STATE, "w"), indent=1)
+    for rel in rels:   # fail kongsi yang sama kandungan (cth dua laluan satu cincang) dan yang baru dimuat naik
+        if rel not in files:
+            files[rel] = st["shared"][sha(os.path.join(d, rel))] if rel.startswith(SHARED) else vs[rel][1]
     now = int(time.time() * 1000)
     cur = call("dget", path="edpwa/" + vid).get("doc") or {"created": now}
+    if not title:   # tajuk sedia ada dikekalkan (dulu ditimpa dengan tajuk data.json setiap kali)
+        title = cur.get("title") or ""
+    if not title:
+        try:
+            title = json.load(open(os.path.join(d, "data.json"))).get("title") or ""
+        except Exception:
+            title = ""
+    title = title or (os.path.basename(os.path.dirname(d)) if os.path.basename(d) == "editor" else os.path.basename(d))
     proj = a[a.index("--project") + 1] if "--project" in a else ""
     if not proj:   # project.json dalam folder page (Edit sendiri) atau folder induk
         for c in (os.path.join(d, "project.json"), os.path.join(os.path.dirname(d), "project.json")):

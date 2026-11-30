@@ -2010,7 +2010,7 @@ body > .fbpill { position: fixed; right: 10px; top: 10px; z-index: 60; padding: 
 .fbprog i { display: block; height: 100%; background: var(--brown); border-radius: 3px; transition: width .4s ease; }
 .fbbusy span { font: 600 12px var(--display); }
 </style>
-<link rel="stylesheet" href="../../ed-capcut.css?v=ed2a2a02f2">
+<link rel="stylesheet" href="../../ed-capcut.css?v=5c5014b5fb">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="i-fback" viewBox="0 0 24 24"><path d="M15 6L7 12l8 6z" fill="currentColor"/><path d="M18 5v14"/></symbol>
@@ -2125,9 +2125,9 @@ body > .fbpill { position: fixed; right: 10px; top: 10px; z-index: 60; padding: 
 <audio id="vo" preload="metadata"></audio>
 <audio id="bgm" loop preload="none"></audio>
 
-<script src="../../../js/config.js?v=ed2a2a02f2"></script>
-<script src="../../../js/runtime.js?v=ed2a2a02f2"></script>
-<script src="../../ed-boot.js?v=ed2a2a02f2"></script>
+<script src="../../../js/config.js?v=5c5014b5fb"></script>
+<script src="../../../js/runtime.js?v=5c5014b5fb"></script>
+<script src="../../ed-boot.js?v=5c5014b5fb"></script>
 <script>
 const T0 = performance.now(), DIAG = { id: Date.now().toString(36), ua: navigator.userAgent.slice(0, 120), w: innerWidth, marks: {}, long: [], taps: [] };
 const mark = n => { DIAG.marks[n] = Math.round(performance.now() - T0); };
@@ -2917,7 +2917,7 @@ function swapThumb(c, t) { try { if (!stripImg.complete || !stripImg.naturalWidt
    dulu folder tu tak boleh dicapai langsung), "Dalam video" = tukar tempat, "Folder lain" = folder utama macam dulu. Gambar besar, 3 frame setiap video. */
 let swapTab = "proj";
 function swapPanel() {
-  const c = S.clips[sel]; if (!swapOpen || !c) return "";
+  const c = S.clips[sel]; if (!swapOpen || !c) return ""; macWake();
   const card = (k, cc, lab, sub) => { const u = swapThumb(cc, cc.in ?? cc.srcMin); return `<button class="swc" ${k}><span class="swi"${u ? ` style="background-image:url(${u})"` : ""}></span><b>${esc(lab)}</b><small>${esc(sub)}</small></button>`; };
   const L = swapCands(), others = S.clips.map((x, j) => [x, j]).filter(([, j]) => j !== sel);
   const tabs = [["proj", "Footage projek"], ["vid", "Dalam video"], ["fold", "Folder lain"]].filter(t => window.ED_FOOT || t[0] === "vid");
@@ -2964,7 +2964,7 @@ const brOf = id => ((D && D.broll) || []).find(b => b.id === id);
 const brImg = b => BRU(b.id).replace(/\.mp4$/, ".jpg");
 const brFr = (b, k) => `background-image:url(${brImg(b)});background-size:${b.th * 100}% 100%;background-position:${b.th > 1 ? (k / (b.th - 1) * 100).toFixed(2) : 0}% 0`;
 function brPanel() {
-  const x = brSel(), L = D.broll || [], cur = brOf(x.vid), used = new Set(S.stickers.filter(y => y.k === "e-cut" && y !== x).map(y => y.vid));
+  macWake(); const x = brSel(), L = D.broll || [], cur = brOf(x.vid), used = new Set(S.stickers.filter(y => y.k === "e-cut" && y !== x).map(y => y.vid));
   const tabs = [["sedia", "Klip sedia"], ["proj", "Footage projek"], ["fold", "Folder lain"]].filter(t => window.ED_FOOT || t[0] === "sedia");
   if (!tabs.some(t => t[0] === brTab)) brTab = "sedia";
   if (window.ED_FOOT && !brThAsked && FB.st !== "proses" && (L.some(b => !b.th) || !D.brSync)) {   /* p64: sekali setiap projek, tarik juga klip dari video lain yang sama footage */ brThAsked = true; setTimeout(() => { if (FB.st === "proses") { brThAsked = false; return; } FB.after = "brth"; fbJob({ vid: window.ED_VID, mode: "brth", base: fbBase() }); }, 0); }
@@ -3029,8 +3029,9 @@ function swapAfter() {
      paling tinggi 95% sampai kerja betul-betul siap), jadi bar sentiasa bergerak. Sebelum Mac mini jawab kali pertama (FB.seen) anggaran dihadkan 12%.
    - Pil "Mac mini NN%" (#fbPill) di bawah status simpan: nampak walaupun panel ditutup atau tab ditukar.
    - Mac mini belum jawab 45 s = tulisan bertukar "Menunggu Mac mini jawab"; 5 minit = gagal dengan mesej. Gagal / siap = toast. */
-let fbTk = 0;
-const FB_EXP = { list: 25, brth: 90, bradd: 170, add: 90, hd: 150 };
+let fbTk = 0, wakeAt = 0;
+function macWake() { if (!window.ED_FOOT || !window.ED_VID) return; const n = Date.now(); if (n - wakeAt < 150000) return; wakeAt = n; try { const q = window.ED_FOOT.job({ vid: window.ED_VID, mode: "wake" }); if (q && q.catch) q.catch(() => {}); } catch (e) {} }   /* p65 */
+const FB_EXP = { list: 20, brth: 45, bradd: 30, add: 90, hd: 150 };   /* p65: masa biasa selepas Mac mini dipercepat (diukur 1 Dis) */
 const fbLabel = () => FB.after === "br" ? "sediakan B-roll baru" : FB.after === "brth" ? "sediakan klip B-roll" : FB.after === "hd" ? "bina pratonton tajam" : FB.after ? "potong dan sambung video" : "buka folder";
 function fbPill(txt) {
   let p = $("fbPill"); if (!txt) { if (p) p.remove(); return; }
@@ -3049,7 +3050,7 @@ function fbShow() {
   fbPill((wait ? "Tunggu Mac mini " : "Mac mini ") + pc + "%");
 }
 async function fbJob(input) {
-  FB.st = "proses"; FB.msg = ""; FB.pct = 0; FB.real = 0; FB.seen = false; FB.t0 = Date.now(); FB.exp = FB_EXP[input.mode || "list"] || 60; clearInterval(fbTk); fbTk = setInterval(fbShow, 500); drawPanel(); fbShow();   /* p59 */
+  wakeAt = Date.now(); FB.st = "proses"; FB.msg = ""; FB.pct = 0; FB.real = 0; FB.seen = false; FB.t0 = Date.now(); FB.exp = FB_EXP[input.mode || "list"] || 60; clearInterval(fbTk); fbTk = setInterval(fbShow, 500); drawPanel(); fbShow();   /* p59 */
   const t0 = Date.now();
   try { await window.ED_FOOT.job(input); } catch (e) { FB.st = "error"; FB.msg = "Tak dapat hantar ke Mac mini"; FB.after = ""; fbShow(); toast(FB.msg + ". Cuba lagi"); return drawPanel(); }
   clearTimeout(fbT);
