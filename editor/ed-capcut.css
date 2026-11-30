@@ -420,3 +420,12 @@ html.pwa #panel .gsrow .gsbtn { display: flex; gap: 6px; }
    Warna latar digelapkan sikit supaya ikon kekal jelas. Bila pause, kaca kembali. Bar lain tak disentuh (tiada apa bergerak di belakangnya). */
 html.pwa body.edplay .stagecol .tabs, html.pwa body.edplay .ccmore { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background: rgba(26,26,34,.76) !important; }
 html.pwa body.edplay .ccadd { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background: rgba(40,40,50,.94) !important; }
+
+/* p52 (30 Nov 2026, Mira lulus lakaran A): susun baris highlight. Perkataan baris besar = teal; yang disorok = pudar bergaris. */
+html.pwa #panel .ttw { margin-top: 6px; }
+html.pwa #panel .ttw .chip.ttwd.big, html.pwa #panel .ttw .chip.ttwd[aria-pressed="true"] { background: #58c8d6; color: #06262b; border-color: #58c8d6; font-weight: 800; }
+html.pwa #panel .ttrow .lab { margin: 0; }
+html.pwa #panel .ttstep { border-color: var(--line); background: var(--glass); }
+html.pwa #panel .ttstep button { color: var(--fg); }
+html.pwa #panel .ttdot { border-color: rgba(255,255,255,.7); }
+html.pwa #panel .ttmore { margin-top: 2px; }
