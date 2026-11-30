@@ -2010,7 +2010,7 @@ body > .fbpill { position: fixed; right: 10px; top: 10px; z-index: 60; padding: 
 .fbprog i { display: block; height: 100%; background: var(--brown); border-radius: 3px; transition: width .4s ease; }
 .fbbusy span { font: 600 12px var(--display); }
 </style>
-<link rel="stylesheet" href="../../ed-capcut.css?v=104c433cd2">
+<link rel="stylesheet" href="../../ed-capcut.css?v=2c60d794e7">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="i-fback" viewBox="0 0 24 24"><path d="M15 6L7 12l8 6z" fill="currentColor"/><path d="M18 5v14"/></symbol>
@@ -2125,9 +2125,9 @@ body > .fbpill { position: fixed; right: 10px; top: 10px; z-index: 60; padding: 
 <audio id="vo" preload="metadata"></audio>
 <audio id="bgm" loop preload="none"></audio>
 
-<script src="../../../js/config.js?v=104c433cd2"></script>
-<script src="../../../js/runtime.js?v=104c433cd2"></script>
-<script src="../../ed-boot.js?v=104c433cd2"></script>
+<script src="../../../js/config.js?v=2c60d794e7"></script>
+<script src="../../../js/runtime.js?v=2c60d794e7"></script>
+<script src="../../ed-boot.js?v=2c60d794e7"></script>
 <script>
 const T0 = performance.now(), DIAG = { id: Date.now().toString(36), ua: navigator.userAgent.slice(0, 120), w: innerWidth, marks: {}, long: [], taps: [] };
 const mark = n => { DIAG.marks[n] = Math.round(performance.now() - T0); };
@@ -2790,21 +2790,37 @@ function docBody() {
 let clipSig = null;
 const clipSigOf = () => S.clips.map(c => c.file + ":" + c.in + ":" + c.out).join("|");
 function srcAt(t) { const l = locate(t); if (l.i < 0) return null; const c = S.clips[l.i]; return +(((D.offsets || {})[c.file] || 0) + l.t).toFixed(3); }
+/* p60 (30 Nov 2026, Mira: potong klip depan, tajuk hilang). Dulu benda yang footagenya dipotong pindah ke segmen "paling dekat ikut saat SUMBER", yang boleh jadi
+   di mana-mana dalam timeline (Joybos p2: tajuk pembuka melompat ke hujung video, lalu semua caption hilang sebab caption bermula selepas tajuk).
+   Sekarang: (1) apa-apa di saat 0 (tajuk pembuka, B-roll pembuka) TAK dipindah; (2) footage dipotong = duduk di titik potong: footage pertama selepasnya yang masih ada,
+   ikut susunan timeline LAMA (clipSegs); tiada lagi = hujung video. */
+let clipSegs = null;
+function cutSpot(old, sg, src, end) {
+  const i = old.findIndex(q => src >= q.a - .001 && src < q.b); if (i < 0) return null;
+  for (let j = i; j < old.length; j++) { const lo = j === i ? src : old[j].a, hi = old[j].b; let best = null;
+    sg.forEach(q => { const pt = Math.max(q.a, lo); if (pt < Math.min(q.b, hi) - 1e-4 && (!best || pt < best.p)) best = { p: pt, t: q.e + pt - q.a }; });
+    if (best) return best.t; }
+  return Math.max(0, end - .3);
+}
 function syncStickers() {
   if (!isTalk()) return;
   const sig = clipSigOf();
+  if (clipSig === null) {   /* baru dibuka: projek yang dah terjejas (tajuk pembuka terdorong ke hujung video, melepasi hujungnya) dipulihkan ke permulaan */
+    const hx = S.stickers.find(x => x.k.startsWith("e-hook") && !x.hl), oh = ((D && D.stickers) || []).find(x => x.k.startsWith("e-hook") && !x.hl);
+    if (hx && oh && oh.t <= .05 && hx.t > .05 && hx.t + hx.d > total() - .05) { hx.t = 0; setTimeout(() => { try { toast("Tajuk pembuka dikembalikan ke permulaan video"); } catch (e) {} }, 1500); }
+  }
   if (clipSig !== null && sig !== clipSig) {
-    const sg = talkSegs(), end = total();
+    const sg = talkSegs(), end = total(), old = clipSegs || [];
     S.stickers.forEach(x => {
-      if (x.src == null) return;
+      if (x.src == null || x.t <= .05) return;
       let g = sg.find(q => x.src >= q.a - .001 && x.src < q.b), t;
       if (g) t = g.e + x.src - g.a;
-      else { let d = 1e9; sg.forEach(q => { const k = x.src < q.a ? q.a - x.src : x.src - q.b; if (k < d) { d = k; g = q; } }); t = g ? g.e + (x.src < g.a ? 0 : Math.max(0, g.b - g.a - .3)) : x.t; }
+      else { t = cutSpot(old, sg, x.src, end); if (t == null) t = x.t; }
       x.t = +Math.max(0, Math.min(t, Math.max(0, end - .3))).toFixed(2);
     });
   } else S.stickers.forEach(x => { x.src = srcAt(x.t); });
   S.stickers.forEach(x => { if (x.k.startsWith("e-endc")) { x.t = +total().toFixed(2); x.d = 2; } });
-  clipSig = sig;
+  clipSig = sig; clipSegs = talkSegs();
 }
 function touched() {
   segsMemo = null;
@@ -3776,7 +3792,7 @@ let glDirty = 6, glGood = 0, glVf = -1, glW = 0;
    VF.n naik setiap kali video yang kelihatan tunjuk frame baru (requestVideoFrameCallback, iOS 15.4+). vfLive() = panggilan masih sampai dalam 200 ms;
    kalau tak (browser lama, video tersekat, kelajuan sangat perlahan), semua lukis setiap frame macam dulu. */
 const VF = { n: 0, t: 0 };
-function vfWatch() { ["mv", "mvb"].forEach(id => { const v = $(id); if (!v || v._vf || !v.requestVideoFrameCallback) return; v._vf = 1; const cb = () => { if (v.id === "mv") { VF.n++; VF.t = performance.now(); } v.requestVideoFrameCallback(cb); }; v.requestVideoFrameCallback(cb); }); }
+function vfWatch() { ["mv", "mvb"].forEach(id => { const v = $(id); if (!v || v._vf || !v.requestVideoFrameCallback) return; v._vf = 1; const cb = () => { if (v.id === "mv") { const n = performance.now(), g = n - VF.t; if (playing && VF.t > (VF.p0 || 0) + 400 && g > 120 && g < 5000) { DIAG.vg = DIAG.vg || []; if (DIAG.vg.length >= 24) DIAG.vg.shift(); DIAG.vg.push([Math.round(n - T0), Math.round(g)]); } VF.n++; VF.t = n; } v.requestVideoFrameCallback(cb); };   /* p60: vg */ v.requestVideoFrameCallback(cb); }); }
 const vfLive = () => performance.now() - VF.t < 200;
 ["seeked", "loadeddata", "canplay", "timeupdate"].forEach(ev => document.addEventListener(ev, e => { if (e.target && e.target.tagName === "VIDEO") glDirty = Math.max(glDirty, ev === "timeupdate" && playing && vfLive() ? 1 : 4); }, true));
 addEventListener("resize", () => { glDirty = 6; });
@@ -4188,7 +4204,7 @@ function playLog(x) { DIAG.pl = DIAG.pl || []; if (DIAG.pl.length >= 30) DIAG.pl
 function start() {
   if (!S.clips.length) return;
   clearTimeout(window._spp); clearTimeout(window._jp);   /* p25: pemasa pratonton lama tak boleh hentikan main yang baru */
-  stallT = 0; kickAt = 0; scrubOn = false; vsWant = null; pre = null; preI = -1; parkW = null; wdN = 0; vfWatch();   /* p47: wdN lama tak dibawa ke main baru */
+  stallT = 0; kickAt = 0; scrubOn = false; vsWant = null; pre = null; preI = -1; parkW = null; wdN = 0; vfWatch(); VF.p0 = performance.now();   /* p47: wdN lama tak dibawa ke main baru */
   if (WA.buf && WA.ctx && !hasVO()) { if (WA.ctx.state === "running") { WA.live = true; WA.pend = false; } else { WA.live = false; WA.pend = true; try { const q = WA.ctx.resume(); if (q && q.catch) q.catch(() => {}); } catch (e) {} }
     WA.need = true; WA.ci = -1; WA.lv = -1; WA.still = 0; WA.dr = 0; } else { WA.live = WA.pend = false; }   /* p49 */
   if (pos >= endT() - .05) pos = 0;
@@ -4761,9 +4777,19 @@ function placeBars() {   // web: frame step, time and zoom share the button row,
   t2.hidden = desk;
 }
 addEventListener("resize", placeBars);
+/* p60: tajuk / effect / bunyi / zoom yang dipilih dalam tab lain dinyahpilih bila tab bertukar. Dulu ia kekal terpilih (tanpa tanda) dan butang belah / buang
+   dalam tab Potong kena padanya: tajuk terbelah, kemudian terbuang. Title / Caption / Highlight dikira satu keluarga (tab Teks). */
+function pickFit() {
+  const TX = ["Title", "Caption", "Highlight"], x = stSel >= 0 ? S.stickers[stSel] : null, tx = x ? tabOf(x) : "";
+  if (stSel >= 0 && (!x || !(tx === tab || (TX.includes(tx) && TX.includes(tab))))) stSel = -1;
+  if (sfxSel >= 0 && tab !== "Bunyi") sfxSel = -1;
+  if (zmSel >= 0 && tab !== "Effects") zmSel = -1;
+  if (jnSel >= 0 && tab !== "Potong") jnSel = -1;
+}
 function draw() {
   segsMemo = null;
   if (!TABS().includes(tab)) tab = "Potong";
+  pickFit();
   placeTabs(); applySH(); placeBars(); $("main").classList.toggle("compact", !rowsAll); $("rowsBtn").setAttribute("aria-pressed", rowsAll);
   if (tab === "Siap" && !canDeleteSrc()) { S.final.src = "simpan"; S.final.list = "simpan"; }
   if (tab === "Siap") { askRoom(); setTimeout(pollStatus, 300); }
@@ -4815,13 +4841,22 @@ function undoStep(dir) {
 const SFXA = new WeakMap(); let sfxSig = "";
 const pinList = () => [...(S.sfx || []), ...(S.zooms || []), ...(isTalk() ? [] : (S.stickers || []).filter(x => !x.hl && !x.k.startsWith("e-endc")))];   /* x.hl = sticker milik Highlight: ia ikut perkataan caption, bukan footage */
 const pinSigOf = () => S.clips.map(c => c.id + ":" + c.file + ":" + c.in + ":" + c.out + ":" + (c.sp || 1)).join("|");   /* termasuk kelajuan: tukar kelajuan klip pun anjak footage selepasnya */
+let PINL = [];   /* p60: susunan klip masa pin terakhir (untuk cari titik potong) */
+function pinCut(a) {
+  let i = PINL.findIndex(c => c.id === a.id && a.s >= c.a - .001 && a.s < c.b + .001); if (i < 0) i = PINL.findIndex(c => c.f === a.f && a.s >= c.a - .001 && a.s < c.b + .001); if (i < 0) return null;
+  for (let j = i; j < PINL.length; j++) { const o = PINL[j], lo = j === i ? a.s : o.a; let best = null, st = 0;
+    for (const c of S.clips) { const d = cLen(c); if (c.file === o.f) { const pt = Math.max(c.in, lo); if (pt < Math.min(c.out, o.b) - 1e-4 && (!best || pt < best.p)) best = { p: pt, t: st + (pt - c.in) / (c.sp || 1) }; } st += d; }
+    if (best) return best.t; }
+  return Math.max(0, total() - .3);
+}
 function sfxPin() { if (sfxSig && sfxSig !== pinSigOf()) sfxFlow();   /* ubahan klip yang belum dialirkan (cth slider kelajuan diseret): alirkan dulu, baru ingat semula */
-  sfxSig = pinSigOf(); const T = total(); pinList().forEach(x => { const l = locate(x.t), c = S.clips[l.i]; SFXA.set(x, c && x.t > .05 && x.t < T ? { f: c.file, id: c.id, s: l.t } : null); }); }
+  sfxSig = pinSigOf(); PINL = S.clips.map(c => ({ id: c.id, f: c.file, a: c.in, b: c.out })); const T = total(); pinList().forEach(x => { const l = locate(x.t), c = S.clips[l.i]; SFXA.set(x, c && x.t > .05 && x.t < T ? { f: c.file, id: c.id, s: l.t } : null); }); }
 function sfxFlow() {
   if (!sfxSig || sfxSig === pinSigOf()) return; sfxSig = pinSigOf();
   pinList().forEach(x => { const a = SFXA.get(x); if (!a) return; let st = 0, hit = null, any = null;
     for (const c of S.clips) { const d = cLen(c); if (c.file === a.f && a.s >= c.in - .001 && a.s < c.out + .001) { const t = st + Math.min(d, Math.max(0, a.s - c.in) / (c.sp || 1)); if (c.id === a.id) { hit = t; break; } if (any == null) any = t; } st += d; }
     if (hit == null) hit = any;
+    if (hit == null) hit = pinCut(a);   /* p60 */
     if (hit != null) x.t = +hit.toFixed(2); else x.t = +Math.min(x.t, Math.max(0, total() - .3)).toFixed(2); });
 }
 let nameN = 0;
