@@ -1307,6 +1307,14 @@ def run_skrip(inp, sheet, cfg):
     fl = ["- %s%s: %s" % ("" if f.get("good", True) else "ELAK ", f.get("title", ""), f.get("stat", "")) for f in (ins.get("formulas") or [])[:8]]
     for k in ("tt", "ig", "ttj"):
         fl += ["- best %s: %s (%s view)" % (k, b.get("t", ""), b.get("v", "")) for b in ((ins.get("best") or {}).get(k) or [])[:2]]
+    try:   # Trial Reels Auto (30 Nov): pelajaran yang Mira lulus
+        import igpost
+        ap = igpost.approved(sheet)
+        fl += ["- Dari Trial Reels IG: " + x for x in ap.get("points", [])[-5:]]
+        fl += ["- Hook trial yang menang: " + x for x in ap.get("hooks", [])[-6:]]
+        fl += ["- ELAK (kalah dalam trial): " + x for x in ap.get("avoid", [])[-3:]]
+    except Exception:
+        pass
     mode = str(inp.get("mode") or "")
     if not mode and inp.get("item"):
         try:
@@ -2334,6 +2342,9 @@ def studio_jobs(sheet, cfg):
             elif j["type"] == "tpl_req":    # Studio > Rujukan > Minta jadi templat (sesi Claude Code)
                 import design
                 outp = design.run_tpl_req(inp, sheet, cfg, sys.modules[__name__])
+            elif j["type"] in ("ig_retry", "ig_manual", "ig_learn"):   # Trial Reels Auto: Cuba lagi / Post sendiri / laporan sekarang
+                import igpost
+                outp = getattr(igpost, "job_" + j["type"])(inp, sheet, cfg, sys.modules[__name__])
             elif j["type"] in ("trial_hook", "trial_clear"):   # Trial Reels IG: ubah hook Trial B / buang fail trial (0 token)
                 import trial
                 outp = getattr(trial, "job_" + j["type"])(inp, sheet, cfg, sys.modules[__name__])
@@ -2425,6 +2436,11 @@ def main():
             trial.quick(sheet, sys.modules[__name__])   # Trial Reels IG: versi zoom + hook baru setiap final (thread sendiri, 0 token render)
         except Exception as e:
             log.warning("trial gagal: %s", e)
+        try:
+            import igpost
+            igpost.quick(sheet, sys.modules[__name__])  # Trial Reels Auto (30 Nov): post trial ke IG, stats, soalan komen, laporan mingguan
+        except Exception as e:
+            log.warning("igpost gagal: %s", e)
         try:
             import claude_login
             claude_login.quick(sheet, sys.modules[__name__])   # semak login Claude setiap 3 jam, push kalau terlog keluar (0 token)

@@ -8,6 +8,11 @@ Fail ke `00. SIAP POST/TRIAL REELS/` dan Drive `TO POST FINAL/TRIAL REELS`. Stat
 Final yang dah ada masa mula (29 Nov) = `old` (video lama yang dah di feed). IG sahaja; peraturan opening
 berbeza TAK terpakai untuk trial. Hook baru video lama dari `trial_seed.json`; video baru: Claude (Sonnet) sekali.
 0 token untuk render. Ujian: TRIAL_SRC / TRIAL_OUT / TRIAL_NOUP=1.
+
+30 Nov 2026 (Trial Reels Auto, Mira lulus): tambah Trial B2 / B3 (hookb, hookc: hook lain untuk video sama) dan
+Trial C (hookx: peluang kedua bila A, B1, B2, B3 semua bawah separuh biasa). B2 / B3 / C hanya dirender bila langkah
+tu ada dalam doc `trauto/plan` (jimat Drive). Hook ditulis Claude Sonnet dengan pelajaran yang Mira lulus
+(igpost.approved). Hasil post IG (igpost.py) disimpan dalam `e.ig[k]` dan keluar dalam doc trials.
 """
 import json, os, re, shutil, subprocess, tempfile, threading, time
 
@@ -19,8 +24,13 @@ OUT = os.environ.get("TRIAL_OUT") or os.path.join(SRC, "TRIAL REELS")
 NOUP = os.environ.get("TRIAL_NOUP") == "1"
 FONT = os.path.join(HOME, "fonts", "DMSans[opsz,wght].ttf")
 VEXT = (".mp4", ".mov", ".m4v")
-STEPS = ("zoom", "hook")
-TAG = {"zoom": "TRIAL-A-ZOOM", "hook": "TRIAL-B-HOOK"}
+STEPS = ("zoom", "hook", "hookb", "hookc", "hookx")
+LAZY = ("hookb", "hookc", "hookx")   # render hanya bila ada dalam trauto/plan
+TAG = {"zoom": "TRIAL-A-ZOOM", "hook": "TRIAL-B-HOOK", "hookb": "TRIAL-B2-HOOK", "hookc": "TRIAL-B3-HOOK", "hookx": "TRIAL-C-HOOK"}
+
+
+def hook_of(e, k):
+    return e.get("hook2", "") if k == "hook" else (e.get("hooks") or {}).get(k, "") if k in LAZY else ""
 _lock = threading.RLock()
 _run = {"busy": False, "t": 0}
 
@@ -169,24 +179,72 @@ def render_hook(src, out, text):
         _enc(src, out, extra_in=["-loop", "1", "-framerate", "30", "-t", "2.3", "-i", png], fc=fc)
 
 
-def gen_hook(e, W):
-    """Video baru tanpa seed: Claude (Sonnet) tulis satu hook baru, suara Mira."""
+_ap = {"t": 0, "v": {}}
+
+
+def _approved(sheet):
+    """Pelajaran Trial Reels yang Mira lulus (cache 10 minit)."""
+    if sheet is None:
+        return {}
+    if time.time() - _ap["t"] > 600:
+        try:
+            import igpost
+            _ap["v"] = igpost.approved(sheet)
+        except Exception:
+            _ap["v"] = {}
+        _ap["t"] = time.time()
+    return _ap["v"]
+
+
+def gen_hooks(e, W, n=1, sheet=None, kind="baru"):
+    """Claude (Sonnet) tulis n hook baru, suara Mira, berbeza dari semua hook yang dah ada untuk video ni.
+    kind 'c' = peluang kedua: ikut gaya hook yang menang."""
     try:
         cfg = W.load_cfg()
-        prompt = ("Tulis SATU teks hook baru (maks 7 perkataan) untuk dipapar di 2 saat pertama reel Instagram @miracikcit. "
+        ada = [x for x in [e.get("hook0"), e.get("hook2")] + list((e.get("hooks") or {}).values()) if x]
+        ap = _approved(sheet)
+        tambah = ""
+        if ap.get("hooks"):
+            tambah += " Hook yang MENANG dalam Trial Reels Mira (tiru gaya, jangan salin): " + " | ".join(ap["hooks"][-8:]) + "."
+        if ap.get("avoid"):
+            tambah += " ELAK corak ni (kalah): " + " | ".join(ap["avoid"][-4:]) + "."
+        if kind == "c":
+            tambah += " Video ni kalah dalam 4 trial: tulis hook yang SANGAT berbeza, ikut gaya hook yang menang."
+        prompt = (f"Tulis {n} teks hook baru (maks 7 perkataan setiap satu) untuk dipapar di 2 saat pertama reel Instagram @miracikcit. "
                   "Suara Mira: rojak Melayu-English santai, punchy, cerita pengalaman sendiri, tak salesy, tiada emoji, tiada hashtag, "
-                  "tiada 'anda' / 'korang pernah tak' / 'jom kita'. MESTI lain dari hook asal. "
-                  f"Video: {e.get('title')}. Hook asal: {e.get('hook0') or '-'}. "
-                  'Jawab JSON sahaja: {"hook": "..."}')
-        h = str(W.run_claude(prompt, cfg)["json"].get("hook") or "").strip().strip('"')
-        return h[:70]
+                  "tiada 'anda' / 'korang pernah tak' / 'jom kita'. Setiap hook MESTI lain sudut dari hook yang dah ada dan dari satu sama lain."
+                  f"{tambah} Video: {e.get('title')}. Hook yang dah ada: {' | '.join(ada) or '-'}. "
+                  'Jawab JSON sahaja: {"hooks": ["...", "..."]}')
+        j = W.run_claude(prompt, cfg)["json"]
+        hs = j.get("hooks") or ([j["hook"]] if j.get("hook") else [])
+        return [str(h).strip().strip('"')[:70] for h in hs if str(h).strip()][:n]
     except Exception as ex:
         log("hook Claude gagal:", ex)
-        return ""
+        return []
+
+
+def gen_hook(e, W, sheet=None):
+    h = gen_hooks(e, W, 1, sheet)
+    return h[0] if h else ""
+
+
+def _planned(sheet, cache={"t": 0, "v": set()}):
+    """Langkah (id|k) yang ada dalam trauto/plan app (7 hari ke depan)."""
+    if sheet is None or NOUP:
+        return set()
+    if time.time() - cache["t"] > 240:
+        try:
+            p = sheet.call("dget", path="trauto/plan").get("doc") or {}
+            cache["v"] = {"%s|%s" % (i.get("id"), i.get("k")) for i in p.get("items") or []}
+        except Exception:
+            pass
+        cache["t"] = time.time()
+    return cache["v"]
 
 
 def doc_of(eid, e):
     return {"src": e["src"], "title": e.get("title"), "hook0": e.get("hook0", ""), "hook2": e.get("hook2", ""),
+            "hooks": e.get("hooks") or {}, "needC": bool(e.get("needC")), "ig": e.get("ig") or {},
             "made": e["made"], "old": e.get("old", False), "gone": e.get("gone", False),
             "steps": {k: {kk: v for kk, v in (e.get("steps") or {}).get(k, {}).items()} for k in STEPS},
             "updated": int(time.time() * 1000)}
@@ -258,20 +316,35 @@ def work(sheet, W=None):
                 src = os.path.join(SRC, e["src"])
                 if e.get("cleared"):
                     break
-                if k == "hook" and not e.get("hook2"):
-                    if W and not e.get("gone"):
-                        pass
-                    else:
-                        continue
-                need = s.get("st") != "ready" or (k == "hook" and s.get("h") != e.get("hook2"))
+                if k in LAZY and ("%s|%s" % (eid, k)) not in _planned(sheet) and s.get("st") != "ready":
+                    continue
+                if k == "hookx" and not e.get("needC"):
+                    continue
+                if k != "zoom" and not hook_of(e, k) and not (W and not e.get("gone")):
+                    continue
+                need = s.get("st") != "ready" or (k != "zoom" and s.get("h") != hook_of(e, k))
                 if not need or e.get("gone") or s.get("st") == "error" and s.get("tries", 0) >= 2:
                     continue
-            if k == "hook" and not e.get("hook2"):
-                h = gen_hook(e, W)
-                if not h:
+            if k != "zoom" and not hook_of(e, k):
+                if k == "hook":
+                    hs = gen_hooks(e, W, 1, sheet)
+                elif k == "hookx":
+                    hs = gen_hooks(e, W, 1, sheet, kind="c")
+                else:   # B2 + B3 sekali jalan
+                    hs = gen_hooks(e, W, 2 if k == "hookb" else 1, sheet)
+                if not hs:
                     continue
                 with _lock:
-                    st = load(); st[eid]["hook2"] = h; save(st); e = st[eid]
+                    st = load()
+                    if k == "hook":
+                        st[eid]["hook2"] = hs[0]
+                    else:
+                        hk = st[eid].setdefault("hooks", {})
+                        hk[k] = hs[0]
+                        if k == "hookb" and len(hs) > 1 and not hk.get("hookc"):
+                            hk["hookc"] = hs[1]
+                    save(st)
+                    e = st[eid]
             base = re.sub(r"\.(mp4|mov|m4v)$", "", e["src"], flags=re.I)
             base = re.sub(r"_FINAL$", "", base, flags=re.I)
             out = os.path.join(OUT, f"{base}__{TAG[k]}.mp4")
@@ -281,7 +354,7 @@ def work(sheet, W=None):
                 if k == "zoom":
                     render_zoom(src, tmp_out)
                 else:
-                    render_hook(src, tmp_out, e["hook2"])
+                    render_hook(src, tmp_out, hook_of(e, k))
                 old = (load()[eid]["steps"].get(k) or {})
                 if old.get("drive") and not NOUP:
                     try:
@@ -302,7 +375,7 @@ def work(sheet, W=None):
                             _set(sheet, eid, k, st="upload", pct=p)
                     fid = W.drive_upload(sheet, out, _parent(sheet), progress=prog)
                 _set(sheet, eid, k, st="ready", pct=100, file=os.path.basename(out), drive=fid,
-                     h=e.get("hook2") if k == "hook" else None, at=int(time.time() * 1000), tries=0)
+                     h=hook_of(e, k) if k != "zoom" else None, at=int(time.time() * 1000), tries=0)
                 log("siap", eid, k)
             except Exception as ex:
                 if os.path.exists(tmp_out):
@@ -365,13 +438,60 @@ def job_trial_hook(inp, sheet, cfg, W):
         st = load() or {}
         if eid not in st:
             raise RuntimeError("Video trial tak dijumpai")
-        st[eid]["hook2"] = h
-        st[eid]["steps"]["hook"] = dict(st[eid]["steps"].get("hook") or {}, st="wait", tries=0)
+        k = inp.get("k") or "hook"
+        if k not in STEPS or k == "zoom":
+            raise RuntimeError("Langkah salah")
+        if k == "hook":
+            st[eid]["hook2"] = h
+        else:
+            st[eid].setdefault("hooks", {})[k] = h
+        st[eid]["steps"][k] = dict(st[eid]["steps"].get(k) or {}, st="wait", tries=0)
         save(st)
         e = st[eid]
     put(sheet, eid, e)
     _run["t"] = 0
     return {"ok": True}
+
+
+def ig_set(sheet, eid, k, **kw):
+    """igpost.py: simpan hasil post IG satu langkah (st posting|posted|error|manual, media, link, stats, win)."""
+    with _lock:
+        st = load() or {}
+        e = st.get(eid)
+        if not e:
+            return
+        g = e.setdefault("ig", {}).setdefault(k, {})
+        for a, b in kw.items():
+            if b is None:
+                g.pop(a, None)
+            else:
+                g[a] = b
+        if not g:
+            e["ig"].pop(k, None)
+        save(st)
+    put(sheet, eid, e)
+
+
+def check_c(sheet, base):
+    """Trial C (peluang kedua): A, B1, B2, B3 semua dah ada stats hari ke-3 dan semua bawah separuh biasa."""
+    ch = []
+    with _lock:
+        st = load() or {}
+        for eid, e in st.items():
+            if e.get("needC") or e.get("cleared") or e.get("gone"):
+                continue
+            ig = e.get("ig") or {}
+            gs = [ig.get(k) or {} for k in ("zoom", "hook", "hookb", "hookc")]
+            if not all((g.get("stats") or {}).get("d3") for g in gs):
+                continue
+            if all((g["stats"]["d3"].get("views") or 0) < base.get(g.get("acc"), 3000) / 2 for g in gs):
+                e["needC"] = True
+                ch.append(eid)
+        if ch:
+            save(st)
+    for eid in ch:
+        put(sheet, eid, st[eid])
+        log("Trial C diperlukan", eid)
 
 
 def job_trial_clear(inp, sheet, cfg, W):

@@ -443,7 +443,7 @@ BENTUK JSON:
 HOOK_PROMPT = """Cadang 3 HOOK BARU (2 saat pertama) untuk video Hard Sell {label} produk {name}. Balas SATU objek JSON sahaja.
 Hook = SATU ayat sebenar dari take di bawah (guna id), jenis berlainan dari yang dah ada. Tiada nombor harga, tiada health claim.
 Dah ada (jangan ulang): {have}
-Video lain dah guna: {others}
+Video lain dah guna: {others}{trial}
 AYAT (id [mula-tamat] teks {{tanda}}):
 {segs}
 BENTUK: {{"hooks": [{{"seg": "s3", "text": "teks atas skrin max 7 perkataan, SATU kata kunci HURUF BESAR", "type": "rezeki|tunjuk|jangan|masalah|carabaru"}}]}}"""
@@ -1266,6 +1266,21 @@ def vo_attach(sheet, W, cfg, key):
 
 
 # ---------------------------------------------------------------- sb_hook / sb_redo (Claude, satu video)
+def _trial_tip(sheet):
+    """Trial Reels Auto (30 Nov): pelajaran trial yang Mira lulus, jadi panduan pilih hook."""
+    try:
+        import igpost
+        ap = igpost.approved(sheet)
+    except Exception:
+        return ""
+    t = ""
+    if ap.get("hooks"):
+        t += "\nHook yang menang dalam Trial Reels Mira (pilih ayat yang paling dekat gayanya): " + " | ".join(ap["hooks"][-6:])
+    if ap.get("avoid"):
+        t += "\nElak (kalah dalam trial): " + " | ".join(ap["avoid"][-3:])
+    return t
+
+
 def _plan_of(inp, sheet, W):
     key, stage, name, folder, sid = _load_ctx(inp, sheet, W)
     pf = os.path.join(folder, "sb", "plan.json")
@@ -1304,7 +1319,7 @@ def _one_run(ctx, plan, folder, k, cfg, mode, note):
         if mode == "hook":
             others = [x["plan"]["hooks"][0]["seg"] for x in plan["videos"] if x.get("plan") and x is not v]
             j, u = _claude(W, cfg, HOOK_PROMPT.format(label=k, name=plan["name"], have=", ".join("%s (%s)" % (h["seg"], h["text"]) for h in vp["hooks"]),
-                                                     others=", ".join(others) or "-", segs=_segtxt(segs)))
+                                                     others=", ".join(others) or "-", segs=_segtxt(segs), trial=_trial_tip(sheet)))
             got = _clean_vplan(plan, v, {"hooks": j.get("hooks"), "body": vp["body"], "top2": vp["top2"], "kw": vp["kw"], "broll": vp["broll"],
                                          "listing": vp["listing"], "comment": vp["comment"]}) or {}
             new = [h for h in got.get("hooks") or [] if h["seg"] not in [x["seg"] for x in vp["hooks"]]]

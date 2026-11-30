@@ -1175,3 +1175,13 @@ button.sellb.on.h:not(.sellg *){border-radius:999px}
 .gssw button{width:28px;height:28px;border-radius:50%;border:2px solid rgba(0,0,0,.15);cursor:pointer;padding:0}
 .gssw button.on{outline:2px solid var(--c);outline-offset:2px}
 .crkit .gsprev{width:100%;border-radius:11px}
+/* ---------- Trial Reels Auto (30 Nov 2026, trial.js): pil auto, stats, kotak tetapan. Ungu = TRIAL sahaja. ---------- */
+.pill.trau{font-size:9px;gap:4px}.pill.trau.tr{--pc:#7B5EC4}.pill.trau.ok{--pc:var(--ok)}.pill.trau.warn{--pc:var(--warn)}.pill.trau.bad{--pc:var(--bad);white-space:normal;text-transform:none;letter-spacing:0}.pill.trau.muted{--pc:var(--muted)}
+.trst{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:6px;font-variant-numeric:tabular-nums}
+.trst div{background:rgba(255,255,255,.6);border-radius:9px;padding:5px;text-align:center;font-size:10px;color:var(--muted)}.trst b{display:block;font-size:14px;font-weight:600;color:var(--ink)}
+.trauto .trac{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:6px 0}
+.trrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}.trrow .tpgl{min-width:70px}
+.trask{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:10px;padding:8px 10px;border-radius:12px;background:rgba(222,212,255,.45);font-size:13px}.trask span{flex:1 1 180px}
+.trhk{display:flex;flex-wrap:wrap;gap:6px}.trhk span{font-size:12px;padding:4px 9px;border-radius:999px;background:rgba(222,212,255,.7);color:#4A33A0}
+.trq{display:grid;gap:4px;padding:8px 0;border-top:1px solid var(--line)}.trq p{margin:0;font-size:13px}.trq .btns{justify-content:flex-end}
+.trtm{width:96px;height:32px}
