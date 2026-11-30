@@ -1200,6 +1200,9 @@
 .hi .c { font: 800 16cqw/1.15 "Poppins", sans-serif; letter-spacing: -.06em; color: #fff; text-transform: uppercase; text-shadow: .5cqw .5cqw 0 #b9a6ff, 1cqw 1cqw 0 #8f7de0; margin-top: 1cqw; }
 .gsf, .gsf * { font-family: var(--gsF), sans-serif !important; }
 
+/* 30 Nov 2026: e-chip teks gelap (pratonton PWA tema gelap beri teks hampir putih atas pil putih) */
+.e-chip { color: #1d1b1a; }
+
 /* Layout: desktop keeps video + panel on top, timeline below. On a phone: video and tabs stay stuck at the top, timeline comes right under the video, panel last. The Caption tab keeps its panel above the timeline. Look follows Cikcit Studio: warm light theme by the owner's choice. */
 :root {
   --bg: #faf7f4; --panel: #ffffff; --panel2: #f3eeea; --line: #ece5df;
@@ -1964,7 +1967,7 @@ input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; }
 .catbar.two .cr + .cr { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--gline); }
 .catbar .cat.sub { font-size: 12px; padding: 5px 11px; }
 </style>
-<link rel="stylesheet" href="../../ed-capcut.css?v=557e38f3f7">
+<link rel="stylesheet" href="../../ed-capcut.css?v=a25d661d8e">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="i-fback" viewBox="0 0 24 24"><path d="M15 6L7 12l8 6z" fill="currentColor"/><path d="M18 5v14"/></symbol>
@@ -2079,9 +2082,9 @@ input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; }
 <audio id="vo" preload="metadata"></audio>
 <audio id="bgm" loop preload="none"></audio>
 
-<script src="../../../js/config.js?v=557e38f3f7"></script>
-<script src="../../../js/runtime.js?v=557e38f3f7"></script>
-<script src="../../ed-boot.js?v=557e38f3f7"></script>
+<script src="../../../js/config.js?v=a25d661d8e"></script>
+<script src="../../../js/runtime.js?v=a25d661d8e"></script>
+<script src="../../ed-boot.js?v=a25d661d8e"></script>
 <script>
 const T0 = performance.now(), DIAG = { id: Date.now().toString(36), ua: navigator.userAgent.slice(0, 120), w: innerWidth, marks: {}, long: [], taps: [] };
 const mark = n => { DIAG.marks[n] = Math.round(performance.now() - T0); };
@@ -2540,7 +2543,8 @@ const GSETS = [
   { id: "sign", n: "Sans + Tandatangan", hook: "f", fxf: "Poppins", s: { pal: "gs-sign", font: "gs-sign", capStyle: "bigkey" } },
   { id: "lilac", n: "Lilac 3D", hook: "i", fxf: "Poppins", s: { pal: "gs-lilac", font: "gs-lilac", capStyle: "biasa" } }
 ];
-const gsFxOk = y => /^e-/.test(y.k) && !/^e-hook/.test(y.k) && y.k !== "e-cut" && !/^e-endc/.test(y.k);
+const gsFxOk = y => /^e-/.test(y.k) && !/^e-hook/.test(y.k) && y.k !== "e-cut" && !/^e-endc/.test(y.k) && !GS_SKIP.includes(y.k);
+const GS_SKIP = ["e-num", "e-tiles", "e-price", "e-wheel", "e-receipt", "e-ticket", "e-cal", "e-ring", "e-stars", "e-tag", "e-hwall", "e-cover", "e-chart", "e-poll", "e-bigaes", "e-bigcute"];   /* effect bernombor / susun atur tetap: fon set buat ia terkeluar (30 Nov) */
 let gsOpen = true;
 /* p43: set sendiri dari data Studio (koleksi gsets, dimuat oleh ed-boot.js -> gsLoad). Tajuk = templat Hx + fon setiap baris (x.ff),
    caption / kata kunci / palet = S.style.fontDef + palDef (render baca terus: font_of / pal_of, tiada jadual baru). */
