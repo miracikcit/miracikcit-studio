@@ -1994,7 +1994,7 @@ input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; }
 .fbprog i { display: block; height: 100%; background: var(--brown); border-radius: 3px; transition: width .4s ease; }
 .fbbusy span { font: 600 12px var(--display); }
 </style>
-<link rel="stylesheet" href="../../ed-capcut.css?v=a017f65e74">
+<link rel="stylesheet" href="../../ed-capcut.css?v=64d949866c">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="i-fback" viewBox="0 0 24 24"><path d="M15 6L7 12l8 6z" fill="currentColor"/><path d="M18 5v14"/></symbol>
@@ -2109,9 +2109,9 @@ input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; }
 <audio id="vo" preload="metadata"></audio>
 <audio id="bgm" loop preload="none"></audio>
 
-<script src="../../../js/config.js?v=a017f65e74"></script>
-<script src="../../../js/runtime.js?v=a017f65e74"></script>
-<script src="../../ed-boot.js?v=a017f65e74"></script>
+<script src="../../../js/config.js?v=64d949866c"></script>
+<script src="../../../js/runtime.js?v=64d949866c"></script>
+<script src="../../ed-boot.js?v=64d949866c"></script>
 <script>
 const T0 = performance.now(), DIAG = { id: Date.now().toString(36), ua: navigator.userAgent.slice(0, 120), w: innerWidth, marks: {}, long: [], taps: [] };
 const mark = n => { DIAG.marks[n] = Math.round(performance.now() - T0); };
@@ -2672,7 +2672,7 @@ const startOf = i => S.clips.slice(0, i).reduce((s, c) => s + cLen(c), 0);
 const proxyT = (c, t) => c.pStart + (t - c.srcMin);
 function locate(p) {
   let a = 0;
-  for (let i = 0; i < S.clips.length; i++) { const d = cLen(S.clips[i]); if (p < a + d) return { i, t: S.clips[i].in + (p - a) * (S.clips[i].sp || 1) }; a += d; }
+  for (let i = 0; i < S.clips.length; i++) { const d = cLen(S.clips[i]); if (p < a + d - 1e-6) return { i, t: S.clips[i].in + (p - a) * (S.clips[i].sp || 1) }; a += d; }   /* p57: tepat di sambungan (atau kurang 1 mikrosaat) = klip seterusnya */
   const l = S.clips.length - 1; return l < 0 ? { i: -1, t: 0 } : { i: l, t: S.clips[l].out };
 }
 function cutRanges() {
@@ -3919,7 +3919,7 @@ function vSeek(t) {
 }
 document.addEventListener("seeked", e => { if (e.target && e.target.id === "mv" && vsWant != null && !playing) vSeek(vsWant); }, true);
 function scrubSet(on) {
-  on = !!on; if (scrubOn === on) return; scrubOn = on;
+  on = !!on; if (scrubOn === on) return; scrubOn = on; parkW = null;   /* p57 */
   if (on) { scDir = 0; scRev = 0; const b = $("mvb");   /* iPhone: video yang tak pernah main tiada frame; mulakan sekejap (senyap) supaya ia boleh tunggu di klip sebelah */
     if (b && !b.dataset.pr && b.readyState < 2) { b.dataset.pr = "1"; b.muted = true; const q = b.play(); if (q && q.then) q.then(() => { if (!playing) b.pause(); }, () => {}); } }
   else { vsWant = null; seek(pos); drawStickers(); }
@@ -3948,6 +3948,7 @@ function seek(p) {
     else if (dr) vSeek(t); else if (vsWant = null, Math.abs(v.currentTime - t) > .03) { v.currentTime = t; lastSeekSet = performance.now(); } }
   if (hasVO() && !scrubOn) { const vo = $("vo"), segs = voSegs(), t = editToVo(pos, segs); if (Math.abs(vo.currentTime - t) > .03) vo.currentTime = t; vo.muted = !segs.some(g => pos >= g.e && pos < g.e + g.b - g.a); }
   if (playing) bgmSync(); setVideoMute(); drawHead();
+  if (!playing && !scrubOn) parkNext();   /* p57 */
 }
 
 /* ---------- playback ---------- */
@@ -3998,7 +3999,7 @@ function tick0(now) {
   const l = locate(pos), c = S.clips[l.i];
   if (c) {
     const want = proxyT(c, l.t);
-    if (l.i !== curIdx && !v.seeking && Math.abs(v.currentTime - want) < .12 && (c.sp || 1) === v.playbackRate && $("mvb").paused) {   /* klip seterusnya bersambung terus dalam proxy: biar video jalan, jangan sentuh */
+    if (l.i !== curIdx && !v.seeking && Math.abs(v.currentTime - want) < .12 && (c.sp || 1) === v.playbackRate && ($("mvb").paused || preI !== l.i)) {   /* klip seterusnya bersambung terus dalam proxy: biar video jalan, jangan sentuh */
       swLog([Math.round(now - T0), l.i, "flow", +(v.currentTime - want).toFixed(2)]); curIdx = l.i; setVideoMute(); }
     else if (l.i !== curIdx && swapTo(l.i, want)) { /* switched to the pre-seeked second video: no pause */ }
     else if (l.i !== curIdx || (Math.abs(v.currentTime - want) > .8 && now - lastVS > 1500)) { swLog([Math.round(now - T0), l.i, l.i !== curIdx ? "seek" : "drift", +(v.currentTime - want).toFixed(2)]); curIdx = l.i; v.currentTime = want; lastVS = now; setVideoMute(); }
@@ -4020,7 +4021,7 @@ function primeV() {
     const t1 = performance.now(); v._prP = 1;
     const done = (ok, err) => { v._prP = 0; if (ok) v._warm = 1;
       if (v.id === "mv") { if (!playing) { if (ok) v.pause(); if (loaded) { setVideoMute(); if (ok && !scrubOn && !dr) seek(pos); } } playLog((ok ? "prime:" : "prime-no:") + Math.round(performance.now() - t1) + (err && err.name ? ":" + err.name : "")); }
-      else if (ok && !playing) v.pause(); };
+      else if (ok && !playing) { v.pause(); parkNext(); } };
     if (q && q.then) q.then(() => done(true), e => done(false, e)); else v._prP = 0; });
 }
 /* ---------- p49 (30 Nov 2026): bunyi klip melalui Web Audio ----------
@@ -4061,10 +4062,11 @@ function waSrc(off, dur, when) {   /* satu potongan bunyi: mula pada masa kontek
 function waCut(k, fade) { if (!k) return; try { const c = WA.ctx, t = c.currentTime; k.g.gain.cancelScheduledValues(t); k.g.gain.setValueAtTime(t < k.when ? 0 : k.g.gain.value, t); k.g.gain.linearRampToValueAtTime(0, t + fade); k.src.stop(t + fade + .005); } catch (e) {} }
 function waKill() { waCut(WA.cur, .004); waCut(WA.nx, .004); WA.cur = WA.nx = null; }
 /* selaraskan bunyi dengan video: bunyi untuk saat proxy x kedengaran pada masa konteks (a + x). Dipanggil bila main bermula, lepas video tersekat, atau bila hanyut. */
+const waRun = i => { let j = i, g = 0; while (g++ < 400 && flowJoin(j) && waClip(S.clips[j + 1])) j++; return j; };   /* p57: klip terakhir yang bunyinya bersambung terus dari klip i */
 function waSync(i, vt) {
   waKill(); const c = S.clips[i]; if (!waClip(c)) return;
-  const ctx = WA.ctx, now = ctx.currentTime, L = waLat(), lead = L + .012, end = proxyT(c, c.out), off = vt + lead; if (end - off < .01) return;
-  WA.cur = waSrc(off, end - off, now + .012); WA.cur.i = i; WA.cur.a = now - vt;   /* satu bacaan jam: hujung potongan ni = mula potongan klip seterusnya, tepat */
+  const ctx = WA.ctx, now = ctx.currentTime, L = waLat(), lead = L + .012, j = waRun(i), ce = S.clips[j], end = proxyT(ce, ce.out), off = vt + lead; if (end - off < .01) return;
+  WA.cur = waSrc(off, end - off, now + .012); WA.cur.i = i; WA.cur.j = j; WA.cur.a = now - vt;   /* satu bacaan jam: hujung potongan ni = mula potongan klip seterusnya, tepat */
 }
 function waTick(v, dt) {   /* setiap frame semasa main (tanpa VO) */
   const ctx = WA.ctx; if (!ctx) return;
@@ -4075,18 +4077,19 @@ function waTick(v, dt) {   /* setiap frame semasa main (tanpa VO) */
   else { WA.run = 0; if ((WA.still += dt) > .15) { if (WA.cur || WA.nx) waKill(); WA.need = true; return; } }   /* video tak bergerak: bunyi berhenti dan tunggu */
   if (WA.ci !== i) { WA.ci = i; WA.dr = 0;
     if (WA.nx && WA.nx.i === i) { WA.cur = WA.nx; WA.nx = null; WA.need = false; }   /* bunyi klip ni dah dijadualkan tepat di titik potong; bunyi klip lama tamat sendiri */
+    else if (WA.cur && !WA.need && WA.cur.i < i && i <= WA.cur.j) { /* p57: klip ni sambungan terus potongan bunyi yang sedang main */ }
     else { waKill(); WA.need = true; } }
   if (WA.need) { if ((WA.run || 0) < 4) return; WA.need = false; waSync(i, ct); return; }   /* tunggu video jalan sekata 4 frame: masa baru mula, jam video melompat lalu tertahan ~40 ms (diukur), dan bunyi jadi mendahului gambar */
-  const k = WA.cur && WA.cur.i === i ? WA.cur : null;
+  const k = WA.cur && WA.cur.i <= i && i <= (WA.cur.j ?? WA.cur.i) ? WA.cur : null;
   if (k && !waClip(c)) { waKill(); return; }   /* klip di-mute semasa main */
   if (!k && !WA.cur && waClip(c)) { WA.need = true; return; }   /* klip dibunyikan semula semasa main */
   if (k) { const d = ct - (ctx.currentTime - k.a);   /* video mendahului bunyi (s) */
     if (Math.abs(d) > .07) { if ((WA.dr += dt) > .12) { WA.dr = 0; WA.rs++; waSync(i, ct); return; } } else WA.dr = 0; }
-  const n = S.clips[i + 1];
-  if (n && !WA.nx && waClip(n)) { const L = waLat(), endP = proxyT(c, c.out), left = (endP - ct) / (c.sp || 1);
+  const je = k ? (k.j ?? i) : i, ce = S.clips[je], n = S.clips[je + 1];   /* p57: hujung potongan bunyi semasa (mungkin beberapa klip bersambung) */
+  if (ce && n && !WA.nx && waClip(n)) { const L = waLat(), endP = proxyT(ce, ce.out), left = (endP - ct) / (c.sp || 1);
     if (left < L + .15 && left > -.05) {
-      const hj = k ? k.a + endP : ctx.currentTime + left, w0 = hj - L, when = Math.max(w0, ctx.currentTime + .005), sh = when - w0, nin = proxyT(n, n.in), dur = (n.out - n.in) - sh;   /* hj = masa titik potong KEDENGARAN */
-      if (dur > .02) { WA.nx = waSrc(nin + sh, dur, when); WA.nx.i = i + 1; WA.nx.a = hj - nin; } } }
+      const hj = k ? k.a + endP : ctx.currentTime + left, w0 = hj - L, when = Math.max(w0, ctx.currentTime + .005), sh = when - w0, nin = proxyT(n, n.in), jn = waRun(je + 1), cn = S.clips[jn], dur = proxyT(cn, cn.out) - nin - sh;   /* hj = masa titik potong KEDENGARAN */
+      if (dur > .02) { WA.nx = waSrc(nin + sh, dur, when); WA.nx.i = je + 1; WA.nx.j = jn; WA.nx.a = hj - nin; } } }
 }
 function setPlayBtn() { $("playTx").textContent = playing ? "Pause" : "Play"; $("playIc").setAttribute("href", playing ? "#i-pause" : "#i-play"); $("play").setAttribute("aria-label", playing ? "Pause" : "Play"); }
 let stallT = 0, kickAt = 0, goAt = 0, goPos = 0;
@@ -4094,10 +4097,11 @@ function playLog(x) { DIAG.pl = DIAG.pl || []; if (DIAG.pl.length >= 30) DIAG.pl
 function start() {
   if (!S.clips.length) return;
   clearTimeout(window._spp); clearTimeout(window._jp);   /* p25: pemasa pratonton lama tak boleh hentikan main yang baru */
-  stallT = 0; kickAt = 0; scrubOn = false; vsWant = null; pre = null; wdN = 0; vfWatch();   /* p47: wdN lama tak dibawa ke main baru */
+  stallT = 0; kickAt = 0; scrubOn = false; vsWant = null; pre = null; preI = -1; parkW = null; wdN = 0; vfWatch();   /* p47: wdN lama tak dibawa ke main baru */
   if (WA.buf && WA.ctx && !hasVO()) { if (WA.ctx.state === "running") { WA.live = true; WA.pend = false; } else { WA.live = false; WA.pend = true; try { const q = WA.ctx.resume(); if (q && q.catch) q.catch(() => {}); } catch (e) {} }
     WA.need = true; WA.ci = -1; WA.lv = -1; WA.still = 0; WA.dr = 0; } else { WA.live = WA.pend = false; }   /* p49 */
   if (pos >= endT() - .05) pos = 0;
+  { const l0 = locate(pos), c0 = S.clips[l0.i]; if (c0 && S.clips[l0.i + 1] && !flowJoin(l0.i) && (c0.out - l0.t) / (c0.sp || 1) < .06) { pos = startOf(l0.i + 1); playLog("snap"); } }   /* p57: Play betul-betul di hujung klip = mula dari klip seterusnya (paling banyak 0.06 s dilangkau), bukan tukar video sejurus mula */
   seek(pos); lastPos = pos; goAt = performance.now(); goPos = pos;
   playing = true; setPlayBtn();
   clearTimeout(demoT); const stg = $("stage"); stg.classList.remove("anim"); stg.style.setProperty("--p", pos.toFixed(2) + "s"); void stg.offsetWidth; stg.classList.add("anim");
@@ -4119,12 +4123,32 @@ function preLat(now) {
 }
 /* 25 Nov 2026: video tersembunyi SENTIASA menunggu tepat di frame pertama klip seterusnya (tak di-seek lagi sebelum main).
    Ia dimulakan rollBias saat sebelum sambungan. Kalau device lambat mula, yang nampak ialah frame pertama klip baru (betul), bukan video utama yang di-seek sambil main. */
+/* p57 (30 Nov 2026, Mira: lepas potong, Play tak licin). Tiga perkara:
+   - cutAfter(i) = klip terakhir dalam rantaian yang bersambung terus dari klip i (klip dibelah tanpa buang). Video kedua menunggu di sambungan SEBENAR selepas rantaian tu,
+     bukan di titik belah (yang tak perlukan pertukaran video langsung). preI = klip yang video kedua dimulakan untuknya.
+   - parkNext(): semasa berhenti (lepas seek, lepas potong, lepas scrub, lepas pause) video kedua TERUS diletak di permulaan klip seterusnya. Dulu ia hanya mula mencari
+     pada tick pertama selepas Play, jadi Play dekat sebelum sambungan = belum sedia ("miss") dan video utama di-seek semasa main (tersangkut di iPhone).
+     Hanya untuk video kedua yang dah pernah dimulakan (_warm / dataset.ok): di iPhone, seek pada video yang belum pernah main boleh tergantung.
+   - parkW: sasaran terakhir yang diminta, supaya tiada gelung seek kalau device laporkan masa yang lari sikit. Dikosongkan bila benda lain gerakkan video kedua. */
+let preI = -1, parkW = null;
+const cutAfter = i => { let j = i, g = 0; while (g++ < 400 && flowJoin(j)) j++; return j; };
+function parkNext() {
+  if (playing || scrubOn || dr || curIdx < 0) return;
+  const b = $("mvb"); if (!b || !b.paused || b._prP || !(b._warm || b.dataset.ok) || b.readyState < 1) return;
+  const n = S.clips[cutAfter(curIdx) + 1]; if (!n) return;
+  const want = proxyT(n, n.in), nsp = n.sp || 1; if (b.playbackRate !== nsp) b.playbackRate = nsp;
+  if (b.seeking) { parkW = null; return; }   /* dicuba lagi bila "seeked" */
+  if (want !== parkW && Math.abs(b.currentTime - want) > .04) { parkW = want; try { b.currentTime = want; } catch (e) {} }
+}
+document.addEventListener("seeked", e => { if (e.target && e.target.id === "mvb") parkNext(); }, true);
 function preloadNext(i, left, now, sync) {
-  const b = $("mvb"), n = S.clips[i + 1]; if (!b || !n) return;
+  const b = $("mvb"); if (!b) return;
+  let j = i; if (sync) { j = cutAfter(i); for (let q = i + 1; q <= j; q++) left += cLen(S.clips[q]); }   /* p57: langkau sambungan yang bersambung terus */
+  const n = S.clips[j + 1]; if (!n) return;
   const want = proxyT(n, n.in), nsp = n.sp || 1; if (b.playbackRate !== nsp) b.playbackRate = nsp;   /* p25 */
   if (playing && left < rollBias + (rollBias > .1 ? .03 : 0)) {   /* p48: tiada lagi 0.05 s tambahan pada device laju */
-    if (b.paused && !b.seeking && !(sync && flowJoin(i)) && Math.abs(b.currentTime - want) < .06) { b.muted = true; pre = { el: b, t: now || performance.now(), c: b.currentTime }; const p = b.play(); if (p && p.catch) p.catch(() => {}); }
-  } else if (!b.paused) { b.pause(); }
+    if (b.paused && !b.seeking && Math.abs(b.currentTime - want) < .06) { b.muted = true; pre = { el: b, t: now || performance.now(), c: b.currentTime }; preI = j + 1; const p = b.play(); if (p && p.catch) p.catch(() => {}); }
+  } else if (!b.paused) { b.pause(); preI = -1; }
   else if (!b.seeking && Math.abs(b.currentTime - want) > .04) { try { b.currentTime = want; } catch (e) {} }
 }
 function swapTo(i, want) {
@@ -4134,13 +4158,13 @@ function swapTo(i, want) {
   if (!near) return false;
   if (idle) { b.muted = true; pre = { el: b, t: performance.now(), c: b.currentTime }; const p = b.play(); if (p && p.catch) p.catch(() => {}); }
   a.id = "mvb"; b.id = "mv"; b.style.opacity = ""; a.style.opacity = "0"; a.pause(); a.muted = true; a.removeAttribute("poster");
-  a.style.filter = ""; curIdx = i; lastGrade = ""; setVideoMute(); swapAt = performance.now(); swapCT = b.currentTime; b._warm = 1; rec.push(Math.round(swapAt - t1)); return true;
+  a.style.filter = ""; curIdx = i; lastGrade = ""; preI = -1; setVideoMute(); swapAt = performance.now(); swapCT = b.currentTime; b._warm = 1; rec.push(Math.round(swapAt - t1)); return true;
 }
 /* p48: log sambungan (yang terbaru sahaja) + kiraan jenis: run = video kedua dah jalan (licin), idle = belum mula, miss / seek = tak sedia (video utama di-seek, gambar lambat), flow = bersambung terus */
 function swLog(r) { if (DIAG.sw.length >= 24) DIAG.sw.shift(); DIAG.sw.push(r); DIAG.swc = DIAG.swc || {}; DIAG.swc[r[2]] = (DIAG.swc[r[2]] || 0) + 1; }
 /* p48: kerja yang makan lebih 12 ms (lukis video ke kanvas warna / cutout): [ms, tag, tempoh] */
 function slowLog(tag, t1) { const d = performance.now() - t1; if (d > 12) { DIAG.slow = DIAG.slow || []; if (DIAG.slow.length >= 16) DIAG.slow.shift(); DIAG.slow.push([Math.round(t1 - T0), tag, Math.round(d)]); } }
-function stop() { $("stage").classList.remove("anim"); playing = false; goAt = 0; waKill(); WA.pend = false; try { if (CUT.live) setTimeout(() => { if (!playing) cutDraw(); }, 90); } catch (e) {} $("mv").pause(); $("vo").pause(); { const bg = $("bgm"); if (bg) bg.pause(); } { const bv = $("mvb"); if (bv) bv.pause(); } setPlayBtn(); if (typeof sendDiag === "function" && DIAG.sw && DIAG.sw.length) { clearTimeout(diagT); diagT = setTimeout(sendDiag, 800); } }
+function stop() { $("stage").classList.remove("anim"); playing = false; goAt = 0; waKill(); WA.pend = false; try { if (CUT.live) setTimeout(() => { if (!playing) cutDraw(); }, 90); } catch (e) {} $("mv").pause(); $("vo").pause(); { const bg = $("bgm"); if (bg) bg.pause(); } { const bv = $("mvb"); if (bv) bv.pause(); } preI = -1; parkW = null; parkNext(); setPlayBtn(); if (typeof sendDiag === "function" && DIAG.sw && DIAG.sw.length) { clearTimeout(diagT); diagT = setTimeout(sendDiag, 800); } }
 
 /* ---------- panels ---------- */
 const lastVideo = () => !PARTS || PARTS.parts.length < 2 || PART === PARTS.parts.length - 1;
