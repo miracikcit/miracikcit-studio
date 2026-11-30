@@ -4,6 +4,7 @@ Salinan hidup: ~/MiracikcitTranscribe/sbhs.py. worker.py panggil job_<jenis>(inp
 
 sb_hs {key, stage, name, item?, product?}   (badge Sonnet L, ~25k token)
   1. Video dalam folder kad (01. HARD SELL/<kad>) ditranskrip satu-satu dengan MLX whisper (0 token, cache <kad>/sb/tx/).
+  (30 Nov skrip v2: take dipadan ikut ISI percakapan, _classify2; HS1-3 take sendiri; HS4 faceless = VO dalam tab VO.)
   2. Take dipadan ikut label shot list (skrip products/<id>.skrip + items.shotDone): V4 Cerita, V1 hook A, V2 hook B, V3 take Hard Sell,
      C1-C7 close-up, C8 faceless. Susunan masa rakaman + teks skrip, bukan teka.
   3. Take V3 / C8 dipecah jadi ayat (potong hanya dalam jeda >= 0.12 s, 60 ms udara sebelum, 100 ms selepas), ditanda filler / ulang
@@ -278,6 +279,54 @@ def _classify(takes, skrip, done):
     return lab, miss
 
 
+POOL2 = {"HS1": "a", "HS2": "b", "HS3": "c"}   # skrip v2: setiap HS guna take sendiri (H1 / H2 / H3)
+TAKE2 = {"H1": "a", "H2": "b", "H3": "c"}
+
+
+def _classify2(takes, skrip):
+    """30 Nov (skrip v2, Mira shoot ikut susunan sendiri): padan take ikut ISI percakapan, bukan tick / susunan.
+    Setiap take bercakap dibanding dengan setiap skrip (HS1-3 ayat penuh, Cerita hook + soalan); label = skrip paling hampir.
+    Retake: yang TERAKHIR antara markah hampir sama. HS yang tiada padanan: take bercakap 6-70 s yang berbaki, ikut susunan rakaman."""
+    sc = [s for s in (skrip.get("scripts") or []) if s.get("kind") in ("hs", "cerita")]
+    def ref(s):
+        h = str((s.get("hook") or {}).get("say") or "")
+        if s.get("kind") == "hs":
+            return " ".join([h] + [str(x) for x in (s.get("lines") or [])])
+        return " ".join([h] + [str(x) for x in (s.get("points") or [])] + [str(s.get("cta") or "")])
+    refs = {}
+    for s in sc:
+        lab = str(s.get("label") or "")
+        tid = ("H" + lab[2:]) if s.get("kind") == "hs" else "V%d" % (3 + int((re.findall(r"\d+", lab) or ["1"])[0]))
+        refs[tid] = ref(s)
+    talk = [t for t in takes if len(t["words"]) >= 4 and _speech(t["words"], t["dur"]) >= 0.18 and not MICTEST.search(t["text"])]
+    score = {}
+    for t in talk:
+        for tid, r in refs.items():
+            x = max(_cov(t["text"], r), _fz(t["text"], r))
+            if tid[0] == "V" and t["dur"] < 25:
+                x *= 0.6   # Cerita = take panjang
+            score[(t["f"], tid)] = x
+    lab = {}
+    for t in talk:
+        best = max(refs, key=lambda k: score[(t["f"], k)]) if refs else None
+        if best and score[(t["f"], best)] >= 0.25:
+            t["_b"], t["_s"] = best, score[(t["f"], best)]
+    for tid in refs:
+        cand = [t for t in talk if t.get("_b") == tid]
+        if cand:
+            top = max(c["_s"] for c in cand)
+            lab[max((c for c in cand if c["_s"] >= top - 0.06), key=lambda c: c["t0"])["f"]] = tid
+    left = [t for t in talk if t["f"] not in lab and 6 <= t["dur"] <= 70 and not t.get("_b")]
+    for tid in [k for k in refs if k[0] == "H" and k not in lab.values()]:
+        if left:
+            lab[left.pop(0)["f"]] = tid
+    for t in takes:
+        if t["f"] not in lab:
+            lab[t["f"]] = "X" if t in talk else "C"
+    miss = [k for k in refs if k[0] == "H" and k not in lab.values()]
+    return lab, miss
+
+
 # ---------------------------------------------------------------- 3. ayat
 def _segs(words, dur, f, take, pfx):
     out, cur = [], []
@@ -355,6 +404,40 @@ PERATURAN (Mod Hard Sell, Mira 29 Nov):
 BENTUK JSON:
 {{"videos": [{{"label": "HS1", "hooks": [{{"seg": "a1", "text": "teks atas skrin", "type": "rezeki|tunjuk|jangan|masalah|carabaru"}}],
   "body": ["s1", "s2"], "top2": "PROMO MURAH", "kw": ["murah"], "broll": [{{"seg": "s4", "pick": "k2"}}], "listing": "s6", "comment": "", "note": "satu baris kenapa"}}],
+ "bad_picks": ["k5"], "notes": ["nota pendek untuk Mira, cth shot yang kurang"]}}"""
+
+PLAN_PROMPT2 = """Kau susun video HARD SELL TikTok Shop untuk @miracikcit dari transkrip take sebenar. Balas SATU objek JSON sahaja, tanpa markdown.
+
+PRODUK: {name}
+Label beg kuning: {bag}
+JANGAN SEBUT (dari nota): {banned}
+REVIEW / KOMEN PEMBELI DALAM NOTA (guna HANYA ini untuk "comment", jangan reka): {reviews}
+
+VIDEO YANG PERLU (skrip asal, Mira mungkin cakap ikut ayat sendiri):
+{vids}
+
+AYAT TAKE (id [mula-tamat s] teks {{tanda}}). SETIAP VIDEO ADA TAKE SENDIRI: a = take HS1, b = take HS2, c = take HS3:
+{segs}
+
+B-ROLL CLOSE-UP yang lulus brollpick (id [label shot] panjang s skor):
+{picks}
+{sheet}
+PERATURAN (Mod Hard Sell, skrip v2 Mira 30 Nov):
+- HS1 guna ayat a SAHAJA, HS2 ayat b SAHAJA, HS3 ayat c SAHAJA. Jangan campur ayat take lain.
+- Hook = ayat pertama take tu (atau ayat paling kuat dalam take tu kalau ayat pertama lemah). Body = ayat lain take tu ikut SUSUNAN ASAL (id naik).
+- Panjang 18-40 s (hook + body). Buang ayat yang Mira ulang / tersasul.
+- JANGAN guna ayat bertanda {{harga}}, {{ulang}}, {{filler}}, {{loop}}. TIADA nombor harga, tiada health claim, ikut JANGAN SEBUT.
+- Ayat hook TAK masuk body video tu. 2-3 pilihan hook setiap video (dari take tu sendiri), pilihan PERTAMA setiap video berbeza.
+- "text" hook = teks atas skrin max 7 perkataan Melayu santai, SATU kata kunci HURUF BESAR, tiada harga.
+- "top2" = baris ke-2 tajuk tetap: "PROMO MURAH" atau satu benefit dengan ✓, max 22 aksara, lain setiap video.
+- "kw" = 3-8 perkataan (tepat macam dalam transkrip, satu perkataan setiap satu) untuk caption kuning: promo, murah, benefit.
+- "broll" = 1-3 B-roll atas suara pada ayat benefit yang RELATE dengan shot (bukan dalam 2 s pertama). Satu pick sekali sahaja setiap video. Tiada yang sesuai = [].
+- "listing" = id ayat bila Mira sebut kelebihan produk (kad gambar listing), atau "".
+- "comment" = satu komen pembeli pendek dari REVIEW di atas, atau "" kalau tiada.
+
+BENTUK JSON:
+{{"videos": [{{"label": "HS1", "hooks": [{{"seg": "a1", "text": "teks atas skrin", "type": "rezeki|tunjuk|jangan|masalah|carabaru"}}],
+  "body": ["a2", "a3"], "top2": "PROMO MURAH", "kw": ["murah"], "broll": [{{"seg": "a3", "pick": "k2"}}], "listing": "a2", "comment": "", "note": "satu baris kenapa"}}],
  "bad_picks": ["k5"], "notes": ["nota pendek untuk Mira, cth shot yang kurang"]}}"""
 
 HOOK_PROMPT = """Cadang 3 HOOK BARU (2 saat pertama) untuk video Hard Sell {label} produk {name}. Balas SATU objek JSON sahaja.
@@ -441,9 +524,14 @@ def _fallback(plan):
     for v in plan["videos"]:
         if v["kind"] not in HS_KINDS:
             continue
-        pool = [s for s in S.values() if s["id"][0] == "f" and not s["flag"]] if v["kind"] == "faceless" else s3
-        pre = {"HS1": "a", "HS2": "b"}.get(v["label"])
-        hk = next((s["id"] for s in S.values() if pre and s["id"][0] == pre and not s["flag"]), None) or punchy(pool)
+        if plan.get("v2"):
+            pre = POOL2.get(v["label"])
+            pool = [s for s in S.values() if pre and s["id"][0] == pre and not s["flag"]]
+            hk = pool[0]["id"] if pool else None   # ayat pertama take = hook
+        else:
+            pool = [s for s in S.values() if s["id"][0] == "f" and not s["flag"]] if v["kind"] == "faceless" else s3
+            pre = {"HS1": "a", "HS2": "b"}.get(v["label"])
+            hk = next((s["id"] for s in S.values() if pre and s["id"][0] == pre and not s["flag"]), None) or punchy(pool)
         if not hk:
             continue
         used.add(hk)
@@ -457,7 +545,7 @@ def _fallback(plan):
 def _clean_vplan(plan, v, j):
     """Sahkan jawapan Claude untuk satu video: id wujud, susunan, tiada ayat bertanda, panjang 45-62 s."""
     S, P = plan["segs"], plan["picks"]
-    pool_pfx = ("f",) if v["kind"] == "faceless" else ("s",)
+    pool_pfx = (POOL2.get(v["label"], "-"),) if plan.get("v2") else ("f",) if v["kind"] == "faceless" else ("s",)
     hooks = []
     for h in j.get("hooks") or []:
         sid = str(h.get("seg") or "")
@@ -514,6 +602,8 @@ def _loop_clip(plan, v, hseg):
     src = S[hseg]
     if v["label"] == "HS1" and src["take"] == "V1" and plan.get("loopSeg") in S:
         src = S[plan["loopSeg"]]
+    elif plan.get("v2") and (plan.get("loopSegs") or {}).get(v["label"]) in S and src["id"][0] == POOL2.get(v["label"]):
+        src = S[plan["loopSegs"][v["label"]]]   # v2: hook yang Mira ulang di hujung take sendiri
     w = src["w"]
     if len(w) < 2:
         return _clip_of(src, cid="l_" + hseg, lab="loop ke hook")
@@ -855,23 +945,40 @@ def _sb_hs_run(ctx, inp, cfg, key, stage, name, folder):
             takes.append({"f": f, "dur": info["dur"], "t0": info["t0"], "words": words, "text": " ".join(w["t"] for w in words)})
         takes.sort(key=lambda t: (t["t0"], t["f"]))
         done = [str(x).upper() for x in (item.get("shotDone") or [])]
-        labels, miss = _classify(takes, skrip, done)
-        if any(s.get("label") == "HS4" or s.get("kind") == "faceless" for s in skrip.get("scripts") or []) and "C8" not in labels.values() and "C8" not in miss:
-            miss.append("C8")
-        if "V3" not in labels.values():
-            raise RuntimeError("Take Hard Sell (V3, cakap ikut skrip 45-60 s) tak dijumpai dalam folder ni")
+        v2 = skrip.get("v") == 2
+        if v2:
+            labels, miss = _classify2(takes, skrip)
+            if not any(l in TAKE2 for l in labels.values()):
+                raise RuntimeError("Take Hard Sell (cakap depan kamera, 20-40 s) tak dijumpai dalam folder ni")
+        else:
+            labels, miss = _classify(takes, skrip, done)
+            if any(s.get("label") == "HS4" or s.get("kind") == "faceless" for s in skrip.get("scripts") or []) and "C8" not in labels.values() and "C8" not in miss:
+                miss.append("C8")
+            if "V3" not in labels.values():
+                raise RuntimeError("Take Hard Sell (V3, cakap ikut skrip 45-60 s) tak dijumpai dalam folder ni")
         _step(ctx, 52, "Pecah ayat take")
         by = {t["f"]: t for t in takes}
         segs = {}
         for f, lab in labels.items():
-            pfx = {"V1": "a", "V2": "b", "V3": "s", "C8": "f"}.get(lab)
+            pfx = TAKE2.get(lab) if v2 else {"V1": "a", "V2": "b", "V3": "s", "C8": "f"}.get(lab)
             if pfx:
                 for s in _segs(by[f]["words"], by[f]["dur"], f, lab, pfx):
                     segs[s["id"]] = s
         sc = {s.get("label"): s for s in skrip.get("scripts") or []}
         hookA = str((sc.get("HS1") or {}).get("hook", {}).get("say") or "")
         s3 = [s for s in segs.values() if s["id"][0] == "s"]
-        loop = None
+        loop, loops = None, {}
+        if v2:   # setiap take: ayat hook (pertama) diulang di hujung = loop
+            for vl, px in POOL2.items():
+                tk = sorted((s for s in segs.values() if s["id"][0] == px), key=lambda s: s["in"])
+                tk = [s for s in tk if s["flag"] != "filler"]
+                if len(tk) >= 3:
+                    for s in tk[-2:]:
+                        if _cov(s["say"], tk[0]["say"]) >= 0.45:
+                            loops[vl] = s["id"]
+                    if vl in loops:
+                        segs[loops[vl]]["flag"] = "loop"
+            s3 = []
         if s3:   # Mira sebut hook A semula di hujung V3 (untuk loop)
             a_txt = " ".join(s["say"] for s in segs.values() if s["id"][0] == "a") or hookA
             for s in s3[-2:]:
@@ -910,11 +1017,27 @@ def _sb_hs_run(ctx, inp, cfg, key, stage, name, folder):
             kind = s.get("kind") or ("faceless" if s.get("label") == "HS4" else "hs" if str(s.get("label", "")).startswith("HS") else "cerita")
             v = {"label": s.get("label"), "kind": kind, "acc": s.get("acc") or "miracikcit", "gaya": s.get("gaya") or "", "ttOnly": bool(s.get("ttOnly")),
                  "title": s.get("title") or s.get("label"), "hookType": s.get("hookType") or "", "plan": None}
-            if kind == "faceless" and "C8" not in labels.values():
+            if v2 and kind == "faceless":
+                v["why"] = "Faceless guna VO: rakam VO dalam tab VO dulu (video dibina lepas VO ada)"
+            elif v2 and kind == "hs" and ("H" + str(v["label"])[2:]) not in labels.values():
+                v["why"] = "Take %s tak dijumpai dalam footage" % v["label"]
+            elif kind == "faceless" and "C8" not in labels.values():
                 v["why"] = "Take faceless C8 tiada, HS4 tak boleh dibuat"
             videos.append(v)
+        fsc = next((x for x in skrip.get("scripts") or [] if x.get("kind") == "faceless" and x.get("vo")), None)
+        if v2 and fsc:   # HS4 faceless: VO dirakam asing, masuk senarai tab VO (VO.wav ke <kad>/VO/ bila dihantar)
+            vid = "vo-" + re.sub(r"[^a-z0-9]+", "-", (name + " faceless").lower()).strip("-")[:60]
+            try:
+                cur = sheet.call("dget", path="vo/" + vid).get("doc") or {}
+                if cur.get("status") not in ("siap", "buang"):
+                    cur.update({"folder": stage, "sub": name, "kind": "faceless", "title": "%s · VO faceless (%s)" % (prod.get("name") or name, fsc.get("label") or "HS4"),
+                                "status": "perlu", "points": [str(x) for x in fsc.get("vo") or []], "target": 20, "updated": _now()})
+                    cur.setdefault("created", _now())
+                    sheet.call("dset", path="vo/" + vid, data=cur)
+            except Exception as e:
+                W.log.info("VO faceless tak dapat ditulis (%s)", e)
         plan = {"id": ctx.sid, "key": key, "stage": stage, "fname": name, "name": prod.get("name") or name, "short": short, "product": pid, "item": iid,
-                "labels": labels, "segs": segs, "picks": picks, "loopSeg": loop, "videos": videos, "banned": banned, "reviews": reviews, "miss": [],
+                "labels": labels, "segs": segs, "picks": picks, "loopSeg": loop, "loopSegs": loops, "v2": v2, "videos": videos, "banned": banned, "reviews": reviews, "miss": [],
                 "photos": [], "bag": skrip.get("bagLabel") or "", "notes": []}
         lf = (item.get("listing") or {}).get("folder") or ""
         try:
@@ -924,7 +1047,10 @@ def _sb_hs_run(ctx, inp, cfg, key, stage, name, folder):
         except Exception:
             pass
         names = {"V4": "V4 take Cerita", "V1": "V1 hook A", "V2": "V2 hook B", "V3": "V3 take Hard Sell", "C8": "C8 faceless"}
-        plan["miss"] = [("C8 faceless tiada: HS4 tak boleh dibuat (shoot take tangan sahaja)" if m == "C8" else "%s tiada dalam folder" % names.get(m, m)) for m in miss]
+        if v2:
+            plan["miss"] = ["Take HS%s tak dijumpai (cakap depan kamera)" % m[1:] for m in miss]
+        else:
+            plan["miss"] = [("C8 faceless tiada: HS4 tak boleh dibuat (shoot take tangan sahaja)" if m == "C8" else "%s tiada dalam folder" % names.get(m, m)) for m in miss]
         if not picks:
             plan["miss"].append("Tiada B-roll close-up yang lulus brollpick: video guna A-roll sahaja")
         # 5. Claude
@@ -934,7 +1060,7 @@ def _sb_hs_run(ctx, inp, cfg, key, stage, name, folder):
                                                                          str(((sc.get(v["label"]) or {}).get("hook") or {}).get("say") or "")) for v in need)
         res, usage = {}, {}
         try:
-            prompt = PLAN_PROMPT.format(name=plan["name"], bag=plan["bag"] or "-", banned="; ".join(banned) or "-", reviews="; ".join(reviews) or "(tiada)",
+            prompt = (PLAN_PROMPT2 if v2 else PLAN_PROMPT).format(name=plan["name"], bag=plan["bag"] or "-", banned="; ".join(banned) or "-", reviews="; ".join(reviews) or "(tiada)",
                                         vids=vtxt, segs=_segtxt(list(segs.values())), picks=_picktxt(picks),
                                         sheet=("Contact sheet B-roll (3 frame setiap pick, label k1.. ikut susunan): baca SEKALI dengan tool Read: %s. Buang pick yang produk tak penuh dalam frame, kabur, orang masuk / keluar frame (letak dalam bad_picks).\n" % sheet_img) if sheet_img else "")
             j, usage = _claude(W, cfg, prompt, read_dir=os.path.dirname(sheet_img) if sheet_img else None)
@@ -1008,7 +1134,7 @@ def _one_run(ctx, plan, folder, k, cfg, mode, note):
         v = next((x for x in plan["videos"] if x["label"] == k and x.get("plan")), None)
         if not v:
             raise RuntimeError("Video %s tiada dalam storyboard" % k)
-        pfx = "f" if v["kind"] == "faceless" else "abs"
+        pfx = POOL2.get(k, "-") if plan.get("v2") else "f" if v["kind"] == "faceless" else "abs"
         segs = [s for s in plan["segs"].values() if s["id"][0] in pfx]
         vp = v["plan"]
         if mode == "hook":

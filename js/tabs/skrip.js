@@ -44,9 +44,47 @@ function skSay(sk,id,how){const by=l=>sk.scripts.find(x=>x.label===l)||null,hk=s
   const none=/^[CGKX]/.test(id)&&!/sebut|cakap/i.test(how||'')?'Tiada cakap'+(id[0]==='G'?' · gambar':id[0]==='K'?' · screenshot':''):'';
   const used=use.length?`dipakai masa “${esc(use[0].t)}” (${esc(use[0].l)})`:'';
   return none||used?`<em class="skuse">${[none,used].filter(Boolean).join(' · ')}</em>`:''}
+/* 30 Nov (skrip v2, "Shoot cara Mira" Fasa A; Mira: point tak relatable, satu take campur 3 video tak bersambung, faceless lebih senang VO):
+   sk.v===2 = kad ikut setup (Depan kamera / Tangan sahaja senyap / Gambar), satu take satu video, susunan bebas, tick tak wajib,
+   VO faceless dirakam asing (tab VO), Kamus istilah. Skrip lama (tanpa v) kekal guna paparan lama di bawah. */
+const skBy=(sk,l)=>sk.scripts.find(x=>x.label===l)||null;
+function skV2Say(sk,sh){const q=t=>`<mark>${esc(skC(t))}</mark>`,box=(lab,body)=>`<div class="sksay"><i>${lab}</i>${body}</div>`;
+  const sc=skBy(sk,String(sh.shot||'').replace(/^Take\s+/,'')),hk=sc&&skC((sc.hook||{}).say),ht=sc&&skC((sc.hook||{}).text);
+  if(sh.grp==='cam'&&sc&&sc.kind==='hs'){const L=[hk].concat(sc.lines||[]).filter(Boolean);
+    return (sc.for?`<em class="skuse">Untuk: ${esc(skC(sc.for))}</em>`:'')+box('Cakap dalam satu take, ikut susunan',`<ol>${L.map(x=>`<li>${q(x)}</li>`).join('')}</ol>`)+
+      (hk?box('Hujung: ulang ayat pertama (untuk loop)',`<p>${q(hk)}</p>`):'')+(ht?`<em class="skts">Teks atas skrin: ${esc(ht)}</em>`:'')}
+  if(sh.grp==='cam'&&sc&&sc.kind==='cerita')return box('Cakap bebas, ayat sendiri',`${hk?`<b>Buka dengan</b><p>${q(hk)}</p>`:''}${(sc.points||[]).length?`<b>Jawab soalan ni ikut cara kau</b><ul>${sc.points.map(x=>`<li>${esc(skC(x))}</li>`).join('')}</ul>`:''}${sc.cta?`<b>Tutup dengan</b><p>${q(sc.cta)}</p>`:''}`);
+  return ''}
+function skV2Vo(sk){const f=sk.scripts.find(x=>x.kind==='faceless');if(!f||!(f.vo||[]).length)return '';
+  const act=(f.actions||[]).map(id=>(sk.shots.find(s=>s.id===id)||{}).shot).filter(Boolean);
+  return `<div class="skshot"><div class="sksp"><b>${esc(f.label)} · ${esc(skC(f.title||'VO faceless'))}</b><em><i class="skdo">Buat</i>Masa shoot tangan sahaja, tanpa cakap. VO dirakam asing guna Voice Memo bila-bila masa, kemudian upload dalam tab VO.</em>
+    ${f.for?`<em class="skuse">Untuk: ${esc(skC(f.for))}</em>`:''}<div class="sksay"><i>Baca ayat ni masa rakam VO</i><ol>${f.vo.map(x=>`<li><mark>${esc(skC(x))}</mark></li>`).join('')}</ol></div>${act.length?`<em class="skuse">Aksi tangan dipakai: ${esc(act.join(' · '))}</em>`:''}</div></div>`}
+function skV2Body(it,sk,seg,tab){const done=new Set(it.shotDone||[]);
+  const card=sh=>{const vs=(sh.for||[]).map(Number).filter(Boolean);
+    return `<div class="skshot${done.has(sh.id)?' on':''}"><input type="checkbox" data-act="skTick" data-id="${it.id}" data-x="${esc(sh.id)}"${done.has(sh.id)?' checked':''} aria-label="Dah rakam ${esc(sh.shot||sh.id)}">
+      <div class="sksp"><b>${esc(noEmoji(sh.shot||sh.id))}</b>${sh.how?`<em><i class="skdo">Buat</i>${esc(skC(sh.how))}</em>`:''}${skV2Say(sk,sh)}${sh.grp==='cam'?`<i class="skfor">${vs.map(v=>{const x=sk.scripts[v-1]||{};return `${esc(x.label||'')} <u class="${x.gaya==='hard'?'h':'s'}">${x.gaya==='hard'?'hard':'soft'}</u>`}).join(' ')}</i>`:''}</div></div>`};
+  const grp=(g,t)=>{const L=sk.shots.filter(x=>x.grp===g);return L.length?`<h4 class="skgrp">${t} · ${L.length}</h4><div class="skshots">${L.map(card).join('')}</div>`:''};
+  if(tab==='shots'){const n=sk.shots.length,d=sk.shots.filter(x=>done.has(x.id)).length,vo=skV2Vo(sk);
+    return seg+`<p class="meta skn"><span class="skchip">Susunan bebas · tick tak wajib</span> ${d}/${n} dah rakam</p>`+
+      ((sk.kamus||[]).length?`<details class="skkam"><summary>Kamus produk · ${sk.kamus.length} istilah</summary><dl>${sk.kamus.map(k=>`<dt>${esc(skC(k.t))}</dt><dd>${esc(skC(k.m))}</dd>`).join('')}</dl></details>`:'')+
+      grp('cam','Depan kamera')+grp('hand','Tangan sahaja · senyap')+(vo?`<h4 class="skgrp">VO faceless · rakam asing</h4><div class="skshots">${vo}</div>`:'')+grp('foto','Gambar')+
+      (sk.bagLabel?`<p class="meta">Label beg kuning: <b>${esc(noEmoji(sk.bagLabel))}</b></p>`:'')+((sk.prep||[]).length?`<h4>Persediaan</h4><ul>${sk.prep.map(x=>`<li>${esc(noEmoji(x))}</li>`).join('')}</ul>`:'')}
+  const s=sk.scripts[+tab];if(!s)return seg;
+  const sh=sk.shots.find(x=>x.grp==='cam'&&x.shot==='Take '+s.label);
+  return seg+`<div class="skhd">${SK_ACC(s)}</div><h3 class="skt">${esc(noEmoji(s.title||''))}</h3>${s.angle?`<p class="meta">${esc(noEmoji(s.angle))}</p>`:''}`+
+    (s.kind==='faceless'?skV2Vo(sk):sh?skV2Say(sk,sh):'')+(s.caption?`<p class="meta">Caption: ${esc(noEmoji(s.caption))}</p>`:'')}
+function skV2Copy(it,sk){const L=[it.title||'','','SUSUNAN BEBAS'];const C=t=>skC(t);
+  [['cam','DEPAN KAMERA'],['hand','TANGAN SAHAJA (SENYAP)'],['foto','GAMBAR']].forEach(([g,t])=>{L.push('',t);sk.shots.filter(x=>x.grp===g).forEach(x=>{L.push('[ ] '+x.shot+(x.how?': '+C(x.how):''));
+    const sc=g==='cam'&&skBy(sk,x.shot.replace(/^Take\s+/,''));if(!sc)return;
+    if(sc.kind==='hs'){[(sc.hook||{}).say].concat(sc.lines||[]).filter(Boolean).forEach((y,i)=>L.push('   '+(i+1)+'. '+C(y)));L.push('   Hujung: ulang ayat 1')}
+    else{L.push('   Buka: '+C((sc.hook||{}).say));(sc.points||[]).forEach(y=>L.push('   ? '+C(y)));L.push('   Tutup: '+C(sc.cta))}})});
+  const f=sk.scripts.find(x=>x.kind==='faceless');if(f&&(f.vo||[]).length){L.push('','VO FACELESS (rakam asing)');f.vo.forEach((y,i)=>L.push('   '+(i+1)+'. '+C(y)))}
+  if((sk.kamus||[]).length){L.push('','KAMUS');sk.kamus.forEach(k=>L.push(C(k.t)+' = '+C(k.m)))}
+  return L.join('\n')}
 function skBody(it){const sk=skOf(it);if(!sk)return '<p class="meta">Belum ada skrip.</p>';const tab=ui.skTab==null?'shots':ui.skTab;const done=new Set(it.shotDone||[]);
   const seg=`<div class="skseg" role="tablist">${[['shots','Shot list']].concat(sk.scripts.map((s,i)=>[String(i),s.label||'V'+(i+1)])).map(([k,l])=>{const s=sk.scripts[+k];
     return `<button type="button" role="tab" class="${tab===k?'on':''}${s?(s.gaya==='hard'?' h':' s'):''}" data-act="skTab" data-id="${it.id}" data-x="${k}" aria-selected="${tab===k}">${l}</button>`}).join('')}</div>`;
+  if(sk.v===2)return skV2Body(it,sk,seg,tab);
   if(tab==='shots'){const n=sk.shots.length,d=sk.shots.filter(s=>done.has(s.id)).length;
     return seg+`<p class="meta skn">${d}/${n} shot dah dirakam · satu sesi untuk ${sk.scripts.length} video${sk.mode==='hs'?' · Cerita dulu, baru Hard Sell':''}</p>${sk.bagLabel?`<p class="meta">Label beg kuning: <b>${esc(noEmoji(sk.bagLabel))}</b></p>`:''}
       <div class="skshots">${sk.shots.map(s=>{const vs=(s.for||[]).map(Number).filter(Boolean);const tags=[...new Set(vs.map(v=>(sk.scripts[v-1]||{}).gaya))];
@@ -62,13 +100,13 @@ function skBody(it){const sk=skOf(it);if(!sk)return '<p class="meta">Belum ada s
 A.skOpen=el=>{ui.skTab=ui.skTab||'shots';ui.skItem=el.dataset.id;skModal()};
 function skModal(){const it=get('items',ui.skItem);if(!it)return;
   modal(`<div class="rowh"><h2>${esc(it.title||'Skrip')}</h2><button class="btn icon sm" data-act="closeModal" aria-label="Tutup">${IC.x}</button></div><div id="skBody">${skBody(it)}</div>
-   <div class="btns" style="margin-top:16px"><button class="btn sm" data-act="skCopy" data-id="${it.id}">${IC.copy}Copy</button><button class="btn sm" data-act="skRedo" data-id="${it.id}">${IC.edit}Buat semula</button>${tok(TOK.nota,'Claude tulis semula skrip 6 video + shot list','Opus L')}</div>`,'#7A4E2D')}
+   <div class="btns" style="margin-top:16px"><button class="btn sm" data-act="skCopy" data-id="${it.id}">${IC.copy}Copy</button><button class="btn sm" data-act="skRedo" data-id="${it.id}">${IC.edit}Buat semula</button>${tok(TOK.skrip||TOK.nota,'Claude tulis semula skrip 6 video + shot list','Opus L')}</div>`,'#7A4E2D')}
 const skRefresh=id=>{const b=$('#skBody'),it=get('items',id);if(b&&it)b.innerHTML=skBody(it)};
 A.skTab=el=>{ui.skTab=el.dataset.x;skRefresh(el.dataset.id)};
 A.skTick=el=>{const it=get('items',el.dataset.id);if(!it)return;const s=new Set(it.shotDone||[]);el.checked?s.add(el.dataset.x):s.delete(el.dataset.x);
   save('items',Object.assign({},it,{shotDone:[...s]}));skRefresh(it.id)};
 A.skRedo=el=>{closeModal();A.skMake(el)};
-A.skCopy=el=>{const it=get('items',el.dataset.id),sk=skOf(it);if(!sk)return;const L=[it.title||'','','SHOT LIST'];
+A.skCopy=el=>{const it=get('items',el.dataset.id),sk=skOf(it);if(!sk)return;if(sk.v===2){copyText(noEmoji(skV2Copy(it,sk)));return}const L=[it.title||'','','SHOT LIST'];
   sk.shots.forEach(s=>L.push(`[ ] ${s.id} ${s.shot}: ${s.how} (${(s.for||[]).map(v=>(sk.scripts[v-1]||{}).label||'V'+v).join(', ')})`));
   sk.scripts.forEach((s,i)=>{L.push('',`${s.label||'V'+(i+1)} @${s.acc} ${s.gaya==='hard'?(s.ttOnly?'HARD (TikTok sahaja)':'HARD'):'SOFT'}: ${s.title}`,`Hook: ${(s.hook||{}).say||''}${(s.hook||{}).text?' | Teks: '+s.hook.text:''}`);
     (s.beats||[]).forEach(b=>L.push(`${b.t} [${b.shot}] ${b.do}${b.say?' | "'+b.say+'"':''}${b.text?' | Teks: '+b.text:''}`));L.push('CTA: '+(s.cta||''))});
