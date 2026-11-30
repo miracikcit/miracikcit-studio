@@ -66,12 +66,83 @@ def _dur(W, p):
         return 0.0
 
 
+def _src_root(doc):
+    """30 Nov 2026: folder footage projek (project.json "src"), cth ~/Movies/B-ROLL LIBRARY. None kalau tak dijumpai.
+    Dulu editor hanya boleh buka folder dalam folder utama (cth 03. VLOG & RUMAH), jadi footage projek VO (B-ROLL LIBRARY) tak boleh dicapai."""
+    d = doc["dir"]
+    for pj in [doc.get("project"), os.path.join(os.path.dirname(d), "project.json"), os.path.join(os.path.dirname(os.path.dirname(d)), "project.json")]:
+        try:
+            if pj and os.path.isfile(pj):
+                src = json.load(open(pj)).get("src")
+                if src:
+                    r = os.path.realpath(os.path.join(os.path.dirname(pj), src))
+                    if os.path.isdir(r):
+                        return r
+        except Exception:
+            pass
+    return None
+
+
+def _roots(doc, rel):
+    """(akar yang dibenarkan, laluan dalam akar, awalan item). Laluan "@src/..." = dalam folder footage projek; selain itu folder utama."""
+    rel = str(rel or "").strip("/")
+    if rel == "@src" or rel.startswith("@src/"):
+        root = _src_root(doc)
+        if not root:
+            raise RuntimeError("Folder footage projek tak dijumpai")
+        return root, rel[4:].strip("/"), "@src"
+    return _main_of(doc["dir"]), rel, ""
+
+
+def _clip_paths(doc, root, base):
+    """Laluan sebenar setiap klip (clips + bin) bahagian ni. Fail relatif = relatif kepada folder footage projek."""
+    out = []
+    try:
+        data = json.load(open(os.path.join(doc["dir"], base, "data.json") if base else os.path.join(doc["dir"], "data.json")))
+        for c in (data.get("clips") or []) + (data.get("bin") or []):
+            f = str(c.get("file") or "")
+            if f:
+                out.append(os.path.realpath(f if os.path.isabs(f) else os.path.join(root or "", f)))
+    except Exception:
+        pass
+    return out
+
+
+def _thumb(W, ffmpeg, p, d, per, dst):
+    """Satu gambar 90x160, atau (per 3) tiga gambar awal / tengah / hujung sebaris 270x160 supaya shot senang dicam."""
+    vf = "scale=90:160:force_original_aspect_ratio=increase,crop=90:160"
+    if per == 3:
+        ts = [max(0.0, min(d - 0.05, d * q)) for q in (0.12, 0.5, 0.88)]
+        cmd = [ffmpeg, "-v", "error", "-y"]
+        for t in ts:
+            cmd += ["-ss", f"{t:.2f}", "-i", p]
+        cmd += ["-filter_complex", ";".join(f"[{i}:v]{vf}[v{i}]" for i in range(3)) + ";[v0][v1][v2]hstack=inputs=3", "-frames:v", "1", "-q:v", "5", dst]
+        subprocess.run(cmd, timeout=180)
+        if not os.path.exists(dst):
+            subprocess.run([ffmpeg, "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=gray:s=270x160", "-frames:v", "1", dst], timeout=60)
+        return
+    subprocess.run([ffmpeg, "-v", "error", "-y", "-ss", str(min(1.0, d / 2)), "-i", p, "-frames:v", "1", "-vf", vf, "-q:v", "5", dst], timeout=120)
+    if not os.path.exists(dst):
+        subprocess.run([ffmpeg, "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=gray:s=90x160", "-frames:v", "1", dst], timeout=60)
+
+
 def _list(inp, sheet, cfg, W, vid, doc):
-    main = _main_of(doc["dir"])
-    rel = str(inp.get("path") or "").strip("/")
-    here = os.path.join(main, rel) if rel else main
-    if not _inside(main, here) or not os.path.isdir(here):
+    root, rel, pre = _roots(doc, inp.get("path"))
+    base = str(inp.get("base") or "").strip("/")
+    used = set(_clip_paths(doc, _src_root(doc), base))
+    if pre and not rel and inp.get("auto"):   # "Footage projek": terus ke subfolder yang paling banyak dipakai klip video ni
+        cnt = {}
+        for q in used:
+            dd = os.path.dirname(q)
+            if _inside(root, dd):
+                cnt[dd] = cnt.get(dd, 0) + 1
+        if cnt:
+            best = os.path.relpath(max(cnt, key=cnt.get), root)
+            rel = "" if best == "." else best
+    here = os.path.join(root, rel) if rel else root
+    if not _inside(root, here) or not os.path.isdir(here):
         raise RuntimeError("Folder tak dijumpai")
+    full = "/".join(x for x in (pre, rel) if x)
     dirs, vids = [], []
     for n in sorted(os.listdir(here), key=str.lower):
         p = os.path.join(here, n)
@@ -81,30 +152,54 @@ def _list(inp, sheet, cfg, W, vid, doc):
             dirs.append(n)
         elif n.lower().endswith(EXT):
             vids.append(n)
-    vids = vids[:40]
+    per = 3 if inp.get("tri") else 1
+    total, page = len(vids), (24 if per == 3 else 40)
+    off = max(0, min(int(inp.get("off") or 0), max(0, total - 1)))
+    vids = vids[off:off + page]
     ffmpeg = W.find_tool("ffmpeg") or "ffmpeg"
     items, sheet_path = [], ""
     if vids:
         tmp = tempfile.mkdtemp(prefix="edfoot-")
         try:
-            k = 0
-            for n in vids:
-                p = os.path.join(here, n)
-                d = _dur(W, p)
-                if d < 0.4:
-                    continue
-                k += 1
-                subprocess.run([ffmpeg, "-v", "error", "-y", "-ss", str(min(1.0, d / 2)), "-i", p, "-frames:v", "1",
-                                "-vf", "scale=90:160:force_original_aspect_ratio=increase,crop=90:160", "-q:v", "5", os.path.join(tmp, "t%04d.jpg" % k)], timeout=120)
-                if not os.path.exists(os.path.join(tmp, "t%04d.jpg" % k)):
-                    subprocess.run([ffmpeg, "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=gray:s=90x160", "-frames:v", "1", os.path.join(tmp, "t%04d.jpg" % k)], timeout=60)
-                items.append({"f": os.path.join(rel, n) if rel else n, "name": n, "d": round(d, 1)})
+            # gambar disimpan ikut (folder, fail, saiz, masa ubah): buka folder yang sama kali kedua tak perlu ffmpeg lagi
+            import hashlib
+            sig = hashlib.sha1(json.dumps([os.path.realpath(here), per, [(n, os.path.getsize(os.path.join(here, n)), int(os.path.getmtime(os.path.join(here, n)))) for n in vids]]).encode()).hexdigest()[:20]
+            cdir = os.path.expanduser("~/MiracikcitTranscribe/cache/edfoot")
+            cj, cs = os.path.join(cdir, sig + ".json"), os.path.join(cdir, sig + ".jpg")
+            out = os.path.join(tmp, "sheet.jpg")
+            cols = 6
+            if os.path.isfile(cj) and os.path.isfile(cs):
+                items = json.load(open(cj))
+                shutil.copy(cs, out)
+            else:
+                k, last = 0, time.time()
+                for n in vids:
+                    p = os.path.join(here, n)
+                    d = _dur(W, p)
+                    if d < 0.4:
+                        continue
+                    k += 1
+                    _thumb(W, ffmpeg, p, d, per, os.path.join(tmp, "t%04d.jpg" % k))
+                    items.append({"n": n, "d": round(d, 1)})
+                    if time.time() - last > 5:   # peratus untuk editor
+                        last = time.time()
+                        _put(sheet, vid, mode="list", status="proses", path=full, pct=int(90 * k / len(vids)))
+                if items:
+                    tc = cols // per
+                    rows = (len(items) + tc - 1) // tc
+                    subprocess.run([ffmpeg, "-v", "error", "-y", "-framerate", "1", "-i", os.path.join(tmp, "t%04d.jpg"), "-vf", f"tile={tc}x{rows}", "-frames:v", "1", "-q:v", "5", out], timeout=180, check=True)
+                    try:
+                        os.makedirs(cdir, exist_ok=True)
+                        shutil.copy(out, cs)
+                        json.dump(items, open(cj, "w"), ensure_ascii=False)
+                        old = sorted((os.path.join(cdir, f) for f in os.listdir(cdir)), key=os.path.getmtime)
+                        for f in old[:-120]:   # simpan 60 folder terakhir sahaja
+                            os.remove(f)
+                    except Exception:
+                        pass
+            items = [dict({"f": "/".join(x for x in (pre, rel, it["n"]) if x), "name": it["n"], "d": it["d"]}, **({"used": 1} if os.path.realpath(os.path.join(here, it["n"])) in used else {})) for it in items]
             if items:
-                cols = 6
-                rows = (len(items) + cols - 1) // cols
-                out = os.path.join(tmp, "sheet.jpg")
-                subprocess.run([ffmpeg, "-v", "error", "-y", "-framerate", "1", "-i", os.path.join(tmp, "t%04d.jpg"), "-vf", f"tile={cols}x{rows}", "-frames:v", "1", "-q:v", "5", out], timeout=120, check=True)
-                slug = re.sub(r"[^a-z0-9]+", "-", rel.lower()).strip("-")[:50] or "utama"
+                slug = re.sub(r"[^a-z0-9]+", "-", full.lower()).strip("-")[:50] or "utama"
                 sheet_path = f"foot/{slug}-{int(time.time())}.jpg"
                 pid = sheet.call("dpath", base="studio", path=["EDITOR PWA", vid])["id"]
                 fid = W.drive_upload(sheet, out, pid, sheet_path.replace("/", "__"))
@@ -116,13 +211,13 @@ def _list(inp, sheet, cfg, W, vid, doc):
                 sheet.call("dset", path="edpwa/" + vid, data=cur)
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
-    _put(sheet, vid, mode="list", status="sedia", path=rel, main=os.path.basename(main), dirs=dirs, items=items, sheet=sheet_path, cols=6)
+    _put(sheet, vid, mode="list", status="sedia", path=full, main=("Footage projek" if pre else os.path.basename(_main_of(doc["dir"]))), dirs=dirs, items=items, sheet=sheet_path, cols=6,
+         per=per, total=total, off=off, page=page, src=bool(_src_root(doc)))
 
 
 def _add(inp, sheet, cfg, W, vid, doc):
     sys.path.insert(0, TPL)
     import make_page as M
-    main = _main_of(doc["dir"])
     base = str(inp.get("base") or "").strip("/")
     pdir = os.path.join(doc["dir"], base) if base else doc["dir"]
     if not _inside(doc["dir"], pdir) or not os.path.isfile(os.path.join(pdir, "data.json")):
@@ -130,10 +225,12 @@ def _add(inp, sheet, cfg, W, vid, doc):
     files = [str(f) for f in (inp.get("files") or [])][:12]
     srcs = []
     for f in files:
-        p = os.path.join(main, f)
-        if not _inside(main, p) or not os.path.isfile(p):
+        root, relf, _pre = _roots(doc, f)   # "@src/..." = folder footage projek (30 Nov)
+        p = os.path.join(root, relf)
+        if not _inside(root, p) or not os.path.isfile(p):
             raise RuntimeError("Fail tak dijumpai: " + f)
         srcs.append(os.path.realpath(p))
+    _put(sheet, vid, mode="add", status="proses", pct=5)
     if not srcs:
         raise RuntimeError("Tiada video dipilih")
     full = "/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg"   # ada zscale untuk tonemap video HDR iPhone (sama dengan make_page)
@@ -173,9 +270,11 @@ def _add(inp, sheet, cfg, W, vid, doc):
         outp = os.path.join(tmp, "proxy.mp4")
         args += ["-filter_complex", ";".join(fc), "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-preset", "veryfast", "-profile:v", "baseline", "-crf", "30",
                  "-g", "12", "-c:a", "aac", "-b:a", "48k", "-ac", "1", "-movflags", "+faststart", outp]
+        _put(sheet, vid, mode="add", status="proses", pct=15)
         r = subprocess.run(args, capture_output=True, text=True, timeout=3600)
         if r.returncode != 0 or not os.path.isfile(outp):
             raise RuntimeError("proxy: " + (r.stderr or "")[-200:])
+        _put(sheet, vid, mode="add", status="proses", pct=65)
         strip_n = int(M.duration(Path(outp))) + 1
         strip = os.path.join(tmp, "strip.jpg")
         subprocess.run([ffmpeg, "-v", "error", "-y", "-i", outp, "-vf", f"fps=4,scale=48:85,tile=40x{-(-strip_n * 4 // 40)}", "-frames:v", "1", "-q:v", "6", strip], check=True, timeout=600)
@@ -185,6 +284,7 @@ def _add(inp, sheet, cfg, W, vid, doc):
         data["bin"] = (data.get("bin") or []) + new
         data["stripN"] = strip_n; data["stripFps"] = 4; data["stripCols"] = 40   # 25 Nov: jalur gambar 4 sesaat dalam grid, sama dengan make_page.py
         json.dump(data, open(os.path.join(pdir, "data.json"), "w"), ensure_ascii=False)
+        _put(sheet, vid, mode="add", status="proses", pct=80)
         r = subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "edpwa.py"), doc["dir"]] + (["--project", doc["project"]] if doc.get("project") else []),
                            capture_output=True, text=True, timeout=3600)
         if r.returncode != 0:

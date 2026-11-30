@@ -2374,6 +2374,7 @@ def main():
         return
     log.info("Worker mula (backend %s, %s)", backend(load_cfg()), platform.machine())
     first, stop, hb = True, threading.Event(), None
+    fast_until = 0.0   # 30 Nov 2026: lepas ada kerja Studio, semak setiap 5 s selama 3 minit (editor: buka folder footage, tukar halaman, ganti klip berturut-turut)
     while True:
         cfg = load_cfg()
         if not cfg["sheet_url"] or not cfg["key"]:
@@ -2433,8 +2434,10 @@ def main():
             push_scan(sheet)
         except Exception as e:
             log.warning("scan gagal: %s", e)
+        if n:
+            fast_until = time.time() + 180
         if not jobs and not n:
-            time.sleep(cfg.get("studio_poll_seconds", 30))
+            time.sleep(5 if time.time() < fast_until else cfg.get("studio_poll_seconds", 30))
 
 
 if __name__ == "__main__":

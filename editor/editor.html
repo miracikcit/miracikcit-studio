@@ -1979,8 +1979,22 @@ input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; }
 .ttdot[aria-pressed="true"] { outline: 2px solid var(--fg); outline-offset: 2px; }
 .ttin { display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 8px; align-items: center; }
 .ttin input { min-width: 0; width: 100%; }
+/* p54: tukar footage (tab, gambar 3 frame, halaman, peratus) */
+.swtabs { flex-wrap: nowrap; }
+.swtabs .chip { flex: 1 1 0; min-width: 0; padding-left: 6px; padding-right: 6px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.swgrid.sw3 { grid-template-columns: repeat(3, 1fr); max-height: 420px; }
+.fbgrid.fbg3 { grid-template-columns: repeat(2, 1fr); gap: 8px; max-height: 460px; }
+.fbit .fbf { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; border-radius: 7px; overflow: hidden; }
+.fbit .fbf i { display: block; aspect-ratio: 9/16; background-color: #222; background-repeat: no-repeat; }
+.fbit.used small { opacity: .7; }
+.fbpg { align-items: center; justify-content: center; gap: 10px; }
+.fbpg span { font: 600 12px var(--display); font-variant-numeric: tabular-nums; }
+.fbbusy { display: flex; flex-direction: column; gap: 5px; margin: 6px 0; }
+.fbprog { height: 6px; border-radius: 3px; background: rgba(128,128,128,.25); overflow: hidden; }
+.fbprog i { display: block; height: 100%; background: var(--brown); border-radius: 3px; transition: width .4s ease; }
+.fbbusy span { font: 600 12px var(--display); }
 </style>
-<link rel="stylesheet" href="../../ed-capcut.css?v=d549a039cf">
+<link rel="stylesheet" href="../../ed-capcut.css?v=d83ad68154">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="i-fback" viewBox="0 0 24 24"><path d="M15 6L7 12l8 6z" fill="currentColor"/><path d="M18 5v14"/></symbol>
@@ -2095,9 +2109,9 @@ input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; }
 <audio id="vo" preload="metadata"></audio>
 <audio id="bgm" loop preload="none"></audio>
 
-<script src="../../../js/config.js?v=d549a039cf"></script>
-<script src="../../../js/runtime.js?v=d549a039cf"></script>
-<script src="../../ed-boot.js?v=d549a039cf"></script>
+<script src="../../../js/config.js?v=d83ad68154"></script>
+<script src="../../../js/runtime.js?v=d83ad68154"></script>
+<script src="../../ed-boot.js?v=d83ad68154"></script>
 <script>
 const T0 = performance.now(), DIAG = { id: Date.now().toString(36), ua: navigator.userAgent.slice(0, 120), w: innerWidth, marks: {}, long: [], taps: [] };
 const mark = n => { DIAG.marks[n] = Math.round(performance.now() - T0); };
@@ -2821,14 +2835,26 @@ function swapCands() {
   return out;
 }
 function swapThumb(c, t) { try { if (!stripImg.complete || !stripImg.naturalWidth) return ""; return tile(Math.max(0, Math.min(D.stripN - 1, Math.floor(c.pStart + ((t ?? c.in) - c.srcMin))))).toDataURL("image/jpeg", .7); } catch (e) { return ""; } }
+/* p54 (30 Nov 2026, Mira lulus lakaran C): ⇄ Tukar ada tiga tab. "Footage projek" terbuka TERUS pada folder footage projek (project.json src, cth B-ROLL LIBRARY;
+   dulu folder tu tak boleh dicapai langsung), "Dalam video" = tukar tempat, "Folder lain" = folder utama macam dulu. Gambar besar, 3 frame setiap video. */
+let swapTab = "proj";
 function swapPanel() {
   const c = S.clips[sel]; if (!swapOpen || !c) return "";
   const card = (k, cc, lab, sub) => { const u = swapThumb(cc, cc.in ?? cc.srcMin); return `<button class="swc" ${k}><span class="swi"${u ? ` style="background-image:url(${u})"` : ""}></span><b>${esc(lab)}</b><small>${esc(sub)}</small></button>`; };
   const L = swapCands(), others = S.clips.map((x, j) => [x, j]).filter(([, j]) => j !== sel);
+  const tabs = [["proj", "Footage projek"], ["vid", "Dalam video"], ["fold", "Folder lain"]].filter(t => window.ED_FOOT || t[0] === "vid");
+  if (!tabs.some(t => t[0] === swapTab)) swapTab = tabs[0][0];
+  const body = swapTab === "vid" ? `<div class="swgrid sw3">${others.map(([x, j]) => card(`data-swpos="${j}"`, x, x.name || "Klip " + (j + 1), `#${j + 1} · ${(x.out - x.in).toFixed(1)} s`)).join("")}</div>`
+    : `${swapTab === "proj" && L.length ? `<span class="lab">Dah ada dalam editor</span><div class="swgrid sw3">${L.map((q, n) => card(`data-swap="${n}"`, q.c, q.c.name || "Klip", (q.c.srcMax - q.c.srcMin).toFixed(1) + " s" + (q.src === "bin" ? " · simpanan" : ""))).join("")}</div>` : ""}${fbBox(1)}`;
   return `<div class="row swbox" id="swapBox"><span class="lab" style="font-size:14px">⇄ Tukar ${esc(c.name || "klip")} (${(c.out - c.in).toFixed(1)} s)</span>
-    <span class="lab">Ganti dengan klip lain (panjang kekal sama)</span>${L.length ? `<div class="swgrid">${L.map((q, n) => card(`data-swap="${n}"`, q.c, q.c.name || "Klip", (q.c.srcMax - q.c.srcMin).toFixed(1) + " s" + (q.src === "bin" ? " · simpanan" : ""))).join("")}</div>` : `<span class="legend">Tiada klip ganti dalam projek ni lagi. Ambil dari folder lain:</span>`}${fbBox()}
-    <span class="lab">Atau tukar tempat dengan klip dalam video</span><div class="swgrid">${others.map(([x, j]) => card(`data-swpos="${j}"`, x, x.name || "Klip " + (j + 1), `#${j + 1} · ${(x.out - x.in).toFixed(1)} s`)).join("")}</div>
+    <div class="chips swtabs">${tabs.map(([k, n]) => `<button class="chip" aria-pressed="${k === swapTab}" data-swtab="${k}">${n}</button>`).join("")}</div>${body}
     <button class="chip" id="swapClose">Tutup</button></div>`;
+}
+function swapLoad() {   /* minta Mac mini senaraikan folder untuk tab semasa (sekali setiap tab) */
+  if (!swapOpen || !window.ED_FOOT || swapTab === "vid" || FB.st === "proses") return;
+  if (FB.ctx === swapTab && FB.st === "sedia") return;
+  FB.ctx = swapTab; FB.open = true; FB.after = "";
+  fbJob({ vid: window.ED_VID, mode: "list", tri: 1, base: fbBase(), ...(swapTab === "proj" ? { path: "@src", auto: 1 } : { path: FB.fold || "" }) });
 }
 function doSwap(n) {
   const old = S.clips[sel], q = swapCands()[n]; if (!old || !q) return;
@@ -2841,17 +2867,25 @@ function doSwap(n) {
 }
 /* p21 (2026-11-23, Mira): ambil footage dari folder lain dalam folder utama. Mac mini (job ed_foot, 0 token) senaraikan folder +
    gambar kecil, kemudian sambung video dipilih di hujung proxy; editor muat semula dan klip baru ada dalam Klip simpanan / ⇄ Tukar. */
-let FB = { open: false, path: "", st: "", dirs: [], items: [], sheet: "", cols: 6, pick: new Set(), main: "", msg: "", after: "" }, fbT = 0;
-function fbBox() {
+let FB = { open: false, path: "", st: "", dirs: [], items: [], sheet: "", cols: 6, pick: new Set(), main: "", msg: "", after: "", per: 1, total: 0, off: 0, page: 40, pct: 0, ctx: "", fold: "" }, fbT = 0;
+const fbBase = () => PARTS ? (PARTS.parts[PART].base || "") : "";
+function fbBox(sw) {   /* sw = dipanggil dari panel ⇄ Tukar; kotak "＋ Tambah footage" (footPanel) tak ulang senarai yang sama bila ⇄ Tukar terbuka */
   if (!window.ED_FOOT) return `<span class="legend">Ambil footage dari folder lain hanya dalam Editor Studio.</span>`;
-  if (!FB.open) return `<button class="chip" id="fbOpen">📁 Ambil dari folder lain</button>`;
-  const crumbs = ["", ...FB.path.split("/").filter(Boolean)].map((x, i, a) => `<button class="chip" data-fbgo="${esc(a.slice(1, i + 1).join("/"))}">${esc(i ? x : (FB.main || "Folder utama"))}</button>`).join(" › ");
-  const busy = FB.st === "proses" ? `<div class="note">Mac mini sedang ${FB.after ? "potong dan sambung video (1–4 minit)… editor akan muat semula sendiri" : "buka folder"}…</div>` : FB.st === "error" ? `<div class="note warn">${esc(FB.msg || "Gagal")}. Cuba lagi.</div>` : "";
-  const grid = FB.items.length ? `<div class="fbgrid">${FB.items.map((x, i) => { const cx = i % FB.cols, cy = Math.floor(i / FB.cols), rows = Math.ceil(FB.items.length / FB.cols), on = FB.pick.has(x.f);
-      return `<button class="fbit" data-fbpick="${esc(x.f)}" aria-pressed="${on}"><span class="swi" style="background-image:url(${FB.sheet});background-size:${FB.cols * 100}% ${rows * 100}%;background-position:${FB.cols > 1 ? cx / (FB.cols - 1) * 100 : 0}% ${rows > 1 ? cy / (rows - 1) * 100 : 0}%"></span><small>${esc(x.name.slice(0, 18))} · ${x.d}s</small></button>`; }).join("")}</div>` : (FB.st === "sedia" ? `<span class="legend">Tiada video dalam folder ni.</span>` : "");
-  return `<div class="row fbbox"><span class="lab">📁 Folder lain</span><div class="chips">${crumbs}</div>${busy}
-    ${FB.dirs.length ? `<div class="chips">${FB.dirs.map(d => `<button class="chip" data-fbgo="${esc((FB.path ? FB.path + "/" : "") + d)}">📁 ${esc(d)}</button>`).join("")}</div>` : ""}${grid}
-    ${FB.items.length ? `<div class="chips"><button class="chip" id="fbAdd" ${FB.pick.size && FB.st !== "proses" ? "" : "disabled"}>Tambah ${FB.pick.size || ""} video ke projek</button><button class="chip" id="fbClose">Tutup</button></div><span class="legend">${swapOpen && S.clips[sel] ? "Pilih SATU video: lepas Mac mini siap (1–4 minit), editor muat semula dan video tu terus ganti klip ni." : "Setiap video masuk sampai 15 s. Selepas muat semula, klip ada dalam Klip simpanan dan ⇄ Tukar."}</span>` : `<button class="chip" id="fbClose">Tutup</button>`}</div>`;
+  const inSwap = !!sw; if (!sw && swapOpen && S.clips[sel]) return "";
+  if (!FB.open && !inSwap) return `<button class="chip" id="fbOpen">📁 Ambil dari folder lain</button>`;
+  const src = FB.path === "@src" || FB.path.startsWith("@src/"), parts = FB.path.split("/").filter(Boolean), root = src ? "@src" : "";
+  const crumbs = [[src ? "Footage projek" : (FB.main || "Folder utama"), root], ...parts.slice(src ? 1 : 0).map((x, i) => [x, [root, ...parts.slice(src ? 1 : 0, (src ? 1 : 0) + i + 1)].filter(Boolean).join("/")])]
+    .map(([n, go]) => `<button class="chip" data-fbgo="${esc(go)}">${esc(n)}</button>`).join(" › ");
+  const pct = Math.max(0, Math.min(100, Math.round(FB.pct || 0)));
+  const busy = FB.st === "proses" ? `<div class="fbbusy"><div class="fbprog"><i id="fbBar" style="width:${Math.max(4, pct)}%"></i></div><span id="fbPct">Mac mini sedang ${FB.after ? "potong dan sambung video" : "buka folder"}… ${pct}%</span></div>` : FB.st === "error" ? `<div class="note warn">${esc(FB.msg || "Gagal")}. Cuba lagi.</div>` : "";
+  const per = FB.per === 3 ? 3 : 1, tc = Math.max(1, Math.floor(FB.cols / per)), rows = Math.ceil(FB.items.length / tc) || 1;
+  const cell = (i, k) => { const cx = (i % tc) * per + k, cy = Math.floor(i / tc); return `background-image:url(${FB.sheet});background-size:${FB.cols * 100}% ${rows * 100}%;background-position:${FB.cols > 1 ? cx / (FB.cols - 1) * 100 : 0}% ${rows > 1 ? cy / (rows - 1) * 100 : 0}%`; };
+  const grid = FB.items.length ? `<div class="fbgrid${per === 3 ? " fbg3" : ""}">${FB.items.map((x, i) => { const on = FB.pick.has(x.f);
+      return `<button class="fbit${x.used ? " used" : ""}" data-fbpick="${esc(x.f)}" aria-pressed="${on}" aria-label="${esc(x.name)}, ${x.d} saat${x.used ? ", dah dipakai" : ""}">${per === 3 ? `<span class="fbf">${[0, 1, 2].map(k => `<i style="${cell(i, k)}"></i>`).join("")}</span>` : `<span class="swi" style="${cell(i, 0)}"></span>`}<small>${x.d} s${x.used ? " · dah dipakai" : ""}</small></button>`; }).join("")}</div>` : (FB.st === "sedia" ? `<span class="legend">Tiada video dalam folder ni.</span>` : "");
+  const pg = FB.total > FB.items.length && FB.items.length ? `<div class="chips fbpg"><button class="chip" data-fboff="${Math.max(0, FB.off - FB.page)}" ${FB.off > 0 ? "" : "disabled"} aria-label="Halaman sebelum">‹</button><span>${FB.off + 1}–${FB.off + FB.items.length} / ${FB.total}</span><button class="chip" data-fboff="${FB.off + FB.page}" ${FB.off + FB.items.length < FB.total ? "" : "disabled"} aria-label="Halaman seterusnya">›</button></div>` : "";
+  const act = FB.items.length ? `<div class="chips"><button class="chip up" id="fbAdd" ${FB.pick.size && FB.st !== "proses" ? "" : "disabled"}>${inSwap ? "Ganti klip ni" : `Tambah ${FB.pick.size || ""} video ke projek`}</button>${inSwap ? "" : `<button class="chip" id="fbClose">Tutup</button>`}</div>` : (inSwap ? "" : `<button class="chip" id="fbClose">Tutup</button>`);
+  return `<div class="row fbbox">${inSwap ? "" : `<span class="lab">📁 Folder lain</span>`}${FB.st === "proses" && !FB.items.length ? "" : `<div class="chips fbcr">${crumbs}</div>`}${busy}
+    ${FB.dirs.length ? `<div class="chips">${FB.dirs.map(d => `<button class="chip" data-fbgo="${esc([FB.path, d].filter(Boolean).join("/"))}">📁 ${esc(d)}</button>`).join("")}</div>` : ""}${grid}${pg}${act}</div>`;
 }
 /* p22: dari ⇄ Tukar, video folder lain terus ganti klip dipilih selepas editor muat semula */
 function swapAfter() {
@@ -2862,17 +2896,19 @@ function swapAfter() {
   tab = "Potong"; sel = i; if (typeof drawTabs === "function") drawTabs(); doSwap(n);
 }
 async function fbJob(input) {
-  FB.st = "proses"; FB.msg = ""; drawPanel();
+  FB.st = "proses"; FB.msg = ""; FB.pct = 0; drawPanel();
   const t0 = Date.now();
   try { await window.ED_FOOT.job(input); } catch (e) { FB.st = "error"; FB.msg = "Tak dapat hantar ke Mac mini"; return drawPanel(); }
   clearTimeout(fbT);
   const poll = async () => {
     let d = null; try { d = await window.ED_FOOT.poll(t0); } catch (e) {}
+    if (d && d.at >= t0 - 2000 && d.status === "proses" && d.pct != null && d.pct !== FB.pct) { FB.pct = d.pct; const pc = Math.round(d.pct), b1 = $("fbBar"), b2 = $("fbPct"); if (b1) b1.style.width = Math.max(4, pc) + "%"; if (b2) b2.textContent = b2.textContent.replace(/\d+%$/, pc + "%"); }   /* p54: peratus dari Mac mini */
     if (d && d.at >= t0 - 2000 && d.status !== "proses") {
       if (d.status === "error") { FB.st = "error"; FB.msg = d.msg; FB.after = ""; return drawPanel(); }
       if (d.mode === "add") { if (FB.swapFor && (d.ids || []).length) try { localStorage.setItem("edSwapAfter", JSON.stringify({ v: window.ED_VID, part: PART, clip: FB.swapFor, nid: d.ids[0], at: Date.now() })); } catch (e) {} toast(`${(d.added || []).length} video ditambah. Muat semula editor…`); try { clearTimeout(saveTimer); flush(); } catch (e) {} return setTimeout(() => location.reload(), 1500); }
       try { await window.ED_FOOT.refresh(t0); } catch (e) {}
-      Object.assign(FB, { st: "sedia", path: d.path || "", dirs: d.dirs || [], items: d.items || [], sheet: d.sheet || "", cols: d.cols || 6, main: d.main || FB.main, pick: new Set() });
+      Object.assign(FB, { st: "sedia", path: d.path || "", dirs: d.dirs || [], items: d.items || [], sheet: d.sheet || "", cols: d.cols || 6, main: d.main || FB.main, pick: new Set(), per: d.per || 1, total: d.total || (d.items || []).length, off: d.off || 0, page: d.page || 40 });
+      if (!/^@src(\/|$)/.test(FB.path)) FB.fold = FB.path;
       return drawPanel();
     }
     fbT = setTimeout(poll, 4000);
@@ -5049,12 +5085,17 @@ document.addEventListener("click", e => {
   if (b.id === "toStart") { if (playing) stop(); clearPick(); sel = 0; seek(0); $("tscroll").scrollLeft = 0; drawTimeline(); drawStickers(); if (tab === "Potong" || tab === "Effects" || tab === "Sticker") drawPanel(); return; }
   if (b.id === "nextFx") return nextEffect();
   if (b.id === "split") return split();
-  if (b.id === "swapClip") { if (!S.clips[sel]) return toast("Tekan satu klip dalam timeline dulu"); tab = "Potong"; swapOpen = !swapOpen || b.closest(".transport") !== null; if (typeof drawTabs === "function") drawTabs(); drawPanel(); setTimeout(() => { const el = $("swapBox"); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); }, 220); return; }   /* p20 */
-  if (b.id === "fbOpen") { FB.open = true; return fbJob({ vid: window.ED_VID, mode: "list", path: FB.path }); }   /* p21 */
+  if (b.id === "swapClip") { if (!S.clips[sel]) return toast("Tekan satu klip dalam timeline dulu"); tab = "Potong"; swapOpen = !swapOpen || b.closest(".transport") !== null; if (typeof drawTabs === "function") drawTabs(); drawPanel(); swapLoad(); setTimeout(() => { const el = $("swapBox"); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); }, 220); return; }   /* p20 */
+  if (b.id === "fbOpen") { FB.open = true; FB.ctx = ""; return fbJob({ vid: window.ED_VID, mode: "list", tri: 1, base: fbBase(), path: FB.fold || "" }); }   /* p21, p54 */
+  if (d.swtab) { swapTab = d.swtab; if (swapTab !== "vid" && FB.ctx !== swapTab) { FB.items = []; FB.dirs = []; FB.pick = new Set(); if (FB.st !== "proses") FB.st = ""; } drawPanel(); return swapLoad(); }   /* p54 */
+  if (d.fboff !== undefined) { FB.after = ""; return fbJob({ vid: window.ED_VID, mode: "list", tri: 1, base: fbBase(), path: FB.path, off: +d.fboff }); }
   if (b.id === "fbClose") { FB.open = false; return drawPanel(); }
   if (b.id === "fbAdd") { if (!FB.pick.size) return; FB.after = "add"; FB.swapFor = swapOpen && S.clips[sel] && FB.pick.size === 1 ? S.clips[sel].id : ""; const base = PARTS ? (PARTS.parts[PART].base || "") : ""; return fbJob({ vid: window.ED_VID, mode: "add", base, files: [...FB.pick] }); }
-  if (d.fbgo !== undefined) { FB.after = ""; return fbJob({ vid: window.ED_VID, mode: "list", path: d.fbgo }); }
-  if (d.fbpick !== undefined) { FB.pick.has(d.fbpick) ? FB.pick.delete(d.fbpick) : FB.pick.add(d.fbpick); b.setAttribute("aria-pressed", FB.pick.has(d.fbpick)); const a = $("fbAdd"); if (a) { a.disabled = !FB.pick.size; a.textContent = `Tambah ${FB.pick.size || ""} video ke projek`; } return; }
+  if (d.fbgo !== undefined) { FB.after = ""; return fbJob({ vid: window.ED_VID, mode: "list", tri: 1, base: fbBase(), path: d.fbgo }); }
+  if (d.fbpick !== undefined) { const one = swapOpen && !!S.clips[sel];   /* p54: dalam ⇄ Tukar pilih SATU sahaja */
+    if (one) { const was = FB.pick.has(d.fbpick); FB.pick = new Set(was ? [] : [d.fbpick]); document.querySelectorAll("#panel [data-fbpick]").forEach(q => q.setAttribute("aria-pressed", FB.pick.has(q.dataset.fbpick))); }
+    else { FB.pick.has(d.fbpick) ? FB.pick.delete(d.fbpick) : FB.pick.add(d.fbpick); b.setAttribute("aria-pressed", FB.pick.has(d.fbpick)); }
+    const a = $("fbAdd"); if (a) { a.disabled = !FB.pick.size || FB.st === "proses"; if (!one) a.textContent = `Tambah ${FB.pick.size || ""} video ke projek`; } return; }
   if (b.id === "swapClose") { swapOpen = false; return drawPanel(); }
   if (b.id === "addFoot") { tab = "Potong"; footOpen = true; if (typeof drawTabs === "function") drawTabs(); drawPanel(); setTimeout(() => { const el = $("footBox"); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); }, 60); return; }
   if (d.bpick !== undefined) { const k = d.bpick; footPick.has(k) ? footPick.delete(k) : footPick.add(k); return drawPanel(); }
