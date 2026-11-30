@@ -1994,7 +1994,7 @@ input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; }
 .fbprog i { display: block; height: 100%; background: var(--brown); border-radius: 3px; transition: width .4s ease; }
 .fbbusy span { font: 600 12px var(--display); }
 </style>
-<link rel="stylesheet" href="../../ed-capcut.css?v=d83ad68154">
+<link rel="stylesheet" href="../../ed-capcut.css?v=d592d8452e">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="i-fback" viewBox="0 0 24 24"><path d="M15 6L7 12l8 6z" fill="currentColor"/><path d="M18 5v14"/></symbol>
@@ -2109,9 +2109,9 @@ input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; }
 <audio id="vo" preload="metadata"></audio>
 <audio id="bgm" loop preload="none"></audio>
 
-<script src="../../../js/config.js?v=d83ad68154"></script>
-<script src="../../../js/runtime.js?v=d83ad68154"></script>
-<script src="../../ed-boot.js?v=d83ad68154"></script>
+<script src="../../../js/config.js?v=d592d8452e"></script>
+<script src="../../../js/runtime.js?v=d592d8452e"></script>
+<script src="../../ed-boot.js?v=d592d8452e"></script>
 <script>
 const T0 = performance.now(), DIAG = { id: Date.now().toString(36), ua: navigator.userAgent.slice(0, 120), w: innerWidth, marks: {}, long: [], taps: [] };
 const mark = n => { DIAG.marks[n] = Math.round(performance.now() - T0); };
@@ -3349,6 +3349,12 @@ function ttDemo(x) {   /* mainkan semula gerakan masuk highlight ni (sama cara d
   if (playing) stop(); const st = $("stage"); clearTimeout(demoT); st.classList.remove("anim"); seek(x.t + .01); st.style.setProperty("--p", "0s"); drawStickers(); void st.offsetWidth; st.classList.add("anim");
   demoT = setTimeout(() => { if (playing) return; st.classList.remove("anim"); seek(x.t + Math.min(x.d - .1, 1.3)); }, 1900);
 }
+/* p55: kumpulan highlight = perkataan kunci yang rapat (hlRuns). Pecah = tanda S.hlx[<perkataan>].brk supaya perkataan tu mula highlight baru; Gabung = buang tanda / sticker highlight seterusnya. */
+function ttCanMerge(h) {
+  const k = HLS.indexOf(h), nx = HLS[k + 1]; if (k < 0 || !nx) return false;
+  const L = wordTimes(), a = L.findIndex(q => q.i === h.ids[h.ids.length - 1]), b = L[a + 1];
+  return a >= 0 && !!b && b.i === nx.ids[0] && b.es - L[a].ee < .6;
+}
 function ttEditor(h) {
   const x = ttOf(h.id); if (!x) return ""; const z = x.hz || {}, id = h.id;
   const lines = [["a", "Atas", x.a], ["b", "Besar", x.text], ["c", "Bawah", x.b]].filter(q => q[2]);
@@ -3368,7 +3374,8 @@ function ttEditor(h) {
       <label class="lab">Atas / bawah <b id="ttv_y${L}_${id}">${o.y || 0}</b></label><input type="range" min="-40" max="40" step="1" data-ttf="y${L}" data-tti="${id}" value="${o.y || 0}">`;
   else if (ttOpen === "dur") sub = `<label class="lab">Tempoh <b id="ttv_d_${id}">${x.d.toFixed(1)} s</b></label><input type="range" min="5" max="60" step="1" data-ttf="d" data-tti="${id}" value="${Math.round(x.d * 10)}">`;
   else if (ttOpen === "fx") sub = `<div class="chips">${HOOK_FX.map(([f, nm]) => chip(nm, (x.fx || "pop") === f, `data-ttfx="${f}" data-tti="${id}"`)).join("")}</div>`;
-  return `<div class="ttbox">${rows}<div class="chips ttmore">${btn("tulis", "Tulis")}${FS.fonts.length ? btn("font", "Font") : ""}${btn("pos", "Kedudukan")}${btn("dur", "Tempoh")}${btn("fx", "Gerakan")}${bhChip(x, "tt" + id)}</div>${sub}</div>`;
+  else if (ttOpen === "pecah" && h.ids.length > 1) sub = `<span class="lab">Highlight kedua mula dari</span><div class="chips">${h.ids.slice(1).map(wi => `<button class="chip" data-ttsplit="${wi}" data-tti="${id}">${esc(showWord(S.words[wi]))}</button>`).join("")}</div>`;
+  return `<div class="ttbox">${rows}<div class="chips ttmore">${btn("tulis", "Tulis")}${FS.fonts.length ? btn("font", "Font") : ""}${btn("pos", "Kedudukan")}${btn("dur", "Tempoh")}${btn("fx", "Gerakan")}${h.ids.length > 1 ? btn("pecah", "Pecah") : ""}${ttCanMerge(h) ? `<button class="chip" data-ttmerge="${id}">Gabung seterusnya</button>` : ""}${bhChip(x, "tt" + id)}</div>${sub}</div>`;
 }
 function ttApply(n, id) {
   const h = HLS.find(q => q.id === id); if (!h) return;
@@ -4376,7 +4383,7 @@ function drawPanel() {
   else if (tab === "Potong" && spOpen && S.clips[sel] && !isTalk()) { h = spPanel(); }   /* p25 */
   else if (tab === "Potong") {
     const c = S.clips[sel];
-    h = `${voNote()}<div class="row"><span class="lab">Klip dipilih</span>${c ? `<dl class="kv"><dt>Nama</dt><dd>${esc(c.name)}</dd><dt>Guna</dt><dd id="cUse">${cLen(c).toFixed(1)} s</dd><dt>Boleh sampai</dt><dd>${(c.srcMax - c.srcMin).toFixed(1)} s</dd></dl>` : `<div class="note">Tiada klip dipilih.</div>`}</div>
+    h = `${voNote()}<div class="row"><span class="lab">Klip dipilih</span>${c ? `<dl class="kv"><dt>Nama</dt><dd>${esc(c.name)}</dd><dt>Guna</dt><dd id="cUse">${cLen(c).toFixed(1)} s</dd><dt>Boleh sampai</dt><dd>${(c.srcMax - c.srcMin).toFixed(1)} s</dd></dl>${(c.srcMax - c.srcMin) - (c.out - c.in) > .15 ? `<label class="lab" for="slip">Geser bahagian <span id="slipV">${(c.in - c.srcMin).toFixed(1)} s</span></label><input id="slip" type="range" min="0" max="${((c.srcMax - c.srcMin) - (c.out - c.in)).toFixed(2)}" step="0.01" value="${(c.in - c.srcMin).toFixed(2)}">` : ""}` : `<div class="note">Tiada klip dipilih.</div>`}</div>
       ${c ? `<div class="chips"><button class="chip" id="swapClip">⇄ Tukar klip ni</button>${isTalk() ? "" : `<button class="chip" id="spBtn" aria-label="Kelajuan klip" title="Kelajuan klip"><svg class="ic"><use href="#i-speed"/></svg></button>`}</div>` : ""}${swapPanel()}<div class="note">Tekan klip atau VO dalam timeline, kemudian tarik pemegang kuning. Belah pada garis hitam.</div>${footPanel()}`;
   } else if (tab === "Warna") {
     const c = S.clips[sel], g = gradeOf(c), cur = presetOf(g);
@@ -5156,6 +5163,11 @@ document.addEventListener("click", e => {
   if (d.ttz) { const x = ttOf(+d.tti); if (!x) return; snapshot(); x.hz = { ...(x.hz || {}), [d.ttz]: Math.max(40, Math.min(220, ((x.hz || {})[d.ttz] || 100) + +d.ttzd)) }; x.tn = ttTn(x); touched(); ttShow(x); drawStickers(); return drawPanel(); }
   if (d.ttopen) { ttOpen = ttOpen === d.ttopen ? "" : d.ttopen; if (d.ttopen.startsWith("col:")) ttLine = d.ttopen.slice(4); return drawPanel(); }
   if (d.ttfx) { const x = ttOf(+d.tti); if (!x) return; snapshot(); x.fx = d.ttfx; touched(); drawPanel(); return ttDemo(x); }
+  if (d.ttsplit !== undefined || d.ttmerge !== undefined) {   /* p55 */
+    snapshot(); S.hlx = S.hlx || {};
+    if (d.ttsplit !== undefined) S.hlx[+d.ttsplit] = { ...(S.hlx[+d.ttsplit] || {}), brk: 1 };
+    else { const h = HLS.find(q => q.id === +d.ttmerge), nx = h && HLS[HLS.indexOf(h) + 1]; if (!nx) return; S.stickers = S.stickers.filter(x => x.hl !== "w" + nx.id); delete S.hlx[nx.id]; }
+    ttOpen = ""; touched(); drawHL(); planCaps(); grKey = ""; drawCaption(); drawStickers(); drawTimeline(); return drawPanel(); }
   if (d.ttk !== undefined) return ttApply(d.ttk, +d.hlid);   /* p22 */
   if (d.ttoff !== undefined) return ttOff(+d.ttoff);
   if (d.ttline) { ttLine = d.ttline; return drawPanel(); }
@@ -5266,7 +5278,14 @@ document.addEventListener("input", e => {
   if (curIdx !== sel && !playing) seek(startOf(sel) + .05); lastGrade = ""; gradeKick(); touched();
 });
 document.addEventListener("dblclick", e => { const el = e.target; if (!el.dataset || !el.dataset.gr) return; el.value = 0; el.dispatchEvent(new Event("input", { bubbles: true })); });
+/* p55 (30 Nov 2026, Mira lulus lakaran D): geser bahagian klip. Footage betul tapi bahagian salah: slider anjak in / out serentak dalam footage yang ada, panjang klip dan semua di timeline tak berubah. */
+let slipOn = false;
+document.addEventListener("change", e => { if (e.target.id !== "slip") return; slipOn = false; touched(); seek(startOf(sel) + .02); drawTimeline(); });
 document.addEventListener("input", e => {
+  if (e.target.id === "slip") { const c = S.clips[sel]; if (!c) return; if (playing) stop(); if (!slipOn) { slipOn = true; snapshot(); }
+    const len = c.out - c.in, a = Math.max(c.srcMin, Math.min(c.srcMax - len, c.srcMin + +e.target.value)); c.in = +a.toFixed(3); c.out = +(a + len).toFixed(3);
+    $("slipV").textContent = (c.in - c.srcMin).toFixed(1) + " s"; pos = startOf(sel) + .02; lastPos = pos; curIdx = sel; vSeek(proxyT(c, c.in + .02)); drawHead();
+    const cv = document.querySelector(`canvas[data-cv="${sel}"]`); if (cv) paintClip(cv, c); return; }
   if (e.target.dataset && e.target.dataset.ttf) return ttInput(e.target);   /* p22 */
   if (e.target.id === "srcTo") { S.final.srcTo = e.target.value; touched(); return drawPanel(); }   /* p23 */
   if (e.target.dataset && e.target.dataset.cutr) return cutRange(e.target);

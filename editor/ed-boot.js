@@ -586,7 +586,18 @@
     if (!H.classList.contains('edtab-Caption')) { if (box && box.parentNode) box.remove(); return; }
     if (!box) {
       box = capBox = document.createElement('div'); box.id = 'ccCap'; box.className = 'cccap';
-      box.innerHTML = `<span class="ccseg" role="group" aria-label="Paparan caption"><button type="button" data-cm="baris">Baris</button><button type="button" data-cm="para">Perenggan</button></span><button type="button" id="ccHl">★ Highlight</button>`;
+      box.innerHTML = `<span class="ccseg" role="group" aria-label="Paparan caption"><button type="button" data-cm="baris">Baris</button><button type="button" data-cm="para">Perenggan</button></span><button type="button" id="ccFind" aria-label="Cari perkataan" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button><button type="button" id="ccHl">★ Highlight</button>
+        <span class="ccfind" hidden><input type="search" id="ccFindIn" placeholder="Cari perkataan" enterkeyhint="search" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Cari perkataan dalam caption"><span id="ccFindN" aria-live="polite"></span><button type="button" data-ccf="-1" aria-label="Sebelum">‹</button><button type="button" data-ccf="1" aria-label="Seterusnya">›</button><button type="button" data-ccf="0" aria-label="Tutup carian">×</button></span>`;
+      /* p55 (30 Nov 2026, Mira lulus lakaran D): cari perkataan. Taip = lompat ke padanan pertama; ‹ › = padanan lain; padanan ditanda. */
+      { const fr = box.querySelector('.ccfind'), fi = box.querySelector('#ccFindIn'), fn = box.querySelector('#ccFindN'), fb = box.querySelector('#ccFind'); let hits = [], at = 0;
+        const clear = () => { document.querySelectorAll('#words .w.ccf, #words .w.ccfn').forEach(w => w.classList.remove('ccf', 'ccfn')); };
+        const show = () => { document.querySelectorAll('#words .w.ccfn').forEach(w => w.classList.remove('ccfn')); const w = hits[at]; fn.textContent = hits.length ? (at + 1) + '/' + hits.length : (fi.value.trim() ? '0' : ''); if (w) { w.classList.add('ccfn'); w.scrollIntoView({ block: 'center', behavior: 'smooth' }); } };
+        const run = () => { clear(); const q = fi.value.trim().toLowerCase(); hits = q ? [...document.querySelectorAll('#words .w')].filter(w => (w.textContent || '').toLowerCase().includes(q)) : []; hits.forEach(w => w.classList.add('ccf')); at = 0; show(); };
+        fi.addEventListener('input', run);
+        fi.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (hits.length) { at = (at + 1) % hits.length; show(); } } });
+        box.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
+          if (b.id === 'ccFind') { const open = fr.hidden; fr.hidden = !open; fb.setAttribute('aria-expanded', open); box.classList.toggle('finding', open); if (open) fi.focus(); else { fi.value = ''; run(); } }
+          if (b.dataset.ccf !== undefined) { const d = +b.dataset.ccf; if (!d) { fr.hidden = true; fb.setAttribute('aria-expanded', 'false'); box.classList.remove('finding'); fi.value = ''; run(); } else if (hits.length) { at = (at + d + hits.length) % hits.length; show(); } } }); }
       box.addEventListener('click', e => {
         const b = e.target.closest('button'); if (!b) return;
         if (b.dataset.cm) { mode = b.dataset.cm; try { localStorage.setItem('edCapMode', mode); } catch (x) {} const w = $('words'); if (w) delete w.dataset.cc; apply(); }
