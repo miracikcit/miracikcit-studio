@@ -85,7 +85,7 @@
      Medan: pl = log Play ("go:<ms>" = berapa lama video ambil untuk mula bergerak, "wd-ok" / "rl-ok" = pengawal tendang / muat semula), kick / rl = bilangannya,
      smp = [ms, tag, masa video, paused, seeking, readyState, frame sesaat, pos], sw = sambungan [ms, klip, jenis, readyState, jalan, saat ke dalam klip baru, ms JS], swc = kiraan jenis,
      lf = frame lambat semasa main [ms, tempoh], slow = kerja JS lebih 12 ms [ms, gl / cut / head / tick, tempoh] (lf tanpa slow yang sepadan = tersekat di luar kod kita),
-     wa = Web Audio [status, hidup, konteks, lengah s, potongan dimainkan, selaras semula, wave ada], fl = kelancaran follow() (js = kali follow() lebih 12 ms, jmax = paling lama) (n frame, max ms antara frame, o50 / o100 = frame lebih 50 / 100 ms, halt, wait s). */
+     wa = Web Audio [status, hidup, konteks, lengah s, potongan dimainkan, selaras semula, wave ada], cutb = cutout [bitmap dibuat, matte dari bitmap, matte dari <img> (nyahkod segerak)], fl = kelancaran follow() (js = kali follow() lebih 12 ms, jmax = paling lama) (n frame, max ms antara frame, o50 / o100 = frame lebih 50 / 100 ms, halt, wait s). */
   const BOOT_V = ((document.currentScript.src.match(/[?&]v=([\w.-]+)/) || [])[1]) || '';
   let dgAt = 0, dgSig = '';
   function diagLite(o) {
@@ -96,7 +96,7 @@
       const fl = Object.assign({}, window.__edFl || {}), pl = o.pl || [];
       const sig = [o.kick || 0, o.rl || 0, pl.length && pl[pl.length - 1][0], o.smp[o.smp.length - 1][0], fl.n].join('|'); if (sig === dgSig) return; dgSig = sig; dgAt = now;
       base.doc('eddiag/' + dev).set({ at: new Date().toISOString(), vid: VID, ver: BOOT_V, ua: String(o.ua || '').slice(0, 110), w: o.w || 0, sa: !!(navigator.standalone || matchMedia('(display-mode: standalone)').matches),
-        kick: o.kick || 0, rl: o.rl || 0, ss: o.ss || 0, lat: o.lat || 0, ev: o.ev || {}, pl: pl.slice(-14), wa: o.wa || [], sw: (o.sw || []).slice(-14), swc: o.swc || {}, lf: (o.lf || []).slice(-20), slow: (o.slow || []).slice(-16), smp: o.smp.slice(-16), err: (o.err || []).slice(-5), fl });
+        kick: o.kick || 0, rl: o.rl || 0, ss: o.ss || 0, lat: o.lat || 0, ev: o.ev || {}, pl: pl.slice(-14), wa: o.wa || [], cutb: o.cutb || [], sw: (o.sw || []).slice(-14), swc: o.swc || {}, lf: (o.lf || []).slice(-20), slow: (o.slow || []).slice(-16), smp: o.smp.slice(-16), err: (o.err || []).slice(-5), fl });
     } catch (e) {}
   }
   const shim = {
@@ -353,6 +353,7 @@
         if (scrubbing) halt();   // timeline masih meluncur: hentikan momentum dulu
         scrubbing = false; clearTimeout(endTm); disp = pos; pPos = pos; still = 1;
       }
+      if (playing !== wasPlay) document.body.classList.toggle('edplay', playing);   /* 30 Nov (Mira lulus): semasa main, kabur kaca dimatikan pada bar yang ada video / timeline di belakangnya (ed-capcut.css, body.edplay) */
       if (!playing && wasPlay) [$('tscroll'), $('rscroll')].forEach(el => { if (el) setFr(el, 0); });   // main tamat: buang baki sub-piksel dulu (sebelum blok tarik pemegang guna transform yang sama)
       if (playing && wasPlay) { FL.n++; if (raw > FL.max) FL.max = Math.round(raw); if (raw > 50) FL.o50++; if (raw > 100) FL.o100++; }   // rekod kelancaran (lihat diagLite)
       wasPlay = playing;

@@ -1967,7 +1967,7 @@ input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; }
 .catbar.two .cr + .cr { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--gline); }
 .catbar .cat.sub { font-size: 12px; padding: 5px 11px; }
 </style>
-<link rel="stylesheet" href="../../ed-capcut.css?v=a3bddd7ab5">
+<link rel="stylesheet" href="../../ed-capcut.css?v=98304e8ff0">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="i-fback" viewBox="0 0 24 24"><path d="M15 6L7 12l8 6z" fill="currentColor"/><path d="M18 5v14"/></symbol>
@@ -2082,9 +2082,9 @@ input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; }
 <audio id="vo" preload="metadata"></audio>
 <audio id="bgm" loop preload="none"></audio>
 
-<script src="../../../js/config.js?v=a3bddd7ab5"></script>
-<script src="../../../js/runtime.js?v=a3bddd7ab5"></script>
-<script src="../../ed-boot.js?v=a3bddd7ab5"></script>
+<script src="../../../js/config.js?v=98304e8ff0"></script>
+<script src="../../../js/runtime.js?v=98304e8ff0"></script>
+<script src="../../ed-boot.js?v=98304e8ff0"></script>
 <script>
 const T0 = performance.now(), DIAG = { id: Date.now().toString(36), ua: navigator.userAgent.slice(0, 120), w: innerWidth, marks: {}, long: [], taps: [] };
 const mark = n => { DIAG.marks[n] = Math.round(performance.now() - T0); };
@@ -2120,6 +2120,7 @@ function sendDiag() {
   if (!db) return;
   const m = $("mv"), v = $("vo");
   if (!playing) DIAG.media = [m.readyState, m.networkState, m.buffered.length ? Math.round(m.buffered.end(m.buffered.length - 1)) : 0, v.readyState, v.networkState];
+  try { DIAG.cutb = [CUT.nb || 0, CUT.ub || 0, CUT.ui || 0]; } catch (e) {}   /* p50: [bitmap dibuat, matte dari bitmap, matte dari <img> (nyahkod segerak)] */
   try { DIAG.wa = [WA.st, WA.live ? 1 : 0, WA.ctx ? WA.ctx.state : "", WA.ctx ? +waLat().toFixed(3) : 0, WA.n, WA.rs, WV.pk.p ? 1 : 0]; } catch (e) {}   /* p49: [status, hidup, konteks, lengah, potongan dimainkan, selaras semula, wave ada] */
   DIAG.vid = [m.paused ? 1 : 0, +m.currentTime.toFixed(2), m.muted ? 1 : 0, playing ? 1 : 0, +pos.toFixed(2), m.error ? m.error.code : 0];
   DIAG.at = Math.round(performance.now() - T0);
@@ -3891,10 +3892,10 @@ function primeV() {
     if (v.readyState >= 3) { v._warm = 1; return; }
     v.muted = true; let q; try { q = v.play(); } catch (e) { return; }
     const t1 = performance.now(); v._prP = 1;
-    const done = ok => { v._prP = 0; if (ok) v._warm = 1;
-      if (v.id === "mv") { if (!playing) { if (ok) v.pause(); if (loaded) { setVideoMute(); if (ok && !scrubOn && !dr) seek(pos); } } playLog((ok ? "prime:" : "prime-no:") + Math.round(performance.now() - t1)); }
+    const done = (ok, err) => { v._prP = 0; if (ok) v._warm = 1;
+      if (v.id === "mv") { if (!playing) { if (ok) v.pause(); if (loaded) { setVideoMute(); if (ok && !scrubOn && !dr) seek(pos); } } playLog((ok ? "prime:" : "prime-no:") + Math.round(performance.now() - t1) + (err && err.name ? ":" + err.name : "")); }
       else if (ok && !playing) v.pause(); };
-    if (q && q.then) q.then(() => done(true), () => done(false)); else v._prP = 0; });
+    if (q && q.then) q.then(() => done(true), e => done(false, e)); else v._prP = 0; });
 }
 /* ---------- p49 (30 Nov 2026): bunyi klip melalui Web Audio ----------
    Rekod iPhone selepas p48: video kedua masuk tepat di sambungan, tapi 1-3 frame tersekat 55-170 ms SELEPAS setiap sambungan dan suara tersangkut. Di iOS hanya satu
@@ -5360,11 +5361,28 @@ const bhAny = () => S.stickers.some(x => x.bh);
 const CUT_LIGHTS = (() => { let s = 7; const r = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const L = []; for (let i = 0; i < 70; i++) L.push([r(), r() * r() * .62 + .02, .35 + r() * .65, .35 + r() * .55, r() * 6.283, .5 + r() * .8]); return L; })();
 async function cutInit() {
-  CUT.meta = null; CUT.img = {}; CUT.key = "";
+  CUT.meta = null; CUT.img = {}; CUT.key = ""; if (CUT.bmp) Object.keys(CUT.bmp).forEach(k => { const r = CUT.bmp[k]; r.x = 1; try { if (r.b) r.b.close(); } catch (e) {} }); CUT.bmp = {}; CUT.wt = 0;
   if (!cutApi()) { CUT.st = "none"; return; }
   try { const r = await fetch(U("cut/cut.json"), { cache: "no-store" }); if (!r.ok) throw 0; const m = await r.json(); if (!m || !m.n) throw 0; CUT.meta = m; CUT.st = "ok"; } catch (e) { if (CUT.st !== "wait") CUT.st = "none"; }
   if (loaded) { if (tab === "Effects" || tab === "Title" || tab === "Highlight") drawPanel(); cutDraw(); }
 }
+/* p50 (30 Nov 2026): helaian matte = JPEG 2160x3200. drawImage(<img>) nyahkod SELURUH helaian secara segerak, dan iPhone buang hasil nyahkod itu tak lama kemudian,
+   jadi setiap kali kesan cutout muncul semula main tersekat 44-65 ms (rekod iPhone). Sekarang helaian yang akan dipakai dinyahkod di belakang (img.decode) lalu disimpan
+   sebagai ImageBitmap (kekal dinyahkod); cutAlpha lukis dari bitmap. Paling banyak 2 bitmap (~27 MB satu). Belum sedia = guna <img> macam dulu. */
+function cutWarm() {
+  const m = CUT.meta; if (!m || !window.createImageBitmap) return;
+  const t = performance.now(); if (t - (CUT.wt || 0) < 250) return; CUT.wt = t;
+  const v = $("mv"); if (!v) return;
+  const fi = Math.max(0, Math.min(m.n - 1, Math.round(v.currentTime * m.fps))), si = Math.floor(fi / m.per), want = [si], c = S.clips[curIdx], n = S.clips[curIdx + 1];
+  if (playing && c && n && (proxyT(c, c.out) - v.currentTime) / (c.sp || 1) < 2.5) { const s2 = Math.floor(Math.max(0, Math.min(m.n - 1, Math.round(proxyT(n, n.in) * m.fps))) / m.per); if (s2 !== si) want.push(s2); }
+  if (want.length < 2 && fi % m.per > m.per * .7 && m.sheets[si + 1]) want.push(si + 1);
+  const B = CUT.bmp || (CUT.bmp = {});
+  Object.keys(B).forEach(k => { if (!want.includes(+k)) { const r = B[k]; r.x = 1; try { if (r.b) r.b.close(); } catch (e) {} delete B[k]; } });
+  want.forEach(k => { if (B[k] || !m.sheets[k]) return; const rec = B[k] = { b: null, x: 0 }, im = new Image(), fail = () => { if (B[k] === rec) delete B[k]; };
+    im.onload = () => { (im.decode ? im.decode().catch(() => {}) : Promise.resolve()).then(() => rec.x ? null : createImageBitmap(im)).then(b => { if (!b) return; if (rec.x) { try { b.close(); } catch (e) {} return; } rec.b = b; CUT.nb = (CUT.nb || 0) + 1; if (!playing) cutDraw(); }, fail); };
+    im.onerror = fail; im.src = U(m.sheets[k]); });
+}
+document.addEventListener("seeked", e => { if (e.target && e.target.id === "mv" && !playing && CUT.live) cutDraw(); }, true);   /* p50: masa seek() dipanggil frame belum sedia, jadi cutout dilukis semula bila seek siap */
 function cutSheet(si) {
   const m = CUT.meta; if (!m || !m.sheets[si] || CUT.img[si]) return;
   Object.keys(CUT.img).forEach(k => { if (Math.abs(+k - si) > 1) delete CUT.img[k]; });   /* simpan dua fail sahaja dalam memori phone */
@@ -5373,12 +5391,12 @@ function cutSheet(si) {
 function cutAlpha(fi) {
   const m = CUT.meta, p = cutP(); if (S.cut && S.cut.on && p.k === "crop") p.solo = 1;   /* p37b */
   const key = fi + ":" + p.dist + ":" + p.solo; if (key === CUT.key && CUT.ac) return CUT.ac;
-  const si = Math.floor(fi / m.per), img = CUT.img[si]; if (!img || !img.complete || !img.naturalWidth) { cutSheet(si); return null; }
-  if (fi % m.per > m.per * .7) cutSheet(si + 1);
+  const si = Math.floor(fi / m.per), img = CUT.img[si], bm = CUT.bmp && CUT.bmp[si] && CUT.bmp[si].b; if (!bm && (!img || !img.complete || !img.naturalWidth)) { cutSheet(si); return null; }   /* p50: bm = helaian yang dah dinyahkod */
+  if (fi % m.per > m.per * .7 && !window.createImageBitmap) cutSheet(si + 1);
   const k = fi % m.per, W2 = m.tw * 2, sx = (k % m.cols) * W2, sy = Math.floor(k / m.cols) * m.th;
   if (!CUT.wc) { CUT.wc = Object.assign(document.createElement("canvas"), { width: W2, height: m.th }); CUT.wx = CUT.wc.getContext("2d", { willReadFrequently: true });
     CUT.ac = Object.assign(document.createElement("canvas"), { width: m.tw, height: m.th }); CUT.ax = CUT.ac.getContext("2d"); CUT.aid = CUT.ax.createImageData(m.tw, m.th); }
-  CUT.wx.drawImage(img, sx, sy, W2, m.th, 0, 0, W2, m.th);
+  CUT.wx.drawImage(bm || img, sx, sy, W2, m.th, 0, 0, W2, m.th); if (bm) CUT.ub = (CUT.ub || 0) + 1; else CUT.ui = (CUT.ui || 0) + 1;
   let src; try { src = CUT.wx.getImageData(0, 0, W2, m.th).data; } catch (e) { return null; }
   const o = CUT.aid.data, off = (p.dist - 60) * .003 + .0228, dnk = m.dnk || 510, dx = m.tw * 4;
   for (let y = 0, q = 0; y < m.th; y++) for (let x = 0, i = y * W2 * 4; x < m.tw; x++, q += 4, i += 4) {
@@ -5410,6 +5428,7 @@ function cutDraw() {
   const bf = m ? S.stickers.find((x, i) => BODYFX.includes(x.k) && on(x, i)) : null, dz = m ? S.zooms.find(z => z.k === "dolly" && pos >= z.t && pos < z.t + zmLen(z)) : null;
   const needBg = cutOn() || !!bf || !!dz, needFg = !!bf || !!dz || (!!m && S.stickers.some((x, i) => (x.bh || x.k === "e-orbit") && on(x, i)));
   CUT.live = cutOn() || (!!m && (S.stickers.some(x => x.bh || x.k === "e-orbit" || BODYFX.includes(x.k)) || S.zooms.some(z => z.k === "dolly")));
+  if (CUT.live) cutWarm();   /* p50 */
   if (!needBg && !needFg) { if (!cb.hidden) cb.hidden = true; if (!cf.hidden) cf.hidden = true; return; }
   const v = $("mv"); if (!v || v.readyState < 2) return;
   const ac = cutAlpha(Math.max(0, Math.min(m.n - 1, Math.round(v.currentTime * m.fps))));
