@@ -2010,7 +2010,7 @@ body > .fbpill { position: fixed; right: 10px; top: 10px; z-index: 60; padding: 
 .fbprog i { display: block; height: 100%; background: var(--brown); border-radius: 3px; transition: width .4s ease; }
 .fbbusy span { font: 600 12px var(--display); }
 </style>
-<link rel="stylesheet" href="../../ed-capcut.css?v=2c60d794e7">
+<link rel="stylesheet" href="../../ed-capcut.css?v=396cdf322e">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="i-fback" viewBox="0 0 24 24"><path d="M15 6L7 12l8 6z" fill="currentColor"/><path d="M18 5v14"/></symbol>
@@ -2125,9 +2125,9 @@ body > .fbpill { position: fixed; right: 10px; top: 10px; z-index: 60; padding: 
 <audio id="vo" preload="metadata"></audio>
 <audio id="bgm" loop preload="none"></audio>
 
-<script src="../../../js/config.js?v=2c60d794e7"></script>
-<script src="../../../js/runtime.js?v=2c60d794e7"></script>
-<script src="../../ed-boot.js?v=2c60d794e7"></script>
+<script src="../../../js/config.js?v=396cdf322e"></script>
+<script src="../../../js/runtime.js?v=396cdf322e"></script>
+<script src="../../ed-boot.js?v=396cdf322e"></script>
 <script>
 const T0 = performance.now(), DIAG = { id: Date.now().toString(36), ua: navigator.userAgent.slice(0, 120), w: innerWidth, marks: {}, long: [], taps: [] };
 const mark = n => { DIAG.marks[n] = Math.round(performance.now() - T0); };
@@ -2795,12 +2795,19 @@ function srcAt(t) { const l = locate(t); if (l.i < 0) return null; const c = S.c
    Sekarang: (1) apa-apa di saat 0 (tajuk pembuka, B-roll pembuka) TAK dipindah; (2) footage dipotong = duduk di titik potong: footage pertama selepasnya yang masih ada,
    ikut susunan timeline LAMA (clipSegs); tiada lagi = hujung video. */
 let clipSegs = null;
-function cutSpot(old, sg, src, end) {
+/* p61 (Mira: "buang sekali"): cutSpot pulangkan { t, p, gap }: t = saat timeline baru, p = saat sumber di titik potong, gap = saat (timeline lama) dari permulaan benda tu
+   ke footage pertama yang masih ada. gap >= tempoh benda tu (atau tiada footage selepasnya) = SELURUH footage di bawahnya dibuang = benda tu dibuang sekali.
+   GONE = bilangan yang dibuang dalam ubahan ni (untuk toast). */
+let GONE = 0;
+const goneTxt = () => { const n = GONE; GONE = 0; return n ? ` · ${n} effect / bunyi di atasnya dibuang sekali (Undo untuk pulihkan)` : ""; };
+function cutSpot(old, sg, src) {
   const i = old.findIndex(q => src >= q.a - .001 && src < q.b); if (i < 0) return null;
+  let run = 0;
   for (let j = i; j < old.length; j++) { const lo = j === i ? src : old[j].a, hi = old[j].b; let best = null;
     sg.forEach(q => { const pt = Math.max(q.a, lo); if (pt < Math.min(q.b, hi) - 1e-4 && (!best || pt < best.p)) best = { p: pt, t: q.e + pt - q.a }; });
-    if (best) return best.t; }
-  return Math.max(0, end - .3);
+    if (best) return { t: best.t, p: best.p, gap: run + best.p - lo };
+    run += hi - lo; }
+  return { t: null, p: null, gap: Infinity };
 }
 function syncStickers() {
   if (!isTalk()) return;
@@ -2810,14 +2817,18 @@ function syncStickers() {
     if (hx && oh && oh.t <= .05 && hx.t > .05 && hx.t + hx.d > total() - .05) { hx.t = 0; setTimeout(() => { try { toast("Tajuk pembuka dikembalikan ke permulaan video"); } catch (e) {} }, 1500); }
   }
   if (clipSig !== null && sig !== clipSig) {
-    const sg = talkSegs(), end = total(), old = clipSegs || [];
+    const sg = talkSegs(), end = total(), old = clipSegs || [], gone = [];
     S.stickers.forEach(x => {
-      if (x.src == null || x.t <= .05) return;
+      if (x.src == null || x.t <= .05 || x.k.startsWith("e-endc")) return;
       let g = sg.find(q => x.src >= q.a - .001 && x.src < q.b), t;
       if (g) t = g.e + x.src - g.a;
-      else { t = cutSpot(old, sg, x.src, end); if (t == null) t = x.t; }
+      else { const c = cutSpot(old, sg, x.src);
+        if (!c) t = x.t;
+        else if (c.t == null || c.gap >= x.d - .05) { gone.push(x); return; }   /* p61: seluruh footage di bawahnya dibuang */
+        else { t = c.t; x.src = +c.p.toFixed(3); x.d = +Math.max(.5, x.d - c.gap).toFixed(2); } }   /* permulaannya sahaja dipotong: mula di titik potong, tamat pada footage yang sama */
       x.t = +Math.max(0, Math.min(t, Math.max(0, end - .3))).toFixed(2);
     });
+    if (gone.length) { for (let i = S.stickers.length - 1; i >= 0; i--) if (gone.includes(S.stickers[i])) S.stickers.splice(i, 1); stSel = -1; GONE += gone.length; }
   } else S.stickers.forEach(x => { x.src = srcAt(x.t); });
   S.stickers.forEach(x => { if (x.k.startsWith("e-endc")) { x.t = +total().toFixed(2); x.d = 2; } });
   clipSig = sig; clipSegs = talkSegs();
@@ -2831,6 +2842,7 @@ function touched() {
   if (dbDoc) setSaved("Menyimpan…", "busy");
   clearTimeout(saveTimer); saveTimer = setTimeout(flush, 800);
   histMark();
+  if (GONE) setTimeout(() => { if (GONE) toast("Footage dipotong" + goneTxt()); }, 60);   /* p61: laluan lain (tarik pemegang, buang perkataan, jeda) */
 }
 /* p22c (2026-11-23, Mira: klip yang dia tukar bertukar balik sendiri): editor terbuka di dua device (Mac + phone) saling tindih
    dengan keadaan lama. Sekarang: sebelum simpan, dan setiap 5 s, semak doc. Kalau device lain dah simpan lebih baru, muat yang itu. */
@@ -2894,7 +2906,7 @@ function doSwap(n) {
   const len = old.out - old.in, cc = q.c; let a = Math.max(cc.srcMin, Math.min(cc.in ?? cc.srcMin, cc.srcMax - len)); if (a < cc.srcMin) a = cc.srcMin;
   const nw = { ...cc, in: +a.toFixed(3), out: +Math.min(cc.srcMax, a + len).toFixed(3), muted: !!old.muted };
   if (q.src === "bin") S.bin.splice(q.i, 1);
-  S.clips[sel] = nw; S.bin.unshift({ ...old });
+  S.clips[sel] = nw; S.bin.unshift({ ...old }); pinMove(old, nw);   /* p61b */
   touched(); swapOpen = false; toast(`${old.name || "Klip"} ditukar dengan ${nw.name || "klip"}${nw.out - nw.in < len - .05 ? " (klip ganti lebih pendek)" : ""}. Klip lama masuk Klip simpanan`); draw();
 }
 /* p21 (2026-11-23, Mira): ambil footage dari folder lain dalam folder utama. Mac mini (job ed_foot, 0 token) senaraikan folder +
@@ -4842,22 +4854,45 @@ const SFXA = new WeakMap(); let sfxSig = "";
 const pinList = () => [...(S.sfx || []), ...(S.zooms || []), ...(isTalk() ? [] : (S.stickers || []).filter(x => !x.hl && !x.k.startsWith("e-endc")))];   /* x.hl = sticker milik Highlight: ia ikut perkataan caption, bukan footage */
 const pinSigOf = () => S.clips.map(c => c.id + ":" + c.file + ":" + c.in + ":" + c.out + ":" + (c.sp || 1)).join("|");   /* termasuk kelajuan: tukar kelajuan klip pun anjak footage selepasnya */
 let PINL = [];   /* p60: susunan klip masa pin terakhir (untuk cari titik potong) */
-function pinCut(a) {
+/* p61b: klip seketurunan = id sama, atau kepingan hasil belah (id "x" dan "x-3"). Klip lain yang kebetulan guna footage yang sama BUKAN footage benda ni. */
+const pinKin = (x, y) => x === y || String(x).startsWith(y + "-") || String(y).startsWith(x + "-");
+/* p61b: footage dalam satu slot ditukar (⇄ Tukar) atau digeser (Geser bahagian): sauh benda di atas klip tu dipindah ke klip baru pada jarak yang sama dari permulaannya,
+   jadi ia kekal pada saat timeline yang sama. Dipanggil selepas snapshot() dan sebelum touched(). */
+function pinMove(old, nw) {
+  const d = nw.in - old.in;
+  pinList().forEach(x => { const a = SFXA.get(x); if (a && a.id === old.id && a.s >= old.in - .001 && a.s < old.out + .001) SFXA.set(x, { f: nw.file, id: nw.id, s: a.s + d }); });
+  PINL = PINL.map(c => c.id === old.id ? { ...c, id: nw.id, f: nw.file, a: nw.in, b: nw.in + (old.out - old.in) } : c);
+  if (isTalk()) { const o0 = (D.offsets || {})[old.file] || 0, o1 = (D.offsets || {})[nw.file] || 0, A = o0 + old.in, B = o0 + old.out;
+    S.stickers.forEach(x => { if (x.src != null && x.src >= A - .001 && x.src < B) x.src = +(o1 + nw.in + (x.src - A)).toFixed(3); });
+    if (clipSegs) clipSegs = clipSegs.map(q => Math.abs(q.a - A) < .002 && Math.abs(q.b - B) < .002 ? { ...q, a: o1 + nw.in, b: o1 + nw.in + (B - A) } : q); }
+}
+function pinCut(a) {   /* p61: { t, gap } macam cutSpot; gap dalam saat timeline lama */
   let i = PINL.findIndex(c => c.id === a.id && a.s >= c.a - .001 && a.s < c.b + .001); if (i < 0) i = PINL.findIndex(c => c.f === a.f && a.s >= c.a - .001 && a.s < c.b + .001); if (i < 0) return null;
+  let run = 0;
   for (let j = i; j < PINL.length; j++) { const o = PINL[j], lo = j === i ? a.s : o.a; let best = null, st = 0;
-    for (const c of S.clips) { const d = cLen(c); if (c.file === o.f) { const pt = Math.max(c.in, lo); if (pt < Math.min(c.out, o.b) - 1e-4 && (!best || pt < best.p)) best = { p: pt, t: st + (pt - c.in) / (c.sp || 1) }; } st += d; }
-    if (best) return best.t; }
-  return Math.max(0, total() - .3);
+    for (const c of S.clips) { const d = cLen(c); if (c.file === o.f && pinKin(c.id, o.id)) { const pt = Math.max(c.in, lo); if (pt < Math.min(c.out, o.b) - 1e-4 && (!best || pt < best.p)) best = { p: pt, t: st + (pt - c.in) / (c.sp || 1) }; } st += d; }
+    if (best) return { t: best.t, gap: run + (best.p - lo) / o.sp };
+    run += (o.b - lo) / o.sp; }
+  return { t: null, gap: Infinity };
+}
+/* tempoh yang dikira untuk "seluruh footage dibuang": sticker = tempohnya, zoom = panjang gerakannya, bunyi = tempoh effect pasangannya (mula dalam 0.15 s) supaya dua-dua senasib; tiada pasangan = 0.8 s */
+function pinSpan(x) {
+  if (S.sfx.includes(x)) { const y = S.stickers.find(q => q.t > .05 && Math.abs(q.t - x.t) < .15); return y ? y.d : .8; }
+  if (S.zooms.includes(x)) return zmLen(x);
+  return x.d || .8;
 }
 function sfxPin() { if (sfxSig && sfxSig !== pinSigOf()) sfxFlow();   /* ubahan klip yang belum dialirkan (cth slider kelajuan diseret): alirkan dulu, baru ingat semula */
-  sfxSig = pinSigOf(); PINL = S.clips.map(c => ({ id: c.id, f: c.file, a: c.in, b: c.out })); const T = total(); pinList().forEach(x => { const l = locate(x.t), c = S.clips[l.i]; SFXA.set(x, c && x.t > .05 && x.t < T ? { f: c.file, id: c.id, s: l.t } : null); }); }
+  sfxSig = pinSigOf(); PINL = S.clips.map(c => ({ id: c.id, f: c.file, a: c.in, b: c.out, sp: c.sp || 1 })); const T = total(); pinList().forEach(x => { const l = locate(x.t), c = S.clips[l.i]; SFXA.set(x, c && x.t > .05 && x.t < T ? { f: c.file, id: c.id, s: l.t } : null); }); }
 function sfxFlow() {
   if (!sfxSig || sfxSig === pinSigOf()) return; sfxSig = pinSigOf();
+  const gone = new Set();
   pinList().forEach(x => { const a = SFXA.get(x); if (!a) return; let st = 0, hit = null, any = null;
-    for (const c of S.clips) { const d = cLen(c); if (c.file === a.f && a.s >= c.in - .001 && a.s < c.out + .001) { const t = st + Math.min(d, Math.max(0, a.s - c.in) / (c.sp || 1)); if (c.id === a.id) { hit = t; break; } if (any == null) any = t; } st += d; }
+    for (const c of S.clips) { const d = cLen(c); if (c.file === a.f && a.s >= c.in - .001 && a.s < c.out + .001) { const t = st + Math.min(d, Math.max(0, a.s - c.in) / (c.sp || 1)); if (c.id === a.id) { hit = t; break; } if (any == null && pinKin(c.id, a.id)) any = t; } st += d; }
     if (hit == null) hit = any;
-    if (hit == null) hit = pinCut(a);   /* p60 */
+    if (hit == null) { const c = pinCut(a);   /* p60, p61 */
+      if (c) { if (c.t == null || c.gap >= pinSpan(x) - .05) { gone.add(x); return; } hit = c.t; if (x.d != null && S.stickers.includes(x)) x.d = +Math.max(.5, x.d - c.gap).toFixed(2); } }
     if (hit != null) x.t = +hit.toFixed(2); else x.t = +Math.min(x.t, Math.max(0, total() - .3)).toFixed(2); });
+  if (gone.size) { [S.sfx, S.zooms, S.stickers].forEach(L => { for (let i = L.length - 1; i >= 0; i--) if (gone.has(L[i])) L.splice(i, 1); }); sfxSel = zmSel = stSel = -1; GONE += gone.size; }
 }
 let nameN = 0;
 function split() {
@@ -4977,7 +5012,7 @@ function del() {
   snapshot(); if (playing) stop();
   S.bin.unshift(S.clips.splice(sel, 1)[0]);
   sel = Math.min(sel, S.clips.length - 1);
-  seek(Math.min(pos, total())); touched(); draw(); toast("Klip dipadam");
+  seek(Math.min(pos, total())); touched(); draw(); toast("Klip dipadam" + goneTxt());
 }
 function move(d) {
   const j = sel + d; if (!S.clips[sel] || j < 0 || j >= S.clips.length) return;
@@ -5443,10 +5478,10 @@ document.addEventListener("input", e => {
 });
 document.addEventListener("dblclick", e => { const el = e.target; if (!el.dataset || !el.dataset.gr) return; el.value = 0; el.dispatchEvent(new Event("input", { bubbles: true })); });
 /* p55 (30 Nov 2026, Mira lulus lakaran D): geser bahagian klip. Footage betul tapi bahagian salah: slider anjak in / out serentak dalam footage yang ada, panjang klip dan semua di timeline tak berubah. */
-let slipOn = false;
-document.addEventListener("change", e => { if (e.target.id !== "slip") return; slipOn = false; touched(); seek(startOf(sel) + .02); drawTimeline(); });
+let slipOn = false, slip0 = null;
+document.addEventListener("change", e => { if (e.target.id !== "slip") return; slipOn = false; { const c = S.clips[sel]; if (slip0 && c && c.id === slip0.id) pinMove(slip0, c); slip0 = null; } touched(); seek(startOf(sel) + .02); drawTimeline(); });
 document.addEventListener("input", e => {
-  if (e.target.id === "slip") { const c = S.clips[sel]; if (!c) return; if (playing) stop(); if (!slipOn) { slipOn = true; snapshot(); }
+  if (e.target.id === "slip") { const c = S.clips[sel]; if (!c) return; if (playing) stop(); if (!slipOn) { slipOn = true; snapshot(); slip0 = { id: c.id, file: c.file, in: c.in, out: c.out }; }
     const len = c.out - c.in, a = Math.max(c.srcMin, Math.min(c.srcMax - len, c.srcMin + +e.target.value)); c.in = +a.toFixed(3); c.out = +(a + len).toFixed(3);
     $("slipV").textContent = (c.in - c.srcMin).toFixed(1) + " s"; pos = startOf(sel) + .02; lastPos = pos; curIdx = sel; vSeek(proxyT(c, c.in + .02)); drawHead();
     const cv = document.querySelector(`canvas[data-cv="${sel}"]`); if (cv) paintClip(cv, c); return; }
