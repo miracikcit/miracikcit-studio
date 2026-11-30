@@ -4,7 +4,7 @@
     python3 ~/MiracikcitTranscribe/edpwa.py "<folder page editor>" [--title "Nama"] [--local]
 
 - Fail video (data.json, proxy.mp4, vo.mp3, poster, strip, photos/, br/, p1/...) dimuat naik ke Drive EDITOR PWA/<id>/.
-- Fail kongsi (sfx/, music/, watermark.png) dimuat naik sekali sahaja ke EDITOR PWA/_shared/ dan diguna semula (ikut hash).
+- Fail kongsi (sfx/, music/, watermark.png, br/) dimuat naik sekali sahaja ke EDITOR PWA/_shared/ dan diguna semula (ikut hash).
 - Fail yang tak berubah sejak hantar lepas tak dimuat naik semula.
 - Tulis doc Studio edpwa/<id> {title, dir, files{laluan: id Drive}} dan cetak link editor.
 --local: tak upload; hanya daftar folder untuk uji di localhost (devserver.py /edlocal).
@@ -16,7 +16,7 @@ CFG = json.load(open(os.path.join(os.path.expanduser("~/MiracikcitTranscribe"), 
 STATE = os.path.expanduser("~/MiracikcitTranscribe/edpwa_state.json")
 LOCALMAP = os.path.expanduser("~/MiracikcitTranscribe/edpwa_local.json")
 APP_URL = "https://miracikcit.github.io/miracikcit-studio/editor/?v="
-SHARED = ("sfx/", "music/", "watermark.png")
+SHARED = ("sfx/", "music/", "watermark.png", "br/")   # 30 Nov 2026: klip B-roll dikongsi ikut kandungan, jadi video lain yang sama footage tak perlu muat naik semula
 SKIP = re.compile(r"(^|/)(editor\.html|.*\.py|.*\.command|\.DS_Store|project\.json|__pycache__/.*)$")
 
 

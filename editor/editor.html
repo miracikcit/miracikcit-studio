@@ -2010,7 +2010,7 @@ body > .fbpill { position: fixed; right: 10px; top: 10px; z-index: 60; padding: 
 .fbprog i { display: block; height: 100%; background: var(--brown); border-radius: 3px; transition: width .4s ease; }
 .fbbusy span { font: 600 12px var(--display); }
 </style>
-<link rel="stylesheet" href="../../ed-capcut.css?v=680b088d4c">
+<link rel="stylesheet" href="../../ed-capcut.css?v=ed2a2a02f2">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="i-fback" viewBox="0 0 24 24"><path d="M15 6L7 12l8 6z" fill="currentColor"/><path d="M18 5v14"/></symbol>
@@ -2125,9 +2125,9 @@ body > .fbpill { position: fixed; right: 10px; top: 10px; z-index: 60; padding: 
 <audio id="vo" preload="metadata"></audio>
 <audio id="bgm" loop preload="none"></audio>
 
-<script src="../../../js/config.js?v=680b088d4c"></script>
-<script src="../../../js/runtime.js?v=680b088d4c"></script>
-<script src="../../ed-boot.js?v=680b088d4c"></script>
+<script src="../../../js/config.js?v=ed2a2a02f2"></script>
+<script src="../../../js/runtime.js?v=ed2a2a02f2"></script>
+<script src="../../ed-boot.js?v=ed2a2a02f2"></script>
 <script>
 const T0 = performance.now(), DIAG = { id: Date.now().toString(36), ua: navigator.userAgent.slice(0, 120), w: innerWidth, marks: {}, long: [], taps: [] };
 const mark = n => { DIAG.marks[n] = Math.round(performance.now() - T0); };
@@ -2967,7 +2967,7 @@ function brPanel() {
   const x = brSel(), L = D.broll || [], cur = brOf(x.vid), used = new Set(S.stickers.filter(y => y.k === "e-cut" && y !== x).map(y => y.vid));
   const tabs = [["sedia", "Klip sedia"], ["proj", "Footage projek"], ["fold", "Folder lain"]].filter(t => window.ED_FOOT || t[0] === "sedia");
   if (!tabs.some(t => t[0] === brTab)) brTab = "sedia";
-  if (window.ED_FOOT && !brThAsked && FB.st !== "proses" && L.some(b => !b.th)) { brThAsked = true; setTimeout(() => { if (FB.st === "proses") { brThAsked = false; return; } FB.after = "brth"; fbJob({ vid: window.ED_VID, mode: "brth", base: fbBase() }); }, 0); }
+  if (window.ED_FOOT && !brThAsked && FB.st !== "proses" && (L.some(b => !b.th) || !D.brSync)) {   /* p64: sekali setiap projek, tarik juga klip dari video lain yang sama footage */ brThAsked = true; setTimeout(() => { if (FB.st === "proses") { brThAsked = false; return; } FB.after = "brth"; fbJob({ vid: window.ED_VID, mode: "brth", base: fbBase() }); }, 0); }
   const pct = Math.max(0, Math.min(100, Math.round(FB.pct || 0)));
   const busy = brTab !== "sedia" ? "" : FB.st === "proses" ? `<div class="fbbusy"><div class="fbprog"><i id="fbBar" style="width:${Math.max(4, pct)}%"></i></div><span id="fbPct">Mac mini sedang ${fbLabel()}… ${pct}%</span></div>` : FB.st === "error" ? `<div class="note warn">${esc(FB.msg || "Gagal")}. Cuba lagi.</div>` : "";   /* p59: apa-apa kerja Mac mini yang sedang jalan nampak di sini */
   const cards = L.length ? `<div class="fbgrid fbg3 brgrid">${L.map(b => `<button class="fbit brc${used.has(b.id) ? " used" : ""}" data-brvid="${esc(b.id)}" aria-pressed="${x.vid === b.id}" aria-label="${esc(b.n)}${used.has(b.id) ? ", dah dipakai" : ""}">${b.th ? `<span class="fbf">${[1, Math.floor(b.th / 2), b.th - 2].map(k => `<i style="${brFr(b, Math.max(0, Math.min(b.th - 1, k)))}"></i>`).join("")}</span>` : `<span class="fbf brno"><i></i><i></i><i></i></span>`}<b>${esc(b.n)}</b><small>${b.d ? (+b.d).toFixed(1) + " s" : ""}${used.has(b.id) ? " · dipakai" : ""}</small></button>`).join("")}</div>` : `<span class="legend">Belum ada klip B-roll untuk video ni.${window.ED_FOOT ? " Pilih dari Footage projek." : ""}</span>`;
@@ -3031,7 +3031,7 @@ function swapAfter() {
    - Mac mini belum jawab 45 s = tulisan bertukar "Menunggu Mac mini jawab"; 5 minit = gagal dengan mesej. Gagal / siap = toast. */
 let fbTk = 0;
 const FB_EXP = { list: 25, brth: 90, bradd: 170, add: 90, hd: 150 };
-const fbLabel = () => FB.after === "br" ? "sediakan B-roll" : FB.after === "brth" ? "sediakan gambar klip" : FB.after === "hd" ? "bina pratonton tajam" : FB.after ? "potong dan sambung video" : "buka folder";
+const fbLabel = () => FB.after === "br" ? "sediakan B-roll baru" : FB.after === "brth" ? "sediakan klip B-roll" : FB.after === "hd" ? "bina pratonton tajam" : FB.after ? "potong dan sambung video" : "buka folder";
 function fbPill(txt) {
   let p = $("fbPill"); if (!txt) { if (p) p.remove(); return; }
   if (!p) { p = document.createElement("span"); p.id = "fbPill"; p.className = "fbpill"; p.setAttribute("role", "status"); const sv = $("ccSv"); if (sv && sv.parentNode) sv.parentNode.insertBefore(p, sv.nextSibling); else document.body.appendChild(p); }
@@ -3062,7 +3062,7 @@ async function fbJob(input) {
       if (d.mode === "brth" || d.mode === "bradd") {   /* p58: gambar klip siap / klip B-roll baru siap: tiada muat semula, senarai klip dikemas kini terus */
         try { await window.ED_FOOT.refresh(t0); } catch (e) {}
         if ((d.broll || []).length) D.broll = d.broll; const x = FB.brFor; FB.brFor = null; FB.st = ""; FB.after = "";
-        fbShow(); if (d.mode === "brth") toast("Gambar klip B-roll siap");
+        fbShow(); if (d.sync) D.brSync = 1; if (d.mode === "brth") toast(d.got ? `${d.got} klip B-roll dari video lain ditambah` : "Klip B-roll sedia");
         if (d.mode === "bradd" && d.id) { if (x && S.stickers.includes(x)) { snapshot(); x.vid = d.id; x.vs = +d.vs || 0; touched(); toast("B-roll baru siap" + (d.note ? ". " + d.note : "")); } else toast("B-roll baru ada dalam Klip sedia"); }
         drawTimeline(); drawStickers(); showStickers(); drawPanel(); return brLoad(); }
       if (d.mode === "add") { if (FB.swapFor && (d.ids || []).length) try { localStorage.setItem("edSwapAfter", JSON.stringify({ v: window.ED_VID, part: PART, clip: FB.swapFor, nid: d.ids[0], at: Date.now() })); } catch (e) {} toast(`${(d.added || []).length} video ditambah. Muat semula editor…`); try { clearTimeout(saveTimer); flush(); } catch (e) {} return setTimeout(() => location.reload(), 1500); }
@@ -3779,10 +3779,18 @@ function markWord() {
   const old = box.querySelector(".w.now"); if (k === wNow && (k < 0 || old)) return;
   wNow = k; if (old) old.classList.remove("now"); if (k < 0) return;
   const el = box.querySelector(`[data-w="${k}"]`); if (!el) return; el.classList.add("now");
-  if (playing && document.activeElement !== el) { let sc = box; while (sc && !(sc.scrollHeight > sc.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(sc).overflowY))) sc = sc.parentElement; sc = sc || document.scrollingElement;
-    const r = el.getBoundingClientRect(), q = sc === document.scrollingElement ? { top: 0, bottom: innerHeight } : sc.getBoundingClientRect();
-    if (r.top < q.top + 8 || r.bottom > q.bottom - 8) sc.scrollTop += r.top - q.top - (q.bottom - q.top) / 3; }
+  /* p64 (30 Nov 2026, Mira: senarai caption mesti turun sendiri ikut caption masa main). Semasa main: setiap kali BARIS bertukar, baris tu dibawa ke 28% dari atas kawasan
+     senarai dengan gerakan lancar. Semasa berhenti (seek / scrub): hanya bila perkataan terkeluar dari kawasan nampak. Jari di senarai = berhenti ikut 3.5 s. */
+  if (box.contains(document.activeElement) || performance.now() < capHold) return;
+  if (!capSc || capSc === document.scrollingElement || !capSc.isConnected || !capSc.contains(box) || capSc.scrollHeight <= capSc.clientHeight + 4) {   /* jangan simpan tekaan lama: masa panel baru dilukis, bekas skrol sebenar belum boleh skrol */ capSc = box; while (capSc && !(capSc.scrollHeight > capSc.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(capSc).overflowY))) capSc = capSc.parentElement; capSc = capSc || document.scrollingElement; }
+  const sc = capSc, row = el.closest(".edrow") || el, r = row.getBoundingClientRect(), q = sc === document.scrollingElement ? { top: 0, bottom: innerHeight } : sc.getBoundingClientRect();
+  if (playing) { const y = Math.round((r.top - q.top + sc.scrollTop) / 4); if (y === capY) return; capY = y;
+    const to = Math.max(0, sc.scrollTop + r.top - q.top - (q.bottom - q.top) * .28); if (Math.abs(to - sc.scrollTop) < 6) return;
+    try { sc.scrollTo({ top: to, behavior: "smooth" }); } catch (e) { sc.scrollTop = to; } }
+  else { capY = -1; if (r.top < q.top + 8 || r.bottom > q.bottom - 8) sc.scrollTop += r.top - q.top - (q.bottom - q.top) / 3; }
 }
+let capSc = null, capY = -1, capHold = 0;
+["touchstart", "touchmove", "wheel"].forEach(ev => document.addEventListener(ev, e => { const b = $("words"); if (b && e.target && e.target.nodeType === 1 && (b.contains(e.target) || (capSc && capSc !== document.scrollingElement && capSc.contains(e.target) && !e.target.closest("#stage, .transport, #tscroll, #rscroll")))) capHold = performance.now() + 3500; }, { passive: true, capture: true }));
 function drawHead() {
   const ph = $("ph"), tx = `translateX(${Math.min(pos, endT()) * pps}px)`; if (ph) ph.style.transform = tx; { const rp = $("rph"); if (rp) rp.style.transform = tx; }
   $("tc").textContent = `${frameTC()} / ${fmt(endT())}`;

@@ -4,6 +4,8 @@
 mode "list": {vid, path}  -> senarai subfolder + video dalam <folder utama>/<path> (gambar kecil satu jalur, dimuat naik ke Drive,
              ditambah ke manifest edpwa/<vid> sebagai foot/<slug>.jpg). Status dalam doc edfoot/<vid>.
 mode "brth":  {vid, base} -> jalur 12 gambar br/<id>.jpg untuk setiap klip B-roll bahagian tu (kad bergambar dalam editor), data.json broll dapat "th" dan "d".
+             Juga TARIK klip B-roll dari video lain yang sama footage + transkrip (p1..p6 satu produk) yang belum ada di sini; data.json dapat "brSync": 1.
+             mode "bradd" pula TOLAK klip baru ke video-video tu selepas siap, supaya ia dah ada dalam Klip sedia bila video seterusnya dibuka.
 mode "bradd": {vid, base, file[, ss]} -> footage dipilih (paling panjang 30 s, bermula saat ss) jadi klip B-roll baru: fail penuh 1080x1920 dalam
              <folder projek>/br/ + entri project.json "broll" (render guna yang ni), salinan ringan 540x960 dalam page br/, jalur gambar, data.json.
 mode "add":  {vid, base, files[]} -> setiap video dipotong (maks 15 s) dan DISAMBUNG di hujung proxy.mp4 bahagian tu (pStart klip lama
@@ -11,7 +13,7 @@ mode "add":  {vid, base, files[]} -> setiap video dipotong (maks 15 s) dan DISAM
              muat naik fail yang berubah. Editor muat semula dan klip baru keluar dalam ⇄ Tukar / Klip simpanan.
 Folder dibenarkan: dalam folder utama projek (cth 03. VLOG & RUMAH) sahaja.
 """
-import json, os, re, shutil, subprocess, sys, tempfile, threading, time
+import hashlib, json, os, re, shutil, subprocess, sys, tempfile, threading, time
 
 ROOT = os.path.expanduser("~/Desktop/WORK 2026/CLAUDE EDITS")
 TPL = os.path.expanduser("~/.claude/assets/reel-page-template")
@@ -312,6 +314,186 @@ def _br_paths(doc, base):
     return pdir, brd
 
 
+# ---- klip B-roll dikongsi antara video yang sama footage (30 Nov 2026, Mira: "yang mana video pakai broll yang sama ... dah ada option broll yang aku guna di video sebelum ni siap-siap") ----
+# Data sebenar Joybos p1..p6: klip yang sama ada id BERBEZA dalam setiap bahagian (cut1 di p1 = "Angkat mop tinggi", cut1 di p3 = "Air menitis"), dan klip baru "IMG_3709"
+# dibuat dua kali (p2 dan p3). Jadi padanan ikut KANDUNGAN (cincang fail), atau nama yang sama; bukan ikut id.
+LOCALMAP = os.path.expanduser("~/MiracikcitTranscribe/edpwa_local.json")
+_BRLOCK = threading.Lock()
+
+
+def _sha(p):
+    h = hashlib.sha1()
+    with open(p, "rb") as fh:
+        for b in iter(lambda: fh.read(1 << 20), b""):
+            h.update(b)
+    return h.hexdigest()[:12]
+
+
+def _words_sig(dj):
+    try:
+        W = json.load(open(dj)).get("words") or []
+    except Exception:
+        return ""
+    return hashlib.sha1(json.dumps([[w.get("t"), w.get("s"), w.get("e")] for w in W]).encode()).hexdigest()[:12] if W else ""
+
+
+def _zone(d):
+    """Projek sebenar (dalam CLAUDE EDITS) hanya berkongsi sesama sendiri; projek ujian hanya dengan projek dalam folder ujian yang sama."""
+    rd = os.path.realpath(d)
+    return "root" if _inside(ROOT, rd) else os.path.dirname(os.path.dirname(rd))
+
+
+def _pj_of(d, doc=None):
+    for q in ((doc or {}).get("project"), os.path.join(os.path.dirname(d), "project.json"), os.path.join(os.path.dirname(os.path.dirname(d)), "project.json")):
+        if q and os.path.isfile(q):
+            return q
+    return None
+
+
+def _br_sibs(doc, pdir):
+    """Video lain yang kongsi footage DAN transkrip dengan video ni: [{"vid", "dir", "project"}]. Projek berbilang bahagian (base) belum disokong."""
+    if os.path.realpath(pdir) != os.path.realpath(doc["dir"]):
+        return []
+    src, sig = _src_root(doc), _words_sig(os.path.join(pdir, "data.json"))
+    if not src or not sig:
+        return []
+    try:
+        lm = json.load(open(LOCALMAP))
+    except Exception:
+        return []
+    me, zone, out, seen = os.path.realpath(pdir), _zone(pdir), [], set()
+    for vid, d in lm.items():
+        try:
+            if not d or not os.path.isfile(os.path.join(d, "data.json")):
+                continue
+            rd = os.path.realpath(d)
+            if rd == me or rd in seen or _zone(rd) != zone:
+                continue
+            dd = {"vid": vid, "dir": d, "project": _pj_of(d)}
+            if not dd["project"] or _src_root(dd) != src or _words_sig(os.path.join(d, "data.json")) != sig:
+                continue
+            seen.add(rd)
+            out.append(dd)
+        except Exception:
+            continue
+    return out
+
+
+def _br_load(dd):
+    """Keadaan B-roll satu video: klip bernama (ada dalam data.json broll DAN failnya wujud), dengan cincang kandungan dan fail penuh untuk render."""
+    d = dd["dir"]
+    brd, pj = os.path.join(d, "br"), dd.get("project")
+    dtxt = open(os.path.join(d, "data.json")).read()
+    data = json.loads(dtxt)
+    ptxt = open(pj).read() if pj else ""
+    P = json.loads(ptxt) if ptxt else {}
+    hi = {b.get("id"): os.path.join(os.path.dirname(pj), b["file"]) for b in (P.get("broll") or []) if b.get("file")} if pj else {}
+    clips = []
+    for b in data.get("broll") or []:
+        lo = os.path.join(brd, str(b.get("id")) + ".mp4")
+        if os.path.isfile(lo):
+            clips.append({"id": b["id"], "n": b.get("n") or b["id"], "d": b.get("d"), "th": b.get("th"), "lo": lo, "jpg": lo[:-4] + ".jpg",
+                          "hi": hi.get(b["id"]) if hi.get(b["id"]) and os.path.isfile(hi.get(b["id"])) else lo, "h": _sha(lo)})
+    ids = {str(b.get("id")) for b in (data.get("broll") or [])} | {str(b.get("id")) for b in (P.get("broll") or [])}
+    if os.path.isdir(brd):
+        ids |= {os.path.splitext(f)[0] for f in os.listdir(brd)}
+    return {"vid": dd.get("vid") or "", "dir": d, "brd": brd, "pj": pj, "data": data, "dtxt": dtxt, "P": P, "ptxt": ptxt, "clips": clips, "ids": ids, "dirty": False}
+
+
+def _br_same(a, b):
+    return a["h"] == b["h"] or str(a["n"]).strip().lower() == str(b["n"]).strip().lower()
+
+
+def _link(src, dst):
+    """Pautan keras (tiada ruang cakera tambahan, setiap projek tetap berdiri sendiri); cakera berbeza = salin."""
+    if os.path.exists(dst):
+        os.remove(dst)
+    try:
+        os.link(src, dst)
+    except OSError:
+        shutil.copy2(src, dst)
+
+
+def _br_import(c, T):
+    """Masukkan klip c (dari video lain) ke dalam video T: fail pratonton + jalur gambar + fail penuh untuk render + entri data.json / project.json."""
+    nid = c["id"] if str(c["id"]) not in T["ids"] else "x" + c["h"][:7]
+    while nid in T["ids"]:
+        nid += "a"
+    os.makedirs(T["brd"], exist_ok=True)
+    _link(c["lo"], os.path.join(T["brd"], nid + ".mp4"))
+    e = {"id": nid, "n": c["n"]}
+    if os.path.isfile(c["jpg"]) and c.get("th") and c.get("d"):
+        _link(c["jpg"], os.path.join(T["brd"], nid + ".jpg"))
+        e["d"], e["th"] = c["d"], c["th"]
+    T["data"].setdefault("broll", []).append(e)
+    if T["pj"]:
+        pbr = os.path.join(os.path.dirname(T["pj"]), "br")
+        os.makedirs(pbr, exist_ok=True)
+        _link(c["hi"], os.path.join(pbr, nid + ".mp4"))
+        T["P"].setdefault("broll", []).append({"id": nid, "n": c["n"], "file": f"br/{nid}.mp4"})
+    T["ids"].add(nid)
+    T["clips"].append(dict(c, id=nid, lo=os.path.join(T["brd"], nid + ".mp4"), jpg=os.path.join(T["brd"], nid + ".jpg")))
+    T["dirty"] = True
+    return nid
+
+
+def _br_save(T):
+    """Tulis data.json / project.json video T (salinan project.json asal disimpan dulu, 20 terakhir)."""
+    if T["pj"] and json.dumps(T["P"], sort_keys=True) != json.dumps(json.loads(T["ptxt"]), sort_keys=True):
+        bdir = os.path.expanduser("~/MiracikcitTranscribe/backup/project-br")
+        os.makedirs(bdir, exist_ok=True)
+        open(os.path.join(bdir, f"{T['vid'] or 'v'}-{int(time.time() * 1000)}.json"), "w").write(T["ptxt"])
+        for f in sorted((os.path.join(bdir, f) for f in os.listdir(bdir)), key=os.path.getmtime)[:-20]:
+            os.remove(f)
+        m = re.search(r"\n( +)\S", T["ptxt"])
+        json.dump(T["P"], open(T["pj"], "w"), ensure_ascii=False, indent=(len(m.group(1)) if m else None))
+    json.dump(T["data"], open(os.path.join(T["dir"], "data.json"), "w"), ensure_ascii=False)
+
+
+def _br_pull(W, doc, pdir, vid=""):
+    """Tarik ke video ni klip B-roll yang ada dalam video lain (sama footage + transkrip) tapi belum ada di sini. Pulangkan bilangan yang masuk."""
+    sibs = _br_sibs(doc, pdir)
+    if not sibs:
+        return 0
+    me = _br_load({"vid": vid, "dir": pdir, "project": _pj_of(pdir, doc)})
+    n = 0
+    for dd in sibs:
+        try:
+            for c in _br_load(dd)["clips"]:
+                if not any(_br_same(c, m) for m in me["clips"]):
+                    _br_import(c, me)
+                    n += 1
+        except Exception as e:
+            W.log.warning("br tarik dari %s gagal: %s", dd.get("vid"), e)
+    if me["dirty"]:
+        _br_save(me)
+    return n
+
+
+def _br_push(W, doc, pdir, bid):
+    """Tolak klip bid (baru dibuat di video ni) ke video lain yang sama footage + transkrip, dan muat naik setiap satu. Pulangkan id video yang dikemas kini."""
+    sibs = _br_sibs(doc, pdir)
+    if not sibs:
+        return []
+    me = _br_load({"vid": "", "dir": pdir, "project": _pj_of(pdir, doc)})
+    c = next((x for x in me["clips"] if x["id"] == bid), None)
+    done = []
+    if not c:
+        return done
+    for dd in sibs:
+        try:
+            T = _br_load(dd)
+            if any(_br_same(c, m) for m in T["clips"]):
+                continue
+            _br_import(c, T)
+            _br_save(T)
+            _br_upload({"dir": T["dir"], "project": T["pj"]})
+            done.append(dd["vid"])
+        except Exception as e:
+            W.log.warning("br tolak ke %s gagal: %s", dd.get("vid"), e)
+    return done
+
+
 def _br_strip(W, ffmpeg, src, dst):
     """Jalur BRTH gambar sama jarak sepanjang klip. Pulangkan panjang klip (0 = tak dapat dibaca)."""
     d = _dur(W, src)
@@ -358,11 +540,23 @@ def _brth(inp, sheet, cfg, W, vid, doc):
     dj = os.path.join(pdir, "data.json")
     data = json.load(open(dj))
     _put(sheet, vid, mode="brth", status="proses", pct=10)
-    if _br_thumbs(W, ffmpeg, data, brd):
-        json.dump(data, open(dj, "w"), ensure_ascii=False)
-        _put(sheet, vid, mode="brth", status="proses", pct=60)
-        _br_upload(doc)
-    _put(sheet, vid, mode="brth", status="sedia", broll=data.get("broll") or [])
+    with _BRLOCK:
+        got = 0
+        if not base:
+            try:
+                got = _br_pull(W, doc, pdir, vid)   # klip dari video lain yang sama footage
+            except Exception as e:
+                W.log.warning("br tarik gagal (%s): %s", vid, e)
+            data = json.load(open(dj))
+        _put(sheet, vid, mode="brth", status="proses", pct=35)
+        made = _br_thumbs(W, ffmpeg, data, brd)
+        first = not data.get("brSync")
+        data["brSync"] = 1
+        if got or made or first:
+            json.dump(data, open(dj, "w"), ensure_ascii=False)
+            _put(sheet, vid, mode="brth", status="proses", pct=60)
+            _br_upload(doc)
+    _put(sheet, vid, mode="brth", status="sedia", broll=data.get("broll") or [], sync=1, got=got)
 
 
 def _bradd(inp, sheet, cfg, W, vid, doc):
@@ -454,6 +648,14 @@ def _bradd(inp, sheet, cfg, W, vid, doc):
         shutil.rmtree(tmp, ignore_errors=True)
     note = f"Video ni {dsrc:.0f} s; {BRMAX:.0f} s pertama yang disediakan" if dsrc - ss > BRMAX + 0.5 else ""
     _put(sheet, vid, mode="bradd", status="sedia", id=bid, vs=0, broll=data.get("broll") or [], note=note)
+    if not base:   # editor dah boleh terus; di belakang, klip baru ditolak ke video lain yang sama footage supaya ia dah ada bila video tu dibuka
+        try:
+            with _BRLOCK:
+                sent = _br_push(W, doc, pdir, bid)
+            if sent:
+                W.log.info("br %s (%s) dikongsi ke %s", bid, vid, ", ".join(sent))
+        except Exception as e:
+            W.log.warning("br tolak gagal (%s): %s", vid, e)
 
 
 def _hd(inp, sheet, cfg, W, vid, doc):

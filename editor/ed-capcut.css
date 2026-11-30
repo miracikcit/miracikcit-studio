@@ -103,7 +103,6 @@ html.pwa body { padding-block: 0 28px; }
   html.pwa .words.edrows { display: block; padding: 4px 8px; }
   html.pwa .edrow { display: flex; gap: 10px; align-items: flex-start; padding: 7px 4px; border-bottom: 1px solid var(--line); border-radius: 8px; }
   html.pwa .edrow:last-child { border-bottom: 0; }
-  html.pwa .edrow:has(.w.now) { background: var(--brownsoft); }
   html.pwa .edrow .edt { flex: 0 0 auto; min-width: 52px; border: 0; background: none; padding: 2px 0; font: 600 12px var(--mono); color: var(--muted); text-align: left; cursor: pointer; font-variant-numeric: tabular-nums; }
   html.pwa .edrow:has(.w.now) .edt { color: var(--fg); }
   html.pwa .edrow .edws { display: flex; flex-wrap: wrap; gap: 3px 2px; min-width: 0; }
@@ -443,7 +442,7 @@ html.pwa #panel > .cccap #ccHl.ready { background: #cdb4f2; color: #1d1b1a; bord
 html.pwa #panel > .cccap #ccHl.on { background: #1d1b1a; color: #fff; }
 /* B2: senarai perkataan rapat macam ayat; baris yang sedang main = garis teal di kiri; perkataan highlight bergaris bawah, bukan kotak penuh. */
 html.pwa .edrow { gap: 8px; padding: 6px 4px 6px 7px; border-left: 3px solid transparent; border-radius: 0; }
-html.pwa .edrow:has(.w.now) { background: rgba(88,200,214,.09); border-left-color: #58c8d6; }
+/* p64 (30 Nov 2026, Mira: "highlight perenggan tu kau boleh buang"): baris semasa tiada lagi latar / garis teal; hanya perkataan semasa bertanda, dan senarai turun sendiri ikut main. */
 html.pwa .edrow .edt { min-width: 34px; font-size: 11px; padding-top: 4px; }
 html.pwa .edrow .edws { gap: 1px 0; }
 html.pwa .edrow .w { padding: 1px 2.5px; }
@@ -497,3 +496,6 @@ html.pwa .edrow .w.ccfn, html.pwa .words .w.ccfn { background: #e8c15a; color: #
 
 /* p58 (30 Nov 2026): helaian pilih dalam tab Potong (B-roll / sambungan / kelajuan dipilih): butang + footage disorok supaya tak menindih baris B-roll */
 html.pwa.edsheet.edtab-Potong .ccadd { display: none !important; }
+
+/* p64: mod Perenggan: perkataan semasa = cip teal yang sama dengan mod Baris (dulu kuning dengan tulisan cerah, susah dibaca) */
+html.pwa #words .w.now, html.pwa #words .w.hlw.now { background: #58c8d6; color: #06262b; border-radius: 4px; }
