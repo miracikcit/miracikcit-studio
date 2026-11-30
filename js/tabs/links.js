@@ -15,7 +15,10 @@ function prodDone(its,eds,g,sv){let d=-1;const st=its.map(i=>i.stage);
   if(rows.some(r=>isSettled(r)||r.posted.some(Boolean)))d=4;
   if((rows.length&&rows.every(r=>isSettled(r)||isPub(r)))||(!rows.length&&st.includes('published')))d=5;
   return d}
-function timeline(d,info){return `<div class="tl" role="list" aria-label="Status produk">${PSTEPS.map((s,i)=>`<div role="listitem" class="s${i<=d?' d':i===d+1?' cur':''}"><i>${i<=d?IC.check:''}</i><span>${s}</span></div>`).join('')}</div>${info?`<div class="meta" style="margin-top:6px">${info}</div>`:''}`}
+/* 30 Nov (Mira): bulatan = butang bila ada `key` (pjGo dalam projects.js bawa ke kad kerja dalam tab berkenaan) */
+function timeline(d,info,key,steps){steps=steps||PSTEPS;const lab=s=>esc(s).replace('Storyboard','Story&shy;board');
+  return `<div class="tl${key?' tlgo':''}" role="${key?'group':'list'}" aria-label="Status">${steps.map((s,i)=>{const c='s'+(i<=d?' d':i===d+1?' cur':''),inn=`<i>${i<=d?IC.check:''}</i><span>${lab(s)}</span>`;
+    return key?`<button type="button" class="${c}" data-act="pjGo" data-id="${esc(key)}" data-x="${i}" data-n="${d}" aria-label="${esc(s)}${i<=d?' (siap)':i===d+1?' (sekarang)':''}: buka kad">${inn}</button>`:`<div role="listitem" class="${c}">${inn}</div>`}).join('')}</div>${info?`<div class="meta" style="margin-top:6px">${info}</div>`:''}`}
 function products(sv){const gs=sv?sv.groups.filter(g=>g.tab==='PRODUCTS'):[];
   const live=S.items.filter(it=>it.stage&&it.stage!=='ideas'&&(it.productId||it.brand));const used=new Set();
   const out=gs.map(g=>{const its=live.filter(it=>itMatch(it,g.name));its.forEach(i=>used.add(i.id));const eds=S.editor.filter(e=>pMatch(e.name,g.name));return {g,name:g.name,its,eds}});
@@ -30,7 +33,7 @@ function prodSheetView(){const sv=sheetView();
   const list=gs.slice().sort((a,b)=>(+b.no||0)-(+a.no||0)).filter(g=>hit('lk',g.no,g.name));const miss=gs.filter(g=>!g.shopee).length;
   const extra=S.items.filter(it=>it.shopee&&!gs.some(g=>g.shopee===it.shopee));
   const ongo=list.filter(g=>pm.get(g).d<5),done=list.filter(g=>pm.get(g).d>=5);
-  const body=(g,small)=>`${small?'':`<div class="rowh"><span class="bigno">${esc(g.no)}</span><div style="flex:1;min-width:0"><h3>${esc(g.name)}</h3></div></div>`}${timeline(pm.get(g).d,prodInfo(pm.get(g),sv))}${lsBestRow(S.items.filter(x=>x.listingBest&&itMatch(x,g.name)))}
+  const body=(g,small)=>`${small?'':`<div class="rowh"><span class="bigno">${esc(g.no)}</span><div style="flex:1;min-width:0"><h3>${esc(g.name)}</h3></div></div>`}${timeline(pm.get(g).d,prodInfo(pm.get(g),sv),'g|'+g.start)}${lsBestRow(S.items.filter(x=>x.listingBest&&itMatch(x,g.name)))}
     <label class="f" style="margin-top:12px"><span>Shopee</span>${bar('ls-'+g.start,g.start+'|s',g.shopee,'https://s.shopee.com.my/...')}</label>
     <label class="f"><span>TikTok</span>${bar('lt-'+g.start,g.start+'|t',g.tt,'https://vt.tiktok.com/...')}</label>
     <div class="btns" style="justify-content:flex-end"><button class="btn sm" data-act="lkBoth" data-id="${g.start}">Both</button><button class="btn sm solid tab" data-act="lkSave" data-id="${g.start}">Simpan ke sheet</button></div>`;
@@ -40,7 +43,7 @@ function prodSheetView(){const sv=sheetView();
   ${done.length?`<details class="col card glass pubgrp"${ui.pubOpen?' open':''} data-pubgrp="1"><summary><div class="rowh" style="align-items:center"><div><p class="eyebrow" style="margin:0">Dah published</p><h3>${done.length} produk</h3></div><span class="ic chev">${IC.chev}</span></div></summary>
     <div class="list" style="margin-top:12px">${done.map(g=>`<details class="col pubrow"><summary><div class="rowh" style="align-items:center"><span class="bigno" style="font-size:18px;min-width:30px">${esc(g.no)}</span><div style="flex:1;min-width:0"><strong>${esc(g.name)}</strong></div><span class="ic chev">${IC.chev}</span></div></summary><div style="margin-top:10px">${body(g,1)}</div></details>`).join('')}</div></details>`:''}
   ${extra.length?`<p class="eyebrow" style="margin-top:22px">Link dari nota, belum dalam sheet · ${extra.length}</p><div class="list">${extra.map(it=>`<div class="card glass"><div class="rowh"><div><h3>${esc(it.title)}</h3><div class="meta">${esc(it.shopee)}</div></div><button class="btn icon sm" data-act="copy" data-x="${esc(it.shopee)}" aria-label="Copy">${IC.copy}</button></div></div>`).join('')}</div>`:''}`};
-const prodPipeline=list=>list.length?`<p class="eyebrow" style="margin-top:6px">Dalam proses, belum masuk sheet · ${list.length}</p><div class="list" style="margin-bottom:8px">${list.map(p=>`<div class="card glass"><h3>${esc(p.name)}</h3>${timeline(p.d,prodInfo(p))}${p.its[0]?linkRow(p.its[0]):''}</div>`).join('')}</div>`:'';
+const prodPipeline=list=>list.length?`<p class="eyebrow" style="margin-top:6px">Dalam proses, belum masuk sheet · ${list.length}</p><div class="list" style="margin-bottom:8px">${list.map(p=>`<div class="card glass"><h3>${esc(p.name)}</h3>${timeline(p.d,prodInfo(p),p.its[0]?'s|'+p.its[0].id:'')}${p.its[0]?linkRow(p.its[0]):''}</div>`).join('')}</div>`:'';
 AFTER.links=()=>{const d=document.querySelector('details[data-pubgrp]');if(d)d.addEventListener('toggle',()=>{ui.pubOpen=d.open})};
 /* Baris link di bawah slider: dari kad To Shoot (auto sync ke Sheet bila produk dah masuk Sheet) */
 function linkRow(it){const b=(u,l,cls)=>u?`<a class="btn sm solid ${cls}" href="${esc(u)}" target="_blank" rel="noopener">${IC.ext}${l}</a><button type="button" class="btn icon sm" data-act="copy" data-x="${esc(u)}" aria-label="Copy link ${l}">${IC.copy}</button>`:'';

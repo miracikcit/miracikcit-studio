@@ -1133,3 +1133,17 @@ button.sellb.on.h:not(.sellg *){border-radius:999px}
 .skshot .skln>span{font-size:14px}.skshot .skln>span.skck{flex-direction:row;gap:3px}
 .skck button{width:28px;height:28px}
 .skshot.on .skkm b,.skshot.on .skln mark{text-decoration:none}
+/* 30 Nov (Mira): Projects = Jobs / Creatives + cip Paid / Sample; bulatan timeline boleh ditekan (pjGo) */
+.prmain{display:flex;width:100%;margin:0 0 10px}.prmain button{flex:1;min-height:38px;font-size:11px}
+.prsub{margin:0 0 14px;align-items:center}.prsub .pbf{min-height:30px;padding:5px 12px}.prsub .pbf.sheet{margin-left:auto;border-style:dashed}
+.prsub .pbf.on{background:var(--c);border-color:var(--c)}
+.prcre{gap:6px;margin:0 0 12px;flex-wrap:nowrap}
+.kchip.cre{background:#F1DDE1;color:#9A4F5D}
+.tl .s span{display:block;padding:0 1px;hyphens:manual;-webkit-hyphens:manual}
+.tl.tlgo .s{background:none;border:0;margin:0;padding:3px 0 4px;font-family:inherit;font-size:9px;cursor:pointer;border-radius:10px;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.tl.tlgo .s:before{top:11px}
+.tl.tlgo .s i{transition:transform .15s}
+.tl.tlgo .s:active i{transform:scale(.85)}
+.tl.tlgo .s.cur i{box-shadow:inset 0 0 0 2.5px var(--c),0 0 0 4px rgba(90,143,181,.22),0 2px 8px rgba(90,143,181,.35)}
+.tl.tlgo .s:focus-visible{outline:2px solid var(--c);outline-offset:1px}
+@media (hover:hover){.tl.tlgo .s:hover i{transform:scale(1.12)}}
