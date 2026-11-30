@@ -1959,7 +1959,7 @@ input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; }
 .catbar.two .cr + .cr { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--gline); }
 .catbar .cat.sub { font-size: 12px; padding: 5px 11px; }
 </style>
-<link rel="stylesheet" href="../../ed-capcut.css?v=3717ddf1d6">
+<link rel="stylesheet" href="../../ed-capcut.css?v=3d2157bc86">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="i-fback" viewBox="0 0 24 24"><path d="M15 6L7 12l8 6z" fill="currentColor"/><path d="M18 5v14"/></symbol>
@@ -2074,9 +2074,9 @@ input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; }
 <audio id="vo" preload="metadata"></audio>
 <audio id="bgm" loop preload="none"></audio>
 
-<script src="../../../js/config.js?v=3717ddf1d6"></script>
-<script src="../../../js/runtime.js?v=3717ddf1d6"></script>
-<script src="../../ed-boot.js?v=3717ddf1d6"></script>
+<script src="../../../js/config.js?v=3d2157bc86"></script>
+<script src="../../../js/runtime.js?v=3d2157bc86"></script>
+<script src="../../ed-boot.js?v=3d2157bc86"></script>
 <script>
 const T0 = performance.now(), DIAG = { id: Date.now().toString(36), ua: navigator.userAgent.slice(0, 120), w: innerWidth, marks: {}, long: [], taps: [] };
 const mark = n => { DIAG.marks[n] = Math.round(performance.now() - T0); };
@@ -2402,6 +2402,7 @@ const skCls = id => { const v = vSkin(id); return (v.sk ? " sk-" + v.sk : "") + 
 function keyName(key) {
   const g = key.slice(0, key.indexOf(":")), id = key.slice(key.indexOf(":") + 1), v = vSkin(id), suf = v.sk ? ` · ${(SKINS.find(x => x[0] === v.sk) || [0, v.sk])[1]}${v.tn ? " " + (TONES.find(x => x[0] === v.tn) || [0, v.tn])[1] : ""}` : "";
   if (g === "fx") return ((fxDef(id) || [0, id])[1]) + suf;
+  if (g === "gset") return (GSETS.find(q => q.id === id) || { n: id }).n;   /* p41 */
   if (g === "hook") return ((HOOKS.find(h => String(h[0]) === vBase(id)) || [0, "Hook " + id])[1]) + suf;
   if (OPTS[g]) return (OPTS[g].find(o => o.id === id) || { n: id }).n;
   if (g === "titleFx" || g === "capFx") return (FX[id] || { n: id }).n;
@@ -2410,7 +2411,7 @@ function keyName(key) {
   if (g === "look") return (LOOKS.find(l => l.id === id) || { n: id }).n;
   return id;
 }
-const CATN = { fx: "Effects", hook: "Gaya tajuk", pal: "Palette", font: "Fonts", capStyle: "Gaya caption", trans: "Transitions", titleFx: "Animasi tajuk", capFx: "Animasi caption", preset: "Preset warna", zoom: "Zoom", look: "Looks", efek: "Zoom" };
+const CATN = { gset: "Set gaya", fx: "Effects", hook: "Gaya tajuk", pal: "Palette", font: "Fonts", capStyle: "Gaya caption", trans: "Transitions", titleFx: "Animasi tajuk", capFx: "Animasi caption", preset: "Preset warna", zoom: "Zoom", look: "Looks", efek: "Zoom" };
 const lk = key => `<span class="lk"><button class="lkb y" data-like="${esc(key)}" aria-pressed="${liked(key)}" aria-label="Suka gaya ni" title="Aku suka gaya ni">✅</button><button class="lkb n" data-nope="${esc(key)}" aria-label="Tak suka, buang dari editor" title="Tak suka: buang dari editor">❌</button></span>`;
 const vis = g => OPTS[g].filter(o => ok(g + ":" + o.id) || S.style[g] === o.id);
 function prefsNeed() { const out = []; ["pal", "font", "capStyle", "trans"].forEach(g => { const n = OPTS[g].filter(o => ok(g + ":" + o.id)).length; if (n < 6) out.push(`${CATN[g]}: tinggal ${n}, perlu ${6 - n} design baru`); }); const np = GRADE_PRESETS.filter(p => p[0] !== "none" && ok("preset:" + p[0])).length; if (np < 6) out.push(`Preset warna: tinggal ${np}, perlu ${6 - np} design baru`); const nz = ZOOMS.filter(z => ok("zoom:" + z[0])).length; if (nz < 6) out.push(`Zoom: tinggal ${nz}, perlu ${6 - nz} design baru`); return out; }
@@ -2506,6 +2507,35 @@ const LOOKS = [
   { id: "bigword", n: "Big Word", d: "Subtitle pil hitam + highlight perkataan gergasi (Hg).", s: { pal: "putih", font: "pop", capStyle: "pilhitam", trans: "cut", punch: true, titlePos: "top", titleOutline: false, titleFx: "slam", capFx: "fade" }, x: { capPos: "dada", ttLast: "g" } },   /* p38 */
   { id: "miracikcit", n: "Miracikcit", d: "Gaya kau sekarang.", s: { pal: "brand", font: "campur", capStyle: "biasa", trans: "cut", punch: false, titlePos: "left", titleOutline: false, titleFx: "land", capFx: "fade" } }
 ];
+/* p41 Set Gaya: satu set = templat tajuk (hook) + palet + fon caption + gaya caption. Parameter sedia ada sahaja, render tak berubah. */
+const GSETS = [
+  { id: "halus", n: "Halus + Tebal", hook: "7", s: { pal: "putih", font: "pop", capStyle: "biasa" } },
+  { id: "krim", n: "Tangan + Krim", hook: "8", s: { pal: "krim", font: "retro", capStyle: "biasa" } },
+  { id: "pastel", n: "Italic + Pastel", hook: "9", s: { pal: "pink", font: "bigb", capStyle: "bigkey" } },
+  { id: "tinggi", n: "Huruf Tinggi", hook: "a", s: { pal: "brand", font: "gothic", capStyle: "biasa" } },
+  { id: "butter", n: "Butter + Italic", hook: "d", s: { pal: "butter", font: "italic", capStyle: "biasa" } },
+  { id: "campur", n: "Pastel Campur", hook: "e", s: { pal: "rose", font: "pop", capStyle: "biasa" } },
+  { id: "sign", n: "Sans + Tandatangan", hook: "f", s: { pal: "putih", font: "caslon", capStyle: "biasa" } }
+];
+let gsOpen = true;
+function gsOn(g) { const hx = hookFx(), st = S.style; return (!hx || (hx.k === "e-hook" + g.hook && !hx.sk && !hx.fset)) && Object.keys(g.s).every(k => st[k] === g.s[k]); }
+function gsRow(smp) {
+  const sm = smp || hookFx() || { a: "", text: "tajuk", b: "" }, list = GSETS.filter(g => ok("gset:" + g.id));
+  return `<div class="row gsrow"><span class="lab">Set gaya<button class="chip gstog" data-gstog="1">${gsOpen ? "Sorok" : "Tunjuk"}</button></span><div class="grid gsgrid">${gsOpen ? list.map(g => `<div class="opt"><button class="mini hk" aria-pressed="${gsOn(g)}" data-gset="${g.id}" aria-label="Guna set ${esc(g.n)}"><div>${effectHTML({ a: sm.a || "", text: sm.text || "", b: sm.b || "", items: [""], k: "e-hook" + g.hook, al: "", ol: 0, fx: "" }, photoUrl)}</div></button><h3>${esc(g.n)}</h3><p></p>${lk("gset:" + g.id)}</div>`).join("") : ""}</div></div>`;
+}
+function gsApply(id) {
+  const g = GSETS.find(q => q.id === id); if (!g) return; snapshot();
+  const hx = hookFx();
+  if (!hx) {   /* video tanpa tajuk editor: gaya dulu, kemudian tambah tajuk templat set (laluan data-hadd sedia ada) */
+    S.ttLast = g.hook; S.style = { ...S.style, ...g.s }; refreshGroups();
+    const hb = document.createElement("button"); hb.dataset.hadd = "e-hook" + g.hook; hb.hidden = true; $("panel").appendChild(hb); hb.click(); hb.remove(); return toast(`Set "${g.n}" dipakai`);
+  }
+  hx.k = "e-hook" + g.hook; delete hx.sk; delete hx.tn; delete hx.ff; delete hx.fset;
+  S.stickers.forEach(y => { if (y.hl && /^e-hook/.test(y.k)) { y.k = "e-hook" + g.hook; delete y.ff; delete y.fset; y.tn = ttTn(y); } });
+  S.ttLast = g.hook; S.style = { ...S.style, ...g.s };
+  touched(); refreshGroups(); drawStickers(); drawTimeline(); drawPanel(); drawStageStatic(); toast(`Set "${g.n}" dipakai`);
+  return hookDemo();
+}
 const BRAND_KEYS = ["pal", "font", "capStyle", "trans", "punch", "titlePos", "titleOutline", "titleFx", "capFx"];
 const DEF_STYLE = { pal: "brand", font: "campur", capStyle: "biasa", trans: "cut", punch: false, titlePos: "left", titleOutline: false, titleFx: "land", capFx: "fade", more: [], note: "" };
 const optOf = (g, id) => OPTS[g].find(o => o.id === id) || OPTS[g][0];
@@ -3092,12 +3122,12 @@ const hltOn = (h, t) => h && h.kind === t[1] && h.look === t[2] && (h.color || "
    Perkataan highlight tak keluar dalam caption video (S.hlHideCap, lalai ON) tapi kekal dalam senarai caption. */
 const hlHid = () => S.hlHideCap === false ? new Set() : new Set((HLS || []).filter(h => h.tt).flatMap(h => h.ids));
 const ttHidden = () => { try { return JSON.parse(localStorage.getItem("ttHide") || "[]"); } catch (e) { return []; } };
-const ttVisible = () => HOOKS.filter(q => !ttHidden().includes(String(q[0])));
+const ttVisible = () => HOOKS.filter(q => GSETS.some(g => g.hook === String(q[0])) && !ttHidden().includes(String(q[0])));   /* p41 */
 function hlTabPanel() {
   { const sx = S.stickers[stSel]; if (sx && sx.hl) { hlSel = +sx.hl.slice(1); hlScope = "one"; } }
   if (!HLS.length) return `<div class="row"><div class="note">Belum ada perkataan highlight. Dalam tab Caption, tekan satu perkataan kemudian ★ Jadi highlight.</div><div class="chips"><button class="chip" id="hlAuto">Pilih auto</button><button class="chip" data-gotab="Caption">Ke tab Caption</button></div></div>`;
   const cur = HLS.find(q => q.id === hlSel) || HLS[0]; hlSel = cur.id; hlScope = "one";
-  return `<div class="row ttop" id="ttTop"><div class="chips hlwl">${HLS.map(h => `<button class="chip" aria-pressed="${h.id === cur.id}" data-ttpick="${h.id}">${esc(h.text.slice(0, 22))}</button>`).join("")}</div>
+  return `${gsRow(ttOf(cur.id))}<div class="row ttop" id="ttTop"><div class="chips hlwl">${HLS.map(h => `<button class="chip" aria-pressed="${h.id === cur.id}" data-ttpick="${h.id}">${esc(h.text.slice(0, 22))}</button>`).join("")}</div>
     ${cur.tt ? ttEditor(cur) : ""}<div class="grid ttgrid">${ttCards(cur)}</div>
     <div class="chips" style="margin-top:8px">${chip("Sorok perkataan highlight dari caption video", S.hlHideCap !== false, 'id="hlHideCap"')}<button class="chip" data-gotab="Caption">+ Pilih perkataan (Caption)</button>${ttHidden().length ? `<button class="chip" id="ttUnhide">Pulihkan ${ttHidden().length} template</button>` : ""}</div></div>`;
 }
@@ -3872,13 +3902,12 @@ function bPanel(only) {
       <div class="row"><span class="lab">Kedudukan tajuk</span><div class="chips">${chip("Atas", posOf === "top", 'data-tp="top"')}${chip("Tengah", posOf === "mid", 'data-tp="mid"')}${chip("Bawah", posOf === "bot", 'data-tp="bot"')}${chip("Kiri", posOf === "left", 'data-tp="left"')}${chip("Kanan", posOf === "right", 'data-tp="right"')}</div></div>
       ${(() => { const ty = hx ? (+hx.ty || 0) : (+st.titleY || 0); return `<div class="row"><label class="lab" for="titleYR">Naik / turun tajuk: <span id="titleYV">${ty > 0 ? "+" : ""}${ty}</span></label><input id="titleYR" type="range" min="-400" max="400" step="10" value="${ty}"><span class="legend">Kiri = naik, kanan = turun. Tekan dua kali untuk balik ke 0.</span></div>`; })()}
       <div class="row"><span class="lab">Huruf</span><div class="chips">${chip("Filled", !out, 'data-tout="0"')}${chip("Outline", out, 'data-tout="1"')}</div></div>
-      <div class="row"><span class="lab">Gaya tajuk</span><div class="grid">${hkList.map(hkCard).join("")}</div>
-      ${hx ? "" : `<span class="legend">Enam gaya di atas ialah tajuk gaya editor (tiga baris + nama produk). Di bawah ni gaya tajuk biasa.</span><div class="grid">${ts.map(o => { const up = o.ku === "uppercase" ? keyW.toUpperCase() : o.ku === "capitalize" ? keyW[0].toUpperCase() + keyW.slice(1) : keyW; return card("font", o, `<div style="color:#fff"><span style="font:${o.hs} ${o.hw} ${(11 * (o.hz || 1)).toFixed(1)}cqw ${q(o.hf)}">${esc(plain)}</span><br><span style="font:${o.ks} ${o.kw} ${Math.min(19, 86 / (up.length * (o.fit || .55))).toFixed(1)}cqw ${q(o.kf)};color:${optOf("pal", o.pal || st.pal).k};${o.kst ? "-webkit-text-stroke:.5cqw currentColor" : ""}">${esc(up)}</span></div>`, st.font === o.id); }).join("")}</div>`}</div>
+      ${gsRow(smp)}
       <div class="row"><span class="lab">Animasi tajuk</span>${hx ? `<div class="chips">${HOOK_FX.map(([id, nm]) => chip(nm, (hx.fx || "pop") === id, `data-hfx="${id}"`)).join("")}</div>` : `<div class="grid">${fxList("title").map(([id, x]) => fxCard("title", id, x, `<div style="font:700 15cqw var(--hf);color:#fff" data-fx="${id}">${fxUnits(keyW, id, 0).html}</div>`)).join("")}</div>`}</div>
       <div class="row"><button class="chip" id="hookReplay">▶ Main semula tajuk</button></div>`;
   } else if (key === "capStyle") {
     const modeTip = { frasa: "2–4 perkataan", short: "1–2 perkataan, ringkas dan jelas", single: "Keluar perkataan satu-satu", line: "Sehingga 4 perkataan, dua baris" }[S.capMode];
-    main = `<div class="row"><span class="lab">Mod caption: ${modeTip}</span><div class="chips">${chip("Frasa", S.capMode === "frasa", 'data-cm="frasa"')}${chip("Short", S.capMode === "short", 'data-cm="short"')}${chip("Single", S.capMode === "single", 'data-cm="single"')}${chip("Line", S.capMode === "line", 'data-cm="line"')}</div></div>
+    main = `${gsRow()}<div class="row"><span class="lab">Mod caption: ${modeTip}</span><div class="chips">${chip("Frasa", S.capMode === "frasa", 'data-cm="frasa"')}${chip("Short", S.capMode === "short", 'data-cm="short"')}${chip("Single", S.capMode === "single", 'data-cm="single"')}${chip("Line", S.capMode === "line", 'data-cm="line"')}</div></div>
       <div class="row"><label class="lab" for="capSize">Saiz caption: <span id="capSizeV">${Math.round(S.capSize * 100)}%</span></label><input id="capSize" type="range" min="60" max="200" step="5" value="${Math.round(S.capSize * 100)}"></div>
       <div class="row"><label class="lab" for="capGap">Jarak antara perkataan: <span id="capGapV">${Math.round((S.capGap ?? 1) * 100)}%</span></label><input id="capGap" type="range" min="0" max="300" step="10" value="${Math.round((S.capGap ?? 1) * 100)}"></div>
       <div class="row"><span class="lab">Kedudukan caption</span><div class="chips">${chip("Auto", S.capPos === "auto", 'data-cp="auto"')}${chip("Bottom", S.capPos === "bawah", 'data-cp="bawah"')}${chip("Chest", S.capPos === "dada", 'data-cp="dada"')}${chip("Scatter", S.capPos === "scatter", 'data-cp="scatter"')}</div>${S.capPos === "scatter" ? `<span class="legend">Beralih-alih sekitar tengah frame, tak semak apa yang ada di situ.</span>` : S.capPos === "auto" ? `<span class="legend">Auto: setiap caption ambil ruang kosong dalam safe zone, tak tindih sticker, effect${D.face ? " atau muka kau" : ""}. Render guna tempat yang sama.</span>` : ""}</div>
@@ -4885,6 +4914,8 @@ document.addEventListener("click", e => {
   if (d.add) { snapshot(); S.sfx.push({ f: d.add, t: +pos.toFixed(2) }); clearPick(); sfxSel = S.sfx.length - 1; touched(); drawPanel(); return drawTimeline(); }
   if (d.stdel !== undefined) return removeSticker(+d.stdel);
   if (d.evid !== undefined && stSel >= 0) { snapshot(); const y = S.stickers[stSel]; if (d.evid) y.vid = d.evid; else delete y.vid; touched(); drawStickers(); showStickers(); return drawPanel(); }
+  if (d.gset) return gsApply(d.gset);   /* p41 */
+  if (d.gstog) { gsOpen = !gsOpen; return drawPanel(); }
   if (d.hks) { const hx = hookFx(); if (hx) { snapshot(); const v = vSkin(d.hks); hx.k = "e-hook" + vBase(d.hks); if (v.sk) hx.sk = v.sk; else delete hx.sk; if (v.tn) hx.tn = v.tn; else delete hx.tn; touched(); drawPanel(); return hookDemo(); } }
   if (d.readd !== undefined) { snapshot(); const list = d.readd === "all" ? origMissing().map(m => m.i) : [+d.readd]; list.forEach(readdOrig); clearPick(); touched(); draw(); return toast(list.length > 1 ? `${list.length} effects ditambah balik` : "Effect ditambah balik"); }
   if (d.fp) { if (d.v === "buang" && (d.fp === "src" || d.fp === "list") && !canDeleteSrc()) return toast("Hanya masa render final video terakhir"); S.final[d.fp] = d.v; if (d.fp === "render" && !canDeleteSrc()) { S.final.src = "simpan"; S.final.list = "simpan"; } touched(); return drawPanel(); }

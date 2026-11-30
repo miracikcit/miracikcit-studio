@@ -592,7 +592,7 @@
   function items(p, tab) {
     const out = []; let after = false;
     [...p.children].forEach(el => {
-      if (el.classList.contains('ccpseg') || el.hidden) return;
+      if (el.classList.contains('ccpseg') || el.classList.contains('ccteks') || el.hidden) return;
       if (tab === 'Highlight' && el.id === 'ttTop') {
         [...el.children].forEach(c => out.push([c, c.classList.contains('hlwl') ? '' : c.classList.contains('grid') ? 'pick' : 'set']));
         return;
@@ -607,9 +607,30 @@
     });
     return out;
   }
+  /* p41 (30 Nov 2026, Mira lulus lakaran): tab Teks. Title, Caption dan Highlight di bawah SATU ikon rel; tiga cip di atas panel
+     tukar antara tiga tab enjin (klik butang #tabs yang disorok). Bar bahagian (.ccpseg) duduk dalam baris yang sama (.ccslot). */
+  const TEKS = [['Title', 'Tajuk'], ['Caption', 'Caption'], ['Highlight', 'Highlight']];
+  function teks(p, tab) {
+    let tk = p.querySelector(':scope > .ccteks');
+    const have = TEKS.filter(x => document.querySelector(`#tabs [data-tab="${x[0]}"]`));
+    if (!TEKS.some(x => x[0] === tab) || have.length < 2) { if (tk) { const b = tk.querySelector('.ccpseg'); if (b) p.prepend(b); tk.remove(); } return null; }
+    const sig = have.map(x => x[0]).join(',');
+    if (!tk || tk.dataset.sig !== sig) {
+      const old = tk && tk.querySelector('.ccpseg'); if (tk) tk.remove();
+      tk = document.createElement('div'); tk.className = 'ccteks'; tk.dataset.sig = sig; tk.setAttribute('role', 'group'); tk.setAttribute('aria-label', 'Teks');
+      tk.innerHTML = have.map(x => `<button type="button" data-cct="${x[0]}">${x[1]}</button>`).join('') + '<span class="ccslot"></span>';
+      tk.addEventListener('click', e => { const b = e.target.closest('button[data-cct]'); if (!b) return; e.stopPropagation(); const t = document.querySelector(`#tabs [data-tab="${b.dataset.cct}"]`); if (t) t.click(); });
+      if (old) tk.lastElementChild.appendChild(old);
+    }
+    if (p.firstElementChild !== tk) p.prepend(tk);
+    tk.querySelectorAll('button[data-cct]').forEach(b => b.setAttribute('aria-pressed', b.dataset.cct === tab));
+    return tk;
+  }
   function apply() {
     const p = $('panel'); if (!p) return;
-    const tab = tabNow(), ord = ORDER[tab]; let bar = p.querySelector(':scope > .ccpseg');
+    const tab = tabNow(), ord = ORDER[tab], tk = teks(p, tab); let bar = p.querySelector('.ccpseg');
+    { const tl = document.querySelector('#tabs [data-tab="Title"]'); if (tl && tl.title !== 'Teks') { tl.title = 'Teks'; tl.setAttribute('aria-label', 'Teks'); const lb = tl.querySelector('.tlab'); if (lb) lb.textContent = 'Teks'; } }
+    const put = b => { if (tk) { const sl = tk.lastElementChild; if (b.parentNode !== sl) sl.appendChild(b); } else if (p.firstElementChild !== b) p.prepend(b); };
     if (!ord) { if (bar) bar.remove(); return; }
     const its = items(p, tab), kinds = ord.filter(k => its.some(x => x[1] === k));
     if (kinds.length < 2) { if (bar) bar.remove(); its.forEach(x => x[0].removeAttribute('data-ccoff')); return; }
@@ -625,8 +646,8 @@
       bar.style.gridTemplateColumns = `repeat(${kinds.length}, 1fr)`;
       bar.innerHTML = kinds.map(k => `<button type="button" data-ccs="${k}" aria-label="${SEG[k][0]}" title="${SEG[k][0]}">${svg(SEG[k][1])}</button>`).join('');
       bar.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation(); cur[tabNow()] = b.dataset.ccs; apply(); p.scrollTop = 0; });
-      p.prepend(bar);
-    } else if (p.firstElementChild !== bar) p.prepend(bar);
+      put(bar);
+    } else put(bar);
     bar.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.ccs === cur[tab]));
     its.forEach(([el, k]) => { if (k && k !== cur[tab]) el.setAttribute('data-ccoff', '1'); else el.removeAttribute('data-ccoff'); });
   }

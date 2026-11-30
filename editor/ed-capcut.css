@@ -397,3 +397,19 @@ html.pwa .ccmore::before { content: "\22EF"; font: 700 22px/1 var(--display); }
 /* safe zone */
 html.pwa .ccside .ccsafe { order: -1; }
 html.pwa .ccside .ccsafe[aria-pressed="true"] { background: #58c7d6; border-color: #58c7d6; color: #06262b; }
+
+/* ===== p41 (30 Nov 2026, Mira lulus lakaran Set Gaya): tab Teks (Title + Caption + Highlight satu ikon rel) dan jalur Set gaya ===== */
+html.pwa .stagecol .tab[data-tab="Caption"], html.pwa .stagecol .tab[data-tab="Highlight"] { display: none !important; }
+html.pwa.edtab-Caption .stagecol .tab[data-tab="Title"], html.pwa.edtab-Highlight .stagecol .tab[data-tab="Title"] { background: var(--fg); color: #0d0d11; }
+html.pwa #panel .ccteks { position: sticky; top: -12px; z-index: 6; display: flex; align-items: center; gap: 4px; margin-bottom: 8px; padding: 3px; border-radius: 14px; background: var(--glass); border: 1px solid var(--line); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+html.pwa #panel .ccteks > button { flex: none; border: 0; background: none; color: var(--fg); opacity: .7; font: inherit; font-size: 12.5px; font-weight: 600; line-height: 1; padding: 9px 11px; border-radius: 11px; min-height: 0; }
+html.pwa #panel .ccteks > button[aria-pressed="true"] { background: var(--fg); color: #0d0d11; opacity: 1; }
+html.pwa #panel .ccteks .ccslot { flex: 1; min-width: 0; display: flex; justify-content: flex-end; }
+html.pwa #panel .ccteks .ccpseg { position: static; margin: 0; border: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; width: max-content; }
+html.pwa #panel .ccteks .ccpseg button { width: 38px; }
+html.pwa #panel .gsrow .lab { display: flex; align-items: center; justify-content: space-between; }
+html.pwa #panel .gsrow .gstog { min-height: 0; padding: 4px 10px; font-size: 11px; }
+html.pwa #panel .grid.gsgrid { display: flex !important; overflow-x: auto; gap: 6px; scrollbar-width: none; padding-bottom: 2px; }
+html.pwa #panel .grid.gsgrid::-webkit-scrollbar { display: none; }
+html.pwa #panel .grid.gsgrid > .opt { flex: 0 0 27%; min-width: 0; }
+html.pwa #panel .grid.gsgrid:empty { display: none !important; }
