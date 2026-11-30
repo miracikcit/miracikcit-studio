@@ -1967,7 +1967,7 @@ input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; }
 .catbar.two .cr + .cr { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--gline); }
 .catbar .cat.sub { font-size: 12px; padding: 5px 11px; }
 </style>
-<link rel="stylesheet" href="../../ed-capcut.css?v=378bead2c5">
+<link rel="stylesheet" href="../../ed-capcut.css?v=9507d8c1fb">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="i-fback" viewBox="0 0 24 24"><path d="M15 6L7 12l8 6z" fill="currentColor"/><path d="M18 5v14"/></symbol>
@@ -2082,9 +2082,9 @@ input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; }
 <audio id="vo" preload="metadata"></audio>
 <audio id="bgm" loop preload="none"></audio>
 
-<script src="../../../js/config.js?v=378bead2c5"></script>
-<script src="../../../js/runtime.js?v=378bead2c5"></script>
-<script src="../../ed-boot.js?v=378bead2c5"></script>
+<script src="../../../js/config.js?v=9507d8c1fb"></script>
+<script src="../../../js/runtime.js?v=9507d8c1fb"></script>
+<script src="../../ed-boot.js?v=9507d8c1fb"></script>
 <script>
 const T0 = performance.now(), DIAG = { id: Date.now().toString(36), ua: navigator.userAgent.slice(0, 120), w: innerWidth, marks: {}, long: [], taps: [] };
 const mark = n => { DIAG.marks[n] = Math.round(performance.now() - T0); };
@@ -2111,7 +2111,7 @@ setInterval(() => { if (playing) { diagSample(); if (performance.now() - wdSmpT 
 ["waiting", "stalled", "suspend", "seeking", "seeked", "playing", "pause"].forEach(ev => document.addEventListener(ev, e => { if (e.target && e.target.tagName === "VIDEO") { DIAG.ev = DIAG.ev || {}; const k = (e.target.id || "v") + ":" + ev; DIAG.ev[k] = (DIAG.ev[k] || 0) + 1; } }, true));
 let wdRlAt = 0;
 function wdReload(v, t) {   /* p12: seek tersangkut, muat semula video dan sambung pada masa t */
-  { const n = performance.now(); if (wdRlAt && n - wdRlAt < 4000) return; wdRlAt = n; }   /* p47 */
+  { const n = performance.now(); if (wdRlAt && n - wdRlAt < 4000) return; wdRlAt = n; v._hot = 0; }   /* p47 */
   DIAG.rl = (DIAG.rl || 0) + 1; try { v.pause(); } catch (e) {}
   const go = () => { try { v.currentTime = t; } catch (e) {} if (!playing) return; const p = v.play(); if (p && p.then) p.then(() => playLog("rl-ok"), e => playLog("rl:" + ((e && e.name) || "err"))); };
   v.addEventListener("loadedmetadata", go, { once: true }); v.load();
@@ -2776,7 +2776,8 @@ function touched() {
 let lastAt = "";
 async function remoteNewer() {
   if (!dbDoc || !lastAt) return null;
-  try { const sn = await dbDoc.get(); const d = sn.exists ? sn.data() : null; return d && d.at && d.at > lastAt ? d : null; } catch (e) { return null; }
+  try { const sn = await dbDoc.get(); if (sn.at !== undefined && !(sn.at > lastAt)) return null;   /* p48 */
+    const d = sn.exists ? sn.data() : null; return d && d.at && d.at > lastAt ? d : null; } catch (e) { return null; }
 }
 function applyRemote(d, lost) {
   const p0 = pos; freshState(); applyDoc(d); lastAt = d.at;
@@ -3572,7 +3573,7 @@ function glDraw() {
   const W = glW, H = Math.round(W * 16 / 9);
   if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
   gl.viewport(0, 0, W, H);
-  try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, v); } catch (e) { return glFail(); }
+  { const t1 = performance.now(); try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, v); } catch (e) { return glFail(); } slowLog("gl", t1); }
   const va = v.videoWidth / v.videoHeight, ca = W / H; let cr = [0, 0, 1, 1];
   if (va > ca) { const w = ca / va; cr = [(1 - w) / 2, 0, w, 1]; } else { const h = va / ca; cr = [0, (1 - h) / 2, 1, h]; }
   const g = glG, M = gradeMatrix(g);
@@ -3829,6 +3830,7 @@ function fireSfx(from, to) {
 function tick(now) {
   if (!playing) return;
   wdRaf++;
+  { const g = now - lastT; if (g > 50 && g < 5000) { DIAG.lf = DIAG.lf || []; if (DIAG.lf.length >= 20) DIAG.lf.shift(); DIAG.lf.push([Math.round(now - T0), Math.round(g)]); } }   /* p48 */
   const v = $("mv"), vo = $("vo"), dt = Math.min(.25, (now - lastT) / 1000 || 0); lastT = now;
   if (hasVO()) {
     const segs = voSegs(), cur = segs.find(g => pos < g.e + g.b - g.a - .001);
@@ -3847,7 +3849,7 @@ function tick(now) {
     const c = S.clips[curIdx]; if (!c) return stop();
     { /* p10 */ const ct = v.currentTime;
       if (!v.paused && (v.seeking || v.readyState >= 2) && Math.abs(ct - wdT) < .001) { wdN += dt;
-        if (wdN > (v.seeking ? .6 : .8) && now - wdKick > 1500) { wdKick = now; wdN = 0; DIAG.kick = (DIAG.kick || 0) + 1; diagSample(v.seeking ? "reload" : "kick");
+        if (wdN > (v._hot ? (v.seeking ? .6 : .8) : 1.5) && now - wdKick > 1500) { wdKick = now; wdN = 0; DIAG.kick = (DIAG.kick || 0) + 1; diagSample(v.seeking ? "reload" : "kick");
           if (v.seeking) { wdReload(v, ct); } else { /* p12 */
           v.pause(); try { v.currentTime = ct + .042; } catch (e) {} const p = v.play(); if (p && p.then) p.then(() => playLog("wd-ok"), e => playLog("wd:" + ((e && e.name) || "err"))); } } }
       else wdN = 0; wdT = ct; }
@@ -3862,21 +3864,29 @@ function tick(now) {
     } else stallT = 0;
     pos = startOf(curIdx) + Math.max(0, v.currentTime - c.pStart - (c.in - c.srcMin)) / (c.sp || 1);
   }
-  if (goAt && pos > goPos + .02) { playLog("go:" + Math.round(performance.now() - goAt)); goAt = 0; }   /* p47 */
+  if (goAt && pos > goPos + .02) { playLog("go:" + Math.round(performance.now() - goAt)); goAt = 0; if (!hasVO()) v._hot = 1; }   /* p47, p48 */
   if (pos >= endT() - .02) { stop(); seek(0); return; }
   const l = locate(pos), c = S.clips[l.i];
   if (c) {
     const want = proxyT(c, l.t);
     if (l.i !== curIdx && !v.seeking && Math.abs(v.currentTime - want) < .12 && (c.sp || 1) === v.playbackRate && $("mvb").paused) {   /* klip seterusnya bersambung terus dalam proxy: biar video jalan, jangan sentuh */
-      if (DIAG.sw.length < 40) DIAG.sw.push([Math.round(now - T0), l.i, "flow", +(v.currentTime - want).toFixed(2)]); curIdx = l.i; setVideoMute(); }
+      swLog([Math.round(now - T0), l.i, "flow", +(v.currentTime - want).toFixed(2)]); curIdx = l.i; setVideoMute(); }
     else if (l.i !== curIdx && swapTo(l.i, want)) { /* switched to the pre-seeked second video: no pause */ }
-    else if (l.i !== curIdx || (Math.abs(v.currentTime - want) > .8 && now - lastVS > 1500)) { curIdx = l.i; v.currentTime = want; lastVS = now; setVideoMute(); }
+    else if (l.i !== curIdx || (Math.abs(v.currentTime - want) > .8 && now - lastVS > 1500)) { swLog([Math.round(now - T0), l.i, l.i !== curIdx ? "seek" : "drift", +(v.currentTime - want).toFixed(2)]); curIdx = l.i; v.currentTime = want; lastVS = now; setVideoMute(); }
     preloadNext(l.i, (c.out - l.t) / (c.sp || 1), now, Math.abs(v.currentTime - want) < .07); preLat(now);
-    if (swapAt && v.currentTime > swapCT + .01) { if (DIAG.sw.length < 40) DIAG.sw.push(["run", Math.round(now - swapAt)]); swapAt = 0; }
+    if (swapAt && v.currentTime > swapCT + .01) { swapAt = 0; }
   }
   fireSfx(lastPos, pos); lastPos = pos;
-  if (now - lastPaint > 80) { lastPaint = now; drawHead(); } else if (CUT.live) { drawFx(); cutDraw(); }
+  if (now - lastPaint > 80) { lastPaint = now; const t1 = performance.now(); drawHead(); slowLog("head", t1); } else if (CUT.live) { drawFx(); const t1 = performance.now(); cutDraw(); slowLog("cut", t1); }
   requestAnimationFrame(tick);
+}
+/* p48 (30 Nov 2026): iPhone tak muat data video sebelum main pertama (poster sahaja), jadi Play pertama lambat dan video kedua belum sedia di sambungan pertama.
+   Sebaik editor dibuka, dua-dua video dimainkan senyap sekejap lalu dihentikan; kedudukan dipulihkan. */
+function primeV() {
+  ["mv", "mvb"].forEach(id => { const v = $(id); if (!v || v._pr || playing || scrubOn || dr || v.readyState >= 3) return; v._pr = 1; if (id === "mvb") v.dataset.pr = "1";
+    v.muted = true; let q; try { q = v.play(); } catch (e) { return; }
+    const done = ok => { if (v.id === "mv") { if (!playing) { if (ok) v.pause(); setVideoMute(); if (ok && !scrubOn && !dr) seek(pos); } playLog(ok ? "prime" : "prime-no"); } else if (ok && !playing) v.pause(); };
+    if (q && q.then) q.then(() => done(true), () => done(false)); });
 }
 function setPlayBtn() { $("playTx").textContent = playing ? "Pause" : "Play"; $("playIc").setAttribute("href", playing ? "#i-pause" : "#i-play"); $("play").setAttribute("aria-label", playing ? "Pause" : "Play"); }
 let stallT = 0, kickAt = 0, goAt = 0, goPos = 0;
@@ -3897,11 +3907,11 @@ function start() {
 }
 /* Smooth clip changes: a second, hidden copy of the proxy waits at the start of the next clip.
    At the cut the two swap ids, so every $("mv") call keeps pointing at the visible one. */
-let swapAt = 0, swapCT = 0, rollBias = .2, pre = null;  /* rollBias = berapa saat device ni perlukan untuk mula gerakkan video selepas play(); diukur terus pada setiap sambungan */
+let swapAt = 0, swapCT = 0, rollBias = (() => { try { const r = +localStorage.getItem("reelRoll"); return r >= .02 && r <= .6 ? r : .06; } catch (e) { return .06; } })(), pre = null;   /* p48: mula dari 0.06 (dulu 0.2: sambungan pertama terlangkau ~0.2 s pada device laju); device perlahan = frame pertama klip baru tertahan sekejap, tiada isi hilang */  /* rollBias = berapa saat device ni perlukan untuk mula gerakkan video selepas play(); diukur terus pada setiap sambungan */
 const flowJoin = i => { const c = S.clips[i], n = S.clips[i + 1]; return !!(c && n) && (c.sp || 1) === (n.sp || 1) && Math.abs(proxyT(c, c.out) - proxyT(n, n.in)) < .1; };
 function preLat(now) {
   if (!pre) return; const ct = pre.el.currentTime;
-  if (ct > pre.c + .012) { const m = (now - pre.t) / 1000 - (ct - pre.c) / (pre.el.playbackRate || 1); rollBias = Math.min(.6, Math.max(.03, rollBias * .5 + Math.max(0, m) * .5)); DIAG.lat = +rollBias.toFixed(3); pre = null; }
+  if (ct > pre.c + .012) { const m = (now - pre.t) / 1000 - (ct - pre.c) / (pre.el.playbackRate || 1); rollBias = Math.min(.6, Math.max(.02, rollBias * .5 + Math.max(0, m) * .5)); DIAG.lat = +rollBias.toFixed(3); pre = null; try { localStorage.setItem("reelRoll", rollBias.toFixed(3)); } catch (e) {} }
   else if (now - pre.t > 1500) pre = null;
 }
 /* 25 Nov 2026: video tersembunyi SENTIASA menunggu tepat di frame pertama klip seterusnya (tak di-seek lagi sebelum main).
@@ -3909,7 +3919,7 @@ function preLat(now) {
 function preloadNext(i, left, now, sync) {
   const b = $("mvb"), n = S.clips[i + 1]; if (!b || !n) return;
   const want = proxyT(n, n.in), nsp = n.sp || 1; if (b.playbackRate !== nsp) b.playbackRate = nsp;   /* p25 */
-  if (playing && left < rollBias + .05) {
+  if (playing && left < rollBias + (rollBias > .1 ? .03 : 0)) {   /* p48: tiada lagi 0.05 s tambahan pada device laju */
     if (b.paused && !b.seeking && !(sync && flowJoin(i)) && Math.abs(b.currentTime - want) < .06) { b.muted = true; pre = { el: b, t: now || performance.now(), c: b.currentTime }; const p = b.play(); if (p && p.catch) p.catch(() => {}); }
   } else if (!b.paused) { b.pause(); }
   else if (!b.seeking && Math.abs(b.currentTime - want) > .04) { try { b.currentTime = want; } catch (e) {} }
@@ -3917,12 +3927,16 @@ function preloadNext(i, left, now, sync) {
 function swapTo(i, want) {
   const a = $("mv"), b = $("mvb"); if (!b) return false;
   const near = !b.seeking && b.readyState >= 2 && b.currentTime > want - .06 && b.currentTime < want + .7 * (b.playbackRate || 1), run = near && !b.paused, idle = near && b.paused;
-  if (DIAG.sw.length < 40) DIAG.sw.push([Math.round(performance.now() - T0), i, run ? "run" : idle ? "idle" : "miss", b.readyState, b.paused ? 0 : 1, +(b.currentTime - want).toFixed(2)]);
+  const t1 = performance.now(), rec = [Math.round(t1 - T0), i, run ? "run" : idle ? "idle" : "miss", b.readyState, b.paused ? 0 : 1, +(b.currentTime - want).toFixed(2)]; swLog(rec);
   if (!near) return false;
   if (idle) { b.muted = true; pre = { el: b, t: performance.now(), c: b.currentTime }; const p = b.play(); if (p && p.catch) p.catch(() => {}); }
   a.id = "mvb"; b.id = "mv"; b.style.opacity = ""; a.style.opacity = "0"; a.pause(); a.muted = true; a.removeAttribute("poster");
-  a.style.filter = ""; curIdx = i; lastGrade = ""; setVideoMute(); swapAt = performance.now(); swapCT = b.currentTime; return true;
+  a.style.filter = ""; curIdx = i; lastGrade = ""; setVideoMute(); swapAt = performance.now(); swapCT = b.currentTime; b._hot = 1; rec.push(Math.round(swapAt - t1)); return true;
 }
+/* p48: log sambungan (yang terbaru sahaja) + kiraan jenis: run = video kedua dah jalan (licin), idle = belum mula, miss / seek = tak sedia (video utama di-seek, gambar lambat), flow = bersambung terus */
+function swLog(r) { if (DIAG.sw.length >= 24) DIAG.sw.shift(); DIAG.sw.push(r); DIAG.swc = DIAG.swc || {}; DIAG.swc[r[2]] = (DIAG.swc[r[2]] || 0) + 1; }
+/* p48: kerja yang makan lebih 12 ms (lukis video ke kanvas warna / cutout): [ms, tag, tempoh] */
+function slowLog(tag, t1) { const d = performance.now() - t1; if (d > 12) { DIAG.slow = DIAG.slow || []; if (DIAG.slow.length >= 16) DIAG.slow.shift(); DIAG.slow.push([Math.round(t1 - T0), tag, Math.round(d)]); } }
 function stop() { $("stage").classList.remove("anim"); playing = false; goAt = 0; try { if (CUT.live) setTimeout(() => { if (!playing) cutDraw(); }, 90); } catch (e) {} $("mv").pause(); $("vo").pause(); { const bg = $("bgm"); if (bg) bg.pause(); } { const bv = $("mvb"); if (bv) bv.pause(); } setPlayBtn(); if (typeof sendDiag === "function" && DIAG.sw && DIAG.sw.length) { clearTimeout(diagT); diagT = setTimeout(sendDiag, 800); } }
 
 /* ---------- panels ---------- */
@@ -5233,7 +5247,7 @@ async function boot() {
     sel = 0; if (isTalk()) { clipSig = null; syncStickers(); } HOOK_END = calcHookEnd(); WT = null; const moved = hlMigrate() | hlRematch();
     if (!prefsOn) { prefsOn = true; const p0 = D.prefs || {}; PREFS = { like: [...new Set([...(p0.like || []), ...PREFS.like])], no: [...new Set([...(p0.no || []), ...PREFS.no])], names: { ...(p0.names || {}), ...PREFS.names } }; }
     { let add = 0; (S.style.more || []).forEach(k => { if (ok(k) && !liked(k)) { PREFS.like.push(k); PREFS.names[k] = keyName(k); add++; } }); if (add) savePrefs(); }
-    drawParts(); draw(); seek(0); setSaved(txt, cls); loaded = true; histInit(); mark("shown"); setTimeout(swapAfter, 400); if (moved && dbDoc) touched();
+    drawParts(); draw(); seek(0); setSaved(txt, cls); loaded = true; histInit(); mark("shown"); setTimeout(swapAfter, 400); setTimeout(primeV, 250); if (moved && dbDoc) touched();
   };
   const timer = setTimeout(() => { gaveUp = true; open("Tak boleh sambung ke simpanan. Muat semula page sebelum edit.", "err"); }, 20000);
   try {

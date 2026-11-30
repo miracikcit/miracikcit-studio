@@ -141,6 +141,7 @@ def _add(inp, sheet, cfg, W, vid, doc):
     proxy = os.path.join(pdir, "proxy.mp4")
     data = json.load(open(os.path.join(pdir, "data.json")))
     t0 = _vdur(W, proxy)
+    pw, ph = _vsize(W, proxy) or (M.W, M.H)   # 30 Nov: ikut saiz proxy sedia ada (projek lama 240x426, baru 360x640); saiz berbeza buat concat gagal
     tmp = tempfile.mkdtemp(prefix="edfoot-")
     try:
         args, fc = [ffmpeg, "-v", "error", "-y", "-i", proxy], []
@@ -154,7 +155,7 @@ def _add(inp, sheet, cfg, W, vid, doc):
             args += ["-t", f"{d:.3f}", "-i", p]
             k = len(new) + 1
             tm = M.TM if M.is_hlg(Path(p)) else ""
-            fc.append(f"[{k}:v]scale={M.W}:{M.H}:force_original_aspect_ratio=increase,crop={M.W}:{M.H},{tm}fps=24,setsar=1,trim=duration={d:.3f},setpts=PTS-STARTPTS,format=yuv420p[v{k}]")
+            fc.append(f"[{k}:v]scale={pw}:{ph}:force_original_aspect_ratio=increase,crop={pw}:{ph},{tm}fps=24,setsar=1,trim=duration={d:.3f},setpts=PTS-STARTPTS,format=yuv420p[v{k}]")
             if M.has_audio(Path(p)):
                 fc.append(f"[{k}:a]aresample=48000,apad,atrim=duration={d:.3f},asetpts=PTS-STARTPTS[a{k}]")
             else:
@@ -191,6 +192,16 @@ def _add(inp, sheet, cfg, W, vid, doc):
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     _put(sheet, vid, mode="add", status="sedia", added=[c["name"] for c in new], ids=[c["id"] for c in new])
+
+
+def _vsize(W, p):
+    ffprobe = W.find_tool("ffprobe") or "ffprobe"
+    r = subprocess.run([ffprobe, "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0:s=x", p], capture_output=True, text=True, timeout=60)
+    try:
+        w, h = (int(x) for x in r.stdout.strip().split("x")[:2])
+        return (w, h) if w > 0 and h > 0 else None
+    except ValueError:
+        return None
 
 
 def _vdur(W, p):

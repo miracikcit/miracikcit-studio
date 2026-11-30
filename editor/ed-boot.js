@@ -16,12 +16,15 @@
   let base = null, pullOk = false;
 
   const once = path => new Promise(res => { let done = false; base.doc(path).onSnapshot(s => { if (done) return; done = true; res(s.exists ? s.data() : null); }); });
+  const RC = new Map();
   async function readDoc(path, tries) {
     const d = await once(path);
     if (!d || !d._c) return d;
     const parts = [];
     for (let i = 0; i < d._c; i++) { const c = await once(path + '~c' + i); if (!c) throw err('chunk', 'bahagian simpanan hilang'); parts.push(c.s); }
-    try { return JSON.parse(parts.join('')); }
+    /* 30 Nov: semakan sync enjin baca doc ni setiap 5 saat. Kalau teks keping sama macam bacaan lepas, pulangkan hasil parse yang disimpan (pemanggil tak ubah objek ni; get() beri salinan). */
+    const js = parts.join(''), rc = RC.get(path); if (rc && rc.s === js) return rc.v;
+    try { const v = JSON.parse(js); RC.set(path, { s: js, v }); return v; }
     catch (e) {
       /* Fasa 1A: keping tak sepadan (device lain sedang menyimpan separuh jalan). Tunggu sync seterusnya dan cuba lagi, jangan terus gagal. */
       if ((tries || 0) >= 3) throw err('chunk', 'simpanan belum lengkap, cuba buka semula sekejap lagi');
@@ -80,7 +83,8 @@
   /* 30 Nov 2026: rekod kecil dari device sebenar, supaya Claude boleh semak main / scrub di iPhone tanpa meneka (diag penuh enjin kekal tak dihantar).
      Satu doc setiap device (ditulis ganti), paling kerap sekali setiap 30 s dan hanya selepas video dimainkan. Baca: python3 ~/MiracikcitTranscribe/studio.py list eddiag
      Medan: pl = log Play ("go:<ms>" = berapa lama video ambil untuk mula bergerak, "wd-ok" / "rl-ok" = pengawal tendang / muat semula), kick / rl = bilangannya,
-     smp = [ms, tag, masa video, paused, seeking, readyState, frame sesaat, pos], fl = kelancaran follow() (n frame, max ms antara frame, o50 / o100 = frame lebih 50 / 100 ms, halt, wait s). */
+     smp = [ms, tag, masa video, paused, seeking, readyState, frame sesaat, pos], sw = sambungan [ms, klip, jenis, readyState, jalan, saat ke dalam klip baru, ms JS], swc = kiraan jenis,
+     lf = frame lambat semasa main [ms, tempoh], slow = lukis kanvas lebih 12 ms [ms, gl / cut / head, tempoh], fl = kelancaran follow() (n frame, max ms antara frame, o50 / o100 = frame lebih 50 / 100 ms, halt, wait s). */
   const BOOT_V = ((document.currentScript.src.match(/[?&]v=([\w.-]+)/) || [])[1]) || '';
   let dgAt = 0, dgSig = '';
   function diagLite(o) {
@@ -91,7 +95,7 @@
       const fl = Object.assign({}, window.__edFl || {}), pl = o.pl || [];
       const sig = [o.kick || 0, o.rl || 0, pl.length && pl[pl.length - 1][0], o.smp[o.smp.length - 1][0], fl.n].join('|'); if (sig === dgSig) return; dgSig = sig; dgAt = now;
       base.doc('eddiag/' + dev).set({ at: new Date().toISOString(), vid: VID, ver: BOOT_V, ua: String(o.ua || '').slice(0, 110), w: o.w || 0, sa: !!(navigator.standalone || matchMedia('(display-mode: standalone)').matches),
-        kick: o.kick || 0, rl: o.rl || 0, ss: o.ss || 0, lat: o.lat || 0, ev: o.ev || {}, pl: pl.slice(-14), sw: (o.sw || []).slice(-8), smp: o.smp.slice(-24), err: (o.err || []).slice(-5), fl });
+        kick: o.kick || 0, rl: o.rl || 0, ss: o.ss || 0, lat: o.lat || 0, ev: o.ev || {}, pl: pl.slice(-14), sw: (o.sw || []).slice(-14), swc: o.swc || {}, lf: (o.lf || []).slice(-20), slow: (o.slow || []).slice(-16), smp: o.smp.slice(-16), err: (o.err || []).slice(-5), fl });
     } catch (e) {}
   }
   const shim = {
@@ -102,7 +106,7 @@
           const d = await readDoc(path);
           // offline dan doc belum pernah sampai ke phone ni: jangan mula dari kosong (nanti tertindih edit sebenar)
           if (d == null && !pullOk && /^edits\//.test(p)) throw err('unavailable', 'Tak dapat sync');
-          return { exists: d != null, data: () => (d == null ? undefined : JSON.parse(JSON.stringify(d))) };
+          return { exists: d != null, at: d == null ? null : d.at, data: () => (d == null ? undefined : JSON.parse(JSON.stringify(d))) };
         },
         async set(obj) { if (/^diag\//.test(p)) return diagLite(obj); return writeDoc(path, obj); }
       };
@@ -416,6 +420,8 @@
       const mark = () => { touchSc = sc; };
       ['touchstart', 'touchmove', 'pointerdown', 'wheel'].forEach(ev => sc.addEventListener(ev, mark, { passive: true }));
       sc.addEventListener('wheel', () => { wheelAt = Date.now(); }, { passive: true });
+      /* 30 Nov (Mira lulus, ikut CapCut): sentuh timeline semasa main = terus pause. Dulu video terus jalan selagi jari tak diseret, dan timeline beku di bawah jari. */
+      sc.addEventListener('touchstart', () => { if (G('playing')) eng('stop()'); }, { passive: true });
       const fin = e => { finger = e.touches.length > 0; if (!finger && scrubbing) arm(); };
       ['touchstart', 'touchend', 'touchcancel'].forEach(ev => sc.addEventListener(ev, fin, { passive: true }));
       /* 30 Nov: kalau timeline dilukis semula semasa jari masih di atasnya (pinch zoom, sync dari device lain), elemen yang disentuh dah dibuang dari page,
