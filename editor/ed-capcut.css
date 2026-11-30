@@ -494,3 +494,6 @@ html.pwa #panel > .cccap .ccfind #ccFindN { font: 600 12px var(--display); color
 html.pwa #panel > .cccap .ccfind button { width: 32px; height: 32px; padding: 0; border: 1px solid var(--line); background: var(--glass); color: var(--fg); border-radius: 10px; font: 600 16px/1 var(--display); cursor: pointer; }
 html.pwa .edrow .w.ccf, html.pwa .words .w.ccf { background: rgba(232,193,90,.28); border-radius: 4px; }
 html.pwa .edrow .w.ccfn, html.pwa .words .w.ccfn { background: #e8c15a; color: #1d1b1a; border-radius: 4px; }
+
+/* p58 (30 Nov 2026): helaian pilih dalam tab Potong (B-roll / sambungan / kelajuan dipilih): butang + footage disorok supaya tak menindih baris B-roll */
+html.pwa.edsheet.edtab-Potong .ccadd { display: none !important; }
