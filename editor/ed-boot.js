@@ -77,6 +77,23 @@
       try { base.collection('gsets').onSnapshot(snap => { gsL = snap.docs.map(d => Object.assign({ id: d.id }, d.data())); if (window.gsLoad) window.gsLoad(gsL); }); } catch (e) {} }
   })();
 
+  /* 30 Nov 2026: rekod kecil dari device sebenar, supaya Claude boleh semak main / scrub di iPhone tanpa meneka (diag penuh enjin kekal tak dihantar).
+     Satu doc setiap device (ditulis ganti), paling kerap sekali setiap 30 s dan hanya selepas video dimainkan. Baca: python3 ~/MiracikcitTranscribe/studio.py list eddiag
+     Medan: pl = log Play ("go:<ms>" = berapa lama video ambil untuk mula bergerak, "wd-ok" / "rl-ok" = pengawal tendang / muat semula), kick / rl = bilangannya,
+     smp = [ms, tag, masa video, paused, seeking, readyState, frame sesaat, pos], fl = kelancaran follow() (n frame, max ms antara frame, o50 / o100 = frame lebih 50 / 100 ms, halt, wait s). */
+  const BOOT_V = ((document.currentScript.src.match(/[?&]v=([\w.-]+)/) || [])[1]) || '';
+  let dgAt = 0, dgSig = '';
+  function diagLite(o) {
+    try {
+      const now = Date.now(); if (LOCAL || !base || !o || !(o.smp && o.smp.length) || now - dgAt < 30000) return;
+      let dev = localStorage.getItem('edDev');
+      if (!dev) { const u = navigator.userAgent; dev = (/iPhone/.test(u) ? 'iphone' : /iPad/.test(u) ? 'ipad' : /Android/.test(u) ? 'android' : 'mac') + '-' + Math.random().toString(36).slice(2, 6); localStorage.setItem('edDev', dev); }
+      const fl = Object.assign({}, window.__edFl || {}), pl = o.pl || [];
+      const sig = [o.kick || 0, o.rl || 0, pl.length && pl[pl.length - 1][0], o.smp[o.smp.length - 1][0], fl.n].join('|'); if (sig === dgSig) return; dgSig = sig; dgAt = now;
+      base.doc('eddiag/' + dev).set({ at: new Date().toISOString(), vid: VID, ver: BOOT_V, ua: String(o.ua || '').slice(0, 110), w: o.w || 0, sa: !!(navigator.standalone || matchMedia('(display-mode: standalone)').matches),
+        kick: o.kick || 0, rl: o.rl || 0, ss: o.ss || 0, lat: o.lat || 0, ev: o.ev || {}, pl: pl.slice(-14), sw: (o.sw || []).slice(-8), smp: o.smp.slice(-24), err: (o.err || []).slice(-5), fl });
+    } catch (e) {}
+  }
   const shim = {
     doc(p) {
       const path = key(p);
@@ -87,7 +104,7 @@
           if (d == null && !pullOk && /^edits\//.test(p)) throw err('unavailable', 'Tak dapat sync');
           return { exists: d != null, data: () => (d == null ? undefined : JSON.parse(JSON.stringify(d))) };
         },
-        async set(obj) { if (/^diag\//.test(p)) return; return writeDoc(path, obj); }
+        async set(obj) { if (/^diag\//.test(p)) return diagLite(obj); return writeDoc(path, obj); }
       };
     }
   };
@@ -287,7 +304,20 @@
      Semasa main, kedudukan dilicinkan setiap frame (pos enjin bergerak berperingkat). */
   let snapT = 0, touchSc = null, seekT = 0, pinch = null, own = false, disp = 0, lastT = 0, off = null, phDrag = null;
   /* 25 Nov: scrub licin. scrubbing = jari / momentum sedang gerakkan timeline; satu seek setiap frame (enjin tunggu video siap cari frame). */
-  let scrubbing = false, finger = false, wheelAt = 0, endTm = 0, sent = -1, prevD = null, edgeL = null, phX = {}, trimOn = 0, glide = 0, trimX = 0, lastPX = 0, lastPY = 0;
+  let scrubbing = false, finger = false, wheelAt = 0, endTm = 0, sent = -1, prevD = null, edgeL = null, phX = {}, trimOn = 0, trimX = 0, lastPX = 0, lastPY = 0;
+  /* 30 Nov 2026 (Mira: scrubber tersangkut / tersekat bila tekan Play di iPhone). Main licin:
+     - wasPlay / still / pPos: timeline tunggu sampai jam video betul-betul bergerak (tak merangkak ke depan lalu tersekat masa video baru nak mula).
+     - FR: baki sub-piksel. scrollLeft hanya nombor bulat, jadi timeline dulu melompat 1 px berperingkat dan playhead bergetar. Sekarang scrollLeft = bahagian bulat,
+       bakinya (0 hingga 1 px) dianjak dengan transform pada #inner / #rinner; playhead duduk tepat di tengah sepanjang main.
+     - halt(): hentikan momentum iOS bila Play ditekan sejurus lepas seret (scroller yang masih meluncur berebut dengan scrollLeft dari kod).
+     - GEO: saiz scroller diukur bila berubah sahaja (ResizeObserver), bukan setiap frame (elak layout paksa 60 kali sesaat).
+     - state(): baca pembolehubah enjin melalui satu fungsi, bukan eval setiap frame. */
+  let wasPlay = false, still = 0, pPos = -1, gDirty = true, gAt = 0, gPps = 0, peek = null, haltN = 0, rawT = 0;
+  const GEO = new Map(), FR = {}, FL = window.__edFl = { n: 0, max: 0, o50: 0, o100: 0, halt: 0, wait: 0 };
+  const state = () => { try { if (!peek) peek = (0, eval)('(function () { return [pps, pos, playing, dr]; })'); return peek(); } catch (e) { return null; } };
+  function measure(t) { gDirty = false; gAt = t; [$('tscroll'), $('rscroll')].forEach(el => { if (!el) return; let g = GEO.get(el); if (!g) GEO.set(el, g = {}); g.w = el.clientWidth; g.max = Math.max(0, el.scrollWidth - g.w); g.ol = el.offsetLeft; }); }
+  function setFr(el, v) { const id = el.id === 'tscroll' ? 'inner' : 'rinner'; v = v > 0.01 ? Math.round(v * 100) / 100 : 0; if ((FR[id] || 0) === v) return; FR[id] = v; const n = $(id); if (n) n.style.transform = v ? 'translate3d(' + (-v) + 'px,0,0)' : ''; }
+  function halt() { [$('tscroll'), $('rscroll')].forEach(el => { if (el) el.style.overflowX = 'hidden'; }); haltN = 2; FL.halt++; }
   const eng = s => { try { return (0, eval)(s); } catch (e) {} };   /* 24 Nov: off = jarak playhead dari kiri timeline (px); tak lagi tetap di tengah */
   const SL = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollLeft');
   function lock(sc) {
@@ -300,6 +330,7 @@
   function flash() { try { if (navigator.vibrate) navigator.vibrate(8); } catch (x) {} H.classList.add('edsnap'); clearTimeout(snapT); snapT = setTimeout(() => H.classList.remove('edsnap'), 260); }
   function scrubStart() {
     scrubbing = true; sent = -1; prevD = null; if (G('playing')) eng('stop()');
+    [$('tscroll'), $('rscroll')].forEach(el => { if (el) setFr(el, 0); });
     edgeL = null; try { const S = G('S'), st = G('startOf'); edgeL = S.clips.map((c, i) => st(i)); edgeL.push(G('total()')); } catch (e) {}
     eng('scrubSet(1)');
   }
@@ -310,14 +341,25 @@
     window.__edSeek = disp; eng('seek(window.__edSeek); scrubSet(0)');
   }
   function follow(t) {
-    const pps = G('pps'), pos = G('pos'), playing = G('playing'), sc = scroller();
-    const dt = lastT ? Math.min(0.1, (t - lastT) / 1000) : 0; lastT = t;
+    const st = state(), pps = st && st[0], pos = st ? st[1] : null, playing = !!(st && st[2]), sc = scroller();
+    const dt = lastT ? Math.min(0.1, (t - lastT) / 1000) : 0, raw = rawT ? t - rawT : 0; lastT = t; rawT = t;
     if (sc && pps && pos != null) {
+      if (playing && !wasPlay) {   /* Play baru ditekan */
+        if (scrubbing) halt();   // timeline masih meluncur: hentikan momentum dulu
+        scrubbing = false; clearTimeout(endTm); disp = pos; pPos = pos; still = 1;
+      }
+      if (!playing && wasPlay) [$('tscroll'), $('rscroll')].forEach(el => { if (el) setFr(el, 0); });   // main tamat: buang baki sub-piksel dulu (sebelum blok tarik pemegang guna transform yang sama)
+      if (playing && wasPlay) { FL.n++; if (raw > FL.max) FL.max = Math.round(raw); if (raw > 50) FL.o50++; if (raw > 100) FL.o100++; }   // rekod kelancaran (lihat diagLite)
+      wasPlay = playing;
       if (scrubbing && playing) { scrubbing = false; clearTimeout(endTm); }
       if (scrubbing) { if (disp !== sent) { sent = disp; window.__edSeek = disp; eng('seek(window.__edSeek)'); } }   // gambar ikut jari, satu seek setiap frame
-      else if (playing) { const err = pos - disp; if (Math.abs(err) > 0.5) disp = pos; else disp += dt + err * Math.min(1, dt * 6); }   // ikut jam video dengan lembut, tanpa lompat
+      else if (playing) {   // ikut jam video dengan lembut, tanpa lompat
+        if (pos !== pPos) { pPos = pos; still = 0; } else { still += dt; if (still > 0.12) FL.wait += dt; }
+        const err = pos - disp, run = still < 0.12;   /* run = jam video sedang bergerak. Kalau belum (video baru nak mula / buffering), timeline tunggu di situ, tak jalan dulu */
+        if (Math.abs(err) > 0.5) disp = pos; else disp += (run ? dt : 0) + err * Math.min(1, dt * (run ? 6 : 12));
+      }
       else disp = pos;
-      { const d = G('dr'), tr = d && d.k === 'trim';   /* 25 Nov (ikut CapCut): tarik pemegang KIRI = hujung kiri klip ikut jari (timeline dianjak), hujung kanan kekal */
+      { const d = st[3], tr = d && d.k === 'trim';   /* 25 Nov (ikut CapCut): tarik pemegang KIRI = hujung kiri klip ikut jari (timeline dianjak), hujung kanan kekal */
         if (tr && d.moved) { try { const c = G('S').clips[d.i], ts = $('tscroll'), sp = c.sp || 1; if (d._sl == null) { d._sl = SL.get.call(ts); const rs0 = $('rscroll'); d._slr = rs0 ? SL.get.call(rs0) : d._sl; }   /* dua scroller boleh beza beberapa px (lebar tak sama): simpan asas masing-masing */
           /* jari dekat tepi timeline: timeline bergerak sendiri dan klip terus dipanjangkan / dipendekkan (ikut CapCut). Berhenti bila footage klip dah habis. */
           { const r = ts.getBoundingClientRect(), EDGE = 44, dir = lastPX < r.left + EDGE ? -1 : lastPX > r.right - EDGE ? 1 : 0;
@@ -334,14 +376,17 @@
         if (tr && !trimOn) { const lb = $('lenbar'); if (lb) { const h = lb.offsetHeight; if (h) { lb.style.height = h + 'px'; lb.style.overflow = 'hidden'; } else lb.style.display = 'none'; } }
         if (tr) trimOn = 1; else if (trimOn) { trimOn = 0;   /* lepas jari: timeline TAK bergerak; playhead kekal di tengah dan gambar tunjuk saat di bawah playhead (macam CapCut) */
           try { window.__edSeek = Math.max(0, SL.get.call($('tscroll')) / pps); eng('seek(window.__edSeek)'); disp = G('pos'); } catch (e) {} const lb = $('lenbar'); if (lb) { lb.style.height = ''; lb.style.overflow = ''; lb.style.display = ''; } } }   /* lepas jari: timeline meluncur balik ke playhead, bukan melompat */
-      const cw = sc.clientWidth; off = cw / 2;   /* Fasa 2 (24 Nov, Mira): playhead ikut CapCut, tetap di tengah */
-      if (!scrubbing && !finger && !phDrag) {
-        [$('tscroll'), $('rscroll')].forEach(el => { if (!el) return; const w = el.clientWidth || cw; const max = Math.max(0, el.scrollWidth - w);
-          let x = Math.max(0, Math.min(max, disp * pps + w / 2 - off)); const cur = SL.get.call(el); if (t < glide && Math.abs(x - cur) > 1) x = cur + (x - cur) * Math.min(1, dt * 14);
-          if (Math.abs(cur - x) > 0.5) setSL(el, x); });
-      }
-      [['edph', $('tscroll')], ['edph2', $('rscroll')]].forEach(([id, el]) => { const ph = $(id); if (!ph || !el) return; const w = el.clientWidth;
-        const x = (scrubbing && el === touchSc) || trimOn ? w / 2 : w / 2 + disp * pps - SL.get.call(el)   /* semasa tarik pemegang playhead kekal di tengah (ikut CapCut) */, L = Math.round((el.offsetLeft + x) * 4) / 4, vis = x < -2 || x > w + 2 ? 'hidden' : '';
+      if (haltN && !--haltN) { [$('tscroll'), $('rscroll')].forEach(el => { if (el) el.style.overflowX = ''; }); gDirty = true; }
+      if (gDirty || pps !== gPps || t - gAt > 400) { gPps = pps; measure(t); }
+      const cw = (GEO.get(sc) || {}).w || sc.clientWidth; off = cw / 2;   /* Fasa 2 (24 Nov, Mira): playhead ikut CapCut, tetap di tengah */
+      const drive = !scrubbing && !finger && !phDrag, sub = drive && playing && !trimOn;   /* sub = main: gerak sub-piksel, playhead dikunci di tengah */
+      [$('tscroll'), $('rscroll')].forEach(el => { if (!el) return; const g = GEO.get(el) || {}, cur = SL.get.call(el); g.vs = cur;   /* g.vs = kedudukan yang KELIHATAN (scroll + baki sub-piksel) */
+        if (!drive) { setFr(el, 0); return; }
+        const w = g.w || cw, x = Math.max(0, Math.min(g.max || 0, disp * pps + w / 2 - off));
+        if (sub) { const xi = Math.floor(x + 1e-3); if (cur !== xi) setSL(el, xi); setFr(el, x - xi); g.vs = x; }
+        else { setFr(el, 0); if (Math.abs(cur - x) > 0.5) { setSL(el, x); g.vs = Math.round(x); } } });
+      [['edph', $('tscroll')], ['edph2', $('rscroll')]].forEach(([id, el]) => { const ph = $(id); if (!ph || !el) return; const g = GEO.get(el) || {}, w = g.w || 0;
+        const x = (scrubbing && el === touchSc) || trimOn ? w / 2 : w / 2 + disp * pps - (g.vs || 0)   /* semasa tarik pemegang playhead kekal di tengah (ikut CapCut) */, L = Math.round(((g.ol || 0) + x) * 4) / 4, vis = x < -2 || x > w + 2 ? 'hidden' : '';
         const o = phX[id] || (phX[id] = {}); if (o.l !== L) { o.l = L; ph.style.left = L + 'px'; } if (o.v !== vis) { o.v = vis; ph.style.visibility = vis; } });
     }
     requestAnimationFrame(follow);
@@ -364,6 +409,8 @@
        timeline berhenti ikut playhead sampai sentuhan seterusnya. pointerup (fasa capture, sebelum lukis semula) sentiasa sampai. */
     ['pointerdown', 'pointermove'].forEach(ev => addEventListener(ev, e => { lastPX = e.clientX; lastPY = e.clientY; }, true));
     addEventListener('pointerup', e => { if (e.pointerType !== 'mouse' && finger) { finger = false; if (scrubbing) arm(); } }, true);
+    try { const ro = new ResizeObserver(() => { gDirty = true; }); [tsc, rsc, $('inner'), $('rinner')].forEach(el => { if (el) ro.observe(el); }); } catch (e) {}
+    addEventListener('resize', () => { gDirty = true; });
     [tsc, rsc].forEach(sc => {
       lock(sc);
       const mark = () => { touchSc = sc; };
@@ -371,6 +418,11 @@
       sc.addEventListener('wheel', () => { wheelAt = Date.now(); }, { passive: true });
       const fin = e => { finger = e.touches.length > 0; if (!finger && scrubbing) arm(); };
       ['touchstart', 'touchend', 'touchcancel'].forEach(ev => sc.addEventListener(ev, fin, { passive: true }));
+      /* 30 Nov: kalau timeline dilukis semula semasa jari masih di atasnya (pinch zoom, sync dari device lain), elemen yang disentuh dah dibuang dari page,
+         jadi touchend tak naik ke scroller dan "finger" tersangkut hidup (scrub tak tamat, timeline tak ikut). touchend SENTIASA dihantar ke elemen asal: dengar di situ juga. */
+      sc.addEventListener('touchstart', e => { const tg = e.target; if (!tg || tg === sc || tg.__edFin) return; tg.__edFin = 1;
+        const end = ev => { if (ev.touches.length) return; tg.__edFin = 0; tg.removeEventListener('touchend', end); tg.removeEventListener('touchcancel', end); if (!tg.isConnected) fin(ev); };
+        tg.addEventListener('touchend', end, { passive: true }); tg.addEventListener('touchcancel', end, { passive: true }); }, { passive: true });
       sc.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') { finger = true; const up = () => { finger = false; removeEventListener('pointerup', up, true); if (scrubbing) arm(); }; addEventListener('pointerup', up, true); } }, { passive: true });
       sc.addEventListener('scroll', () => {
         if (sc !== touchSc || G('dr')) return;
