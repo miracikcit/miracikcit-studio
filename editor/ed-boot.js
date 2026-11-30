@@ -84,7 +84,8 @@
      Satu doc setiap device (ditulis ganti), paling kerap sekali setiap 30 s dan hanya selepas video dimainkan. Baca: python3 ~/MiracikcitTranscribe/studio.py list eddiag
      Medan: pl = log Play ("go:<ms>" = berapa lama video ambil untuk mula bergerak, "wd-ok" / "rl-ok" = pengawal tendang / muat semula), kick / rl = bilangannya,
      smp = [ms, tag, masa video, paused, seeking, readyState, frame sesaat, pos], sw = sambungan [ms, klip, jenis, readyState, jalan, saat ke dalam klip baru, ms JS], swc = kiraan jenis,
-     lf = frame lambat semasa main [ms, tempoh], slow = lukis kanvas lebih 12 ms [ms, gl / cut / head, tempoh], fl = kelancaran follow() (n frame, max ms antara frame, o50 / o100 = frame lebih 50 / 100 ms, halt, wait s). */
+     lf = frame lambat semasa main [ms, tempoh], slow = kerja JS lebih 12 ms [ms, gl / cut / head / tick, tempoh] (lf tanpa slow yang sepadan = tersekat di luar kod kita),
+     wa = Web Audio [status, hidup, konteks, lengah s, potongan dimainkan, selaras semula, wave ada], fl = kelancaran follow() (js = kali follow() lebih 12 ms, jmax = paling lama) (n frame, max ms antara frame, o50 / o100 = frame lebih 50 / 100 ms, halt, wait s). */
   const BOOT_V = ((document.currentScript.src.match(/[?&]v=([\w.-]+)/) || [])[1]) || '';
   let dgAt = 0, dgSig = '';
   function diagLite(o) {
@@ -95,7 +96,7 @@
       const fl = Object.assign({}, window.__edFl || {}), pl = o.pl || [];
       const sig = [o.kick || 0, o.rl || 0, pl.length && pl[pl.length - 1][0], o.smp[o.smp.length - 1][0], fl.n].join('|'); if (sig === dgSig) return; dgSig = sig; dgAt = now;
       base.doc('eddiag/' + dev).set({ at: new Date().toISOString(), vid: VID, ver: BOOT_V, ua: String(o.ua || '').slice(0, 110), w: o.w || 0, sa: !!(navigator.standalone || matchMedia('(display-mode: standalone)').matches),
-        kick: o.kick || 0, rl: o.rl || 0, ss: o.ss || 0, lat: o.lat || 0, ev: o.ev || {}, pl: pl.slice(-14), sw: (o.sw || []).slice(-14), swc: o.swc || {}, lf: (o.lf || []).slice(-20), slow: (o.slow || []).slice(-16), smp: o.smp.slice(-16), err: (o.err || []).slice(-5), fl });
+        kick: o.kick || 0, rl: o.rl || 0, ss: o.ss || 0, lat: o.lat || 0, ev: o.ev || {}, pl: pl.slice(-14), wa: o.wa || [], sw: (o.sw || []).slice(-14), swc: o.swc || {}, lf: (o.lf || []).slice(-20), slow: (o.slow || []).slice(-16), smp: o.smp.slice(-16), err: (o.err || []).slice(-5), fl });
     } catch (e) {}
   }
   const shim = {
@@ -345,7 +346,7 @@
     window.__edSeek = disp; eng('seek(window.__edSeek); scrubSet(0)');
   }
   function follow(t) {
-    const st = state(), pps = st && st[0], pos = st ? st[1] : null, playing = !!(st && st[2]), sc = scroller();
+    const f0 = performance.now(), st = state(), pps = st && st[0], pos = st ? st[1] : null, playing = !!(st && st[2]), sc = scroller();
     const dt = lastT ? Math.min(0.1, (t - lastT) / 1000) : 0, raw = rawT ? t - rawT : 0; lastT = t; rawT = t;
     if (sc && pps && pos != null) {
       if (playing && !wasPlay) {   /* Play baru ditekan */
@@ -393,6 +394,7 @@
         const x = (scrubbing && el === touchSc) || trimOn ? w / 2 : w / 2 + disp * pps - (g.vs || 0)   /* semasa tarik pemegang playhead kekal di tengah (ikut CapCut) */, L = Math.round(((g.ol || 0) + x) * 4) / 4, vis = x < -2 || x > w + 2 ? 'hidden' : '';
         const o = phX[id] || (phX[id] = {}); if (o.l !== L) { o.l = L; ph.style.left = L + 'px'; } if (o.v !== vis) { o.v = vis; ph.style.visibility = vis; } });
     }
+    if (playing) { const fd = performance.now() - f0; if (fd > 12) { FL.js = (FL.js || 0) + 1; if (fd > (FL.jmax || 0)) FL.jmax = Math.round(fd); } }
     requestAnimationFrame(follow);
   }
   function timeline() {
