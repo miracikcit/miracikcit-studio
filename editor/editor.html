@@ -2010,7 +2010,7 @@ body > .fbpill { position: fixed; right: 10px; top: 10px; z-index: 60; padding: 
 .fbprog i { display: block; height: 100%; background: var(--brown); border-radius: 3px; transition: width .4s ease; }
 .fbbusy span { font: 600 12px var(--display); }
 </style>
-<link rel="stylesheet" href="../../ed-capcut.css?v=396cdf322e">
+<link rel="stylesheet" href="../../ed-capcut.css?v=ef04461f6c">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="i-fback" viewBox="0 0 24 24"><path d="M15 6L7 12l8 6z" fill="currentColor"/><path d="M18 5v14"/></symbol>
@@ -2125,9 +2125,9 @@ body > .fbpill { position: fixed; right: 10px; top: 10px; z-index: 60; padding: 
 <audio id="vo" preload="metadata"></audio>
 <audio id="bgm" loop preload="none"></audio>
 
-<script src="../../../js/config.js?v=396cdf322e"></script>
-<script src="../../../js/runtime.js?v=396cdf322e"></script>
-<script src="../../ed-boot.js?v=396cdf322e"></script>
+<script src="../../../js/config.js?v=ef04461f6c"></script>
+<script src="../../../js/runtime.js?v=ef04461f6c"></script>
+<script src="../../ed-boot.js?v=ef04461f6c"></script>
 <script>
 const T0 = performance.now(), DIAG = { id: Date.now().toString(36), ua: navigator.userAgent.slice(0, 120), w: innerWidth, marks: {}, long: [], taps: [] };
 const mark = n => { DIAG.marks[n] = Math.round(performance.now() - T0); };
@@ -3171,10 +3171,46 @@ function stickerInner(x) {
 }
 const libOf = k => (D.stickerLib || []).find(l => l.k === k);
 const stStyle = x => x.k === "e-cut" ? "left:50%;top:50%;width:100%;height:100%;" : FULLFX(x) ? "left:50%;top:50%;" + fxVars(x) : `left:${x.x * 100}%;top:${x.y * 100}%;${x.k.startsWith("t-") || isFxS(x) ? "" : `width:${x.s * 100}%`}`;
+/* p62 (30 Nov 2026): video B-roll / latar USP di atas pentas.
+   - BRV = kolam elemen <video> yang KEKAL (kunci: alamat klip + kali ke berapa ia dipakai). drawStickers dulu bina semula semua <video> setiap kali (muat semula setiap satu).
+     Sekarang HTML sticker bawa penanda (data-src, tiada muat turun) dan brvAttach() gantikannya dengan elemen kolam. Elemen yang tak dipakai lagi dilepaskan.
+   - brvSync(): SATU seek pada satu masa (sasaran terbaru disimpan dalam _want dan dihantar bila "seeked"), play() sekali sahaja (_pp = sedang menunggu), bukan setiap 80 ms.
+     B-roll yang akan muncul dalam 2.5 s dipanaskan dulu (main senyap sekejap) dan diletak di frame pertamanya, supaya ia terus jalan bila tiba masanya. */
+const BRV = new Map();
+function brvAttach() {
+  const used = new Set(), cnt = {};
+  document.querySelectorAll("#stlayer video.bgp").forEach(ph => {
+    const src = ph.getAttribute("data-src") || ""; if (!src || /\/\.mp4$/.test(src)) return;
+    const n = cnt[src] = (cnt[src] || 0) + 1, key = src + "#" + n; used.add(key);
+    let v = BRV.get(key);
+    if (!v) { v = document.createElement("video"); v.className = "bgp"; v.muted = true; v.defaultMuted = true; v.playsInline = true; v.setAttribute("muted", ""); v.setAttribute("playsinline", ""); v.preload = "auto"; v.src = src; BRV.set(key, v); }
+    ph.replaceWith(v);
+  });
+  BRV.forEach((v, key) => { if (!used.has(key)) { try { v.pause(); v.removeAttribute("src"); v.load(); } catch (e) {} BRV.delete(key); } });
+}
+function brvSeek(v, t) { if (v.seeking) { v._want = t; return; } v._want = null; if (Math.abs(v.currentTime - t) > .05) { try { v.currentTime = t; } catch (e) {} } }
+document.addEventListener("seeked", e => { const v = e.target; if (v && v.classList && v.classList.contains("bgp") && v._want != null && !playing) { const t = v._want; v._want = null; brvSeek(v, t); } }, true);
+function brvPlay(v, keep) { if (v._pp || performance.now() - (v._no || 0) < 2000) return; v._pp = 1; let q; try { v.muted = true; q = v.play(); } catch (e) { v._pp = 0; return; }
+  const done = ok => { v._pp = 0; if (ok) v._warm = 1; else v._no = performance.now(); if (ok && !keep()) v.pause(); };   /* ditolak (cth Low Power Mode): cuba lagi selepas 2 s, bukan setiap 80 ms */ if (q && q.then) q.then(() => done(true), () => done(false)); else done(true); }
+function brvSync(v, el, x, want, start) {
+  if (el.hidden) {
+    if (!v.paused && !v._pp) v.pause();
+    if (playing && x.t > pos && x.t - pos < 2.5) {   /* akan muncul sekejap lagi: panaskan dan letak di frame pertama */
+      if (!v._warm) brvPlay(v, () => playing && !el.hidden);
+      else if (v.paused && !v.seeking && Math.abs(v.currentTime - start) > .1) { try { v.currentTime = start; } catch (e) {} } }
+    return; }
+  if (playing) {
+    if (v.paused) { if (!v._pp) { if (!v.seeking && Math.abs(v.currentTime - want) > .12) { try { v.currentTime = want; } catch (e) {} } brvPlay(v, () => playing && !el.hidden); } }
+    else if (!v.seeking && Math.abs(v.currentTime - want) > .4 && performance.now() - (v._rs || 0) > 1500) { v._rs = performance.now(); try { v.currentTime = want; } catch (e) {} }   /* hanyut jauh: selaras sekali */
+    return; }
+  if (!v.paused && !v._pp) v.pause();
+  if (!v._warm && v.readyState < 2) brvPlay(v, () => false);   /* belum pernah main (iPhone tiada frame): main senyap sekejap supaya gambar boleh ditunjuk semasa berhenti */
+  brvSeek(v, want);
+}
 function drawStickers() {
   $("stlayer").innerHTML = S.stickers.map((x, i) => { const one = (y, bh) => `<div class="stk${i === stSel ? " sel" : ""}${bh ? " bh" : ""}${x.k === "e-cut" ? " cut" : ""}${x.sk ? " sk-" + x.sk : ""}${x.tn ? " tn-" + x.tn : ""}${x.gs ? " gsf" : ""}" data-st="${i}" style="${stStyle(x)}${x.gs ? `;--gsF:'${String(x.gs).replace(/[^A-Za-z0-9 ]/g, "")}'` : ""}">${stickerInner(y)}</div>`;
-    return x.k === "e-orbit" && CUT.meta && !x.bh ? one({ ...x, _half: "ob" }, 1) + one({ ...x, _half: "of" }, 0) : one(x, x.bh); }).join("");   /* p29: orbit = separuh pusingan di belakang badan (bila cutout ada) */
-  showStickers(); drawHL(); planCaps();
+    return x.k === "e-orbit" && CUT.meta && !x.bh ? one({ ...x, _half: "ob" }, 1) + one({ ...x, _half: "of" }, 0) : one(x, x.bh); }).join("").replace(/<video class="bgp" src="/g, '<video class="bgp" data-src="');   /* p29: orbit = separuh pusingan di belakang badan (bila cutout ada); p62: video = penanda sahaja */
+  brvAttach(); showStickers(); drawHL(); planCaps();
 }
 /* AUTO caption position (user 2026-11-12): each caption takes the first free row inside the safe zone that does not sit on a sticker,
    an effect or her face. The plan [[start, top]] is saved with the edits, so the render uses the very same spots. */
@@ -3589,9 +3625,7 @@ function hlCss() { const st = (HL_STYLES.find(x => x[0] === S.hlStyle) || [])[2]
 function showStickers() { document.querySelectorAll("#stlayer .stk").forEach(el => { const i = +el.dataset.st, x = S.stickers[i]; if (!x) return; const was = el.hidden; el.hidden = !((i === stSel && !playing) || (pos >= x.t && pos < x.t + x.d));
   if (!el.hidden && /^e-(usp|hook|orbit)/.test(x.k) && (!playing || was)) el.style.setProperty("--p", Math.max(0, pos - x.t).toFixed(2) + "s");
   const v = el.querySelector("video.bgp"); if (v) { const want = Math.max(0, pos - x.t) + (x.k === "e-cut" ? (+x.vs || 0) : 0);   // the close-up plays with the edit and follows scrubbing (p58: vs = bahagian klip B-roll yang dipakai)
-    if (el.hidden) { if (!v.paused) v.pause(); }
-    else if (playing) { if (v.paused) { try { v.currentTime = want; } catch (e) {} const q = v.play(); if (q && q.catch) q.catch(() => {}); } }
-    else { if (!v.paused) v.pause(); if (Math.abs(v.currentTime - want) > .05) { try { v.currentTime = want; } catch (e) {} } } } }); }
+    brvSync(v, el, x, want, x.k === "e-cut" ? (+x.vs || 0) : 0); } }); }   /* p62 */
 /* Zoom points (track Zoom). Same curves in render_draft.py. punch snaps in and eases out; push eases in, holds, eases out; pull starts close and
    pulls back; digital steps in three jumps; vertigo creeps in then lets go; through dives in (put it on a cut); shake rattles the frame. */
 const ZOOMS = [["punch", "Punch", "Laju pada perkataan, terus lepas.", 1.16], ["push", "Push in", "Masuk perlahan, tahan, keluar.", 1.12], ["pull", "Pull back reveal", "Mula dekat, undur perlahan.", 1.3], ["digital", "Digital zoom", "Tiga langkah zoom, macam kamera phone.", 1.3], ["vertigo", "Vertigo", "Masuk perlahan dan lama, lepas mengejut.", 1.25], ["through", "Zoom-through cut", "Terjah masuk. Letak pada potongan klip.", 1.3], ["shake", "Frame shake", "Gegar sekejap pada perkataan kuat.", 1.1], ["snap", "Snap zoom", "Dua hentakan laju ke muka.", 1.5], ["dolly", "Dolly zoom", "Latar membesar, kau kekal saiz. Perlu cutout.", 1.3], ["snapb", "Snap kabur", "Satu sentap laju ke muka dengan kabur gerakan.", 1.45], ["digicam", "Digital kamera", "Zoom berperingkat dengan skrin kamera dan nombor.", 1.9], ["throughb", "Tembus kabur", "Zoom sampai kabur dan cerah. Letak pada potongan klip.", 1.3]];
@@ -4182,6 +4216,8 @@ function waCut(k, fade) { if (!k) return; try { const c = WA.ctx, t = c.currentT
 function waKill() { waCut(WA.cur, .004); waCut(WA.nx, .004); WA.cur = WA.nx = null; }
 /* selaraskan bunyi dengan video: bunyi untuk saat proxy x kedengaran pada masa konteks (a + x). Dipanggil bila main bermula, lepas video tersekat, atau bila hanyut. */
 const waRun = i => { let j = i, g = 0; while (g++ < 400 && flowJoin(j) && waClip(S.clips[j + 1])) j++; return j; };   /* p57: klip terakhir yang bunyinya bersambung terus dari klip i */
+/* p62: log bunyi untuk eddiag.wk = [ms, "rs" (diselaras semula sebab hanyut) | "st" (diberhentikan sebab video tak bergerak) | "it" (konteks audio diganggu), hanyut ms, pos] */
+function waNote(k, d) { DIAG.wk = DIAG.wk || []; if (DIAG.wk.length >= 24) DIAG.wk.shift(); DIAG.wk.push([Math.round(performance.now() - T0), k, Math.round(d * 1000), +pos.toFixed(1)]); }
 function waSync(i, vt) {
   waKill(); const c = S.clips[i]; if (!waClip(c)) return;
   const ctx = WA.ctx, now = ctx.currentTime, L = waLat(), lead = L + .012, j = waRun(i), ce = S.clips[j], end = proxyT(ce, ce.out), off = vt + lead; if (end - off < .01) return;
@@ -4190,10 +4226,10 @@ function waSync(i, vt) {
 function waTick(v, dt) {   /* setiap frame semasa main (tanpa VO) */
   const ctx = WA.ctx; if (!ctx) return;
   if (!WA.live) { if (WA.pend && ctx.state === "running") { WA.pend = false; WA.live = true; WA.need = true; WA.ci = -1; setVideoMute(); } else return; }
-  if (ctx.state !== "running") { waKill(); WA.live = false; WA.pend = true; setVideoMute(); return; }   /* konteks diganggu (panggilan, Siri): balik ke bunyi <video> sampai ia hidup semula */
+  if (ctx.state !== "running") { waNote("it", 0); waKill(); WA.live = false; WA.pend = true; setVideoMute(); return; }   /* konteks diganggu (panggilan, Siri): balik ke bunyi <video> sampai ia hidup semula */
   const i = curIdx, c = S.clips[i], ct = v.currentTime; if (!c) return;
   if (ct !== WA.lv) { const dv = ct - WA.lv; WA.run = dv > dt * .3 && dv < dt * 2.5 + .01 ? (WA.run || 0) + 1 : 0; WA.lv = ct; WA.still = 0; }   /* run = bilangan frame berturut video bergerak sekata */
-  else { WA.run = 0; if ((WA.still += dt) > .15) { if (WA.cur || WA.nx) waKill(); WA.need = true; return; } }   /* video tak bergerak: bunyi berhenti dan tunggu */
+  else { WA.run = 0; if ((WA.still += dt) > .15) { if (WA.cur || WA.nx) { waNote("st", 0); waKill(); } WA.need = true; return; } }   /* video tak bergerak: bunyi berhenti dan tunggu */
   if (WA.ci !== i) { WA.ci = i; WA.dr = 0;
     if (WA.nx && WA.nx.i === i) { WA.cur = WA.nx; WA.nx = null; WA.need = false; }   /* bunyi klip ni dah dijadualkan tepat di titik potong; bunyi klip lama tamat sendiri */
     else if (WA.cur && !WA.need && WA.cur.i < i && i <= WA.cur.j) { /* p57: klip ni sambungan terus potongan bunyi yang sedang main */ }
@@ -4203,7 +4239,7 @@ function waTick(v, dt) {   /* setiap frame semasa main (tanpa VO) */
   if (k && !waClip(c)) { waKill(); return; }   /* klip di-mute semasa main */
   if (!k && !WA.cur && waClip(c)) { WA.need = true; return; }   /* klip dibunyikan semula semasa main */
   if (k) { const d = ct - (ctx.currentTime - k.a);   /* video mendahului bunyi (s) */
-    if (Math.abs(d) > .07) { if ((WA.dr += dt) > .12) { WA.dr = 0; WA.rs++; waSync(i, ct); return; } } else WA.dr = 0; }
+    if (Math.abs(d) > .07) { if ((WA.dr += dt) > .12) { WA.dr = 0; WA.rs++; waNote("rs", d); waSync(i, ct); return; } } else WA.dr = 0; }
   const je = k ? (k.j ?? i) : i, ce = S.clips[je], n = S.clips[je + 1];   /* p57: hujung potongan bunyi semasa (mungkin beberapa klip bersambung) */
   if (ce && n && !WA.nx && waClip(n)) { const L = waLat(), endP = proxyT(ce, ce.out), left = (endP - ct) / (c.sp || 1);
     if (left < L + .15 && left > -.05) {

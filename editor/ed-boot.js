@@ -96,7 +96,7 @@
       const fl = Object.assign({}, window.__edFl || {}), pl = o.pl || [];
       const sig = [o.kick || 0, o.rl || 0, pl.length && pl[pl.length - 1][0], o.smp[o.smp.length - 1][0], fl.n].join('|'); if (sig === dgSig) return; dgSig = sig; dgAt = now;
       base.doc('eddiag/' + dev).set({ at: new Date().toISOString(), vid: VID, ver: BOOT_V, ua: String(o.ua || '').slice(0, 110), w: o.w || 0, sa: !!(navigator.standalone || matchMedia('(display-mode: standalone)').matches),
-        kick: o.kick || 0, rl: o.rl || 0, ss: o.ss || 0, lat: o.lat || 0, ev: o.ev || {}, pl: pl.slice(-14), wa: o.wa || [], cutb: o.cutb || [], sw: (o.sw || []).slice(-14), swc: o.swc || {}, lf: (o.lf || []).slice(-20), vg: (o.vg || []).slice(-20), slow: (o.slow || []).slice(-16), smp: o.smp.slice(-16), err: (o.err || []).slice(-5), fl });
+        kick: o.kick || 0, rl: o.rl || 0, ss: o.ss || 0, lat: o.lat || 0, ev: o.ev || {}, pl: pl.slice(-14), wa: o.wa || [], cutb: o.cutb || [], sw: (o.sw || []).slice(-14), swc: o.swc || {}, lf: (o.lf || []).slice(-20), vg: (o.vg || []).slice(-20), wk: (o.wk || []).slice(-24), slow: (o.slow || []).slice(-16), smp: o.smp.slice(-16), err: (o.err || []).slice(-5), fl });
     } catch (e) {}
   }
   const shim = {
