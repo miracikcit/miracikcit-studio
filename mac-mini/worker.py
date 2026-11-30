@@ -2328,6 +2328,9 @@ def studio_jobs(sheet, cfg):
             elif j["type"] in ("ref_tag", "stk_save", "kit_fonts"):   # Rujukan: label Claude, sticker PNG, font kit Editor
                 import design
                 outp = getattr(design, "run_" + j["type"])(inp, sheet, cfg, sys.modules[__name__])
+            elif j["type"] == "gset_make":  # Studio > Gaya > Jadikan Set: Claude baca satu screenshot, warna dari piksel
+                import gset
+                outp = gset.run_gset_make(inp, sheet, cfg, sys.modules[__name__])
             elif j["type"] == "tpl_req":    # Studio > Rujukan > Minta jadi templat (sesi Claude Code)
                 import design
                 outp = design.run_tpl_req(inp, sheet, cfg, sys.modules[__name__])

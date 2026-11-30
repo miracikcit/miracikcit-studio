@@ -1147,3 +1147,30 @@ button.sellb.on.h:not(.sellg *){border-radius:999px}
 .tl.tlgo .s.cur i{box-shadow:inset 0 0 0 2.5px var(--c),0 0 0 4px rgba(90,143,181,.22),0 2px 8px rgba(90,143,181,.35)}
 .tl.tlgo .s:focus-visible{outline:2px solid var(--c);outline-offset:1px}
 @media (hover:hover){.tl.tlgo .s:hover i{transform:scale(1.12)}}
+
+/* ===== Set Gaya (30 Nov 2026): tab Gaya segmen Set, gsets.js ===== */
+.gsgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.gscard{position:relative;border:0;padding:0;background:none;text-align:center;font:inherit;color:var(--ink);cursor:pointer;min-width:0}
+.gscard:disabled{cursor:default;opacity:1}
+.gscard b{display:block;font-size:12px;font-weight:500;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gscard em{position:absolute;left:5px;top:5px;font-style:normal;font-size:10px;font-weight:600;background:#fff;color:var(--ink);border-radius:999px;padding:1px 7px}
+.gsprev{container-type:inline-size;aspect-ratio:1/1.1;border-radius:12px;overflow:hidden;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(180deg,#b9b3aa 0%,#a8a196 40%,#6f665c 41%,#5a5249 100%)}
+.gsprev>div{font-size:20cqw;line-height:1;text-align:center;display:flex;flex-direction:column;align-items:center;gap:.6cqw;max-width:94cqw}
+.gsprev span{display:block;line-height:.98;white-space:nowrap;text-shadow:0 .5cqw 2.6cqw rgba(0,0,0,.35)}
+.gspend{display:flex;gap:10px;align-items:center;padding:10px 12px;margin-bottom:8px}
+.gspend img{width:44px;height:55px;object-fit:cover;border-radius:8px;flex:none}
+.gspend>div{flex:1;min-width:0}.gspend b{display:block;font-weight:500}.gspend .meta{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.gsact{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between;padding:10px 12px;margin-top:10px}.gsact>span:first-child{flex:1;min-width:140px}
+.gsfold{display:flex;flex-wrap:wrap;gap:6px}
+.gscmp{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 10px}
+.gscmp figure{margin:0;min-width:0}.gscmp img{width:100%;aspect-ratio:1/1.1;object-fit:cover;border-radius:12px;display:block}
+.gscmp figcaption{font-size:11px;letter-spacing:.08em;text-transform:uppercase;text-align:center;margin-top:4px;opacity:.7}
+.gscand{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.gscand button{border:2px solid transparent;border-radius:12px;background:rgba(255,255,255,.6);padding:8px 4px 5px;cursor:pointer;min-width:0;color:var(--ink);font:inherit}
+.gscand button.on{border-color:var(--c)}
+.gscand span{display:block;font-size:19px;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gscand small{display:block;font-size:10px;opacity:.65;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gssw{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.gssw button{width:28px;height:28px;border-radius:50%;border:2px solid rgba(0,0,0,.15);cursor:pointer;padding:0}
+.gssw button.on{outline:2px solid var(--c);outline-offset:2px}
