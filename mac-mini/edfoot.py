@@ -41,7 +41,7 @@ def run(inp, sheet, cfg, W):
         raise RuntimeError("Folder editor tak dijumpai dalam Mac mini")
     mode = inp.get("mode") or "list"
     _put(sheet, vid, mode=mode, status="proses", path=str(inp.get("path") or ""))
-    t = threading.Thread(target=_safe, args=(_list if mode == "list" else _add, inp, sheet, cfg, W, vid, doc), daemon=True)
+    t = threading.Thread(target=_safe, args=({"list": _list, "hd": _hd}.get(mode, _add), inp, sheet, cfg, W, vid, doc), daemon=True)
     t.start()
     return {"vid": vid, "mode": mode}
 
@@ -292,6 +292,114 @@ def _add(inp, sheet, cfg, W, vid, doc):
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     _put(sheet, vid, mode="add", status="sedia", added=[c["name"] for c in new], ids=[c["id"] for c in new])
+
+
+def _hd(inp, sheet, cfg, W, vid, doc):
+    """30 Nov 2026 (Mira lulus): pratonton tajam untuk projek LAMA. Bina semula proxy.mp4 pada saiz make_page sekarang (360x640) dari footage asal,
+    tetingkap demi tetingkap ikut data.json, jadi pStart setiap klip tak berubah dan semua edit kekal betul. Audio disalin dari proxy lama.
+    Proxy lama DIKEKALKAN (dan kerja gagal dengan mesej) kalau: footage asal hilang, susunan tetingkap tak sepadan, panjang berbeza, atau gambar baru tak sepadan dengan yang lama (SSIM)."""
+    sys.path.insert(0, TPL)
+    import make_page as M
+    base = str(inp.get("base") or "").strip("/")
+    pdir = os.path.join(doc["dir"], base) if base else doc["dir"]
+    proxy = os.path.join(pdir, "proxy.mp4")
+    if not _inside(doc["dir"], pdir) or not os.path.isfile(os.path.join(pdir, "data.json")) or not os.path.isfile(proxy):
+        raise RuntimeError("data.json / proxy bahagian ni tak dijumpai")
+    size = _vsize(W, proxy)
+    if not size:
+        raise RuntimeError("Proxy tak dapat dibaca")
+    if size[0] >= M.W:
+        _put(sheet, vid, mode="hd", status="sedia", same=1, msg="Pratonton video ni dah tajam")
+        return
+    data = json.load(open(os.path.join(pdir, "data.json")))
+    root = _src_root(doc)
+    wins = {}
+    for c in (data.get("clips") or []) + (data.get("bin") or []):
+        try:
+            k = (round(float(c["pStart"]), 3), round(float(c["srcMin"]), 3), round(float(c["srcMax"]), 3), str(c["file"]))
+        except Exception:
+            raise RuntimeError("data.json: klip tak lengkap")
+        if k[0] in wins and wins[k[0]] != k:
+            raise RuntimeError("Susunan proxy tak dikenali (dua tetingkap pada %.2f s)" % k[0])
+        wins[k[0]] = k
+    wl = [wins[k] for k in sorted(wins)]
+    t = 0.0
+    for ps, a, b, f in wl:
+        if abs(ps - t) > 0.06 or b - a < 0.05:
+            raise RuntimeError("Susunan proxy tak dikenali (%.2f lwn %.2f s)" % (ps, t))
+        t = ps + (b - a)
+    old_d = _vdur(W, proxy)
+    if abs(old_d - t) > 0.3:
+        raise RuntimeError("Panjang proxy tak sepadan dengan data (%.1f lwn %.1f s)" % (old_d, t))
+    paths = []
+    for ps, a, b, f in wl:
+        q = f if os.path.isabs(f) else os.path.join(root or "", f)
+        if not os.path.isfile(q):
+            raise RuntimeError("Footage asal tiada dalam Mac mini: " + os.path.basename(f))
+        paths.append(os.path.realpath(q))
+    full = "/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg"
+    ffmpeg = full if os.path.exists(full) else (W.find_tool("ffmpeg") or "ffmpeg")
+    _put(sheet, vid, mode="hd", status="proses", pct=8)
+    tmp = tempfile.mkdtemp(prefix="edhd-")
+    try:
+        args, fc, hlg = [ffmpeg, "-v", "error", "-y"], [], {}
+        for i, ((ps, a, b, f), q) in enumerate(zip(wl, paths)):
+            args += ["-ss", str(a), "-t", str(b - a), "-i", q]
+            if q not in hlg:
+                hlg[q] = M.is_hlg(Path(q))
+            tm = M.TM if hlg[q] else ""
+            fc.append(f"[{i}:v]scale={M.W}:{M.H}:force_original_aspect_ratio=increase,crop={M.W}:{M.H},{tm}fps=24,setsar=1,trim=duration={b - a:.3f},setpts=PTS-STARTPTS,format=yuv420p[v{i}]")
+        n = len(wl)
+        fc.append("".join(f"[v{i}]" for i in range(n)) + f"concat=n={n}:v=1:a=0[v]")
+        outp = os.path.join(tmp, "proxy.mp4")
+        args += ["-i", proxy, "-filter_complex", ";".join(fc), "-map", "[v]", "-map", f"{n}:a?", "-c:v", "libx264", "-preset", "veryfast", "-profile:v", "baseline", "-crf", "30",
+                 "-g", "12", "-c:a", "copy", "-movflags", "+faststart", "-progress", "pipe:1", "-nostats", outp]
+        pr = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        last = time.time()
+        for line in pr.stdout:   # peratus untuk editor (8 hingga 70)
+            if line.startswith("out_time_ms=") and time.time() - last > 6:
+                try:
+                    done = int(line.split("=")[1]) / 1e6
+                    last = time.time()
+                    _put(sheet, vid, mode="hd", status="proses", pct=int(8 + 62 * max(0.0, min(1.0, done / max(1.0, t)))))
+                except Exception:
+                    pass
+        err = pr.stderr.read()
+        if pr.wait() != 0 or not os.path.isfile(outp):
+            raise RuntimeError("proxy: " + (err or "")[-200:])
+        new_d, new_s = _vdur(W, outp), _vsize(W, outp)
+        if not new_s or new_s[0] != M.W or abs(new_d - old_d) > 0.09:
+            raise RuntimeError("Proxy baru tak sepadan (%.2f lwn %.2f s)" % (new_d, old_d))
+        _put(sheet, vid, mode="hd", status="proses", pct=74)
+        # Semakan jajaran: gambar baru dibanding dengan yang lama (a) tepat, (b) lama dianjak 0.25 s, (c) baru dianjak 0.25 s.
+        # Kalau tetingkap teranjak, versi yang dianjak akan padan LEBIH baik daripada yang tepat. (Nilai mutlak sahaja tak cukup: footage bercakap hampir pegun, anjakan 1 s pun masih ~0.77.)
+        def ssim(sa, sb):
+            r = subprocess.run([ffmpeg, "-v", "info"] + (["-ss", str(sa)] if sa else []) + ["-i", outp] + (["-ss", str(sb)] if sb else []) + ["-i", proxy,
+                                "-lavfi", f"[0:v]fps=4,scale={size[0]}:{size[1]}[a];[1:v]fps=4[b];[a][b]ssim", "-t", str(max(2.0, old_d - 1.0)), "-f", "null", "-"], capture_output=True, text=True, timeout=1800)
+            mm = re.findall(r"All:([0-9.]+)", r.stderr or "")
+            return float(mm[-1]) if mm else 0.0
+        ssim, s_old, s_new = ssim(0, 0), ssim(0, 0.25), ssim(0.25, 0)
+        if ssim < 0.6 or ssim < max(s_old, s_new) - 0.002:
+            raise RuntimeError("Gambar proxy baru tak sejajar dengan yang lama (%.3f, anjak %.3f / %.3f). Proxy lama dikekalkan" % (ssim, s_old, s_new))
+        bdir = os.path.expanduser("~/MiracikcitTranscribe/backup/proxy-hd")
+        os.makedirs(bdir, exist_ok=True)
+        shutil.copy(proxy, os.path.join(bdir, "%s-%d.mp4" % (vid[-40:].lstrip("-"), int(time.time()))))
+        for old in sorted((os.path.join(bdir, x) for x in os.listdir(bdir)), key=os.path.getmtime)[:-20]:
+            os.remove(old)
+        shutil.move(outp, proxy)
+        try:   # poster ikut proxy baru (sama cara dengan make_page)
+            c0 = (data.get("clips") or [{}])[0]
+            subprocess.run([ffmpeg, "-v", "error", "-y", "-ss", str(float(c0.get("pStart", 0)) + float(c0.get("in", 0)) - float(c0.get("srcMin", 0)) + 0.3), "-i", proxy, "-frames:v", "1", "-q:v", "4", os.path.join(pdir, "poster.jpg")], timeout=120)
+        except Exception:
+            pass
+        _put(sheet, vid, mode="hd", status="proses", pct=82)
+        r = subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "edpwa.py"), doc["dir"]] + (["--project", doc["project"]] if doc.get("project") else []),
+                           capture_output=True, text=True, timeout=3600)
+        if r.returncode != 0:
+            raise RuntimeError("upload: " + (r.stderr or r.stdout)[-200:])
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    _put(sheet, vid, mode="hd", status="sedia", size=[M.W, M.H], ssim=round(ssim, 3), windows=len(wl))
 
 
 def _vsize(W, p):
