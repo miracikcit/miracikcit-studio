@@ -1999,12 +1999,18 @@ input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; }
 .fbit.used small { opacity: .7; }
 .fbpg { align-items: center; justify-content: center; gap: 10px; }
 .fbpg span { font: 600 12px var(--display); font-variant-numeric: tabular-nums; }
+/* p59: pil kemajuan kerja Mac mini (nampak walaupun panel ditutup) */
+.fbpill { font: 700 11px/1.25 var(--display, system-ui); color: #58c8d6; text-align: center; font-variant-numeric: tabular-nums; }
+.fbpill::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 4px; border-radius: 50%; background: currentColor; vertical-align: 1px; animation: fbpulse 1s ease-in-out infinite alternate; }
+@keyframes fbpulse { from { opacity: .25; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .fbpill::before { animation: none; } }
+body > .fbpill { position: fixed; right: 10px; top: 10px; z-index: 60; padding: 5px 9px; border-radius: 999px; background: rgba(12, 12, 19, .82); }
 .fbbusy { display: flex; flex-direction: column; gap: 5px; margin: 6px 0; }
 .fbprog { height: 6px; border-radius: 3px; background: rgba(128,128,128,.25); overflow: hidden; }
 .fbprog i { display: block; height: 100%; background: var(--brown); border-radius: 3px; transition: width .4s ease; }
 .fbbusy span { font: 600 12px var(--display); }
 </style>
-<link rel="stylesheet" href="../../ed-capcut.css?v=21ec696003">
+<link rel="stylesheet" href="../../ed-capcut.css?v=104c433cd2">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="i-fback" viewBox="0 0 24 24"><path d="M15 6L7 12l8 6z" fill="currentColor"/><path d="M18 5v14"/></symbol>
@@ -2119,9 +2125,9 @@ input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; }
 <audio id="vo" preload="metadata"></audio>
 <audio id="bgm" loop preload="none"></audio>
 
-<script src="../../../js/config.js?v=21ec696003"></script>
-<script src="../../../js/runtime.js?v=21ec696003"></script>
-<script src="../../ed-boot.js?v=21ec696003"></script>
+<script src="../../../js/config.js?v=104c433cd2"></script>
+<script src="../../../js/runtime.js?v=104c433cd2"></script>
+<script src="../../ed-boot.js?v=104c433cd2"></script>
 <script>
 const T0 = performance.now(), DIAG = { id: Date.now().toString(36), ua: navigator.userAgent.slice(0, 120), w: innerWidth, marks: {}, long: [], taps: [] };
 const mark = n => { DIAG.marks[n] = Math.round(performance.now() - T0); };
@@ -2901,7 +2907,7 @@ function brPanel() {
   if (!tabs.some(t => t[0] === brTab)) brTab = "sedia";
   if (window.ED_FOOT && !brThAsked && FB.st !== "proses" && L.some(b => !b.th)) { brThAsked = true; setTimeout(() => { if (FB.st === "proses") { brThAsked = false; return; } FB.after = "brth"; fbJob({ vid: window.ED_VID, mode: "brth", base: fbBase() }); }, 0); }
   const pct = Math.max(0, Math.min(100, Math.round(FB.pct || 0)));
-  const busy = brTab !== "sedia" ? "" : FB.st === "proses" && (FB.after === "br" || FB.after === "brth") ? `<div class="fbbusy"><div class="fbprog"><i id="fbBar" style="width:${Math.max(4, pct)}%"></i></div><span id="fbPct">Mac mini sedang ${FB.after === "br" ? "sediakan B-roll" : "sediakan gambar klip"}… ${pct}%</span></div>` : FB.st === "error" ? `<div class="note warn">${esc(FB.msg || "Gagal")}. Cuba lagi.</div>` : "";
+  const busy = brTab !== "sedia" ? "" : FB.st === "proses" ? `<div class="fbbusy"><div class="fbprog"><i id="fbBar" style="width:${Math.max(4, pct)}%"></i></div><span id="fbPct">Mac mini sedang ${fbLabel()}… ${pct}%</span></div>` : FB.st === "error" ? `<div class="note warn">${esc(FB.msg || "Gagal")}. Cuba lagi.</div>` : "";   /* p59: apa-apa kerja Mac mini yang sedang jalan nampak di sini */
   const cards = L.length ? `<div class="fbgrid fbg3 brgrid">${L.map(b => `<button class="fbit brc${used.has(b.id) ? " used" : ""}" data-brvid="${esc(b.id)}" aria-pressed="${x.vid === b.id}" aria-label="${esc(b.n)}${used.has(b.id) ? ", dah dipakai" : ""}">${b.th ? `<span class="fbf">${[1, Math.floor(b.th / 2), b.th - 2].map(k => `<i style="${brFr(b, Math.max(0, Math.min(b.th - 1, k)))}"></i>`).join("")}</span>` : `<span class="fbf brno"><i></i><i></i><i></i></span>`}<b>${esc(b.n)}</b><small>${b.d ? (+b.d).toFixed(1) + " s" : ""}${used.has(b.id) ? " · dipakai" : ""}</small></button>`).join("")}</div>` : `<span class="legend">Belum ada klip B-roll untuk video ni.${window.ED_FOOT ? " Pilih dari Footage projek." : ""}</span>`;
   const slack = cur && cur.d ? cur.d - x.d : 0, vs = Math.max(0, Math.min(+x.vs || 0, Math.max(0, slack)));
   const slip = brTab === "sedia" && cur && cur.th && slack > .15 ? `<label class="lab" for="brVs">Pilih bahagian · <span id="brVsV">${x.d.toFixed(1)} s dari ${(+cur.d).toFixed(1)} s</span></label><div class="brslip" style="background-image:url(${brImg(cur)})"><s id="brWin" style="left:${(vs / cur.d * 100).toFixed(2)}%;width:${(x.d / cur.d * 100).toFixed(2)}%"></s><input id="brVs" type="range" min="0" max="${slack.toFixed(2)}" step="0.01" value="${vs.toFixed(2)}" aria-label="Pilih bahagian klip"></div>` : "";
@@ -2938,7 +2944,7 @@ function fbBox(sw) {   /* sw = dipanggil dari panel ⇄ Tukar; kotak "＋ Tambah
   const crumbs = [[src ? "Footage projek" : (FB.main || "Folder utama"), root], ...parts.slice(src ? 1 : 0).map((x, i) => [x, [root, ...parts.slice(src ? 1 : 0, (src ? 1 : 0) + i + 1)].filter(Boolean).join("/")])]
     .map(([n, go]) => `<button class="chip" data-fbgo="${esc(go)}">${esc(n)}</button>`).join(" › ");
   const pct = Math.max(0, Math.min(100, Math.round(FB.pct || 0)));
-  const busy = FB.st === "proses" && FB.after !== "hd" ? `<div class="fbbusy"><div class="fbprog"><i id="fbBar" style="width:${Math.max(4, pct)}%"></i></div><span id="fbPct">Mac mini sedang ${FB.after === "br" ? "sediakan B-roll" : FB.after === "brth" ? "sediakan gambar klip" : FB.after ? "potong dan sambung video" : "buka folder"}… ${pct}%</span></div>` : FB.st === "error" ? `<div class="note warn">${esc(FB.msg || "Gagal")}. Cuba lagi.</div>` : "";
+  const busy = FB.st === "proses" && FB.after !== "hd" ? `<div class="fbbusy"><div class="fbprog"><i id="fbBar" style="width:${Math.max(4, pct)}%"></i></div><span id="fbPct">Mac mini sedang ${fbLabel()}… ${pct}%</span></div>` : FB.st === "error" ? `<div class="note warn">${esc(FB.msg || "Gagal")}. Cuba lagi.</div>` : "";
   const per = FB.per === 3 ? 3 : 1, tc = Math.max(1, Math.floor(FB.cols / per)), rows = Math.ceil(FB.items.length / tc) || 1;
   const cell = (i, k) => { const cx = (i % tc) * per + k, cy = Math.floor(i / tc); return `background-image:url(${FB.sheet});background-size:${FB.cols * 100}% ${rows * 100}%;background-position:${FB.cols > 1 ? cx / (FB.cols - 1) * 100 : 0}% ${rows > 1 ? cy / (rows - 1) * 100 : 0}%`; };
   const grid = FB.items.length ? `<div class="fbgrid${per === 3 ? " fbg3" : ""}">${FB.items.map((x, i) => { const on = FB.pick.has(x.f);
@@ -2956,27 +2962,52 @@ function swapAfter() {
   if (i < 0 || n < 0) return toast("Video baru ada dalam ⇄ Tukar. Pilih klip, kemudian tekan video tu");
   tab = "Potong"; sel = i; if (typeof drawTabs === "function") drawTabs(); doSwap(n);
 }
+/* p59 (30 Nov 2026, Mira: setiap tempat menunggu mesti ada loader + % supaya dia alert).
+   - fbShow (setiap 0.5 s): peratus yang ditunjuk = yang lebih besar antara peratus sebenar dari Mac mini (FB.real) dan anggaran ikut masa (FB.exp = jangkaan saat setiap jenis kerja,
+     paling tinggi 95% sampai kerja betul-betul siap), jadi bar sentiasa bergerak. Sebelum Mac mini jawab kali pertama (FB.seen) anggaran dihadkan 12%.
+   - Pil "Mac mini NN%" (#fbPill) di bawah status simpan: nampak walaupun panel ditutup atau tab ditukar.
+   - Mac mini belum jawab 45 s = tulisan bertukar "Menunggu Mac mini jawab"; 5 minit = gagal dengan mesej. Gagal / siap = toast. */
+let fbTk = 0;
+const FB_EXP = { list: 25, brth: 90, bradd: 170, add: 90, hd: 150 };
+const fbLabel = () => FB.after === "br" ? "sediakan B-roll" : FB.after === "brth" ? "sediakan gambar klip" : FB.after === "hd" ? "bina pratonton tajam" : FB.after ? "potong dan sambung video" : "buka folder";
+function fbPill(txt) {
+  let p = $("fbPill"); if (!txt) { if (p) p.remove(); return; }
+  if (!p) { p = document.createElement("span"); p.id = "fbPill"; p.className = "fbpill"; p.setAttribute("role", "status"); const sv = $("ccSv"); if (sv && sv.parentNode) sv.parentNode.insertBefore(p, sv.nextSibling); else document.body.appendChild(p); }
+  if (p.textContent !== txt) p.textContent = txt;
+}
+function fbShow() {
+  if (FB.st !== "proses") { clearInterval(fbTk); fbTk = 0; return fbPill(""); }
+  const el = (Date.now() - (FB.t0 || Date.now())) / 1000;
+  if (!FB.seen && el > 300) { clearTimeout(fbT); clearInterval(fbTk); fbTk = 0; fbPill(""); FB.st = "error"; FB.msg = "Mac mini tak jawab selepas 5 minit. Pastikan Mac mini hidup dan ada internet"; FB.after = ""; FB.brFor = null; toast(FB.msg); return drawPanel(); }
+  const est = FB.seen ? 95 * (1 - Math.exp(-1.8 * el / (FB.exp || 60))) : Math.min(12, el / 4);
+  FB.pct = Math.min(99, Math.max(FB.real || 0, est, FB.pct || 0));
+  const pc = Math.round(FB.pct), b1 = $("fbBar"), b2 = $("fbPct"), wait = !FB.seen && el > 45;
+  if (b1) b1.style.width = Math.max(4, pc) + "%";
+  if (b2) b2.textContent = (wait ? "Menunggu Mac mini jawab… " : `Mac mini sedang ${fbLabel()}… `) + pc + "%";
+  fbPill((wait ? "Tunggu Mac mini " : "Mac mini ") + pc + "%");
+}
 async function fbJob(input) {
-  FB.st = "proses"; FB.msg = ""; FB.pct = 0; drawPanel();
+  FB.st = "proses"; FB.msg = ""; FB.pct = 0; FB.real = 0; FB.seen = false; FB.t0 = Date.now(); FB.exp = FB_EXP[input.mode || "list"] || 60; clearInterval(fbTk); fbTk = setInterval(fbShow, 500); drawPanel(); fbShow();   /* p59 */
   const t0 = Date.now();
-  try { await window.ED_FOOT.job(input); } catch (e) { FB.st = "error"; FB.msg = "Tak dapat hantar ke Mac mini"; return drawPanel(); }
+  try { await window.ED_FOOT.job(input); } catch (e) { FB.st = "error"; FB.msg = "Tak dapat hantar ke Mac mini"; FB.after = ""; fbShow(); toast(FB.msg + ". Cuba lagi"); return drawPanel(); }
   clearTimeout(fbT);
   const poll = async () => {
     let d = null; try { d = await window.ED_FOOT.poll(t0); } catch (e) {}
-    if (d && d.at >= t0 - 2000 && d.status === "proses" && d.pct != null && d.pct !== FB.pct) { FB.pct = d.pct; const pc = Math.round(d.pct), b1 = $("fbBar"), b2 = $("fbPct"); if (b1) b1.style.width = Math.max(4, pc) + "%"; if (b2) b2.textContent = b2.textContent.replace(/\d+%$/, pc + "%"); }   /* p54: peratus dari Mac mini */
+    if (d && d.at >= t0 - 2000) { FB.seen = true; if (d.status === "proses" && d.pct != null) FB.real = d.pct; fbShow(); }   /* p54 / p59: Mac mini dah jawab; peratus sebenar dari Mac mini */
     if (d && d.at >= t0 - 2000 && d.status !== "proses") {
-      if (d.status === "error") { if (FB.after === "hd") toast(d.msg || "Pratonton tajam gagal"); FB.st = "error"; FB.msg = d.msg; FB.after = ""; return drawPanel(); }
+      if (d.status === "error") { toast((d.msg || "Kerja Mac mini gagal") + ". Cuba lagi"); FB.st = "error"; FB.msg = d.msg; FB.after = ""; FB.brFor = null; fbShow(); return drawPanel(); }   /* p59: gagal = toast juga, bukan nota dalam panel sahaja */
       if (d.mode === "hd") { FB.st = ""; FB.after = ""; if (d.same) { toast(d.msg || "Pratonton dah tajam"); return drawPanel(); } toast("Pratonton tajam siap. Muat semula editor…"); try { clearTimeout(saveTimer); flush(); } catch (e) {} return setTimeout(() => location.reload(), 1500); }   /* p56 */
       if (d.mode === "brth" || d.mode === "bradd") {   /* p58: gambar klip siap / klip B-roll baru siap: tiada muat semula, senarai klip dikemas kini terus */
         try { await window.ED_FOOT.refresh(t0); } catch (e) {}
         if ((d.broll || []).length) D.broll = d.broll; const x = FB.brFor; FB.brFor = null; FB.st = ""; FB.after = "";
+        fbShow(); if (d.mode === "brth") toast("Gambar klip B-roll siap");
         if (d.mode === "bradd" && d.id) { if (x && S.stickers.includes(x)) { snapshot(); x.vid = d.id; x.vs = +d.vs || 0; touched(); toast("B-roll baru siap" + (d.note ? ". " + d.note : "")); } else toast("B-roll baru ada dalam Klip sedia"); }
         drawTimeline(); drawStickers(); showStickers(); drawPanel(); return brLoad(); }
       if (d.mode === "add") { if (FB.swapFor && (d.ids || []).length) try { localStorage.setItem("edSwapAfter", JSON.stringify({ v: window.ED_VID, part: PART, clip: FB.swapFor, nid: d.ids[0], at: Date.now() })); } catch (e) {} toast(`${(d.added || []).length} video ditambah. Muat semula editor…`); try { clearTimeout(saveTimer); flush(); } catch (e) {} return setTimeout(() => location.reload(), 1500); }
       try { await window.ED_FOOT.refresh(t0); } catch (e) {}
       Object.assign(FB, { st: "sedia", path: d.path || "", dirs: d.dirs || [], items: d.items || [], sheet: d.sheet || "", cols: d.cols || 6, main: d.main || FB.main, pick: new Set(), per: d.per || 1, total: d.total || (d.items || []).length, off: d.off || 0, page: d.page || 40 });
       if (!/^@src(\/|$)/.test(FB.path)) FB.fold = FB.path;
-      return drawPanel();
+      fbShow(); return drawPanel();
     }
     fbT = setTimeout(poll, 4000);
   };
