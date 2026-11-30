@@ -51,9 +51,7 @@ function rjTemplat(){const sel=ui.rjSel||(ui.rjSel=[]);const imgs=S.inspo.filter
    <div class="card glass" style="margin-top:12px"><b style="font-weight:500">Sticker PNG kau</b>
      <p class="meta" style="margin:4px 0 10px">${(S.sync.stickers||{}).n?S.sync.stickers.n+' sticker dalam Mac mini. ':''}Upload sticker PNG berlatar lutsinar (reben, bunga, beruang). Templat Comel guna sticker kau dulu, kemudian baru yang dilukis.</p>
      <button class="btn sm" data-act="rjStk"${ui.rjStk?' disabled':''}>${ui.rjStk?'<i class="spin"></i>'+esc(ui.rjStk):IC.up+'Upload PNG'}</button> ${tok(0)}</div>
-   <div class="card glass" style="margin-top:12px"><b style="font-weight:500">Font kit dalam video</b>
-     <p class="meta" style="margin:4px 0 10px">Preset Kit dalam Editor guna font yang paling dekat. Tekan ni sekali: Mac mini buka sesi Claude Code yang pasang font kit sebenar (Chewy, Fredoka, Playfair) dalam enjin render video.${(S.sync.kitfonts||{}).status?' Status: sesi dah dibuka '+fmtD((S.sync.kitfonts||{}).at)+'.':''}</p>
-     <button class="btn sm" data-act="rjFonts">Pasang font kit</button> ${tok(TOK.edit,'sesi Claude Code, sekali sahaja')}</div>`}
+`}
 A.rjGroup=el=>{const g=el.dataset.x;ui.rjSel=S.inspo.filter(i=>i.asset&&i.group===g).slice(0,8).map(i=>i.asset);ui.rjNote=g;render(true);setTimeout(()=>{const n=$('#rjNote');if(n)n.scrollIntoView({block:'center'})},50);toast('Rujukan koleksi dipilih. Semak nota, tekan Minta jadi templat')};
 A.rjStk=()=>{if(!ASSETS)return;pickFile('image/png',async fs=>{const ids=[];try{for(let i=0;i<fs.length&&i<30;i++){ui.rjStk='Upload '+(i+1)+'/'+fs.length;render(true);ids.push((await ASSETS.upload(fs[i])).id)}
   ui.rjStk='Hantar';render(true);await studioCall('job_add',{type:'stk_save',input:{files:ids}});toast(ids.length+' sticker dihantar ke Mac mini')}catch(e){toast('Tak dapat upload sticker')}finally{ui.rjStk='';render(true)}},true)};

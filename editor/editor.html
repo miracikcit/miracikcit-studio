@@ -1967,7 +1967,7 @@ input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; }
 .catbar.two .cr + .cr { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--gline); }
 .catbar .cat.sub { font-size: 12px; padding: 5px 11px; }
 </style>
-<link rel="stylesheet" href="../../ed-capcut.css?v=a25d661d8e">
+<link rel="stylesheet" href="../../ed-capcut.css?v=8e47fd58c1">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="i-fback" viewBox="0 0 24 24"><path d="M15 6L7 12l8 6z" fill="currentColor"/><path d="M18 5v14"/></symbol>
@@ -2082,9 +2082,9 @@ input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; }
 <audio id="vo" preload="metadata"></audio>
 <audio id="bgm" loop preload="none"></audio>
 
-<script src="../../../js/config.js?v=a25d661d8e"></script>
-<script src="../../../js/runtime.js?v=a25d661d8e"></script>
-<script src="../../ed-boot.js?v=a25d661d8e"></script>
+<script src="../../../js/config.js?v=8e47fd58c1"></script>
+<script src="../../../js/runtime.js?v=8e47fd58c1"></script>
+<script src="../../ed-boot.js?v=8e47fd58c1"></script>
 <script>
 const T0 = performance.now(), DIAG = { id: Date.now().toString(36), ua: navigator.userAgent.slice(0, 120), w: innerWidth, marks: {}, long: [], taps: [] };
 const mark = n => { DIAG.marks[n] = Math.round(performance.now() - T0); };
@@ -2132,7 +2132,7 @@ const SCAT = [[0, -.05], [-.16, .03], [.15, -.02], [-.07, .08], [.17, .05], [-.1
 const TEXT_ST = [["t-hl", "Besar skrip", "Sejuk!"], ["t-hls", "Besar serif", "lembut"], ["t-hlm", "Besar marker", "BEST!"], ["t-glass", "Beg bawah kaca", "Tengok beg bawah"], ["t-blob", "Die-cut krim", "SEDAP!"], ["t-cta", "Pill beg bawah", "Tengok beg bawah"], ["t-stick", "Word sticker", "JIMAT!"], ["t-note", "Tip note", "Tip: lap sampai kering"], ["t-pill", "Pill", "Tahan lembap"]];
 
 /* Style Board: every option here changes the preview and the render. Same ids as render_draft.py. */
-const BT = [["brand", "Brand Kit"], ["looks", "Looks"], ["pal", "Palette"], ["font", "Fonts"], ["trans", "Transitions"], ["note", "Notes"]];
+const BT = [["trans", "Transitions"], ["note", "Notes"]];   /* p46: Brand Kit, Looks, Palette, Fonts dibuang (Set Gaya) */
 const FONT_NOTE = "Fon percuma dari Google Fonts, dipilih hampir dengan rujukan kau.";
 const OPTS = {
   pal: [
@@ -2406,7 +2406,9 @@ const fxDef = k => FX_KINDS.flatMap(g => g[1]).find(x => x[0] === vBase(k)) || (
    style-preferences.json + STYLE-REFERENCE.md so the next project starts from it. ❌ takes a design out; a category never shows fewer than
    six: the gaps are filled with new variants built from what she likes (font family + surface of the ✅ designs). */
 let PREFS = { like: [], no: [], names: {} }, prefsT = 0, prefsOn = false;
-const ok = key => !PREFS.no.includes(key), liked = key => PREFS.like.includes(key);
+/* p46: gaya yang Mira ✕ dalam mana-mana video, disorok dalam semua video (termasuk variasi kulit) */
+const GS_OFF = ["fx:e-arrow", "fx:e-meter", "fx:e-neon", "fx:e-strike", "fx:e-gtype", "fx:e-chap", "fx:e-scram", "fx:e-vfind", "hook:b", "hook:5", "capStyle:paper", "capStyle:pill"];
+const ok = key => !PREFS.no.includes(key) && !GS_OFF.includes(String(key).replace(/~.*$/, "")), liked = key => PREFS.like.includes(key);
 function savePrefs() { clearTimeout(prefsT); prefsT = setTimeout(() => { if (db) db.doc("prefs/style").set({ like: PREFS.like, no: PREFS.no, names: PREFS.names, need: prefsNeed(), at: new Date().toISOString() }).catch(() => {}); }, 600); }
 const SKINS = [["serif", "serif italic"], ["script", "skrip"], ["marker", "marker"], ["gothic", "gothic"], ["bold", "bold"], ["mono", "mesin taip"]], TONES = [["glass", "kaca"], ["", ""], ["cream", "krim"], ["dark", "gelap"]];
 const KTAG = { "t-glass": "bold glass", "e-gtype": "bold glass", "e-arrow": "script", "e-strike": "mono cream", "e-polg": "glass script", "e-polt": "script", "e-fbreak": "glass script", "e-wipe": "glass bold", "e-pola": "script", "e-uspa": "serif", "e-uspg": "serif glass", "e-usph": "serif glass", "e-uspm": "marker", "e-uspb4": "serif cream",
@@ -2609,7 +2611,7 @@ const optOf = (g, id) => (id === "gsx" && (g === "font" ? gsxFont() : g === "pal
 
 let room = null, comments = null, canRoom = null, canComments = null;
 let D = null, db = null, dbDoc = null;
-let tab = "Potong", safeOn = false, mode = "fix", bTab = "brand", wSel = -1;
+let tab = "Potong", safeOn = false, mode = "fix", bTab = "trans", wSel = -1;
 /* Zoom slider is logarithmic: 0 = 6 px per second (whole video), 100 = 300 px per second (frame-level trims). */
 const ppsFromZ = v => 6 * Math.pow(50, v / 100), zFromPps = p => Math.round(Math.log(p / 6) / Math.log(50) * 100);
 let pps = 16, pos = 0, sel = 0, playing = false, curIdx = 0, lastPos = 0, sfxSel = -1, voSel = -1, stSel = -1, zmSel = -1, lastT = 0, jnSel = -1;   /* p24: jnSel = sambungan (indeks klip selepas potongan) yang dipilih */
@@ -3252,7 +3254,7 @@ function ttEditor(h) {
     ${L === "all" ? `<label class="lab">Saiz semua <b id="ttv_s_${id}">${Math.round((x.s || .19) / .19 * 100)}%</b></label><input type="range" min="40" max="200" step="2" data-ttf="s" data-tti="${id}" value="${Math.round((x.s || .19) / .19 * 100)}">
       <label class="lab">Naik / turun <b id="ttv_y_${id}">${+x.ty || 0}</b></label><input type="range" min="-600" max="600" step="10" data-ttf="ty" data-tti="${id}" value="${+x.ty || 0}">
       <label class="lab">Tempoh <b id="ttv_d_${id}">${x.d.toFixed(1)} s</b></label><input type="range" min="5" max="60" step="1" data-ttf="d" data-tti="${id}" value="${Math.round(x.d * 10)}">
-      <span class="lab">Set font (Font Library)</span>${FS.sets.length ? `<div class="chips ttff">${FS.sets.map(s => `<button class="chip" aria-pressed="${x.fset === s.id}" data-tset="${esc(s.id)}" data-tti="${id}" style="${ffCss({ f: s.b.f, w: s.b.w, i: s.b.i })}">${esc(s.name)}</button>`).join("")}</div>${x.fset ? `<div class="chips"><button class="chip" data-tsetall="${esc(x.fset)}">Guna set ni untuk semua highlight</button></div>` : ""}` : `<span class="legend">Belum ada set font. Buat dan simpan dalam Font Library, kemudian minta Claude "masukkan set font".</span>`}`
+`
     : `<input type="text" data-ttf="${f}" data-tti="${id}" value="${esc(x[f] || "")}" aria-label="Teks baris ni">
       <label class="lab">Saiz <b id="ttv_${L}_${id}">${z[L] || 100}%</b></label><input type="range" min="40" max="220" step="10" data-ttf="z${L}" data-tti="${id}" value="${z[L] || 100}">
       <label class="lab">Kiri / kanan <b id="ttv_x${L}_${id}">${o.x || 0}</b></label><input type="range" min="-40" max="40" step="1" data-ttf="x${L}" data-tti="${id}" value="${o.x || 0}">
