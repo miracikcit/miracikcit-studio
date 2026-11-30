@@ -1980,7 +1980,7 @@ input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; }
 .ttin { display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 8px; align-items: center; }
 .ttin input { min-width: 0; width: 100%; }
 </style>
-<link rel="stylesheet" href="../../ed-capcut.css?v=40be9678b8">
+<link rel="stylesheet" href="../../ed-capcut.css?v=d549a039cf">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="i-fback" viewBox="0 0 24 24"><path d="M15 6L7 12l8 6z" fill="currentColor"/><path d="M18 5v14"/></symbol>
@@ -2095,9 +2095,9 @@ input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; }
 <audio id="vo" preload="metadata"></audio>
 <audio id="bgm" loop preload="none"></audio>
 
-<script src="../../../js/config.js?v=40be9678b8"></script>
-<script src="../../../js/runtime.js?v=40be9678b8"></script>
-<script src="../../ed-boot.js?v=40be9678b8"></script>
+<script src="../../../js/config.js?v=d549a039cf"></script>
+<script src="../../../js/runtime.js?v=d549a039cf"></script>
+<script src="../../ed-boot.js?v=d549a039cf"></script>
 <script>
 const T0 = performance.now(), DIAG = { id: Date.now().toString(36), ua: navigator.userAgent.slice(0, 120), w: innerWidth, marks: {}, long: [], taps: [] };
 const mark = n => { DIAG.marks[n] = Math.round(performance.now() - T0); };
@@ -4156,12 +4156,12 @@ function bPanel(only) {
       <div class="row"><button class="chip" id="hookReplay">▶ Main semula tajuk</button></div>`;
   } else if (key === "capStyle") {
     const modeTip = { frasa: "2–4 perkataan", short: "1–2 perkataan, ringkas dan jelas", single: "Keluar perkataan satu-satu", line: "Sehingga 4 perkataan, dua baris" }[S.capMode];
-    main = `${gsRow()}<div class="row"><span class="lab">Mod caption: ${modeTip}</span><div class="chips">${chip("Frasa", S.capMode === "frasa", 'data-cm="frasa"')}${chip("Short", S.capMode === "short", 'data-cm="short"')}${chip("Single", S.capMode === "single", 'data-cm="single"')}${chip("Line", S.capMode === "line", 'data-cm="line"')}</div></div>
-      <div class="row"><label class="lab" for="capSize">Saiz caption: <span id="capSizeV">${Math.round(S.capSize * 100)}%</span></label><input id="capSize" type="range" min="60" max="200" step="5" value="${Math.round(S.capSize * 100)}"></div>
-      <div class="row"><label class="lab" for="capGap">Jarak antara perkataan: <span id="capGapV">${Math.round((S.capGap ?? 1) * 100)}%</span></label><input id="capGap" type="range" min="0" max="300" step="10" value="${Math.round((S.capGap ?? 1) * 100)}"></div>
-      <div class="row"><span class="lab">Kedudukan caption</span><div class="chips">${chip("Auto", S.capPos === "auto", 'data-cp="auto"')}${chip("Bottom", S.capPos === "bawah", 'data-cp="bawah"')}${chip("Chest", S.capPos === "dada", 'data-cp="dada"')}${chip("Scatter", S.capPos === "scatter", 'data-cp="scatter"')}</div>${S.capPos === "scatter" ? `<span class="legend">Beralih-alih sekitar tengah frame, tak semak apa yang ada di situ.</span>` : S.capPos === "auto" ? `<span class="legend">Auto: setiap caption ambil ruang kosong dalam safe zone, tak tindih sticker, effect${D.face ? " atau muka kau" : ""}. Render guna tempat yang sama.</span>` : ""}</div>
+    main = `${gsRow()}<div class="row capset capset-a"><span class="lab" title="${modeTip}">Mod</span><div class="chips">${chip("Frasa", S.capMode === "frasa", 'data-cm="frasa"')}${chip("Short", S.capMode === "short", 'data-cm="short"')}${chip("Single", S.capMode === "single", 'data-cm="single"')}${chip("Line", S.capMode === "line", 'data-cm="line"')}</div></div>
+      <div class="row capset"><label class="lab" for="capSize">Saiz <span id="capSizeV">${Math.round(S.capSize * 100)}%</span></label><input id="capSize" type="range" min="60" max="200" step="5" value="${Math.round(S.capSize * 100)}"></div>
+      <div class="row capset"><label class="lab" for="capGap">Jarak <span id="capGapV">${Math.round((S.capGap ?? 1) * 100)}%</span></label><input id="capGap" type="range" min="0" max="300" step="10" value="${Math.round((S.capGap ?? 1) * 100)}"></div>
+      <div class="row capset capset-z"><span class="lab">Kedudukan</span><div class="chips">${chip("Auto", S.capPos === "auto", 'data-cp="auto"')}${chip("Bottom", S.capPos === "bawah", 'data-cp="bawah"')}${chip("Chest", S.capPos === "dada", 'data-cp="dada"')}${chip("Scatter", S.capPos === "scatter", 'data-cp="scatter"')}</div>${S.capPos === "scatter" ? `<span class="legend">Beralih-alih sekitar tengah frame, tak semak apa yang ada di situ.</span>` : S.capPos === "auto" ? `<span class="legend">Auto: setiap caption ambil ruang kosong dalam safe zone, tak tindih sticker, effect${D.face ? " atau muka kau" : ""}. Render guna tempat yang sama.</span>` : ""}</div>
       <div class="row"><span class="lab">Caption style</span><div class="grid">${vis("capStyle").map(o => card("capStyle", o, `<div class="minicap cs-${o.id}">${capSample("fade", true)}</div>`, st.capStyle === o.id)).join("")}</div></div>
-      <div class="row"><span class="lab">Caption animation</span><div class="grid">${fxList("cap").map(([id, x]) => fxCard("cap", id, x, `<div class="minicap">${capSample(id, false)}</div>`)).join("")}</div></div>`;
+      <div class="row capfxrow"><span class="lab">Gerakan caption</span><div class="grid">${fxList("cap").map(([id, x]) => fxCard("cap", id, x, `<div class="minicap">${capSample(id, false)}</div>`)).join("")}</div></div>`;
   } else if (key === "trans") {
     main = `<div class="grid">${vis("trans").map(o => card("trans", o, o.id === "cut" ? `<div style="font:800 11cqw var(--display);color:#fff">cut</div>` : o.id === "push" || o.id === "whip" || o.id === "zoomin" ? `<div style="font:800 15cqw var(--display);color:#fff">${o.id === "zoomin" ? "zoom" : o.id}</div>` : `<div style="inset:0;position:absolute;left:0;right:${o.id === "paper" ? "50%" : "0"};top:0;transform:none;background:${o.id === "dip" ? "rgba(0,0,0,.72)" : o.id === "paper" ? "#f6efdc" : "rgba(255,255,255,.72)"}"></div>`, st.trans === o.id)).join("")}
       <div class="opt"><button class="mini" aria-pressed="${st.punch}" data-punch="1" aria-label="Zoom punch"><div style="font:800 14cqw var(--display);color:#fff">1.10x</div></button><h3>Zoom punch</h3><p>Zoom laju pada kata kunci, paling kerap setiap 3 s.</p><span class="tag">dari 21</span>${moreBox("efek:punch")}</div></div>`;

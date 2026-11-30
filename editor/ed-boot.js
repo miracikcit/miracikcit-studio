@@ -577,24 +577,27 @@
   let mode = 'baris'; try { mode = localStorage.getItem('edCapMode') || 'baris'; } catch (e) {}
   const FILL = /^(e+m+|e+r+m+|a+h*|u+h+|u+m+|h+m+|e+h+)$/i;
   const fmt = t => { t = Math.max(0, t || 0); return Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0'); };
+  /* p53 (30 Nov 2026, Mira lulus lakaran B): satu bar kepala sahaja. Baris / Perenggan + ★ Highlight dulu duduk dalam bar "Caption" berasingan (#edshd);
+     kini jadi baris cip kecil DALAM panel, terus di bawah bar Tajuk / Caption / Highlight, dan hanya nampak dalam bahagian Perkataan. Enjin lukis semula #panel, jadi kotak ni dipasang semula setiap kali. */
+  let capBox = null;
   function head() {
-    const hd = $('edshd'); if (!hd) return;
-    let box = $('ccCap');
-    if (!H.classList.contains('edtab-Caption')) { if (box) box.hidden = true; return; }
+    const p = $('panel'); if (!p) return;
+    let box = capBox;
+    if (!H.classList.contains('edtab-Caption')) { if (box && box.parentNode) box.remove(); return; }
     if (!box) {
-      hd.insertAdjacentHTML('beforeend', `<span class="cccap" id="ccCap"><span class="ccseg" role="group" aria-label="Paparan caption"><button type="button" data-cm="baris">Baris</button><button type="button" data-cm="para">Perenggan</button></span><button type="button" id="ccHl">★ Highlight</button></span>`);
-      box = $('ccCap');
+      box = capBox = document.createElement('div'); box.id = 'ccCap'; box.className = 'cccap';
+      box.innerHTML = `<span class="ccseg" role="group" aria-label="Paparan caption"><button type="button" data-cm="baris">Baris</button><button type="button" data-cm="para">Perenggan</button></span><button type="button" id="ccHl">★ Highlight</button>`;
       box.addEventListener('click', e => {
         const b = e.target.closest('button'); if (!b) return;
         if (b.dataset.cm) { mode = b.dataset.cm; try { localStorage.setItem('edCapMode', mode); } catch (x) {} const w = $('words'); if (w) delete w.dataset.cc; apply(); }
         if (b.id === 'ccHl') { const o = $('hlBtn'); if (o) o.click(); setTimeout(head, 50); }
       });
     }
-    box.hidden = false;
+    { const tk = p.querySelector(':scope > .ccteks'); if (box.parentNode !== p || (tk ? box.previousElementSibling !== tk : p.firstElementChild !== box)) { if (tk) tk.after(box); else p.prepend(box); } }
     box.querySelectorAll('[data-cm]').forEach(b => b.setAttribute('aria-pressed', b.dataset.cm === mode));
     /* butang ★ highlight di kepala (23 Nov): ikut perkataan yang dipilih dalam senarai */
-    const wSel = G('wSel'), KS = G('KEYSET'), hb = $('ccHl'), on = wSel >= 0 && KS && KS.has(wSel);
-    hb.textContent = wSel >= 0 ? (on ? '★ Buang highlight' : '★ Jadi highlight') : '★ Highlight';
+    const wSel = G('wSel'), KS = G('KEYSET'), hb = box.querySelector('#ccHl'), on = wSel >= 0 && KS && KS.has(wSel);
+    { const tx = wSel >= 0 ? (on ? '★ Buang highlight' : '★ Jadi highlight') : '★ Highlight'; if (hb.textContent !== tx) hb.textContent = tx; }   /* p53: kotak ni kini DALAM #panel; tulis teks hanya bila berubah, kalau tak pemerhati panel berpusing tanpa henti */
     hb.classList.toggle('on', !!on); hb.classList.toggle('ready', wSel >= 0);
   }
   function emm() {
@@ -621,11 +624,11 @@
       const brk = !row || n >= 8 || (t != null && last > -9 && t - last > 0.7) || /[.?!]$/.test(row.lastTxt || '');
       if (brk) {
         row = document.createElement('div'); row.className = 'edrow';
-        row.innerHTML = `<button type="button" class="edt" data-t="${t != null ? t : ''}" aria-label="Main dari sini">▶ ${t != null ? fmt(t) : '–'}</button><span class="edws"></span>`;
+        row.innerHTML = `<button type="button" class="edt" data-t="${t != null ? t : ''}" aria-label="Main dari sini">${t != null ? fmt(t) : '–'}</button><span class="edws"></span>`;
         frag.appendChild(row); n = 0;
       }
       row.querySelector('.edws').appendChild(s); row.lastTxt = txt; n++;
-      if (t != null) { const b = row.querySelector('.edt'); if (b.dataset.t === '') { b.dataset.t = t; b.textContent = '▶ ' + fmt(t); } }
+      if (t != null) { const b = row.querySelector('.edt'); if (b.dataset.t === '') { b.dataset.t = t; b.textContent = fmt(t); } }
       if (t != null) last = t;
     });
     box.innerHTML = ''; box.appendChild(frag); box.classList.add('edrows'); box.dataset.cc = 'baris';
@@ -663,6 +666,7 @@
     const out = []; let after = false;
     [...p.children].forEach(el => {
       if (el.classList.contains('ccpseg') || el.classList.contains('ccteks') || el.hidden) return;
+      if (el.id === 'ccCap') { out.push([el, 'words']); return; }   /* p53: Baris / Perenggan + ★ hanya dalam bahagian Perkataan */
       if (tab === 'Highlight' && el.id === 'ttTop') {
         [...el.children].forEach(c => out.push([c, c.classList.contains('hlwl') ? '' : c.classList.contains('grid') ? 'pick' : 'set']));
         return;

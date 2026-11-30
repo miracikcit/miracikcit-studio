@@ -429,3 +429,42 @@ html.pwa #panel .ttstep { border-color: var(--line); background: var(--glass); }
 html.pwa #panel .ttstep button { color: var(--fg); }
 html.pwa #panel .ttdot { border-color: rgba(255,255,255,.7); }
 html.pwa #panel .ttmore { margin-top: 2px; }
+
+/* p53 (30 Nov 2026, Mira lulus lakaran B): Caption lebih kemas. */
+/* B1: satu bar kepala. Bar "Caption" lama (#edshd) disorok; Baris / Perenggan + ★ jadi baris cip dalam panel (ed-boot head()). */
+html.pwa.edtab-Caption .edshd { display: none !important; }
+html.pwa #panel > .cccap { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; }
+html.pwa #panel > .cccap[data-ccoff] { display: none; }
+html.pwa #panel > .cccap .ccseg { display: inline-flex; background: var(--glass); border: 1px solid var(--line); border-radius: 999px; padding: 2px; }
+html.pwa #panel > .cccap .ccseg button { border: 0; padding: 5px 11px; background: none; color: var(--muted); font: 600 12px var(--display); border-radius: 999px; cursor: pointer; }
+html.pwa #panel > .cccap .ccseg button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+html.pwa #panel > .cccap #ccHl { margin-left: auto; border: 1px solid var(--line); background: var(--glass); color: var(--fg); font: 700 12px var(--display); padding: 6px 12px; border-radius: 999px; cursor: pointer; }
+html.pwa #panel > .cccap #ccHl.ready { background: #cdb4f2; color: #1d1b1a; border-color: #cdb4f2; }
+html.pwa #panel > .cccap #ccHl.on { background: #1d1b1a; color: #fff; }
+/* B2: senarai perkataan rapat macam ayat; baris yang sedang main = garis teal di kiri; perkataan highlight bergaris bawah, bukan kotak penuh. */
+html.pwa .edrow { gap: 8px; padding: 6px 4px 6px 7px; border-left: 3px solid transparent; border-radius: 0; }
+html.pwa .edrow:has(.w.now) { background: rgba(88,200,214,.09); border-left-color: #58c8d6; }
+html.pwa .edrow .edt { min-width: 34px; font-size: 11px; padding-top: 4px; }
+html.pwa .edrow .edws { gap: 1px 0; }
+html.pwa .edrow .w { padding: 1px 2.5px; }
+html.pwa .edrow .w.hlw { background: none; color: var(--fg); opacity: 1; font-weight: 700; border-bottom: 2px solid #cdb4f2; border-radius: 0; }
+html.pwa .edrow .w.hlw.now, html.pwa .edrow .w.now { background: #58c8d6; color: #06262b; border-radius: 4px; }
+/* B3: gerakan caption = satu baris cip (nama sahaja); pratonton kecil dan ✓ ✕ disorok. */
+html.pwa #panel .capfxrow .grid { display: flex !important; flex-wrap: wrap; gap: 6px; }
+html.pwa #panel .capfxrow .opt { position: relative; width: auto; padding: 0; margin: 0; background: none; border: 0; box-shadow: none; }
+html.pwa #panel .capfxrow .opt .mini { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; z-index: 1; padding: 0; margin: 0; border: 0; }
+html.pwa #panel .capfxrow .opt h3 { margin: 0; padding: 7px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--glass2); color: var(--fg); font: 600 13px var(--display); white-space: nowrap; }
+html.pwa #panel .capfxrow .opt:has(.mini[aria-pressed="true"]) h3 { background: var(--fg); color: #0d0d11; border-color: var(--fg); }
+html.pwa #panel .capfxrow .opt p, html.pwa #panel .capfxrow .opt .lk, html.pwa #panel .capfxrow .opt .tags { display: none !important; }
+/* B4: Laras = satu kotak (mod, saiz, jarak, kedudukan), label di kiri. */
+html.pwa #panel > .row.capset { display: grid; grid-template-columns: 92px minmax(0, 1fr); align-items: center; gap: 4px 8px; margin: 0; padding: 8px 12px; border-radius: 0; border-top: 0; border-bottom: 0; }
+html.pwa #panel > .row.capset-a { border-top: 1px solid var(--line); border-radius: 16px 16px 0 0; padding-top: 12px; }
+html.pwa #panel > .row.capset-z { border-bottom: 1px solid var(--line); border-radius: 0 0 16px 16px; padding-bottom: 12px; }
+html.pwa #panel > .row.capset .lab { margin: 0; white-space: nowrap; }
+html.pwa #panel > .row.capset:has(> .chips) > .lab { display: none; }   /* baris cip (mod, kedudukan): cip sahaja, satu baris penuh */
+html.pwa #panel > .row.capset > .chips { grid-column: 1 / -1; flex-wrap: nowrap; }
+html.pwa #panel > .row.capset > .chips .chip { flex: 1 1 0; min-width: 0; text-align: center; }
+html.pwa #panel > .row.capset .chips { margin: 0; gap: 5px; }
+html.pwa #panel > .row.capset .chips .chip { padding: 7px 10px; }
+html.pwa #panel > .row.capset input[type="range"] { margin: 0; width: 100%; }
+html.pwa #panel > .row.capset .legend, html.pwa #panel > .row.capset .note { display: none; }
