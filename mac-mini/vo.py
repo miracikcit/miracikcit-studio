@@ -275,6 +275,13 @@ def job_vo_final(inp, sheet, cfg, worker):
             fields["folder"] = moved
         _merge(sheet, vid, fields)
         worker._scan_last["t"] = 0
+        if doc.get("kind") == "faceless" and doc.get("folder") and doc.get("sub"):   # 30 Nov Fasa C: HS4 faceless terus masuk storyboard
+            try:
+                import threading, sbhs
+                threading.Thread(target=sbhs.vo_attach, args=(sheet, worker, cfg, "%s/%s" % (doc["folder"], doc["sub"])), daemon=True).start()
+            except Exception:
+                log.exception("Storyboard faceless VO tak dapat dimulakan")
+            return {"file": rel, "title": title, "dur": round(dur, 1), "moved": moved}
         try:
             import voshots
             voshots.start(sheet, worker, vid, " ".join(str(v.get("text") or "") for v in fields["vos"]), cfg)

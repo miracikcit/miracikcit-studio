@@ -617,10 +617,33 @@ def _loop_clip(plan, v, hseg):
     return c
 
 
+def _timeline_vo(plan, v, h):
+    """HS4 faceless (Fasa C): suara = VO, gambar = aksi tangan (pick brollpick) berganti ikut panjang setiap ayat VO."""
+    S, vp = plan["segs"], v["plan"]
+    P = [plan["picks"][k] for k in vp.get("picks") or [] if k in plan["picks"]] or list(plan["picks"].values())
+    clips, t, n = [], 0.0, 0
+    for j, sid in enumerate([h["seg"]] + [x for x in vp["body"] if x != h["seg"]]):
+        sg = S[sid]
+        need, first = sg["out"] - sg["in"], True
+        while need > 0.3 and P:
+            pk = P[n % len(P)]
+            n += 1
+            room = max(1.0, float((plan.get("cdur") or {}).get(pk["file"], pk["out"] + 0.5)) - pk["in"] - 0.1)
+            d = round(min(need, 3.0, room), 2)
+            clips.append({"id": "%s_%s_%d" % ("h" if j == 0 else "c", sid, n), "file": pk["file"], "in": pk["in"], "out": round(pk["in"] + d, 3),
+                          "say": sg["say"] if first else "", "lab": "VO + " + (pk.get("lab") or "aksi tangan"), "seg": sid, "t": round(t, 2)})
+            t += d
+            need -= d
+            first = False
+    return clips, round(t, 2), h
+
+
 def _timeline(plan, v, hi=0):
     S = plan["segs"]
     vp = v["plan"]
     h = vp["hooks"][min(hi, len(vp["hooks"]) - 1)]
+    if vp.get("vo"):
+        return _timeline_vo(plan, v, h)
     hs = S[h["seg"]]
     clips = [_clip_of(hs, cid="h_" + hs["id"], lab={"V1": "V1 hook A", "V2": "V2 hook B"}.get(hs["take"], hs["take"] + " hook"))]
     for sid in [x for x in vp["body"] if x != h["seg"]]:
@@ -652,6 +675,8 @@ def _overlays(plan, v, clips, T):
     """B-roll atas suara (e-cut), kad listing (e-polg), komen pembeli (e-note): diikat pada klip + saat dalam klip (sb.json)."""
     S, P, vp = plan["segs"], plan["picks"], v["plan"]
     st, busy = [], []
+    if vp.get("vo"):
+        return st   # video VO: seluruh video dah B-roll
     free = lambda a, b: all(b <= x or a >= y for x, y in busy)
     for b in vp.get("broll") or []:
         c, s, pk = _seg_clip(clips, b["seg"]), S.get(b["seg"]), P.get(b["pick"])
@@ -753,10 +778,12 @@ def _vdoc(plan, v, sprite_idx):
         if cap:
             break
     hooks = [{"say": plan["segs"][x["seg"]]["say"][:90], "text": x["text"], "type": x.get("type") or "", "lab": {"V1": "V1 hook A", "V2": "V2 hook B"}.get(plan["segs"][x["seg"]]["take"], plan["segs"][x["seg"]]["take"]),
-              "i": sprite_idx.get((plan["segs"][x["seg"]]["f"], round(plan["segs"][x["seg"]]["in"], 2)), -1)} for x in vp["hooks"]]
+              "i": sprite_idx.get((cl[0]["file"], round(cl[0]["in"], 2)) if vp.get("vo") else (plan["segs"][x["seg"]]["f"], round(plan["segs"][x["seg"]]["in"], 2)), -1)} for x in vp["hooks"]]
     for hi, hx in enumerate(hooks[1:], 1):   # babak + panjang + trek untuk setiap pilihan hook (app tukar paparan bila Mira pilih hook lain)
         _, Th, sch, trh = scenes(hi, 60)
         hx.update(dur=round(Th, 1), sc=sch, track=trh)
+    if vp.get("vo"):
+        base["vo"] = 1
     return dict(base, st="draf", dur=round(T + 0.0, 1), top=[plan["short"], vp["top2"]], cap=cap or (kw[0] if kw else ""), kw=kw, hooks=hooks, hook=0,
                 track=track, sc=sc, note=vp.get("note") or "")
 
@@ -943,6 +970,7 @@ def _sb_hs_run(ctx, inp, cfg, key, stage, name, folder):
             info = _probe(W, p)
             words = _tx(W, cfg, p, info, os.path.join(folder, "sb", "tx"))
             takes.append({"f": f, "dur": info["dur"], "t0": info["t0"], "words": words, "text": " ".join(w["t"] for w in words)})
+        cdur = {t["f"]: t["dur"] for t in takes}
         takes.sort(key=lambda t: (t["t0"], t["f"]))
         done = [str(x).upper() for x in (item.get("shotDone") or [])]
         v2 = skrip.get("v") == 2
@@ -1037,7 +1065,7 @@ def _sb_hs_run(ctx, inp, cfg, key, stage, name, folder):
             except Exception as e:
                 W.log.info("VO faceless tak dapat ditulis (%s)", e)
         plan = {"id": ctx.sid, "key": key, "stage": stage, "fname": name, "name": prod.get("name") or name, "short": short, "product": pid, "item": iid,
-                "labels": labels, "segs": segs, "picks": picks, "loopSeg": loop, "loopSegs": loops, "v2": v2, "videos": videos, "banned": banned, "reviews": reviews, "miss": [],
+                "labels": labels, "segs": segs, "picks": picks, "loopSeg": loop, "loopSegs": loops, "v2": v2, "cdur": cdur, "videos": videos, "banned": banned, "reviews": reviews, "miss": [],
                 "photos": [], "bag": skrip.get("bagLabel") or "", "notes": []}
         lf = (item.get("listing") or {}).get("folder") or ""
         try:
@@ -1085,8 +1113,18 @@ def _sb_hs_run(ctx, inp, cfg, key, stage, name, folder):
             if not vp:
                 v["why"] = "Tak cukup ayat untuk video ni"
         plan["usage"] = usage
+        if v2:
+            try:
+                if _vo_plan(W, cfg, plan, folder, skrip):
+                    _step(ctx, 84, "Faceless: VO + aksi tangan")
+            except Exception as e:
+                W.log.warning("HS4 VO gagal: %s", e)
+            plan["pickup"] = _pickup(plan, skrip, labels)
+            _learn(W, sheet, plan, skrip)
         _step(ctx, 86, "Tulis storyboard + gambar babak")
-        _publish(ctx, plan, folder)
+        _publish(ctx, plan, folder, extra=None)
+        if v2:
+            ctx.merge(pickup=plan.get("pickup") or [])
         W.log.info("Storyboard Hard Sell siap: %s (%d video)", ctx.sid, len(need))
         try:
             W.push_send(sheet, "Storyboard siap", plan["name"] + ": buka app Editor", "")
@@ -1101,6 +1139,130 @@ def _sb_hs_run(ctx, inp, cfg, key, stage, name, folder):
     finally:
         with LOCK:
             BUSY.pop(ctx.sid, None)
+
+
+# ---------------------------------------------------------------- Fasa C (30 Nov): HS4 faceless dari VO, rakam tambah, belajar cara Mira cakap
+def _vo_src(W, folder):
+    """VO faceless dalam <kad>/VO/VO-NN-*.wav (tab VO). Lebih dari satu bahagian = disambung ikut nombor."""
+    d = os.path.join(folder, "VO")
+    fs = sorted(f for f in os.listdir(d) if re.match(r"VO-\d+.*\.wav$", f, re.I)) if os.path.isdir(d) else []
+    if not fs:
+        return None
+    if len(fs) == 1:
+        return os.path.join("VO", fs[0])
+    out = os.path.join(folder, "sb", "vo_all.wav")
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    if not os.path.exists(out) or os.path.getmtime(out) < max(os.path.getmtime(os.path.join(d, f)) for f in fs):
+        ff, _ = _ff(W)
+        lst = os.path.join(folder, "sb", "vo_list.txt")
+        open(lst, "w").write("".join("file '%s'\n" % os.path.join(d, f).replace("'", "'\\''") for f in fs))
+        subprocess.run([ff, "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", lst, "-c", "copy", out], check=True, capture_output=True, timeout=300)
+    return os.path.join("sb", "vo_all.wav")
+
+
+def _vo_plan(W, cfg, plan, folder, skrip):
+    """Pelan HS4 faceless dari VO + pick aksi tangan. 0 token. Pulang True bila video VO dapat dibuat."""
+    v = next((x for x in plan["videos"] if x["kind"] == "faceless"), None)
+    rel = _vo_src(W, folder)
+    if not v or not rel:
+        return False
+    if not plan.get("picks"):
+        v["why"] = "VO ada, tapi tiada aksi tangan (close-up senyap) yang lulus brollpick"
+        return False
+    path = os.path.join(folder, rel)
+    info = _probe(W, path)
+    words = _tx(W, cfg, path, info, os.path.join(folder, "sb", "tx"))
+    for k in [k for k in plan["segs"] if k.startswith("v")]:
+        plan["segs"].pop(k)
+    segs = [x for x in _segs(words, info["dur"], rel, "VO", "v") if x["flag"] not in ("filler",)]
+    for x in segs:
+        plan["segs"][x["id"]] = x
+    ok = [x["id"] for x in segs if x["flag"] not in ("harga", "ulang")]
+    if not ok:
+        v["why"] = "VO tak ada ayat yang boleh dipakai"
+        return False
+    sc = next((x for x in skrip.get("scripts") or [] if x.get("kind") == "faceless"), {}) or {}
+    act = [str(a).upper() for a in sc.get("actions") or []]
+    picks = [k for k, pk in plan["picks"].items() if k not in plan.get("badPicks", [])]
+    picks.sort(key=lambda k: (0 if (plan["picks"][k].get("lab") or "").split(" ")[0] in act else 1, -plan["picks"][k].get("score", 0)))
+    kw = []
+    for x in segs:
+        for m in KW_RE.finditer(x["say"]):
+            w = m.group(0).lower()
+            if not w.isdigit() and w not in kw:
+                kw.append(w)
+    txt = str((sc.get("hook") or {}).get("text") or "") or plan["segs"][ok[0]]["say"][:48]
+    v["plan"] = {"vo": rel, "hooks": [{"seg": ok[0], "text": txt[:60], "type": sc.get("hookType") or ""}], "body": ok[1:], "top2": "PROMO MURAH",
+                 "kw": kw[:6], "broll": [], "listing": "", "comment": "", "note": "Faceless: VO kau + aksi tangan berganti", "picks": picks}
+    v.pop("why", None)
+    return True
+
+
+def _pickup(plan, skrip, labels):
+    """Rakam tambah (1 minit): ayat pendek untuk take yang tiada / tak lengkap, supaya tak perlu shoot semula semua."""
+    sc = {x.get("label"): x for x in skrip.get("scripts") or []}
+    out = []
+    for vl, px in POOL2.items():
+        s = sc.get(vl)
+        if not s:
+            continue
+        mine = [x for x in plan["segs"].values() if x["id"][0] == px]
+        if not mine:
+            out.append({"k": vl, "why": "Take tiada", "lines": [str((s.get("hook") or {}).get("say") or "")] + [str(x) for x in s.get("lines") or []]})
+            continue
+        said = " ".join(x["say"] for x in mine).lower()
+        if not re.search(r"beg kuning|tekan|link|promo", said):
+            out.append({"k": vl, "why": "Tiada ayat penutup (CTA)", "lines": [str(s.get("cta") or "Tengah promo, tekan beg kuning sekarang.")]})
+    f = next((x for x in skrip.get("scripts") or [] if x.get("kind") == "faceless" and x.get("vo")), None)
+    v4 = next((x for x in plan["videos"] if x["kind"] == "faceless"), None)
+    if f and v4 and not (v4.get("plan") or {}).get("vo"):
+        out.append({"k": f.get("label") or "HS4", "why": "VO faceless belum dirakam (tab VO)", "lines": [str(x) for x in f["vo"]], "vo": 1})
+    return out
+
+
+def _learn(W, sheet, plan, skrip):
+    """Belajar cara Mira cakap: ayat sebenar dari take HS (bukan ulang / filler) + ayat skrip yang Mira langsung tak sebut."""
+    try:
+        say = [x["say"] for x in sorted(plan["segs"].values(), key=lambda x: (x["f"], x["in"]))
+               if x["id"][0] in "abc" and not x["flag"] and len(x["say"].split()) >= 4][:30]
+        drop = []
+        for vl, px in POOL2.items():
+            s = next((x for x in skrip.get("scripts") or [] if x.get("label") == vl), None)
+            said = " ".join(x["say"] for x in plan["segs"].values() if x["id"][0] == px)
+            if not s or not said:
+                continue
+            for ln in [str((s.get("hook") or {}).get("say") or "")] + [str(x) for x in s.get("lines") or []]:
+                if ln and _cov(said, ln) < 0.3:
+                    drop.append(ln)
+        if say or drop:
+            W.cakap_add(sheet, say=say, drop=drop[:10])
+    except Exception as e:
+        W.log.info("belajar cara cakap gagal: %s", e)
+
+
+def vo_attach(sheet, W, cfg, key):
+    """Dipanggil selepas VO faceless disimpan (vo.py): tambah HS4 ke storyboard sedia ada, tanpa Claude, video lain tak disentuh."""
+    try:
+        key, stage, name, folder, sid = _load_ctx({"key": key}, sheet, W)
+        pf = os.path.join(folder, "sb", "plan.json")
+        if not os.path.exists(pf):
+            return   # storyboard belum dibuat: sb_hs akan guna VO ni sendiri
+        ctx = Ctx(sheet, W, sid)
+        with PLOCK:
+            plan = json.load(open(pf))
+        prod = sheet.call("dget", path="products/" + str(plan.get("product") or "")).get("doc") or {}
+        skrip = prod.get("skrip") or {}
+        if not plan.get("v2") or not _vo_plan(W, cfg, plan, folder, skrip):
+            return
+        plan["pickup"] = _pickup(plan, skrip, plan.get("labels") or {})
+        _publish(ctx, plan, folder, only=next((x["label"] for x in plan["videos"] if x["kind"] == "faceless"), "HS4"))
+        ctx.merge(pickup=plan["pickup"])
+        try:
+            W.push_send(sheet, "Faceless siap", plan["name"] + ": video VO masuk storyboard", "")
+        except Exception:
+            pass
+    except Exception as e:
+        W.log.exception("vo_attach gagal: %s (%s)", key, e)
 
 
 # ---------------------------------------------------------------- sb_hook / sb_redo (Claude, satu video)
@@ -1134,6 +1296,8 @@ def _one_run(ctx, plan, folder, k, cfg, mode, note):
         v = next((x for x in plan["videos"] if x["label"] == k and x.get("plan")), None)
         if not v:
             raise RuntimeError("Video %s tiada dalam storyboard" % k)
+        if v["plan"].get("vo"):
+            raise RuntimeError("Video ni guna VO: rakam VO semula dalam tab VO untuk tukar ayat (storyboard dikemaskini sendiri)")
         pfx = POOL2.get(k, "-") if plan.get("v2") else "f" if v["kind"] == "faceless" else "abs"
         segs = [s for s in plan["segs"].values() if s["id"][0] in pfx]
         vp = v["plan"]
@@ -1240,6 +1404,98 @@ def _words_for(plan, folder, files, kw):
     return words, offs
 
 
+def _ok_vo(ctx, plan, folder, v, k, pi, hs):
+    """Lulus HS4 faceless (Fasa C): prep_vo (buang senyap + perkataan, 0 token) -> project.json mod VO.
+    Klip = aksi tangan (pick brollpick) berganti 2-3 s sepanjang VO. Tajuk tetap + caption kuning sama macam HS lain."""
+    vp = v["plan"]
+    ed = os.path.join(folder, "editor", _slug(k))
+    os.makedirs(ed, exist_ok=True)
+    env = dict(os.environ, PATH="/opt/homebrew/bin:/usr/local/bin:" + os.environ.get("PATH", ""))
+    r = subprocess.run([sys.executable, os.path.join(TPL, "reel-page-template/prep_vo.py"), os.path.join(folder, vp["vo"]), ed],
+                       capture_output=True, text=True, timeout=1800, env=env)
+    if r.returncode != 0:
+        raise RuntimeError("prep_vo: " + (r.stderr or r.stdout)[-200:])
+    wj = json.load(open(os.path.join(ed, "words.json")))
+    kw = set(vp.get("kw") or [])
+    for w in wj.get("words") or []:
+        c = re.sub(r"[^\w]", "", str(w.get("t") or "")).lower()
+        if c in kw:
+            w["hl"] = 1
+    json.dump(wj, open(os.path.join(ed, "words.json"), "w"), ensure_ascii=False)
+    _, fp = _ff(ctx.W)
+    dur = float(subprocess.run([fp, "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", os.path.join(ed, "vo_cut.m4a")],
+                               capture_output=True, text=True, timeout=60).stdout.strip() or 0)
+    P = [plan["picks"][x] for x in vp.get("picks") or [] if x in plan["picks"]] or list(plan["picks"].values())
+    if not P:
+        raise RuntimeError("Tiada aksi tangan untuk video VO")
+    clips, t, n = [], 0.0, 0
+    while t < dur - 0.05:
+        pk = P[n % len(P)]
+        n += 1
+        room = max(1.0, float((plan.get("cdur") or {}).get(pk["file"], pk["out"] + 0.5)) - pk["in"] - 0.1)
+        d = round(min(dur - t, 2.6 if n > 1 else 2.0, room), 2)
+        clips.append({"file": pk["file"], "in": pk["in"], "out": round(pk["in"] + d, 3)})
+        t += d
+    used = {(c["file"], c["in"]) for c in clips}
+    pool = [{"file": pk["file"], "in": pk["in"], "out": pk["out"]} for pk in plan["picks"].values() if (pk["file"], pk["in"]) not in used]
+    title = {"k": "e-gtype", "t": 0, "d": round(dur, 2), "x": .5, "y": .14, "s": .2, "a": plan["short"], "text": vp["top2"]}
+    acc = "@" + v["acc"]
+    Pj = {"title": "Edit %s %s · %s · HARD · faceless VO" % (plan["short"], k, acc), "src": os.path.relpath(folder, ed), "vo": "vo_cut.m4a", "words": "words.json",
+          "hook": vp["hooks"][0]["text"], "clips": clips, "pool": pool, "handle": 1.0, "stickers": [title],
+          "zooms": [{"t": 0.05, "z": 1.12, "k": "punch"}], "capInit": {"capMode": "single", "capSize": 1.6, "hlPlace": "cap", "hlMode": "manual"},
+          "style": {"font": "mont"}, "series": {"part": pi + 1, "total": len(hs)}, "kind": "hs"}
+    if plan.get("photos"):
+        Pj["photos"] = plan["photos"]
+    pj = os.path.join(ed, "project.json")
+    json.dump(Pj, open(pj, "w"), ensure_ascii=False, indent=1)
+    return ed, pj
+
+
+def _ok_talk(ctx, plan, folder, v, k, pi, hs, hi, sb, part):
+    """Lulus video bercakap (HS1-3): sb_to_project -> project.json mod talking-head (kod asal _ok_run)."""
+    order, T, h, cl = _order(plan, v, hi)
+    ed = os.path.join(folder, "editor", _slug(k))
+    os.makedirs(ed, exist_ok=True)
+    ap = {"status": "approved", "parts": {part["id"]: {"order": order, "off": [], "hook": chr(65 + hi), "status": "approved"}}}
+    apf = os.path.join(folder, "sb", "approval-%s.json" % _slug(k))
+    json.dump(ap, open(apf, "w"), ensure_ascii=False, indent=1)
+    pj = os.path.join(ed, "project.json")
+    # stiker e-cut / listing / komen ikut hook yang dipilih: salinan sb.json khas video ni (sb.json kongsi tak diubah)
+    part = dict(part, stickers=[{kk: x for kk, x in s.items() if not kk.startswith("_")} for s in _overlays(plan, v, cl, T)])
+    sbv = os.path.join(folder, "sb", "sb-%s.json" % _slug(k))
+    json.dump(dict(sb, parts=[part]), open(sbv, "w"), ensure_ascii=False, indent=1)
+    r = subprocess.run([sys.executable, os.path.join(TPL, "storyboard-template/sb_to_project.py"), sbv, apf, pj, "--part", part["id"]],
+                       capture_output=True, text=True, timeout=900)
+    if r.returncode != 0:
+        raise RuntimeError("sb_to_project: " + (r.stderr or r.stdout)[-200:])
+    P = json.load(open(pj))
+    vp = v["plan"]
+    words, offs = _words_for(plan, folder, [c["file"] for c in P["clips"]], set(vp["kw"]))
+    json.dump({"words": words}, open(os.path.join(ed, "words.json"), "w"), ensure_ascii=False)
+    acc = "@" + v["acc"]
+    zooms = [{"t": 0.05, "z": 1.12, "k": "punch"}]
+    for n, c in enumerate(cl[1:], 1):   # setiap cut dalam shot sama tukar skala (100 % <-> 112-118 %)
+        if n % 2 == 1 and c["t"] > 2.5:
+            zooms.append({"t": round(c["t"] + 0.05, 2), "z": 1.14, "k": "push" if n % 4 == 1 else "punch"})
+    kwt = [w["s"] - offs[c["file"]] - c["in"] + c["t"] for c in cl for w in words
+           if w.get("hl") and offs.get(c["file"]) is not None and offs[c["file"]] + c["in"] <= w["s"] < offs[c["file"]] + c["out"]]
+    for t in sorted(kwt)[1::3][:3]:   # zoom ringkas pada kata kunci
+        if t > 3 and all(abs(t - z["t"]) > 1.8 for z in zooms):
+            zooms.append({"t": round(t - 0.1, 2), "z": 1.16, "k": "punch"})
+    zooms.sort(key=lambda z: z["t"])
+    title = {"k": "e-gtype", "t": 0, "d": round(T, 2), "x": .5, "y": .14, "s": .2, "a": plan["short"], "text": vp["top2"]}
+    P.update(title="Edit %s %s · %s · HARD%s" % (plan["short"], k, acc, " · TikTok sahaja" if v.get("ttOnly") else ""),
+             hook=h["text"], talk=True, offsets=offs, words="words.json", zooms=zooms,
+             stickers=[title] + [s for s in P.get("stickers", []) if not s.get("end")],
+             capInit={"capMode": "single", "capSize": 1.6, "hlPlace": "cap", "hlMode": "manual"}, style={"font": "mont"},
+             series={"part": pi + 1, "total": len(hs)}, kind="hs")
+    if plan.get("photos"):
+        P["photos"] = plan["photos"]
+    P.pop("voScript", None)
+    json.dump(P, open(pj, "w"), ensure_ascii=False, indent=1)
+    return ed, pj, acc
+
+
 def _ok_run(ctx, plan, folder, ks, hooks, sel):
     W, sheet = ctx.W, ctx.sheet
     with LOCK:
@@ -1267,46 +1523,11 @@ def _ok_run(ctx, plan, folder, ks, hooks, sel):
             hi = max(0, min(hi, len(v["plan"]["hooks"]) - 1))
             try:
                 ctx.vid(k, st="build", pct=8, step="Susun klip ikut storyboard", err="")
-                order, T, h, cl = _order(plan, v, hi)
-                ed = os.path.join(folder, "editor", _slug(k))
-                os.makedirs(ed, exist_ok=True)
-                ap = {"status": "approved", "parts": {part["id"]: {"order": order, "off": [], "hook": chr(65 + hi), "status": "approved"}}}
-                apf = os.path.join(folder, "sb", "approval-%s.json" % _slug(k))
-                json.dump(ap, open(apf, "w"), ensure_ascii=False, indent=1)
-                pj = os.path.join(ed, "project.json")
-                # stiker e-cut / listing / komen ikut hook yang dipilih: salinan sb.json khas video ni (sb.json kongsi tak diubah)
-                part = dict(part, stickers=[{kk: x for kk, x in s.items() if not kk.startswith("_")} for s in _overlays(plan, v, cl, T)])
-                sbv = os.path.join(folder, "sb", "sb-%s.json" % _slug(k))
-                json.dump(dict(sb, parts=[part]), open(sbv, "w"), ensure_ascii=False, indent=1)
-                r = subprocess.run([sys.executable, os.path.join(TPL, "storyboard-template/sb_to_project.py"), sbv, apf, pj, "--part", part["id"]],
-                                   capture_output=True, text=True, timeout=900)
-                if r.returncode != 0:
-                    raise RuntimeError("sb_to_project: " + (r.stderr or r.stdout)[-200:])
-                P = json.load(open(pj))
-                vp = v["plan"]
-                words, offs = _words_for(plan, folder, [c["file"] for c in P["clips"]], set(vp["kw"]))
-                json.dump({"words": words}, open(os.path.join(ed, "words.json"), "w"), ensure_ascii=False)
-                acc = "@" + v["acc"]
-                zooms = [{"t": 0.05, "z": 1.12, "k": "punch"}]
-                for n, c in enumerate(cl[1:], 1):   # setiap cut dalam shot sama tukar skala (100 % <-> 112-118 %)
-                    if n % 2 == 1 and c["t"] > 2.5:
-                        zooms.append({"t": round(c["t"] + 0.05, 2), "z": 1.14, "k": "push" if n % 4 == 1 else "punch"})
-                kwt = [w["s"] - offs[c["file"]] - c["in"] + c["t"] for c in cl for w in words
-                       if w.get("hl") and offs.get(c["file"]) is not None and offs[c["file"]] + c["in"] <= w["s"] < offs[c["file"]] + c["out"]]
-                for t in sorted(kwt)[1::3][:3]:   # zoom ringkas pada kata kunci
-                    if t > 3 and all(abs(t - z["t"]) > 1.8 for z in zooms):
-                        zooms.append({"t": round(t - 0.1, 2), "z": 1.16, "k": "punch"})
-                zooms.sort(key=lambda z: z["t"])
-                title = {"k": "e-gtype", "t": 0, "d": round(T, 2), "x": .5, "y": .14, "s": .2, "a": plan["short"], "text": vp["top2"]}
-                P.update(title="Edit %s %s · %s · HARD%s" % (plan["short"], k, acc, " · TikTok sahaja" if v.get("ttOnly") else ""),
-                         hook=h["text"], talk=True, offsets=offs, words="words.json", zooms=zooms,
-                         stickers=[title] + [s for s in P.get("stickers", []) if not s.get("end")],
-                         capInit={"capMode": "single", "capSize": 1.6, "hlPlace": "cap", "hlMode": "manual"}, style={"font": "mont"},
-                         series={"part": pi + 1, "total": len(hs)}, kind="hs")
-                if plan.get("photos"):
-                    P["photos"] = plan["photos"]
-                P.pop("voScript", None)
-                json.dump(P, open(pj, "w"), ensure_ascii=False, indent=1)
+                if v["plan"].get("vo"):
+                    ed, pj = _ok_vo(ctx, plan, folder, v, k, pi, hs)
+                    acc = "@" + v["acc"]
+                else:
+                    ed, pj, acc = _ok_talk(ctx, plan, folder, v, k, pi, hs, hi, sb, part)
                 ctx.vid(k, pct=22, step="Sediakan video untuk editor")
                 env = dict(os.environ, EDPWA="0", PATH="/opt/homebrew/bin:/usr/local/bin:" + os.environ.get("PATH", ""))
                 page = os.path.join(ed, "page")   # page berasingan dari project.json (make_page salin br/ dari folder project ke page)

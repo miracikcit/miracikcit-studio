@@ -1126,6 +1126,15 @@ FORMULA YANG MENANG DALAM INSIGHT AKAUN MIRA (guna bila sesuai):
 VIDEO YANG PERLU (ikut susunan ni, 6 skrip):
 {plan}
 
+APA MIRA SENDIRI CAKAP LEPAS CUBA PRODUK NI (Voice Memo "cuba dulu", transkrip; INI SUMBER UTAMA: guna situasi, perasaan dan perkataan Mira sendiri, susun jadi ayat skrip. Kosong = belum cuba, guna situasi pembeli sahaja):
+{rasa}
+
+CARA MIRA BERCAKAP (ayat sebenar dari take video lepas, tiru gaya, panjang ayat dan perkataan ni):
+{cakap}
+
+AYAT / POINT YANG MIRA TAK GUNA ATAU BUANG DALAM SKRIP LEPAS (elak gaya macam ni):
+{drop}
+
 PERATURAN AYAT (Mira 30 Nov 2026, WAJIB, sebab skrip lama tak relatable dan Mira tak faham):
 - Tulis macam Mira bercakap: guna "aku" dan "korang". JANGAN "saya", "anda", "Hai semua".
 - Ayat pendek (paling banyak 14 perkataan) dan setiap ayat SAMBUNG dengan ayat sebelum (sebab, jadi, lepas tu, sekarang). Dibaca berturut-turut mesti jadi satu cerita kecil, bukan senarai fakta.
@@ -1310,7 +1319,12 @@ def run_skrip(inp, sheet, cfg):
     else:
         plan = "\n".join("%d. %s · @%s · %s" % (i + 1, v["label"], v["acc"], {"cerita": "CERITA (soft)", "hs": "HARD SELL" + (" · TikTok sahaja" if v.get("ttOnly") else ""), "faceless": "HARD SELL FACELESS"}[v["kind"]])
                          for i, v in enumerate(vids))
-        prompt = SKRIP_PROMPT.format(nota=_skrip_nota_text(p), insight="\n".join(fl) or "- (tiada data Insight)", plan=plan)
+        rasa = str((p.get("rasa") or {}).get("text") or "").strip()
+        ck = _cakap_get(sheet)
+        prompt = SKRIP_PROMPT.format(nota=_skrip_nota_text(p), insight="\n".join(fl) or "- (tiada data Insight)", plan=plan,
+                                     rasa=rasa[:3500] or "(kosong: belum cuba)",
+                                     cakap="\n".join("- " + x for x in (ck.get("say") or [])[-25:]) or "(belum ada)",
+                                     drop="\n".join("- " + x for x in (ck.get("drop") or [])[-20:]) or "(belum ada)")
     cmd = [cli, "-p", prompt, "--model", cfg.get("nota_model", "claude-opus-5-5"), "--effort", cfg.get("nota_effort", "low"),
            "--tools", "", "--system-prompt", AI_SYSTEM, "--no-session-persistence", "--output-format", "json", "--setting-sources", ""]
     r = subprocess.run(cmd, capture_output=True, text=True, timeout=900)
@@ -1357,11 +1371,134 @@ def run_skrip(inp, sheet, cfg):
         sc = [_skrip_clean_v2(x) for x in sc[:6]]
         km = [{"t": str(x.get("t") or "")[:40], "m": str(x.get("m") or "")[:160]} for x in (j.get("kamus") or []) if isinstance(x, dict) and x.get("t")][:8]
         p["skrip"] = {"v": 2, "at": now, "step": step, "mode": "hs", "scripts": sc, "shots": _skrip_shots2(j.get("shots"), sc), "kamus": km,
+                      "cuba": bool((p.get("rasa") or {}).get("text")),
                       "bagLabel": str(j.get("bagLabel") or "")[:40], "prep": (j.get("prep") or [])[:5]}
     p["updated"] = now
     sheet.call("dset", path="products/" + str(pid), data=p)
     u = d.get("usage") or {}
     return {"productId": pid, "n": len(sc), "mode": mode or "hs", "product": p, "usage": {"in": u.get("input_tokens", 0) + u.get("cache_read_input_tokens", 0) + u.get("cache_creation_input_tokens", 0), "out": u.get("output_tokens", 0)}}
+
+
+# ---------------------------------------------------------------- Shoot cara Mira Fasa B / C (30 Nov 2026)
+# rasa: Voice Memo "cuba dulu" (4 soalan) -> transkrip MLX (0 token) -> products/<id>.rasa; skrip seterusnya guna ayat Mira.
+# skfix: ayat yang Mira tanda ? (tak faham) / x (buang) dalam kad skrip ditulis semula (Sonnet low, satu video).
+# settings/cakap: {say: ayat sebenar Mira dari take (sbhs), drop: ayat skrip yang Mira tak guna / buang} -> masuk prompt skrip.
+def _cakap_get(sheet):
+    try:
+        return sheet.call("dget", path="settings/cakap").get("doc") or {}
+    except Exception:
+        return {}
+
+
+def cakap_add(sheet, say=(), drop=()):
+    """Tambah ayat sebenar Mira / ayat yang dibuang (unik, simpan yang terbaru: say 60, drop 40)."""
+    d = _cakap_get(sheet)
+    norm = lambda t: re.sub(r"[^a-z0-9 ]", "", str(t).lower()).strip()
+    for k, new, cap in (("say", say, 60), ("drop", drop, 40)):
+        cur = [x for x in (d.get(k) or []) if norm(x) not in {norm(y) for y in new}]
+        d[k] = (cur + [str(y).strip()[:160] for y in new if str(y).strip()])[-cap:]
+    d["updated"] = int(time.time() * 1000)
+    sheet.call("dset", path="settings/cakap", data=d)
+
+
+def run_rasa(inp, sheet, cfg):
+    import base64
+    pid = re.sub(r"[^a-z0-9-]", "", str(inp.get("product") or ""))
+    asset = str(inp.get("asset") or "")
+    if not pid or not asset:
+        raise RuntimeError("Produk atau rakaman tiada")
+    f = sheet.call("file_get", id=asset)
+    with tempfile.TemporaryDirectory(prefix="miracikcit-rasa-") as tmp:
+        raw = os.path.join(tmp, "raw" + (os.path.splitext(f.get("name") or "")[1] or ".m4a"))
+        with open(raw, "wb") as fh:
+            fh.write(base64.b64decode(f["b64"]))
+        wav = to_wav(raw, tmp)
+        _, segs = transcribe(wav, cfg)
+    text = " ".join(str(x[2]).strip() for x in segs or []).strip()
+    if not text:
+        raise RuntimeError("Tiada suara dikesan dalam rakaman")
+    p = sheet.call("dget", path="products/" + pid).get("doc") or {}
+    p["rasa"] = {"text": text[:6000], "dur": round(segs[-1][1], 1), "at": int(time.time() * 1000), "item": str(inp.get("item") or "")}
+    p["updated"] = int(time.time() * 1000)
+    sheet.call("dset", path="products/" + pid, data=p)
+    try:
+        sheet.call("file_delete", id=asset)
+    except Exception:
+        pass
+    return {"productId": pid, "product": p, "n": len(text.split())}
+
+
+SKFIX_PROMPT = """Tulis semula ayat skrip video {label} untuk @miracikcit yang Mira tanda. Balas SATU objek JSON sahaja.
+Produk: {name}
+Fakta (nota, rujukan sahaja): {facts}
+Kamus: {kamus}
+Ayat sekarang (no. tanda ayat): {lines}
+Tanda Mira: "?" = Mira TAK FAHAM ayat tu: tulis semula lebih mudah, macam bercakap dengan kawan, tanpa istilah. "x" = Mira BUANG: ganti dengan ayat lain yang lebih relatable (atau "" kalau ayat tu tak perlu).
+Ayat tanpa tanda: kekalkan SAMA seperti asal. Ayat mesti tetap bersambung dari mula ke akhir.
+Peraturan: "aku" / "korang", max 14 perkataan, tiada istilah / singkatan / nombor spec, tiada "claim brand", tiada nombor harga, tiada reka pengalaman peribadi Mira.
+BENTUK: {{"lines": ["ayat 1", "ayat 2", "..."]}} (jumlah ayat sama dengan asal, "" = buang)"""
+
+
+def run_skfix(inp, sheet, cfg):
+    pid = re.sub(r"[^a-z0-9-]", "", str(inp.get("product") or ""))
+    lab = str(inp.get("label") or "")
+    p = sheet.call("dget", path="products/" + pid).get("doc") or {}
+    sk = p.get("skrip") or {}
+    sc = next((x for x in sk.get("scripts") or [] if x.get("label") == lab), None)
+    if not sc:
+        raise RuntimeError("Skrip %s tiada" % lab)
+    marks = {k.split("|", 1)[1]: v for k, v in (sk.get("semak") or {}).items() if k.split("|", 1)[0] == lab and v in ("q", "x")}
+    if not marks:
+        raise RuntimeError("Tiada ayat bertanda ? atau x")
+    key = "vo" if sc.get("kind") == "faceless" else "lines" if sc.get("kind") == "hs" else None
+    cur = ([str((sc.get("hook") or {}).get("say") or "")] + [str(x) for x in (sc.get(key) or [])]) if key == "lines" else \
+          [str(x) for x in (sc.get("vo") or [])] if key == "vo" else [str((sc.get("hook") or {}).get("say") or ""), str(sc.get("cta") or "")]
+    lines = "\n".join("%d. %s%s" % (i, t, (" [" + ("?" if marks.get(str(i)) == "q" else "x") + "]") if str(i) in marks else "") for i, t in enumerate(cur))
+    cli = find_tool("claude", [cfg.get("claude_cli")])
+    if not cli:
+        raise RuntimeError("Claude Code tak dijumpai dalam Mac mini.")
+    facts = _skrip_nota_text(p)[:2500]
+    km = "; ".join("%s = %s" % (k.get("t"), k.get("m")) for k in sk.get("kamus") or [])
+    prompt = SKFIX_PROMPT.format(label=lab, name=p.get("name") or pid, facts=facts, kamus=km or "-", lines=lines)
+    cmd = [cli, "-p", prompt, "--model", cfg.get("sb_model", "claude-sonnet-5-5"), "--effort", "low", "--tools", "", "--system-prompt", AI_SYSTEM,
+           "--no-session-persistence", "--output-format", "json", "--setting-sources", ""]
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
+    try:
+        d = json.loads(r.stdout)
+    except Exception:
+        raise RuntimeError("Claude tak jawab: " + (r.stderr or r.stdout or "")[-200:])
+    txt = str(d.get("result") or "")
+    if d.get("is_error") or "not logged in" in txt.lower():
+        raise claude_err(txt)
+    m = re.search(r"\{.*\}", txt, re.S)
+    new = [str(x).strip() for x in (json.loads(m.group(0)).get("lines") or [])] if m else []
+    if len(new) != len(cur):
+        raise RuntimeError("Jawapan Claude tak lengkap, cuba lagi")
+    dropped = [cur[int(i)] for i, v in marks.items() if v == "x" and i.isdigit() and int(i) < len(cur)]
+    p = sheet.call("dget", path="products/" + pid).get("doc") or p
+    sk = p.get("skrip") or sk
+    sc = next((x for x in sk.get("scripts") or [] if x.get("label") == lab), sc)
+    if key == "lines":
+        sc.setdefault("hook", {})["say"] = new[0] or cur[0]
+        sc["lines"] = [x for x in new[1:] if x]
+        sc["cta"] = (sc["lines"] or [sc.get("cta") or ""])[-1]
+    elif key == "vo":
+        sc["vo"] = [x for x in new if x]
+        sc.setdefault("hook", {})["say"] = sc["vo"][0] if sc["vo"] else ""
+    else:
+        sc.setdefault("hook", {})["say"] = new[0] or cur[0]
+        sc["cta"] = new[1] or cur[1]
+    _skrip_clean_v2(sc)
+    sk["semak"] = {k: v for k, v in (sk.get("semak") or {}).items() if k.split("|", 1)[0] != lab}
+    p["skrip"], p["updated"] = sk, int(time.time() * 1000)
+    sheet.call("dset", path="products/" + pid, data=p)
+    if dropped:
+        try:
+            cakap_add(sheet, drop=dropped)
+        except Exception:
+            pass
+    u = d.get("usage") or {}
+    return {"productId": pid, "product": p, "usage": {"in": u.get("input_tokens", 0) + u.get("cache_read_input_tokens", 0) + u.get("cache_creation_input_tokens", 0), "out": u.get("output_tokens", 0)}}
 
 
 # ---------------------------------------------------------------- EDIT NOW, folder edit, paid job
@@ -2086,6 +2223,10 @@ def studio_jobs(sheet, cfg):
                 outp = run_nota(inp, sheet, cfg)
             elif j["type"] == "skrip":
                 outp = run_skrip(inp, sheet, cfg)
+            elif j["type"] == "rasa":     # 30 Nov Fasa B: Voice Memo cuba dulu (0 token)
+                outp = run_rasa(inp, sheet, cfg)
+            elif j["type"] == "skfix":    # 30 Nov Fasa B: tulis semula ayat bertanda ? / x (Sonnet low)
+                outp = run_skfix(inp, sheet, cfg)
             elif j["type"] == "listing_restore":
                 outp = run_listing_restore(inp, sheet)
             elif j["type"] == "listing_save":

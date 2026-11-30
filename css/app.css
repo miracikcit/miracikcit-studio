@@ -1101,3 +1101,35 @@ button.sellb.on.h:not(.sellg *){border-radius:999px}
 .skkam dl{margin:8px 0 2px;display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:4px 10px;font-size:13px}
 .skkam dt{font-weight:700}.skkam dd{margin:0}
 @media (max-width:420px){.skkam dl{grid-template-columns:1fr}.skkam dd{margin-bottom:6px}}
+/* 30 Nov: Shoot cara Mira Fasa B (Cuba dulu, semak ✓ ? ✕, Mod baca) */
+.skcuba{display:flex;flex-direction:column;gap:6px;margin:6px 0 10px;padding:10px 12px;border-radius:14px;background:rgba(47,125,91,.07);border:1px solid rgba(47,125,91,.3)}
+.skcuba.on{background:rgba(181,84,107,.08);border-color:rgba(181,84,107,.45)}
+.skcuba>summary{cursor:pointer;font-size:13px}
+.skcuba .btns{margin-top:4px}
+.skq{margin:0;padding-left:20px;font-size:14px;line-height:1.45;display:flex;flex-direction:column;gap:3px}
+.skrasa{margin:6px 0;font-size:13px;line-height:1.5;color:var(--ink);font-style:italic}
+.skchip.w{background:rgba(242,183,5,.18);color:#7A5300}
+.sksem{list-style:decimal}.sksem.nonum{list-style:none;padding-left:0}
+.skln{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:start}
+.skln.mx>span:first-child mark{text-decoration:line-through;opacity:.6}
+.skln.mq>span:first-child mark{background:#F9D2C2}
+.skck{display:flex;gap:3px}
+.skck button{width:30px;height:30px;border-radius:8px;border:1px solid rgba(0,0,0,.14);background:#fff;font-weight:800;font-size:13px;color:#8C909B;cursor:pointer;padding:0}
+.skck button.on.y{background:#2F7D5B;border-color:#2F7D5B;color:#fff}
+.skck button.on.q{background:#F2B705;border-color:#F2B705;color:#1B1F2A}
+.skck button.on.x{background:#B4483A;border-color:#B4483A;color:#fff}
+.skkm{grid-column:1/-1;font-size:12.5px;line-height:1.45;background:#fff;border:1px dashed rgba(242,183,5,.7);border-radius:10px;padding:6px 8px}
+.skrdb{align-self:flex-start;margin-top:4px}
+.skread{position:fixed;inset:0;z-index:9999;background:#0E0F13;color:#F1F2F5;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 10px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 12px) max(16px,env(safe-area-inset-left,0px))}
+.skrd-top{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#9AA0AC}
+.skrd-top button{all:unset;cursor:pointer;font-size:22px;padding:6px 10px}
+.skrd-body{flex:1;overflow:auto;display:flex;flex-direction:column;gap:22px;padding:30vh 0;cursor:pointer}
+.skrd-body p{margin:0;font-size:clamp(26px,7.5vw,44px);line-height:1.25;font-weight:700;color:#5b6170;transition:color .2s}
+.skrd-body p.on{color:#F5C230}.skrd-body p.past{color:#3a3f4b}
+.skrd-bot{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.skrd-bot button{all:unset;cursor:pointer;text-align:center;padding:14px;border-radius:14px;background:#23262E;font-weight:700}
+.skrd-bot button:last-child{background:#F5C230;color:#1B1F2A}
+@media (prefers-reduced-motion:reduce){.skrd-body p{transition:none}}
+.skshot .skln>span{font-size:14px}.skshot .skln>span.skck{flex-direction:row;gap:3px}
+.skck button{width:28px;height:28px}
+.skshot.on .skkm b,.skshot.on .skln mark{text-decoration:none}
