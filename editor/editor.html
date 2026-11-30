@@ -2010,7 +2010,7 @@ body > .fbpill { position: fixed; right: 10px; top: 10px; z-index: 60; padding: 
 .fbprog i { display: block; height: 100%; background: var(--brown); border-radius: 3px; transition: width .4s ease; }
 .fbbusy span { font: 600 12px var(--display); }
 </style>
-<link rel="stylesheet" href="../../ed-capcut.css?v=ef04461f6c">
+<link rel="stylesheet" href="../../ed-capcut.css?v=680b088d4c">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="i-fback" viewBox="0 0 24 24"><path d="M15 6L7 12l8 6z" fill="currentColor"/><path d="M18 5v14"/></symbol>
@@ -2125,9 +2125,9 @@ body > .fbpill { position: fixed; right: 10px; top: 10px; z-index: 60; padding: 
 <audio id="vo" preload="metadata"></audio>
 <audio id="bgm" loop preload="none"></audio>
 
-<script src="../../../js/config.js?v=ef04461f6c"></script>
-<script src="../../../js/runtime.js?v=ef04461f6c"></script>
-<script src="../../ed-boot.js?v=ef04461f6c"></script>
+<script src="../../../js/config.js?v=680b088d4c"></script>
+<script src="../../../js/runtime.js?v=680b088d4c"></script>
+<script src="../../ed-boot.js?v=680b088d4c"></script>
 <script>
 const T0 = performance.now(), DIAG = { id: Date.now().toString(36), ua: navigator.userAgent.slice(0, 120), w: innerWidth, marks: {}, long: [], taps: [] };
 const mark = n => { DIAG.marks[n] = Math.round(performance.now() - T0); };
@@ -2778,12 +2778,46 @@ function scatterAt(g) {
   return { x: Math.max(-room, Math.min(room, x)), top: .47 + y };
 }
 
+/* p63 (30 Nov 2026): pembetulan caption dikongsi antara video yang kongsi transkrip (bahagian p1..p6 produk yang sama).
+   - Kunci = cincang D.words (teks + masa), jadi mana-mana projek dengan transkrip yang sama berkongsi satu doc Studio capfix/<kunci> = { fixes: { <indeks>: { t, at } } }.
+   - Keluar (capShareOut, selepas setiap simpan dan bila doc kongsi tiba): perkataan yang Mira taip (w._ed) dihantar dengan masa sekarang; pembetulan lama (sebelum ciri ni)
+     dihantar dengan masa simpan terakhir projek (CF.base).
+   - Masuk (capShareIn, bila projek dibuka dan bila doc kongsi berubah): entri yang lebih baru dari yang projek ni pernah nampak (CF.seen, disimpan sebagai capSeen)
+     menggantikan teks perkataan tu; satu langkah Undo, satu toast. Yang terbaru menang di semua video. Semasa main / seret: ditangguh sampai berhenti.
+   - Potong perkataan (cut) dan highlight TAK dikongsi: itu keputusan setiap video. */
+const CF = { key: "", doc: null, seen: {}, pend: false, base: 0 };
+function capKey() { let h = 2166136261; const t = (D.words || []).map(w => w.t + "|" + w.s + "|" + w.e).join("\n"); for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return "w" + (h >>> 0).toString(36) + "n" + (D.words || []).length; }
+function capShareStart() {
+  if (!window.ED_CAPFIX || !D || !(D.words || []).length || CF.key) return;
+  CF.key = capKey(); CF.base = Date.parse(lastAt || "") || 0;
+  try { window.ED_CAPFIX.sub(CF.key, d => { CF.doc = d && d.fixes ? d : { fixes: {} }; capShareIn(); capShareOut(); }); } catch (e) {}
+}
+function capShareIn() {
+  if (!loaded || !CF.doc) return; if (playing || dr || scrubOn) { CF.pend = true; return; } CF.pend = false;
+  const F = CF.doc.fixes || {}; let n = 0;
+  Object.keys(F).forEach(k => { const i = +k, f = F[k], w = S.words[i], o = D.words[i]; if (!w || !o || !f || typeof f.t !== "string" || !f.t) return;
+    const seen = CF.seen[i] != null ? CF.seen[i] : (w.t !== o.t ? CF.base : 0);
+    if (f.at > seen) { CF.seen[i] = f.at; if (w.t !== f.t) { if (!n) snapshot(); w.t = f.t; w.fixed = f.t !== o.t; delete w._ed; n++; } } });
+  if (n) { touched(); refreshGroups(); draw(); toast(`${n} perkataan caption dibetulkan ikut video lain yang sama footage (Undo untuk batal)`); }
+}
+function capShareOut() {
+  if (!loaded || !CF.key || !CF.doc || !window.ED_CAPFIX) return;
+  const F = { ...(CF.doc.fixes || {}) }, now = Date.now(); let ch = 0;
+  S.words.forEach((w, i) => { const o = D.words[i]; if (!o || w.t === o.t || !w.t) return; const f = F[i];
+    if (f && f.t === w.t) { if (CF.seen[i] == null) CF.seen[i] = f.at; delete w._ed; return; }
+    let at = 0;
+    if (w._ed) at = Math.max(w._ed, f ? f.at + 1 : 0); else if (CF.seen[i] == null && (!f || CF.base > f.at)) at = CF.base || now;
+    if (!at) return;
+    F[i] = { t: w.t, at }; CF.seen[i] = at; delete w._ed; ch++; });
+  if (ch) { CF.doc = { fixes: F, at: now, by: window.ED_VID || "" }; try { const q = window.ED_CAPFIX.put(CF.key, CF.doc); if (q && q.catch) q.catch(() => {}); } catch (e) {} }
+}
+
 /* ---------- save ---------- */
 function setSaved(txt, cls) { const s = $("saved"); s.textContent = txt; s.className = "saved " + (cls || ""); }
 function docBody() {
   const fixes = {}, cuts = [], hl = {};
   const hid = hlHid(), hidT = {}; S.words.forEach((w, i) => { if (hid.has(i)) { fixes[i] = ""; hidT[i] = w.t; } else if (w.t !== D.words[i].t) fixes[i] = w.t; if (w.cut) cuts.push(i); if (w.hl === 0 || w.hl === 1) hl[i] = w.hl; });
-  return { v: 1, clips: S.clips, bin: S.bin, hook: S.hook, fixes, hidT, cuts, globalMute: S.globalMute, origVol: S.origVol ?? 1, sfx: S.sfx, zooms: S.zooms, music: S.music, vo: S.vo, stickers: S.stickers, capMode: S.capMode, capSize: S.capSize, capGap: S.capGap, capPos: S.capPos, capChest: S.capPos === "dada", capAuto: S.capPos === "auto" ? CAPPLAN : null, hl, hlStyle: "color", hlFont: "", hlColor: S.hlColor, hlMode: S.hlMode || "", hlFix: S.hlFix || 0, hlKind: S.hlKind, hlLook: S.hlLook, hlFx: S.hlFx, hlSize: S.hlSize, hlx: S.hlx || {}, hlPlace: S.hlPlace || "big", hlv: 2, hlY: S.hlY ?? null, hlCap: S.hlPlace === "big" ? null : capHlMap(), hlItems: (S.hlPlace === "big" ? HLS : []).filter(h => !h.tt).map(h => ({ t: h.t, d: h.d, x: +h.x.toFixed(4), y: +h.y.toFixed(4), text: h.text, css: h.css, fs: h.fs, fx: h.fx })), overlay: S.overlay, hookEnd: HOOK_END, style: S.style, final: S.final, brandKit: S.brandKit || null, popDone: S.popDone, cut: S.cut || null, at: new Date().toISOString() };
+  return { v: 1, clips: S.clips, bin: S.bin, hook: S.hook, fixes, hidT, cuts, globalMute: S.globalMute, origVol: S.origVol ?? 1, sfx: S.sfx, zooms: S.zooms, music: S.music, vo: S.vo, stickers: S.stickers, capMode: S.capMode, capSize: S.capSize, capGap: S.capGap, capPos: S.capPos, capChest: S.capPos === "dada", capAuto: S.capPos === "auto" ? CAPPLAN : null, hl, hlStyle: "color", hlFont: "", hlColor: S.hlColor, hlMode: S.hlMode || "", hlFix: S.hlFix || 0, hlKind: S.hlKind, hlLook: S.hlLook, hlFx: S.hlFx, hlSize: S.hlSize, hlx: S.hlx || {}, hlPlace: S.hlPlace || "big", hlv: 2, hlY: S.hlY ?? null, hlCap: S.hlPlace === "big" ? null : capHlMap(), hlItems: (S.hlPlace === "big" ? HLS : []).filter(h => !h.tt).map(h => ({ t: h.t, d: h.d, x: +h.x.toFixed(4), y: +h.y.toFixed(4), text: h.text, css: h.css, fs: h.fs, fx: h.fx })), overlay: S.overlay, hookEnd: HOOK_END, style: S.style, final: S.final, brandKit: S.brandKit || null, popDone: S.popDone, cut: S.cut || null, capSeen: CF.seen, at: new Date().toISOString() };
 }
 /* talking-head: each sticker/effect remembers the spot in her speech (s.src = offsets[file] + source second).
    When clips change, it moves with that spot; when only stickers change, src follows the new place. */
@@ -2865,7 +2899,7 @@ async function flush() {
   if (saving) { saveTimer = setTimeout(flush, 500); return; }
   saving = true; dirty = false;
   try { const rm = await remoteNewer(); if (rm) { saving = false; return applyRemote(rm, true); }
-    const body = docBody(); await dbDoc.set(body); lastAt = body.at; if (!dirty) setSaved("Semua perubahan disimpan"); }
+    const body = docBody(); await dbDoc.set(body); lastAt = body.at; if (!dirty) setSaved("Semua perubahan disimpan"); try { capShareOut(); } catch (e) {} }
   catch (e) { dirty = true; setSaved("Gagal simpan. Perubahan belum selamat.", "err"); }
   saving = false;
 }
@@ -3078,6 +3112,7 @@ function applyDoc(saved) {
   if (d.brandKit) S.brandKit = d.brandKit;
   if (d.popDone) S.popDone = d.popDone;
   (d.cuts ? S.words.forEach((w, i) => { w.cut = d.cuts.includes(i); }) : 0);
+  Object.entries(d.capSeen || {}).forEach(([i, at]) => { if (!(CF.seen[i] >= at)) CF.seen[i] = at; });   /* p63 */
   Object.entries(d.fixes || {}).forEach(([i, t]) => { if (!S.words[i]) return; if (t === "" && d.hidT && d.hidT[i] != null) { t = d.hidT[i]; if (t === D.words[i].t) return; } else if (t === "" && !d.hidT) return; S.words[i].t = t; S.words[i].fixed = true; });   /* "" = disorok dari caption render sahaja (hidT simpan teks sebenar) */
 }
 
@@ -4319,7 +4354,7 @@ function swapTo(i, want) {
 function swLog(r) { if (DIAG.sw.length >= 24) DIAG.sw.shift(); DIAG.sw.push(r); DIAG.swc = DIAG.swc || {}; DIAG.swc[r[2]] = (DIAG.swc[r[2]] || 0) + 1; }
 /* p48: kerja yang makan lebih 12 ms (lukis video ke kanvas warna / cutout): [ms, tag, tempoh] */
 function slowLog(tag, t1) { const d = performance.now() - t1; if (d > 12) { DIAG.slow = DIAG.slow || []; if (DIAG.slow.length >= 16) DIAG.slow.shift(); DIAG.slow.push([Math.round(t1 - T0), tag, Math.round(d)]); } }
-function stop() { $("stage").classList.remove("anim"); playing = false; goAt = 0; waKill(); WA.pend = false; try { if (CUT.live) setTimeout(() => { if (!playing) cutDraw(); }, 90); } catch (e) {} $("mv").pause(); $("vo").pause(); { const bg = $("bgm"); if (bg) bg.pause(); } { const bv = $("mvb"); if (bv) bv.pause(); } preI = -1; parkW = null; parkNext(); setPlayBtn(); if (typeof sendDiag === "function" && DIAG.sw && DIAG.sw.length) { clearTimeout(diagT); diagT = setTimeout(sendDiag, 800); } }
+function stop() { $("stage").classList.remove("anim"); playing = false; goAt = 0; waKill(); WA.pend = false; try { if (CUT.live) setTimeout(() => { if (!playing) cutDraw(); }, 90); } catch (e) {} $("mv").pause(); $("vo").pause(); { const bg = $("bgm"); if (bg) bg.pause(); } { const bv = $("mvb"); if (bv) bv.pause(); } preI = -1; parkW = null; parkNext(); if (CF.pend) setTimeout(() => { try { capShareIn(); } catch (e) {} }, 400); setPlayBtn(); if (typeof sendDiag === "function" && DIAG.sw && DIAG.sw.length) { clearTimeout(diagT); diagT = setTimeout(sendDiag, 800); } }
 
 /* ---------- panels ---------- */
 const lastVideo = () => !PARTS || PARTS.parts.length < 2 || PART === PARTS.parts.length - 1;
@@ -5364,7 +5399,7 @@ document.addEventListener("click", e => {
     return;
   }
   if (d.fixall) {
-    snapshot(); const from = d.fixall, to = d.to; let n = 0; S.words.forEach((x, i) => { if (fixKey(D.words[i].t) === from && !x.fixed) { const p = (x.t.match(/[.,?!]+$/) || [""])[0]; x.t = to.replace(/[.,?!]+$/, "") + p; x.fixed = true; n++; } });
+    snapshot(); const from = d.fixall, to = d.to; let n = 0; S.words.forEach((x, i) => { if (fixKey(D.words[i].t) === from && !x.fixed) { const p = (x.t.match(/[.,?!]+$/) || [""])[0]; x.t = to.replace(/[.,?!]+$/, "") + p; x.fixed = true; x._ed = Date.now(); n++; } });
     refreshGroups(); touched(); toast(n + " perkataan ditukar"); return draw();
   }
   if (d.tab) { tab = d.tab === "Style Board" && TAB_OF[bTab] ? TAB_OF[bTab] : d.tab; return draw(); }
@@ -5565,7 +5600,7 @@ document.addEventListener("input", e => {
   if (e.target.dataset && e.target.dataset.more) { const k = e.target.dataset.more, m = S.style.more; S.style.more = e.target.checked ? [...m, k] : m.filter(x => x !== k); drawPanel(); return touched(); }
   const w = e.target.closest && e.target.closest(".w");
   if (w && w.isContentEditable) {
-    const it = S.words[+w.dataset.w]; it.t = w.textContent.trim() || it.t; it.fixed = true;
+    const it = S.words[+w.dataset.w]; { const t0 = it.t; it.t = w.textContent.trim() || it.t; if (it.t !== t0) it._ed = Date.now(); } it.fixed = true;
     w.classList.remove("unsure"); w.classList.add("fixed");
     $("left").textContent = leftText(); refreshGroups(); drawCaption(); touched();
   }
@@ -5700,7 +5735,7 @@ async function boot() {
     sel = 0; if (isTalk()) { clipSig = null; syncStickers(); } HOOK_END = calcHookEnd(); WT = null; const moved = hlMigrate() | hlRematch();
     if (!prefsOn) { prefsOn = true; const p0 = D.prefs || {}; PREFS = { like: [...new Set([...(p0.like || []), ...PREFS.like])], no: [...new Set([...(p0.no || []), ...PREFS.no])], names: { ...(p0.names || {}), ...PREFS.names } }; }
     { let add = 0; (S.style.more || []).forEach(k => { if (ok(k) && !liked(k)) { PREFS.like.push(k); PREFS.names[k] = keyName(k); add++; } }); if (add) savePrefs(); }
-    drawParts(); draw(); seek(0); setSaved(txt, cls); loaded = true; histInit(); mark("shown"); setTimeout(swapAfter, 400); if (moved && dbDoc) touched();
+    drawParts(); draw(); seek(0); setSaved(txt, cls); loaded = true; histInit(); try { capShareStart(); } catch (e) {} mark("shown"); setTimeout(swapAfter, 400); if (moved && dbDoc) touched();
   };
   const timer = setTimeout(() => { gaveUp = true; open("Tak boleh sambung ke simpanan. Muat semula page sebelum edit.", "err"); }, 20000);
   try {

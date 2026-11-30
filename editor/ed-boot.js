@@ -69,6 +69,8 @@
     await Studio.ready();
     pullOk = await Studio.pulled;
     base = await orig('db');
+    /* p63: pembetulan caption dikongsi antara video yang kongsi transkrip (doc Studio capfix/<kunci>) */
+    window.ED_CAPFIX = { sub: (k, cb) => base.doc('capfix/' + k).onSnapshot(sn => cb(sn.exists ? sn.data() : null)), put: (k, o) => base.doc('capfix/' + k).set(o) };
     /* p43 Set Gaya sendiri: koleksi gsets (Studio \u203a Gaya) -> enjin gsLoad; ED_GSAVE = Simpan set dari editor */
     { let gsL = [];
       window.ED_GSETS = () => gsL;
