@@ -1174,3 +1174,4 @@ button.sellb.on.h:not(.sellg *){border-radius:999px}
 .gssw{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .gssw button{width:28px;height:28px;border-radius:50%;border:2px solid rgba(0,0,0,.15);cursor:pointer;padding:0}
 .gssw button.on{outline:2px solid var(--c);outline-offset:2px}
+.crkit .gsprev{width:100%;border-radius:11px}

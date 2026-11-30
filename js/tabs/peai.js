@@ -16,13 +16,13 @@ const plMicBtn=(t,f)=>DICT?`<button type="button" class="pl-mic ${t.plRec===f?'o
 document.addEventListener('input',e=>{const el=e.target,t=ui.th;if(!t||!el.dataset)return;if(el.dataset.pla)t.plAsk=el.value;if(el.dataset.plf)t.plFixQ=el.value});
 
 /* ---------- Gaya aku ---------- */
-function plGayaHtml(){const G=plGaya();const sel=k=>`<label class="pl-gf"><span>${PL_SLOT[k]}</span><select class="inp" data-plg="${k}" style="font:${plFS(k).replace('SZ','17')}">${Object.keys(PL_FAM).map(f=>`<option ${G[k]===f?'selected':''}>${f}</option>`).join('')}</select></label>`;
-  return `<div class="pl-gaya"><span class="num" style="display:block;margin:14px 0 6px">Gaya aku · semua carousel</span>${sel('s')}${sel('h')}${sel('n')}
+function plGayaHtml(){const G=plGaya();const sel=k=>`<label class="pl-gf"><span>${PL_SLOT[k]}</span><select class="inp" data-plg="${k}" style="font:${plFS(k).replace('SZ','17')}">${Object.keys(PL_FAM).concat(Object.keys(G.fam||{}).filter(f=>!PL_FAM[f])).map(f=>`<option ${G[k]===f?'selected':''}>${f}</option>`).join('')}</select></label>`;
+  return `<div class="pl-gaya"><span class="num" style="display:block;margin:14px 0 6px">Gaya aku · semua carousel</span>${typeof gsPlSets==='function'?`<div class="pl-tools" style="flex-wrap:wrap"><span class="meta">Set Gaya</span>${gsPlSets().map(s=>`<button type="button" class="btn sm${G.gs===s.id?' solid tab':''}" data-act="plGSet" data-x="${esc(s.id)}">${esc(s.n)}</button>`).join('')}</div>`:''}${sel('s')}${sel('h')}${sel('n')}
     <div class="pl-tools"><span class="meta">Latar</span>${PL_BG.map(c=>`<button type="button" class="pl-sw ${G.bg===c?'on':''}" style="background:${c}" data-act="plGS" data-k="bg" data-x="${c}" aria-label="Latar ${c}"></button>`).join('')}</div>
     <div class="pl-tools"><span class="meta">Tulisan</span>${['#1d1b22','#ffffff','#5b3a2e','#2f4a3a','#c2185b'].map(c=>`<button type="button" class="pl-sw ${G.ink===c?'on':''}" style="background:${c}" data-act="plGS" data-k="ink" data-x="${c}" aria-label="Tulisan ${c}"></button>`).join('')}</div>
     <label class="pl-gf"><span>Tag bucu</span><input class="inp" data-plg="tag" value="${esc(G.tag)}" placeholder="kosong = tiada tag"></label></div>`}
 A.plGaya=()=>modal(`<h2>Gaya aku</h2><p class="meta">Fon, warna dan tag ni dipakai semua carousel, termasuk yang ✦ buat.</p>${plGayaHtml()}<div class="btns" style="justify-content:flex-end;margin-top:12px"><button class="btn solid tab" data-act="closeModal">Siap</button></div>`,TAB.threads.c);
-function plGayaSet(k,v){const G=Object.assign({},plGaya(),{[k]:v});plSetSettings({plGaya:G});plFontsP=null;plFonts().then(()=>plPaint());
+function plGayaSet(k,v){const G=Object.assign({},plGaya(),{[k]:v});if('shn'.includes(k))G.gs='';plSetSettings({plGaya:G});plFontsP=null;plFonts().then(()=>plPaint());
   if(k==='bg'||k==='ink'){const t=ui.th;if(t)t.imgs.forEach(x=>{const L=x.deco.L;if(L&&L.blank&&k==='bg')L.bg=v;if(L&&k==='ink'&&!plFull(L))L.ink=v});thDirty()}
   if(document.querySelector('#modal .pl-gaya'))A.plGaya();else render(true)}
 A.plGS=el=>plGayaSet(el.dataset.k,el.dataset.x);

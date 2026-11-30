@@ -11,7 +11,7 @@ const PL_FAM={'Instrument Serif':"400 SZpx 'Instrument Serif',Georgia,serif",'Fr
 const PL_GDEF={s:'Instrument Serif',h:'Caveat',n:'Helvetica Neue',bg:'#f1ede6',ink:'#1d1b22',tag:'@miracikcit'};
 const PL_SLOT={s:'Tajuk',h:'Tangan',n:'Kecil'};
 const plGaya=()=>Object.assign({},PL_GDEF,(S.settings&&S.settings.plGaya)||{});
-const plFS=f=>PL_FAM[plGaya()[f]]||(PL_F[f]||PL_F.n)[1];
+const plFS=f=>{const G=plGaya();return PL_FAM[G[f]]||(G.fam||{})[G[f]]||(PL_F[f]||PL_F.n)[1]};   /* G.fam = fon dari Set Gaya (30 Nov, gsets.js) */
 const PL_INK=['#ffffff','#1d1b22','#f6e7a8','#ff8fb1','#c9a98c'];
 const PL_BG=['#f1ede6','#ffffff','#1d1b22','#e9dfd3','#dfe6dc','#f4d9de'];
 /* peranan tulisan setiap layout: [font, saiz, x, y, jajar, contoh] (contoh hanya nampak samar dalam pratonton, tak masuk gambar) */
@@ -34,7 +34,7 @@ const plCells=L=>L.k==='cta'&&L.blank?[]:(L.k==='text'&&L.blank?[]:PL_CELL[L.k]|
 
 /* ---------- fon + gambar tambahan ---------- */
 let plFontsP=null;
-function plFonts(){if(!plFontsP)plFontsP=document.fonts&&document.fonts.load?Promise.all(Object.values(PL_FAM).flatMap(f=>/^italic/.test(f)?[f]:[f,'italic '+f]).map(f=>document.fonts.load(f.replace('SZ','24'),'Aa')).map(p=>p.catch(()=>{}))).then(()=>true):Promise.resolve(true);return plFontsP}
+function plFonts(){if(!plFontsP){const fam=plGaya().fam||{};Object.entries(fam).forEach(([f,c])=>{if(typeof gsFont==='function')gsFont(f,+((c.match(/\b(\d{3})\b/)||[0,400])[1]),/^italic/.test(c))});plFontsP=document.fonts&&document.fonts.load?Promise.all(Object.values(PL_FAM).concat(Object.values(fam)).flatMap(f=>/^italic/.test(f)?[f]:[f,'italic '+f]).map(f=>document.fonts.load(f.replace('SZ','24'),'Aa')).map(p=>p.catch(()=>{}))).then(()=>true):Promise.resolve(true)}return plFontsP}
 function plImg(im,i){const L=im.deco.L,c=L&&L.cells[i];if(!c||!c.src)return null;im._ci=im._ci||{};let m=im._ci[i];
   if(!m||m._s!==c.src){m=new Image();m._s=c.src;m.onload=()=>{if($('#plCv'))plPaint()};m.src=c.src;im._ci[i]=m}return m.complete&&m.naturalWidth?m:null}
 function plReady(im){if(!plOn(im))return Promise.resolve();const L=im.deco.L;

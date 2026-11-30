@@ -105,14 +105,22 @@ def render_zoom(src, out):
     _enc(src, out, vf=f"scale={zw}:{zh}:flags=lanczos,crop={w}:{h},setsar=1")
 
 
-def hook_png(text, w, h, path):
+def hook_png(text, w, h, path, set_font=None):
+    """set_font (30 Nov 2026) = laluan TTF fon Set Gaya video tu (gsfont.final_set); tiada = DM Sans macam biasa."""
     from PIL import Image, ImageDraw, ImageFilter, ImageFont
     size = int(w * 0.088)
-    font = ImageFont.truetype(FONT, size)
-    try:
-        font.set_variation_by_axes([size / 2.5 if size < 60 else 40, 800])
-    except Exception:
-        pass
+    font = None
+    if set_font:
+        try:
+            font = ImageFont.truetype(set_font, size)
+        except Exception:
+            font = None
+    if font is None:
+        font = ImageFont.truetype(FONT, size)
+        try:
+            font.set_variation_by_axes([size / 2.5 if size < 60 else 40, 800])
+        except Exception:
+            pass
     maxw = int(w * 0.74)   # safe zone x 120-960 pada 1080
     words, lines, cur = text.split(), [], ""
     d0 = ImageDraw.Draw(Image.new("L", (w, h)))
@@ -144,7 +152,14 @@ def render_hook(src, out, text):
     w, h, _ = probe(src)
     with tempfile.TemporaryDirectory(prefix="trial-") as tmp:
         png = os.path.join(tmp, "hook.png")
-        hook_png(text, w, h, png)
+        sf = None
+        try:   # fon hook ikut Set Gaya video asal, kalau direkod masa render final
+            import gsfont
+            g = gsfont.final_set(src)
+            sf = gsfont.ttf(g["f"], g.get("w"), g.get("i")) if g else None
+        except Exception:
+            sf = None
+        hook_png(text, w, h, png, sf)
         fc = ("[0:v]split=2[base][b];"
               "[b]trim=0:2.3,setpts=PTS-STARTPTS,gblur=sigma=38,eq=brightness=-0.13:saturation=0.85,format=yuva420p,"
               "fade=t=out:st=1.8:d=0.5:alpha=1[bl];"

@@ -1964,7 +1964,7 @@ input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; }
 .catbar.two .cr + .cr { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--gline); }
 .catbar .cat.sub { font-size: 12px; padding: 5px 11px; }
 </style>
-<link rel="stylesheet" href="../../ed-capcut.css?v=cfcc48fd5d">
+<link rel="stylesheet" href="../../ed-capcut.css?v=557e38f3f7">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="i-fback" viewBox="0 0 24 24"><path d="M15 6L7 12l8 6z" fill="currentColor"/><path d="M18 5v14"/></symbol>
@@ -2079,9 +2079,9 @@ input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; }
 <audio id="vo" preload="metadata"></audio>
 <audio id="bgm" loop preload="none"></audio>
 
-<script src="../../../js/config.js?v=cfcc48fd5d"></script>
-<script src="../../../js/runtime.js?v=cfcc48fd5d"></script>
-<script src="../../ed-boot.js?v=cfcc48fd5d"></script>
+<script src="../../../js/config.js?v=557e38f3f7"></script>
+<script src="../../../js/runtime.js?v=557e38f3f7"></script>
+<script src="../../ed-boot.js?v=557e38f3f7"></script>
 <script>
 const T0 = performance.now(), DIAG = { id: Date.now().toString(36), ua: navigator.userAgent.slice(0, 120), w: innerWidth, marks: {}, long: [], taps: [] };
 const mark = n => { DIAG.marks[n] = Math.round(performance.now() - T0); };
@@ -5229,6 +5229,7 @@ async function boot() {
     try { const fr = await db.doc("requests/footage").get(); if (fr.exists) footReq = JSON.parse(JSON.stringify(fr.data())); } catch (e) {}   /* p14 */
     if (!prefsOn) { try { const ps = await db.doc("prefs/style").get(); if (ps.exists) { const p = JSON.parse(JSON.stringify(ps.data())); PREFS = { like: p.like || [], no: p.no || [], names: p.names || {} }; } } catch (e) {} }
     open("Semua perubahan disimpan");
+    if (!snap.exists) { try { const gd = window.ED_GSDEF && window.ED_GSDEF(); if (gd && GSETS.some(g => g.id === gd)) gsApply(gd); } catch (e) {} }   /* p44: set lalai folder untuk video baru */
     [30, 120, 300].forEach(t => setTimeout(sendDiag, t * 1000));
   } catch (e) { clearTimeout(timer); if (!gaveUp) open("Tak boleh sambung ke simpanan. Muat semula page sebelum edit.", "err"); }
 }

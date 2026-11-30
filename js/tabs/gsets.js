@@ -85,3 +85,18 @@ A.gsFold=el=>{const f=el.dataset.x,cur=((S.settings&&S.settings.gsFold)||{})[f]|
    <div class="btns" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-act="closeModal">Tutup</button></div>`)};
 A.gsFoldSet=el=>{const m=Object.assign({},(S.settings&&S.settings.gsFold)||{});if(el.dataset.id)m[el.dataset.x]=el.dataset.id;else delete m[el.dataset.x];
   S.settings=Object.assign({},S.settings||{},{gsFold:m});saveDoc('settings/main',S.settings);closeModal();render(true);toast('Set lalai folder '+el.dataset.x+' disimpan')};
+/* ---- Photo Editor: Gaya aku ikut Set Gaya (peai.js plGayaHtml). s = tajuk (baris besar), h = baris kecil / tangan, n = caption ---- */
+const GS_PL={halus:[['Poppins',800,0],['Poppins',300,0],['Poppins',500,0]],krim:[['Fredoka',700,0],['Patrick Hand SC',400,0],['Patrick Hand SC',400,0]],pastel:[['Poppins',800,0],['Instrument Serif',400,1],['Instrument Serif',400,0]],
+ tinggi:[['Anton',400,0],['Libre Caslon Text',400,0],['Josefin Sans',300,0]],butter:[['Poppins',800,0],['Instrument Serif',400,1],['Poppins',500,0]],campur:[['Fredoka',700,0],['Fredoka',700,0],['Fredoka',700,0]],
+ sign:[['Poppins',800,0],['Mrs Saint Delafield',400,0],['Libre Caslon Text',400,0]],lilac:[['Poppins',800,0],['Caveat',500,0],['Caveat',500,0]]};
+function gsPlSets(){return gsUser().map(g=>{const sm=g.a||g.c||g.b,cp=g.cap||sm;return {id:'u-'+g.id,n:g.name||'Set saya',f:[[g.b.f,g.b.w,g.b.i],[sm.f,sm.w,sm.i],[cp.f,cp.w,0]]}}).concat(GS_BUILT.map(b=>({id:b[0],n:b[1],f:GS_PL[b[0]]})))}
+A.plGSet=el=>{const s=gsPlSets().find(x=>x.id===el.dataset.x);if(!s)return;const css=L=>(L[2]?'italic ':'')+(+L[1]||400)+" SZpx '"+gsSafe(L[0])+"',sans-serif",fam={};
+  s.f.forEach(L=>{gsFont(L[0],L[1],L[2]);fam[gsSafe(L[0])]=css(L)});
+  /* satu keluarga satu gaya: tajuk menang kalau keluarga sama dipakai dua peranan */
+  fam[gsSafe(s.f[2][0])]=css(s.f[2]);fam[gsSafe(s.f[1][0])]=css(s.f[1]);fam[gsSafe(s.f[0][0])]=css(s.f[0]);
+  plSetSettings({plGaya:Object.assign({},plGaya(),{s:gsSafe(s.f[0][0]),h:gsSafe(s.f[1][0]),n:gsSafe(s.f[2][0]),gs:s.id,fam})});plFontsP=null;plFonts().then(()=>{if(typeof plPaint==='function')plPaint()});
+  if(document.querySelector('#modal .pl-gaya'))A.plGaya();else render(true);toast('Carousel guna set "'+s.n+'"')};
+/* ---- Cover reel ikut Set Gaya (editor.js edCoverModal; Mac mini design_kits.slide_set). def = baris a / b / c + cap untuk PIL ---- */
+function gsCoverSets(){const L=(x,size)=>({f:x[0],w:x[1],i:x[2]?1:0,c:x[3],u:x[5]||'',size});
+  return gsUser().map(g=>({id:'u-'+g.id,n:g.name||'Set saya',lines:gsDocLines(g),def:{a:g.a,b:g.b,c:g.c,cap:g.cap}}))
+    .concat(GS_BUILT.map(b=>({id:b[0],n:b[1],lines:b[2],def:{a:L(b[2][0],Math.round(b[2][0][4]/.43*100)),b:L(b[2][1],Math.round(b[2][1][4]*100)),c:L(b[2][2],Math.round(b[2][2][4]/.43*100)),cap:{f:GS_PL[b[0]][2][0],w:GS_PL[b[0]][2][1],i:0}}})))}

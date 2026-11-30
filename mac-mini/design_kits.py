@@ -15,6 +15,7 @@ Teks: opts.title, opts.subtitle, opts.texts (satu baris setiap slide). Kosong = 
 import math
 import os
 import random
+import re
 
 import cv2
 import numpy as np
@@ -743,6 +744,74 @@ def pick_order(photos, n, hero_first=True):
     return seq
 
 
+def _gs_font(L, size, fallback="sans_b"):
+    """Fon satu baris Set Gaya untuk PIL (TTF dari Google Fonts melalui gsfont). Gagal = fon kit sedia ada."""
+    from PIL import ImageFont
+    try:
+        import gsfont
+        p = gsfont.ttf((L or {}).get("f"), (L or {}).get("w") or 400, (L or {}).get("i"))
+        if p:
+            return ImageFont.truetype(p, int(size))
+    except Exception:
+        pass
+    return font(fallback, size)
+
+
+def _gs_rgb(c, d=(255, 255, 255)):
+    h = str(c or "").lstrip("#")
+    if len(h) == 3:
+        h = "".join(x * 2 for x in h)
+    try:
+        return tuple(int(h[k:k + 2], 16) for k in (0, 2, 4))
+    except Exception:
+        return d
+
+
+def slide_set(st, i, ph, gs, title="", sub="", text="", safe=None):
+    """Slide foto penuh dengan tajuk ikut Set Gaya: baris a (kecil) / b (besar) / c (bawah), fon dan warna set.
+    Tajuk dipecah dengan "/" atau baris baru: 1 bahagian = b; 2 = a + b; 3 = a + b + c. Nisbah saiz ikut templat Hx editor
+    (b = 20% lebar, a dan c = 8.6% lebar, kali peratus set), dikecilkan kalau lebih lebar dari 86% slide."""
+    W, H = st.W, st.H
+    sy0, sy1 = safe or (0, H)
+    sh = sy1 - sy0
+    parts = [p.strip() for p in re.split(r"[/\n]", str(title or text or "").replace("*", "")) if p.strip()][:3]
+    head_y = (sy0 + sh * (0.48 if parts else 0.3)) / H
+    bg, box, s = place_photo(ph, W, H, head_y=head_y, subj_frac=(sh / H) * 0.6)
+    bg = darken(bg, 0.92, 0.3)
+    if parts:
+        bg = top_gradient(bg, int(sy0 + sh * 0.5), 0.6)
+    img = bg.convert("RGBA")
+    roles = {1: ["b"], 2: ["a", "b"], 3: ["a", "b", "c"]}.get(len(parts), [])
+    shadow = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    ds, dl = ImageDraw.Draw(shadow), ImageDraw.Draw(layer)
+    y = sy0 + sh * 0.07
+    for r, tx in zip(roles, parts):
+        L = gs.get(r) or gs.get("b") or {}
+        u = L.get("u")
+        tx = tx.upper() if u == "upper" else tx.lower() if u == "lower" else tx.title() if u == "title" else tx
+        size = W * (0.20 if r == "b" else 0.086) * (float(L.get("size") or 100) / 100)
+        f = _gs_font(L, size, "sans_b" if r == "b" else "sans")
+        tw = dl.textlength(tx, font=f)
+        if tw > W * 0.86:
+            size *= W * 0.86 / tw
+            f = _gs_font(L, size, "sans_b" if r == "b" else "sans")
+            tw = dl.textlength(tx, font=f)
+        x = (W - tw) / 2
+        ds.text((x, y + size * 0.05), tx, font=f, fill=(0, 0, 0, 150))
+        dl.text((x, y), tx, font=f, fill=_gs_rgb(L.get("c")) + (255,))
+        y += size * 1.04
+    if sub:
+        cap = gs.get("cap") or gs.get("a") or gs.get("b") or {}
+        f = _gs_font(cap, W * 0.05, "sans")
+        tw = dl.textlength(sub, font=f)
+        ds.text(((W - tw) / 2, y + W * 0.012 + 3), sub, font=f, fill=(0, 0, 0, 150))
+        dl.text(((W - tw) / 2, y + W * 0.012), sub, font=f, fill=(255, 255, 255, 255))
+    img.alpha_composite(shadow.filter(ImageFilter.GaussianBlur(W * 0.008)))
+    img.alpha_composite(layer)
+    st.paste(img, i * W, 0, None)
+
+
 def render_kit(opts, photos, seed):
     kit = opts.get("kit", "doodle")
     fmt = opts.get("format", "carousel")
@@ -761,6 +830,10 @@ def render_kit(opts, photos, seed):
     seq = pick_order(photos, N)
     if kit == "majalah":
         render_majalah(st, seq, rng, title, sub, texts, safe)
+    elif kit == "set":   # 30 Nov 2026: ikut Set Gaya (fon + warna set), tanpa doodle
+        for i in range(N):
+            slide_set(st, i, seq[i], opts.get("gset") or {}, title=title if i == 0 else "", sub=sub if i == 0 else "",
+                      text=texts[i] if i < len(texts) and i > 0 else "", safe=safe)
     else:
         for i in range(N):
             slide_fullbleed(st, i, seq[i], kit, random.Random(seed * 13 + i),

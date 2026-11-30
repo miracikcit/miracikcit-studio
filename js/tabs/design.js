@@ -18,7 +18,7 @@ const crKits=()=>{const k=S.sync&&S.sync.kits&&S.sync.kits.kits;return Array.isA
 const crFavs=()=>((S.sync&&S.sync.kitfav&&S.sync.kitfav.ids)||[]).filter(id=>crKits().some(k=>k.id===id));
 A.crFav=el=>{const id=el.dataset.id;const f=crFavs();const k=f.indexOf(id);if(k>=0)f.splice(k,1);else f.push(id);
   S.sync.kitfav={ids:f,at:Date.now()};saveDoc('sync/kitfav',S.sync.kitfav);render(true)};
-const crKitName=id=>id==='kolaj'?'Kolaj rawak':id==='rawak'?'Rawak':((crKits().find(k=>k.id===id)||{}).name||id||'Kolaj rawak');
+const crKitName=id=>id==='set'?'Set Gaya':id==='kolaj'?'Kolaj rawak':id==='rawak'?'Rawak':((crKits().find(k=>k.id===id)||{}).name||id||'Kolaj rawak');
 const crFmtName=o=>o&&o.mode==='enhance'||o&&o.format==='enhance'?'Warna':o&&o.format==='cover'?'Cover reel':o&&o.format==='single'?'Single':((o&&o.slides)||5)+' slide';
 
 V.design=()=>{const u=crUi();

@@ -44,14 +44,15 @@ function edPwaFor(e){const L=(S.edpwa||[]).filter(x=>x.status!=='error');const f
 A.edCover=el=>{const e=(S.edpwa||[]).find(x=>x.id===el.dataset.id);if(!e)return;ui.edCv={id:e.id,kit:(ui.edCv&&ui.edCv.kit)||'majalah',title:e.title||'',sub:''};edCoverModal()};
 function edCoverModal(){const c=ui.edCv;
   modal(`<h2>Cover reel</h2><p class="meta" style="margin-top:-6px">Mac mini ambil frame terbaik dari video, kemudian buat cover 9:16 ikut templat. Tajuk dan muka dalam kawasan tengah 4:5 supaya cantik di grid. ${tok(0)}</p>
-   <div class="crkits" style="margin:10px 0 14px">${crKits().map(k=>`<button class="crkit${c.kit===k.id?' on':''}" data-act="edCvKit" data-id="${esc(k.id)}">${crMini(k.id)}<span>${esc(k.name)}</span></button>`).join('')}</div>
+   <div class="crkits" style="margin:10px 0 14px">${crKits().map(k=>`<button class="crkit${c.kit===k.id?' on':''}" data-act="edCvKit" data-id="${esc(k.id)}">${crMini(k.id)}<span>${esc(k.name)}</span></button>`).join('')}${typeof gsCoverSets==='function'?gsCoverSets().map(g=>`<button class="crkit${c.kit==='set:'+g.id?' on':''}" data-act="edCvKit" data-id="set:${esc(g.id)}">${gsPrev(g.lines)}<span>${esc(g.n)}</span></button>`).join(''):''}</div>
    <label class="f"><span>Tajuk</span><input class="inp" id="edCvT" value="${esc(c.title)}" placeholder="Kosong = tiada tulisan"></label>
    <label class="f"><span>Subtajuk</span><input class="inp" id="edCvS" value="${esc(c.sub)}" placeholder="Contoh: part 1"></label>
    <div class="btns" style="justify-content:flex-end"><button class="btn" data-act="closeModal">Batal</button><button class="btn solid tab" data-act="edCvGo"${c.busy?' disabled':''}>${c.busy?'<i class="spin"></i>Hantar':'Buat cover'}</button></div>`,TAB.design.c)}
 A.edCvKit=el=>{const c=ui.edCv;c.title=($('#edCvT')||{}).value??c.title;c.sub=($('#edCvS')||{}).value??c.sub;c.kit=el.dataset.id;edCoverModal()};
 A.edCvGo=async()=>{const c=ui.edCv;c.title=($('#edCvT')||{}).value||'';c.sub=($('#edCvS')||{}).value||'';c.busy=true;edCoverModal();
-  const opts={format:'cover',kit:c.kit,title:c.title,subtitle:c.sub,texts:'',slides:1,aspect:'9:16',enhance:'natural',strength:100};
+  const gs=String(c.kit).startsWith('set:')&&typeof gsCoverSets==='function'?gsCoverSets().find(g=>'set:'+g.id===c.kit):null;   /* 30 Nov: cover ikut Set Gaya (kit 'set', gsets.js) */
+  const opts={format:'cover',kit:gs?'set':c.kit,title:c.title,subtitle:c.sub,texts:'',slides:1,aspect:'9:16',enhance:'natural',strength:100};if(gs)opts.gsetName=gs.n;
   try{const d=save('design',{title:'Cover: '+(String(c.title).replace(/\*/g,'')||'reel'),photos:[],opts,seed:Math.floor(Math.random()*1e9),lock:[],status:'queued',pct:0,msg:'Mac mini cari frame terbaik',err:'',asked:Date.now(),ed:c.id},true);
-    await studioCall('job_add',{type:'ed_cover',input:{id:d.id,ed:c.id,title:d.title,opts:crOptsOut(opts),seed:d.seed}});
+    await studioCall('job_add',{type:'ed_cover',input:{id:d.id,ed:c.id,title:d.title,opts:Object.assign(crOptsOut(opts),gs?{gset:gs.def}:{}),seed:d.seed}});
     closeModal();crUi().open=d.id;crUi().form=null;go('design');toast('Dihantar. Cover akan siap dalam tab Design')}
   catch(e){toast('Tak dapat hantar ke Mac mini. Cuba lagi')}finally{c.busy=false}};
