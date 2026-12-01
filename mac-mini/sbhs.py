@@ -297,13 +297,41 @@ def _speech(words, dur):
     return sum(max(0.0, w["e"] - w["s"]) for w in words) / max(1.0, dur)
 
 
+def _noise(words):
+    """1 Dis 2026 (Mira: "klip yang aku tak bercakap tu B-roll"): transkrip klip senyap selalunya bunyi berulang yang direka MLX
+    ("Ii! Ii! Ii!", "thea thea thea"). Bukan percakapan = sedikit perkataan berbeza, atau satu perkataan menguasai."""
+    tk = [re.sub(r"[^a-z0-9]", "", str(w.get("t") or "").lower()) for w in words]
+    tk = [t for t in tk if t]
+    if len(tk) < 2:
+        return True
+    top = max(tk.count(t) for t in set(tk))
+    return len(tk) >= 6 and (len(set(tk)) / len(tk) < 0.3 or top / len(tk) > 0.45)
+
+
+def _kind(t):
+    """talk = take bercakap; C = B-roll (senyap / bunyi sahaja / cakap jarang); R = ditolak (cakap sebenar kurang 3 s: Mira lupa buang)."""
+    w = t["words"]
+    if _noise(w):
+        return "C"
+    secs = sum(max(0.0, x["e"] - x["s"]) for x in w)
+    if secs < 3.0:
+        return "R"
+    if len(w) >= 4 and _speech(w, t["dur"]) >= 0.18 and not MICTEST.search(t["text"]):
+        return "talk"
+    return "C"
+
+
+def sheet_ovr(ctx):
+    return (ctx.sheet.call("dget", path="sbsel/" + ctx.sid).get("doc") or {}).get("lab") or {}
+
+
 def _classify(takes, skrip, done):
     """takes: [{f, dur, t0, words, text}] ikut masa rakaman. Pulang {f: (label, nama)} + senarai shot yang tiada."""
     sc = {s.get("label"): s for s in (skrip.get("scripts") or [])}
     say = lambda lab: " ".join([str((sc.get(lab) or {}).get("hook", {}).get("say") or "")])
     hs_text = " ".join(str(b.get("say") or "") for lab in ("HS1", "HS2", "HS3") for b in ((sc.get(lab) or {}).get("beats") or []))
     cer_text = " ".join(str(p) for lab in ("Cerita 1", "Cerita 2") for p in ((sc.get(lab) or {}).get("points") or []))
-    talk = [t for t in takes if len(t["words"]) >= 4 and _speech(t["words"], t["dur"]) >= 0.18 and not MICTEST.search(t["text"])]
+    talk = [t for t in takes if _kind(t) == "talk"]
     shorts = [t for t in talk if t["dur"] <= 15]
     longs = [t for t in talk if t["dur"] > 15]
     lab = {}
@@ -385,7 +413,7 @@ def _classify2(takes, skrip):
         lab = str(s.get("label") or "")
         tid = ("H" + lab[2:]) if s.get("kind") == "hs" else "V%d" % (3 + int((re.findall(r"\d+", lab) or ["1"])[0]))
         refs[tid] = ref(s)
-    talk = [t for t in takes if len(t["words"]) >= 4 and _speech(t["words"], t["dur"]) >= 0.18 and not MICTEST.search(t["text"])]
+    talk = [t for t in takes if _kind(t) == "talk"]
     score = {}
     for t in talk:
         for tid, r in refs.items():
@@ -409,7 +437,7 @@ def _classify2(takes, skrip):
             lab[left.pop(0)["f"]] = tid
     for t in takes:
         if t["f"] not in lab:
-            lab[t["f"]] = "X" if t in talk else "C"
+            lab[t["f"]] = "X" if t in talk else _kind(t)
     miss = [k for k in refs if k[0] == "H" and k not in lab.values()]
     return lab, miss
 
@@ -973,7 +1001,7 @@ def _publish_doc(ctx, plan, idx, sp, extra, only):
         vids.append(d)
     doc = dict(cur, v=1, title=plan["name"], key=plan["key"], stage=plan["stage"], name=plan["fname"], product=plan.get("product") or "", item=plan.get("item") or "",
                status="sedia", pct=100, step="", msg="", at=_now(), miss=plan.get("miss") or [], notes=plan.get("notes") or [], vids=vids,
-               usage=plan.get("usage") or {}, takes=[[f, l] for f, l in sorted(plan["labels"].items(), key=lambda x: x[1])])
+               usage=plan.get("usage") or {}, takes=[[f, l, round(float((plan.get("cdur") or {}).get(f) or 0), 1), str((plan.get("csay") or {}).get(f) or "")[:70]] for f, l in sorted(plan["labels"].items(), key=lambda x: x[1])])
     if sp:
         doc["sprite"] = sp
     ctx.put(doc)
@@ -1065,8 +1093,18 @@ def _sb_hs_run(ctx, inp, cfg, key, stage, name, folder):
         takes.sort(key=lambda t: (t["t0"], t["f"]))
         done = [str(x).upper() for x in (item.get("shotDone") or [])]
         v2 = skrip.get("v") == 2
+        try:
+            ovr = (sheet_ovr(ctx) or {})
+        except Exception:
+            ovr = {}
         if v2:
             labels, miss = _classify2(takes, skrip)
+            for f, l in ovr.items():   # 1 Dis: label ditukar dalam app Editor (senarai Footage)
+                if f in labels and re.match(r"^(H[1-3]|V[4-6]|C|R|X)$", str(l)):
+                    for g in [g for g, x in labels.items() if x == l and l[0] in "HV" and g != f]:
+                        labels[g] = "X"
+                    labels[f] = str(l)
+            miss = [m for m in miss if m not in labels.values()]
             if not any(l in TAKE2 for l in labels.values()):
                 raise RuntimeError("Take Hard Sell (cakap depan kamera, 20-40 s) tak dijumpai dalam folder ni")
         else:
@@ -1156,7 +1194,7 @@ def _sb_hs_run(ctx, inp, cfg, key, stage, name, folder):
             except Exception as e:
                 W.log.info("VO faceless tak dapat ditulis (%s)", e)
         plan = {"id": ctx.sid, "key": key, "stage": stage, "fname": name, "name": prod.get("name") or name, "short": short, "product": pid, "item": iid,
-                "labels": labels, "segs": segs, "picks": picks, "loopSeg": loop, "loopSegs": loops, "v2": v2, "cdur": cdur, "videos": videos, "banned": banned, "reviews": reviews, "miss": [],
+                "labels": labels, "segs": segs, "picks": picks, "loopSeg": loop, "loopSegs": loops, "v2": v2, "cdur": cdur, "csay": {t["f"]: ("" if _noise(t["words"]) else t["text"][:70]) for t in takes}, "videos": videos, "banned": banned, "reviews": reviews, "miss": [],
                 "photos": [], "bag": skrip.get("bagLabel") or "", "notes": []}
         lf = (item.get("listing") or {}).get("folder") or ""
         try:
@@ -1619,6 +1657,12 @@ def _ok_run(ctx, plan, folder, ks, hooks, sel):
                 if not v:
                     continue
                 pi = hs.index(v)
+                own = str(((sel.get("txt") or {}) if isinstance(sel.get("txt"), dict) else {}).get(k) or "").strip()[:80]
+                if own and not v["plan"].get("vo"):   # 1 Dis (Mira): teks hook tulis sendiri ganti teks hook yang dipilih; ayat pembuka (suara) kekal
+                    hi0 = int(hooks.get(k, sel.get(k, 0)) or 0)
+                    hk = v["plan"].get("hooks") or []
+                    if hk:
+                        hk[max(0, min(hi0, len(hk) - 1))]["text"] = own
                 part = _sbpart(plan, v, pi)
                 sb["parts"] = [part if (x.get("title") or "").split(" ·")[0] == k else x for x in sb.get("parts") or []]
                 if part not in sb["parts"]:

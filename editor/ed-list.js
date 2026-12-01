@@ -13,7 +13,7 @@
   const IC = { search: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>', plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>', x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>',
     dots: '<svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="12" cy="19" r="1.2"/></svg>', cut: '<svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><path d="M8.2 7.5 20 18M8.2 16.5 20 6"/></svg>', play: '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l10-6.5z"/></svg>' };
   const MAXMB = 500;
-  const T = { edpwa: [], tracker: [], toedit: null, F: 'all', q: '', qOpen: false, nw: null, menu: null, wait: [], loaded: false };
+  const T = { edpwa: [], tracker: [], items: [], view: (() => { try { return localStorage.getItem('edView') === 'sb' ? 'sb' : 'vid'; } catch (e) { return 'vid'; } })(), toedit: null, F: 'all', q: '', qOpen: false, nw: null, menu: null, wait: [], loaded: false };
   let root, pick, pending = false, toastEl, toastH;
   const A = {};
 
@@ -96,6 +96,21 @@
   function runBox() { const r = runs(); if (!r.length) return '';
     return `<p class="el-eye">Render</p>${r.map(x => `<a class="el-run ${x.st}" href="./?v=${encodeURIComponent(x.id)}#siap"><div class="rt"><b>${x.st === 'ok' ? '✅' : x.st === 'bad' ? '⚠️' : '<i class="sp"></i>'} ${esc(x.nm)}</b><span>${x.st === 'ok' ? 'Siap' : x.pct + '%'}</span></div><div class="rg"><i style="width:${Math.max(3, x.st === 'ok' ? 100 : x.pct)}%"></i></div><small>${esc(x.k)} · ${esc(String(x.step).slice(0, 120))}</small></a>`).join('')}`; }
 
+  /* 1 Dis 2026 (Mira): "letak notice video yang dah due di atas main page, nampakkan cantik sikit". Sumber sama dengan Studio:
+     items[].sample.postBy (tarikh akhir post sample) yang belum done. Tunjuk yang dah lewat, hari terakhir, dan 3 hari lagi. Tekan = buka video / storyboard kalau ada. */
+  const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const daysTo = s => Math.round((new Date(s + 'T00:00:00') - new Date(ymd(new Date()) + 'T00:00:00')) / 864e5);
+  const STG = { toshoot: 'Belum shoot', shot: 'Dah shoot', toedit: 'Dalam edit', ready: 'Tunggu post' };
+  function dues() { return (T.items || []).filter(it => it && it.sample && it.sample.postBy && !it.sample.done && !it.hidden && STG[it.stage]).map(it => ({ it, left: daysTo(it.sample.postBy) })).filter(x => x.left <= 3 && x.left > -60).sort((a, b) => a.left - b.left); }
+  function dueGo(it) { const n = nrm(it.title || ''), hit = t => { const m = nrm(t || ''); return m.length >= 4 && n.length >= 4 && (m.includes(n) || n.includes(m) || m.includes(n.slice(0, 8))); };
+    const pw = T.edpwa.find(e => !e.hidden && e.final !== 'siap' && e.status !== 'error' && hit(String(e.title || '').replace(/^Edit\s+/i, '').split(' · ')[0])); if (pw) return './?v=' + encodeURIComponent(pw.id);
+    const sb = (T.sb || []).find(d => d && d.v && !d.hidden && (d.item === it.id || hit(d.name) || hit(d.title))) || (T.tracker || []).find(e => hit(e.name) && /storyboard|lulus/i.test(e.status || '')); return sb ? '#sb/' + sb.id : ''; }
+  function dueBox() { const L = dues(); if (!L.length) return ''; const late = L.filter(x => x.left < 0).length;
+    const row = x => { const l = x.left, tone = l < 0 ? 'late' : l === 0 ? 'now' : 'soon', go = dueGo(x.it), tag = go ? 'a' : 'div';
+      return `<${tag} class="el-due-r ${tone}"${go ? ` href="${go}"` : ''}><span class="d"><b>${l < 0 ? -l : l === 0 ? '!' : l}</b><i>${l < 0 ? 'hari lewat' : l === 0 ? 'hari ni' : 'hari lagi'}</i></span><span class="n"><b>${esc(x.it.title || '')}</b><i>${esc(STG[x.it.stage])} · post sebelum ${esc(String(x.it.sample.postBy).split('-').reverse().slice(0, 2).join('/'))}</i></span>${go ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>' : ''}</${tag}>`; };
+    const show = T.dueAll ? L : L.slice(0, 3);
+    return `<section class="el-due" aria-label="Video yang dah due"><div class="h"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="7.5"/><path d="M12 9v4.5l2.5 1.5M9 3h6"/></svg></span><b>${late ? late + ' video dah lewat' : 'Hampir due'}</b><span>${L.length > late && late ? (L.length - late) + ' lagi hampir due' : ''}</span></div>${show.map(row).join('')}${L.length > 3 ? `<button class="el-due-m" data-act="dueAll">${T.dueAll ? 'Tunjuk sikit' : 'Tunjuk semua ' + L.length}</button>` : ''}</section>`; }
+
   function render(force) {
     if (!root) return; const ae = document.activeElement;
     if (!force && ae && root.contains(ae) && /^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName)) { pending = true; return; }
@@ -109,13 +124,14 @@
     root.innerHTML = `<div class="edlist">
       <div class="el-top"><b>Editor</b><button class="el-ib" data-act="search" aria-pressed="${!!(T.qOpen || q)}" aria-label="Cari">${IC.search}</button></div>
       ${T.qOpen || q ? `<div class="el-search">${IC.search}<input class="inp" id="elQ" value="${esc(T.q)}" placeholder="Cari video" autocomplete="off"></div>` : ''}
-      ${runBox()}
+      ${dueBox()}
+      <div class="el-tabs2" role="tablist" aria-label="Senarai"><button role="tab" data-act="view" data-v="vid" aria-selected="${T.view !== 'sb'}">Video<i>${all.length}</i></button><button role="tab" data-act="view" data-v="sb" aria-selected="${T.view === 'sb'}">Storyboard<i>${window.EdSb ? EdSb.count() : 0}</i></button></div>
+      ${T.view === 'sb' ? `${window.EdSb ? EdSb.section() : ''}` : `${runBox()}
       <button class="el-new" data-act="nwOpen"><span class="p">${IC.plus}</span><span><b>New Video</b><span>Tambah video dari phone, atau pilih folder di Mac mini</span></span></button>
-      ${window.EdSb ? EdSb.section() : ''}
       <div class="el-chips">${chip('all', 'Semua', all.length)}${chip('own', 'Edit sendiri', sets.own.length)}${chip('claude', 'Dari Claude', sets.claude.length)}</div>
       ${cont ? `<p class="el-eye">Sambung edit</p><div class="el-cont">${thumb(cont)}</span><div class="inf"><h3>${esc(cont.name)}</h3><span class="el-meta">${esc([cont.e && cont.e.style, cont.at ? 'diedit ' + ago(cont.at) : ''].filter(Boolean).join(' · '))}</span>
         <div class="el-btns"><a class="el-btn go" href="./?v=${encodeURIComponent(cont.pw.id)}">${IC.cut}Buka editor</a>${draftUrl(cont) ? `<a class="el-btn" href="${draftUrl(cont)}" target="_blank" rel="noopener">${IC.play}Draf</a>` : ''}<button class="el-btn" data-act="menu" data-k="${esc(cont.k)}" aria-label="Lagi">${IC.dots}</button></div></div></div>${xtra(cont)}` : ''}
-      ${cont && list.length ? '<p class="el-eye">Semua video</p>' : ''}${list.length ? `<div class="el-grid">${list.map(card).join('')}</div>` : (cont ? '' : `<div class="el-empty">${!T.loaded ? 'Memuatkan video…' : q ? 'Tiada video sepadan dengan carian.' : 'Tiada video lagi. Ketik New Video untuk mula.'}</div>`)}
+      ${cont && list.length ? '<p class="el-eye">Semua video</p>' : ''}${list.length ? `<div class="el-grid">${list.map(card).join('')}</div>` : (cont ? '' : `<div class="el-empty">${!T.loaded ? 'Memuatkan video…' : q ? 'Tiada video sepadan dengan carian.' : 'Tiada video lagi. Ketik New Video untuk mula.'}</div>`)}`}
       <p class="el-foot el-meta">App Editor berasingan dari Studio. Tukar antara dua app dengan app switcher.</p>
       ${T.nw ? sheetNew() : T.menu ? sheetMenu() : ''}</div>`;
     scrollTo(0, y);
@@ -126,6 +142,8 @@
   const keep = () => { if (T.nw && $('#enN')) T.nw.name = $('#enN').value; };
   const free = () => { if (T.nw) (T.nw.urls || []).forEach(u => { try { URL.revokeObjectURL(u); } catch (e) {} }); };
   A.filt = el => { T.F = el.dataset.f; render(true); };
+  A.view = el => { T.view = el.dataset.v === 'sb' ? 'sb' : 'vid'; try { localStorage.setItem('edView', T.view); } catch (e) {} render(true); };
+  A.dueAll = () => { T.dueAll = !T.dueAll; render(true); };
   A.search = () => { T.qOpen = !T.qOpen; if (!T.qOpen) T.q = ''; render(true); const i = $('#elQ'); if (i) i.focus(); };
   A.menu = el => { T.menu = el.dataset.k; render(true); };
   A.menuClose = () => { T.menu = null; T.delAsk = null; render(true); };
@@ -173,7 +191,7 @@
       root.addEventListener('keydown', e => { if (e.target.id === 'elQ' && e.key === 'Enter') e.target.blur(); });
       await Studio.ready(); const db = await claude.use('db');
       const col = (name, key) => db.collection(name).onSnapshot(snap => { T[key] = snap.docs.map(d => Object.assign({}, d.data(), { id: d.id })); if (name === 'edpwa') T.loaded = true; render(); });
-      col('edpwa', 'edpwa'); col('editor', 'tracker'); col('sb', 'sb'); col('sbsel', 'sbsel');
+      col('edpwa', 'edpwa'); col('editor', 'tracker'); col('sb', 'sb'); col('sbsel', 'sbsel'); col('items', 'items');
       db.doc('sync/edextra').onSnapshot(s => { T.extra = s.exists ? s.data() : null; render(); });
       setInterval(() => { if (Object.values((T.extra || {}).items || {}).some(e => e && e.status === 'proses') && document.visibilityState === 'visible' && !T.nw && !T.menu) render(); }, 5000);
       db.doc('sync/toedit').onSnapshot(s => { T.toedit = s.exists ? s.data() : null; if (T.nw && T.nw.src === 'mac') render(); });

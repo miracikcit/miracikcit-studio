@@ -28,7 +28,7 @@ V['to-edit']=()=>{const te=S.sync.toedit;const folders=toEditFolders();const fse
    Video Cerita kekal guna EDIT NOW. Doc sb/<id> = id tracker editor/ed-f-... (ditulis worker mac-mini/sbhs.py). */
 const sbIdOf=key=>'ed-f-'+String(key||'').toLowerCase().replace(/[^a-z0-9]+/g,'').slice(0,40);
 const sbItem=r=>(S.items||[]).find(it=>it.productId&&(it.id===r.key||it.folder===r.key||nrm(it.title)===nrm(r.name)))||null;
-function sbBtn(r){if(!/^01\./.test(r.stage||'')||r.kind==='r')return '';const d=get('sb',sbIdOf(r.key)),it=sbItem(r),sk=it&&typeof skOf==='function'?skOf(it):null,run=ui.sbRun&&ui.sbRun[r.key];
+function sbBtn(r){if(!/^01\./.test(r.stage||'')||r.kind==='r')return '';const d0=get('sb',sbIdOf(r.key)),d=d0&&d0.hidden?null:d0,it=sbItem(r),sk=it&&typeof skOf==='function'?skOf(it):null,run=ui.sbRun&&ui.sbRun[r.key];
   if(d&&d.status==='proses'&&Date.now()-(d.updated||0)<20*60000)return `<span class="pill" style="--pc:var(--warn)"><i class="spin"></i>Storyboard ${Math.round(d.pct||0)}%</span>`;
   if(d&&d.status==='sedia'){const hs=(d.vids||[]).filter(v=>v.kind==='hs'||v.kind==='faceless'),ok=hs.filter(v=>v.st==='sedia').length;
     return `<button class="btn sm solid tab" data-act="edGo" data-u="${esc(EDAPP+'&sb='+d.id)}">${IC.ext}Storyboard${ok?' '+ok+'/'+hs.length:''}</button>`}
@@ -36,7 +36,10 @@ function sbBtn(r){if(!/^01\./.test(r.stage||'')||r.kind==='r')return '';const d=
   if(!sk||sk.mode==='vo')return `<button class="btn sm" disabled title="Perlu skrip HARD SELL dalam kad Shoot">Storyboard auto</button>`;
   return `<button class="btn sm" data-act="sbGo" data-id="${esc(r.key)}" data-x="${esc(r.stage)}" data-n="${esc(r.name)}"${run||off2()?' disabled':''}>${run?'<i class="spin"></i>Menghantar':bad?'Cuba lagi storyboard':'Storyboard auto'}</button>${tok(TOK.sbhs,'Mac mini dengar take, Claude susun 4 video Hard Sell',TOKM.sbhs)}${bad?`<div class="banner" style="--pc:var(--bad);width:100%;margin:6px 0 0;color:var(--bad)">Storyboard tak siap: ${esc(d.status==='proses'?'Mac mini senyap lebih 20 minit':d.msg||'gagal')}</div>`:''}`}
 const off2=()=>typeof macOff==='function'&&!!macOff();
-A.sbGo=async el=>{const key=el.dataset.id,it=sbItem({key,name:el.dataset.n});ui.sbRun=Object.assign({},ui.sbRun,{[key]:1});render();
+/* 1 Dis 2026 (Mira: storyboard bag sampah yang dah lulus diganti storyboard lain): Storyboard auto TANYA dulu bila projek dah ada storyboard dengan Claude. */
+const sbHas=key=>{const e=S.editor.find(x=>x.id===sbIdOf(key));return e&&!e.final&&isUrl(e.url)&&!isEdUrl(e.url)&&(/storyboard|lulus/i.test(e.status||'')||edParts(e).some(p=>!p.final&&/storyboard|lulus/i.test(p.status||'')))?e:null};
+A.sbGo=async el=>{const has=sbHas(el.dataset.id);if(has&&!el.dataset.ok){confirmBox('Projek ni dah ada storyboard ('+(edParts(has).length||has.videos||1)+' video) yang kau buat dengan Claude. Ganti dengan storyboard auto yang baru?',()=>{el.dataset.ok='1';A.sbGo(el)},'Ya, ganti');return}
+  const key=el.dataset.id,it=sbItem({key,name:el.dataset.n});ui.sbRun=Object.assign({},ui.sbRun,{[key]:1});render();
   try{await studioJob('sb_hs',{key,stage:el.dataset.x,name:el.dataset.n,item:it?it.id:'',product:it?it.productId:''},3*60000);toast('Mac mini buat storyboard. Buka app Editor bila siap')}
   catch(x){toast('Tak dapat hantar ke Mac mini: '+String((x&&(x.message||x.code))||'semak Mac mini hidup').slice(0,70))}
   finally{const b=Object.assign({},ui.sbRun);delete b[key];ui.sbRun=b;render()}};
