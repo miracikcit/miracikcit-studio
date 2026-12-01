@@ -2009,8 +2009,16 @@ body > .fbpill { position: fixed; right: 10px; top: 10px; z-index: 60; padding: 
 .fbprog { height: 6px; border-radius: 3px; background: rgba(128,128,128,.25); overflow: hidden; }
 .fbprog i { display: block; height: 100%; background: var(--brown); border-radius: 3px; transition: width .4s ease; }
 .fbbusy span { font: 600 12px var(--display); }
+
+/* p70: empat ikon edit highlight + Jarak baris */
+.tt4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.tt4 .tt4b { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 8px 2px; min-height: 54px; font-size: 12px; }
+.tt4b svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.tt4b span { pointer-events: none; }
+.ttgap { display: flex; gap: 8px; align-items: center; }
+.ttgap input { flex: 1; min-width: 0; }
 </style>
-<link rel="stylesheet" href="../../ed-capcut.css?v=52649d6981">
+<link rel="stylesheet" href="../../ed-capcut.css?v=0534174e82">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="i-fback" viewBox="0 0 24 24"><path d="M15 6L7 12l8 6z" fill="currentColor"/><path d="M18 5v14"/></symbol>
@@ -2125,9 +2133,9 @@ body > .fbpill { position: fixed; right: 10px; top: 10px; z-index: 60; padding: 
 <audio id="vo" preload="metadata"></audio>
 <audio id="bgm" loop preload="none"></audio>
 
-<script src="../../../js/config.js?v=52649d6981"></script>
-<script src="../../../js/runtime.js?v=52649d6981"></script>
-<script src="../../ed-boot.js?v=52649d6981"></script>
+<script src="../../../js/config.js?v=0534174e82"></script>
+<script src="../../../js/runtime.js?v=0534174e82"></script>
+<script src="../../ed-boot.js?v=0534174e82"></script>
 <script>
 const T0 = performance.now(), DIAG = { id: Date.now().toString(36), ua: navigator.userAgent.slice(0, 120), w: innerWidth, marks: {}, long: [], taps: [] };
 const mark = n => { DIAG.marks[n] = Math.round(performance.now() - T0); };
@@ -3643,7 +3651,7 @@ function hlTabPanel() {
   if (!HLS.length) return `<div class="row"><div class="note">Belum ada perkataan highlight. Dalam tab Caption, tekan satu perkataan kemudian ★ Jadi highlight.</div><div class="chips"><button class="chip" id="hlAuto">Pilih auto</button><button class="chip" data-gotab="Caption">Ke tab Caption</button></div></div>`;
   const cur = HLS.find(q => q.id === hlSel) || HLS[0]; hlSel = cur.id; hlScope = "one";
   return `${gsRow(ttOf(cur.id))}<div class="row ttop" id="ttTop"><div class="chips hlwl">${HLS.map(h => `<button class="chip" aria-pressed="${h.id === cur.id}" data-ttpick="${h.id}">${esc(h.text.slice(0, 22))}</button>`).join("")}</div>
-    ${cur.tt ? ttWordRow(cur) : ""}${cur.tt ? ttEditor(cur) : ""}<div class="grid ttgrid">${ttCards(cur)}</div>
+    ${cur.tt ? ttEditor(cur) : ""}<div class="grid ttgrid">${ttCards(cur)}</div>
     <div class="chips" style="margin-top:8px">${chip("Sorok perkataan highlight dari caption video", S.hlHideCap !== false, 'id="hlHideCap"')}<button class="chip" data-gotab="Caption">+ Pilih perkataan (Caption)</button>${ttHidden().length ? `<button class="chip" id="ttUnhide">Pulihkan ${ttHidden().length} template</button>` : ""}</div></div>`;
 }
 /* p22 (2026-11-23, Mira): highlight guna template tajuk sebenar (H1–Hf): 3 baris (atas kecil / perkataan besar / bawah),
@@ -3703,7 +3711,7 @@ function ttSplit(t) {   // satu perkataan satu baris: 1 = besar; 2 = atas + besa
 /* p52 (30 Nov 2026, Mira lulus lakaran A): susun baris dengan ketik. Templat (kad gaya / Set gaya) TAK berubah: ia tetapkan rupa baris atas / besar / bawah;
    di sini Mira pilih perkataan mana duduk di baris mana. x.hw = [{t, l}] (l: a atas, b besar, c bawah, x disorok) disimpan supaya perkataan disorok boleh dipulihkan;
    x.a / x.text / x.b kekal sumber sebenar untuk pratonton dan render. */
-let ttOpen = "", ttHold = 0, ttHeld = false;
+let ttOpen = "", ttHold = 0, ttHeld = false, ttTab = "susun";   /* p70: ttTab = susun | rupa | letak | masa */
 function ttWords(x) {
   const tok = (q, l) => String(q || "").split(/\s+/).filter(Boolean).map(t => ({ t, l })), cur = [...tok(x.a, "a"), ...tok(x.text, "b"), ...tok(x.b, "c")];
   const hw = Array.isArray(x.hw) ? x.hw.filter(w => w && w.t) : null;
@@ -3756,18 +3764,55 @@ function ttEditor(h) {
   const lineChips = lines.length > 1 ? `<div class="chips">${lines.map(([k, nm]) => `<button class="chip" aria-pressed="${k === L}" data-ttline="${k}">${nm}</button>`).join("")}</div>` : "";
   const rows = lines.map(([k, nm, tx]) => `<div class="ttrow"><span class="lab">${nm}</span><span class="ttnm" data-k="${k}">${esc(tx)}</span><span class="ttstep"><button data-ttz="${k}" data-ttzd="-10" data-tti="${id}" aria-label="Kecilkan baris ${nm}">−</button><b>${z[k] || 100}%</b><button data-ttz="${k}" data-ttzd="10" data-tti="${id}" aria-label="Besarkan baris ${nm}">+</button></span><button class="ttdot" data-ttopen="col:${k}" aria-pressed="${ttOpen === "col:" + k}" aria-label="Warna baris ${nm}" style="${/^#/.test(colHex(k)) ? "background:" + colHex(k) : ""}"></button></div>${ttOpen === "col:" + k ? `<div class="chips ttcols">${TTCOL.map(([ck, c]) => `<button class="chip" aria-pressed="${colKey(k) === ck}" data-ttcol="${ck}" data-tti="${id}">${ck ? `<i style="display:inline-block;width:14px;height:14px;border-radius:50%;background:${c};border:1px solid rgba(0,0,0,.25)"></i>` : c}</button>`).join("")}</div>` : ""}`).join("");
   const btn = (k, nm) => `<button class="chip" aria-pressed="${ttOpen === k}" data-ttopen="${k}">${nm}</button>`;
-  let sub = "";
-  if (ttOpen === "tulis") sub = [["a", "Atas"], ["text", "Besar"], ["b", "Bawah"]].map(([f, nm]) => `<label class="ttin"><span class="lab">${nm}</span><input type="text" data-ttf="${f}" data-tti="${id}" value="${esc(x[f] || "")}" aria-label="Teks baris ${nm}" style="font-size:16px;padding:8px 11px;border-radius:10px;border:1px solid rgba(0,0,0,.15)"></label>`).join("");   /* tiga kotak, bukan satu kotak ber-"/" (dengan "/" baris besar tertukar bila baris atas kosong) */
-  else if (ttOpen === "font" && FS.fonts.length) sub = `${lineChips}<div class="chips ttff"><button class="chip" aria-pressed="${!F.f}" data-ttff="" data-tti="${id}">Asal</button>${FS.fonts.map(Q => `<button class="chip" aria-pressed="${F.f === Q.f && +F.w === +Q.w}" data-ttff="${esc(Q.f)}" data-ttfw="${Q.w}" data-ttfi="${Q.s === "italic" ? 1 : 0}" data-tti="${id}" style="${ffCss({ f: Q.f, w: Q.w, i: Q.s === "italic" })}">${esc(Q.f)}</button>`).join("")}</div>
+  const sTulis = () => [["a", "Atas"], ["text", "Besar"], ["b", "Bawah"]].map(([f, nm]) => `<label class="ttin"><span class="lab">${nm}</span><input type="text" data-ttf="${f}" data-tti="${id}" value="${esc(x[f] || "")}" aria-label="Teks baris ${nm}" style="font-size:16px;padding:8px 11px;border-radius:10px;border:1px solid rgba(0,0,0,.15)"></label>`).join("");   /* tiga kotak, bukan satu kotak ber-"/" (dengan "/" baris besar tertukar bila baris atas kosong) */
+  const sFont = () => `${lineChips}<div class="chips ttff"><button class="chip" aria-pressed="${!F.f}" data-ttff="" data-tti="${id}">Asal</button>${FS.fonts.map(Q => `<button class="chip" aria-pressed="${F.f === Q.f && +F.w === +Q.w}" data-ttff="${esc(Q.f)}" data-ttfw="${Q.w}" data-ttfi="${Q.s === "italic" ? 1 : 0}" data-tti="${id}" style="${ffCss({ f: Q.f, w: Q.w, i: Q.s === "italic" })}">${esc(Q.f)}</button>`).join("")}</div>
       <div class="chips">${[["", "Ikut template"], ["lower", "kecil"], ["upper", "BESAR"], ["title", "Awal Besar"]].map(([v, n]) => `<button class="chip" aria-pressed="${(F.u || "") === v}" data-ttfu="${v}" data-tti="${id}">${n}</button>`).join("")}${[["", "Asal"], ["left", "Kiri"], ["center", "Tengah"], ["right", "Kanan"]].map(([v, n]) => `<button class="chip" aria-pressed="${(F.al || "") === v}" data-ttfa="${v}" data-tti="${id}">${n}</button>`).join("")}</div>`;
-  else if (ttOpen === "pos") sub = `<label class="lab">Saiz semua <b id="ttv_s_${id}">${Math.round((x.s || .19) / .19 * 100)}%</b></label><input type="range" min="40" max="200" step="2" data-ttf="s" data-tti="${id}" value="${Math.round((x.s || .19) / .19 * 100)}">
+  const sPos = () => `<label class="lab">Saiz semua <b id="ttv_s_${id}">${Math.round((x.s || .19) / .19 * 100)}%</b></label><input type="range" min="40" max="200" step="2" data-ttf="s" data-tti="${id}" value="${Math.round((x.s || .19) / .19 * 100)}">
       <label class="lab">Naik / turun <b id="ttv_y_${id}">${+x.ty || 0}</b></label><input type="range" min="-600" max="600" step="10" data-ttf="ty" data-tti="${id}" value="${+x.ty || 0}">
       ${lineChips}<label class="lab">Kiri / kanan <b id="ttv_x${L}_${id}">${o.x || 0}</b></label><input type="range" min="-40" max="40" step="1" data-ttf="x${L}" data-tti="${id}" value="${o.x || 0}">
       <label class="lab">Atas / bawah <b id="ttv_y${L}_${id}">${o.y || 0}</b></label><input type="range" min="-40" max="40" step="1" data-ttf="y${L}" data-tti="${id}" value="${o.y || 0}">`;
-  else if (ttOpen === "dur") sub = `<label class="lab">Tempoh <b id="ttv_d_${id}">${x.d.toFixed(1)} s</b></label><input type="range" min="5" max="60" step="1" data-ttf="d" data-tti="${id}" value="${Math.round(x.d * 10)}">`;
-  else if (ttOpen === "fx") sub = `<div class="chips">${HOOK_FX.map(([f, nm]) => chip(nm, (x.fx || "pop") === f, `data-ttfx="${f}" data-tti="${id}"`)).join("")}</div>`;
-  else if (ttOpen === "pecah" && h.ids.length > 1) sub = `<span class="lab">Highlight kedua mula dari</span><div class="chips">${h.ids.slice(1).map(wi => `<button class="chip" data-ttsplit="${wi}" data-tti="${id}">${esc(showWord(S.words[wi]))}</button>`).join("")}</div>`;
-  return `<div class="ttbox">${rows}<div class="chips ttmore">${btn("tulis", "Tulis")}${FS.fonts.length ? btn("font", "Font") : ""}${btn("pos", "Kedudukan")}${btn("dur", "Tempoh")}${btn("fx", "Gerakan")}${h.ids.length > 1 ? btn("pecah", "Pecah") : ""}${ttCanMerge(h) ? `<button class="chip" data-ttmerge="${id}">Gabung seterusnya</button>` : ""}${bhChip(x, "tt" + id)}</div>${sub}</div>`;
+  const sDur = () => `<label class="lab">Tempoh <b id="ttv_d_${id}">${x.d.toFixed(1)} s</b></label><input type="range" min="5" max="60" step="1" data-ttf="d" data-tti="${id}" value="${Math.round(x.d * 10)}">`;
+  const sFx = () => `<div class="chips">${HOOK_FX.map(([f, nm]) => chip(nm, (x.fx || "pop") === f, `data-ttfx="${f}" data-tti="${id}"`)).join("")}</div>`;
+  const sPecah = () => `<span class="lab">Pisahkan mulai perkataan</span><div class="chips">${h.ids.slice(1).map(wi => `<button class="chip" data-ttsplit="${wi}" data-tti="${id}">${esc(showWord(S.words[wi]))}</button>`).join("")}</div>`;
+  /* p70 (Mira lulus lakaran C + D): empat ikon ikut kerja. Susun = perkataan / pisah / gabung; Rupa = saiz + warna setiap baris, Tulis, Font;
+     Letak = saiz semua, naik / turun, Jarak baris + Kemas, Belakang saya, laras satu baris; Masa = tempoh + gerakan. */
+  const T4 = [["susun", "Susun", '<path d="M4 7h7M4 12h16M4 17h10"/>'], ["rupa", "Rupa", '<path d="M5 19 12 5l7 14M8 14h8"/>'],
+    ["letak", "Letak", '<path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3"/>'], ["masa", "Masa", '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>']];
+  if (!T4.some(q => q[0] === ttTab)) ttTab = "susun";
+  const tabs = `<div class="tt4" role="group" aria-label="Bahagian edit highlight">${T4.map(([k, nm, ic]) => `<button class="chip tt4b" aria-pressed="${ttTab === k}" data-tttab="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg><span>${nm}</span></button>`).join("")}</div>`;
+  const gapV = x.a && (x.text || x.b) ? -(((x.hx || {}).a || {}).y || 0) : (((x.hx || {}).c || {}).y || 0);
+  const gap = lines.length > 1 ? `<label class="lab">Jarak baris <b id="ttv_gap_${id}">${gapV}</b></label><div class="ttgap"><input type="range" min="-40" max="40" step="1" data-ttf="gap" data-tti="${id}" value="${gapV}" aria-label="Jarak baris"><button class="chip" data-tttidy="${id}">Kemas</button></div>` : "";
+  let body = "";
+  if (ttTab === "susun") body = ttWordRow(h) + (h.ids.length > 1 ? sPecah() : "") + (ttCanMerge(h) ? `<div class="chips"><button class="chip" data-ttmerge="${id}">Gabung dengan highlight seterusnya</button></div>` : "")
+    || `<div class="chips"><button class="chip" data-gotab="Caption">+ Pilih perkataan (Caption)</button></div>`;
+  else if (ttTab === "rupa") body = `${rows}<div class="chips ttmore">${btn("tulis", "Tulis")}${FS.fonts.length ? btn("font", "Font") : ""}</div>${ttOpen === "tulis" ? sTulis() : ttOpen === "font" && FS.fonts.length ? sFont() : ""}`;
+  else if (ttTab === "letak") { const P = sPos(), cut = lines.length > 1 ? P.indexOf(lineChips) : -1;   /* Jarak baris di antara kawalan seluruh highlight dan laras satu baris */
+    body = (cut > 0 ? P.slice(0, cut) + gap + P.slice(cut) : P + gap) + (bhChip(x, "tt" + id) ? `<div class="chips">${bhChip(x, "tt" + id)}</div>` : ""); }
+  else body = `${sDur()}<span class="lab">Gerakan</span>${sFx()}`;
+  return `<div class="ttbox">${tabs}${body}</div>`;
+}
+/* p70: ukur baris highlight dalam pratonton. ab = px bertindih baris atas dengan baris berikutnya (positif = bertindih), bc = besar dengan bawah; abh / bch = tinggi baris yang lebih kecil. */
+function ttMeasure(x) {
+  const el = document.querySelector(`#stlayer .stk[data-st="${S.stickers.indexOf(x)}"] .e-hook .st`); if (!el) return null;
+  const R = k => { const q = el.querySelector(":scope > ." + k); if (!q || !q.textContent.trim()) return null; const r = document.createRange(); r.selectNodeContents(q); const b = r.getBoundingClientRect(); return b.height > 0 ? b : null; };
+  const a = R("a"), b = R("b"), c = R("c"), n = b || c, m = {};
+  if (a && n) { m.ab = a.bottom - n.top; m.abh = Math.min(a.height, n.height); }
+  if (b && c) { m.bc = b.bottom - c.top; m.bch = Math.min(b.height, c.height); }
+  return m;
+}
+/* Kemas: baris atas ditolak ke atas, baris bawah ke bawah, sampai baki tindih 15% tinggi baris (kotak teks ada ruang kosong atas / bawah huruf, jadi 15% = rapat tapi boleh baca).
+   auto = hanya bila bertindih lebih 45% (template baru): gaya yang memang rapat sikit tak diusik. Unit y = 0.1em baris tu (effects.css), diukur dengan cuba 10 unit. */
+function ttTidy(x, auto) {
+  if (!x || playing) return false; ttShow(x); drawStickers(); let ch = false;
+  const one = (k, key, sign) => {
+    const m0 = ttMeasure(x); if (!m0 || m0[key] == null) return; const o0 = m0[key], want = m0[key + "h"] * .15;
+    if (auto ? o0 <= m0[key + "h"] * .45 : Math.abs(o0 - want) < 1.5) return;
+    const y0 = ((x.hx || {})[k] || {}).y || 0, set = v => { const y = Math.max(-40, Math.min(40, Math.round(v))); x.hx = { ...(x.hx || {}) }; x.hx[k] = { ...(x.hx[k] || {}), y }; x.tn = ttTn(x); drawStickers(); return y; };
+    const y1 = set(y0 + sign * (o0 > want ? 10 : -10)), m1 = ttMeasure(x), per = m1 && m1[key] != null && y1 !== y0 ? (o0 - m1[key]) / ((y1 - y0) * sign) : 0;
+    if (!(per > 0)) { set(y0); return; }
+    set(y0 + sign * (o0 - want) / per); ch = true; };
+  one("a", "ab", -1); one("c", "bc", 1);
+  return ch;
 }
 function ttApply(n, id) {
   const h = HLS.find(q => q.id === id); if (!h) return;
@@ -3775,7 +3820,7 @@ function ttApply(n, id) {
   if (!x) { x = { k: "e-hook" + n, hl: "w" + id, t: h.t, d: +Math.max(1.6, h.d).toFixed(2), x: .5, y: .5, s: .19, ...ttSplit(h.text), hsrc: h.text, items: [""], ty: 0, fx: "pop", hz: {} }; S.stickers.push(x); }
   else x.k = "e-hook" + n;
   S.ttLast = n; x.tn = ttTn(x); S.hlx = S.hlx || {}; S.hlx[id] = { ...(S.hlx[id] || {}), tt: 1 }; hlSel = id; hlScope = "one";
-  touched(); drawHL(); planCaps(); grKey = ""; drawCaption(); drawStickers(); drawTimeline(); ttShow(x); drawPanel(); setTimeout(() => { const el = $("ttTop"); if (el) el.scrollIntoView({ block: "start" }); }, 60);
+  touched(); drawHL(); planCaps(); grKey = ""; drawCaption(); drawStickers(); drawTimeline(); ttShow(x); ttTidy(x, true); drawPanel(); setTimeout(() => { const el = $("ttTop"); if (el) el.scrollIntoView({ block: "start" }); }, 60);
 }
 function tsetApply(sid, ids) {   /* p39: set font = template Hx + font, saiz, warna, gerak setiap baris */
   const s = FS.sets.find(q => q.id === sid); if (!s) return; snapshot();
@@ -3813,6 +3858,10 @@ function ttInput(el) {
   else if (/^z[abc]$/.test(f)) { x.hz = { ...(x.hz || {}), [f[1]]: +v }; x.tn = ttTn(x); $(`ttv_${f[1]}_${id}`).textContent = v + "%"; }
   else if (f === "s") { x.s = +(.19 * v / 100).toFixed(4); $(`ttv_s_${id}`).textContent = v + "%"; }
   else if (f === "ty") { x.ty = +v; $(`ttv_y_${id}`).textContent = v; }
+  else if (f === "gap") {   /* p70: baris atas naik, baris bawah turun; baris besar kekal */
+    const put = (k, y) => { x.hx = { ...(x.hx || {}) }; x.hx[k] = { ...(x.hx[k] || {}), y }; };
+    if (x.a && (x.text || x.b)) put("a", -v); if (x.b && x.text) put("c", +v); else if (x.b && !x.a) put("c", +v);
+    x.tn = ttTn(x); $(`ttv_gap_${id}`).textContent = v; }
   else if (f === "d") { x.d = +v / 10; $(`ttv_d_${id}`).textContent = x.d.toFixed(1) + " s"; }
   touched(); ttShow(x); drawStickers();
 }
@@ -5659,6 +5708,8 @@ document.addEventListener("click", e => {
   if (d.hmove) return (hlSet("fx", d.hmove), drawPanel());
   if (d.ttw !== undefined) { if (ttHeld) { ttHeld = false; return; } return ttTapWord(+d.tti, +d.ttw, false); }   /* p52 */
   if (d.ttz) { const x = ttOf(+d.tti); if (!x) return; snapshot(); x.hz = { ...(x.hz || {}), [d.ttz]: Math.max(40, Math.min(220, ((x.hz || {})[d.ttz] || 100) + +d.ttzd)) }; x.tn = ttTn(x); touched(); ttShow(x); drawStickers(); return drawPanel(); }
+  if (d.tttab) { ttTab = d.tttab; ttOpen = ""; return drawPanel(); }   /* p70 */
+  if (d.tttidy) { const x = ttOf(+d.tttidy); if (!x) return; snapshot(); const ok = ttTidy(x, false); touched(); drawPanel(); return toast(ok ? "Baris dikemas" : "Baris dah kemas"); }
   if (d.ttopen) { ttOpen = ttOpen === d.ttopen ? "" : d.ttopen; if (d.ttopen.startsWith("col:")) ttLine = d.ttopen.slice(4); return drawPanel(); }
   if (d.ttfx) { const x = ttOf(+d.tti); if (!x) return; snapshot(); x.fx = d.ttfx; touched(); drawPanel(); return ttDemo(x); }
   if (d.ttsplit !== undefined || d.ttmerge !== undefined) {   /* p55 */
