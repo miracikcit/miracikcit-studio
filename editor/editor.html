@@ -2017,8 +2017,21 @@ body > .fbpill { position: fixed; right: 10px; top: 10px; z-index: 60; padding: 
 .tt4b span { pointer-events: none; }
 .ttgap { display: flex; gap: 8px; align-items: center; }
 .ttgap input { flex: 1; min-width: 0; }
+
+/* p72: Laras klip + loader terapung Mac mini */
+.cadj { display: flex; flex-direction: column; gap: 8px; border-radius: 12px; }
+.cadjr { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.cadj.flash { animation: cadjF 1.6s ease-out; }
+@keyframes cadjF { 0%, 55% { box-shadow: 0 0 0 3px #58c7d6; } 100% { box-shadow: 0 0 0 3px rgba(88,199,214,0); } }
+.fbfloat { position: fixed; left: 50%; transform: translateX(-50%); width: min(520px, calc(100% - 28px)); bottom: calc(14px + env(safe-area-inset-bottom, 0px)); z-index: 90; display: grid; grid-template-columns: auto 1fr auto; gap: 6px 10px; align-items: center; padding: 11px 14px; border-radius: 16px; background: rgba(22,22,30,.96); color: #fff; border: 1px solid rgba(255,255,255,.16); box-shadow: 0 10px 30px rgba(0,0,0,.5); font: 600 13px/1.25 system-ui, sans-serif; pointer-events: none; }
+.fbfloat em { grid-column: 1 / -1; height: 4px; border-radius: 4px; background: rgba(255,255,255,.16); overflow: hidden; }
+.fbfloat u { display: block; height: 100%; width: 4%; background: #58c7d6; transition: width .4s; text-decoration: none; }
+.fbfloat b { font-variant-numeric: tabular-nums; }
+.fbfloat .fbsp { width: 14px; height: 14px; border-radius: 50%; border: 2px solid rgba(255,255,255,.3); border-top-color: #58c7d6; animation: fbspin .8s linear infinite; }
+@keyframes fbspin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .fbfloat .fbsp, .cadj.flash { animation: none; } }
 </style>
-<link rel="stylesheet" href="../../ed-capcut.css?v=a98e40a22a">
+<link rel="stylesheet" href="../../ed-capcut.css?v=40f587e4d7">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="i-fback" viewBox="0 0 24 24"><path d="M15 6L7 12l8 6z" fill="currentColor"/><path d="M18 5v14"/></symbol>
@@ -2133,9 +2146,9 @@ body > .fbpill { position: fixed; right: 10px; top: 10px; z-index: 60; padding: 
 <audio id="vo" preload="metadata"></audio>
 <audio id="bgm" loop preload="none"></audio>
 
-<script src="../../../js/config.js?v=a98e40a22a"></script>
-<script src="../../../js/runtime.js?v=a98e40a22a"></script>
-<script src="../../ed-boot.js?v=a98e40a22a"></script>
+<script src="../../../js/config.js?v=40f587e4d7"></script>
+<script src="../../../js/runtime.js?v=40f587e4d7"></script>
+<script src="../../ed-boot.js?v=40f587e4d7"></script>
 <script>
 const T0 = performance.now(), DIAG = { id: Date.now().toString(36), ua: navigator.userAgent.slice(0, 120), w: innerWidth, marks: {}, long: [], taps: [] };
 const mark = n => { DIAG.marks[n] = Math.round(performance.now() - T0); };
@@ -3117,6 +3130,16 @@ function swapThumb(c, t) { try { if (!stripImg.complete || !stripImg.naturalWidt
 /* p54 (30 Nov 2026, Mira lulus lakaran C): ⇄ Tukar ada tiga tab. "Footage projek" terbuka TERUS pada folder footage projek (project.json src, cth B-ROLL LIBRARY;
    dulu folder tu tak boleh dicapai langsung), "Dalam video" = tukar tempat, "Folder lain" = folder utama macam dulu. Gambar besar, 3 frame setiap video. */
 let swapTab = "proj";
+/* p72 (1 Dis 2026, Mira): laras klip B-roll di satu tempat. Panjang: − / + 0.5 s (ikut footage yang ada; kalau hujung dah habis, mula diundur), Penuh = guna semua.
+   Bahagian: slider p55 (#slip) anjak bahagian footage tanpa ubah panjang. #cUse dan #slipV masih dikemas kini oleh tarik pemegang / slider. */
+function clipAdj(c) {
+  const len = c.out - c.in, max = c.srcMax - c.srcMin, room = max - len;
+  return `<div class="cadj" id="clipAdj"><span class="lab">${esc(c.name || "Klip")}</span>
+    <div class="cadjr"><span class="lab">Panjang</span><span class="ttstep"><button data-clen="-0.5" aria-label="Pendekkan 0.5 saat"${len <= .35 ? " disabled" : ""}>−</button><b id="cUse">${cLen(c).toFixed(1)} s</b><button data-clen="0.5" aria-label="Panjangkan 0.5 saat"${room <= .05 ? " disabled" : ""}>+</button></span><button class="chip" data-clen="max"${room <= .05 ? " disabled" : ""}>Penuh ${(max / (c.sp || 1)).toFixed(1)} s</button></div>
+    ${room > .15 ? `<label class="lab" for="slip">Bahagian: mula dari <span id="slipV">${(c.in - c.srcMin).toFixed(1)} s</span> daripada ${max.toFixed(1)} s</label><input id="slip" type="range" min="0" max="${room.toFixed(2)}" step="0.01" value="${(c.in - c.srcMin).toFixed(2)}" aria-label="Bahagian footage">`
+      : `<span class="legend">Footage ni ${max.toFixed(1)} s sahaja${room <= .05 ? ", semua dah dipakai" : ""}.</span>`}</div>`;
+}
+function clipAdjShow() { setTimeout(() => { const el = $("clipAdj"); if (!el) return; el.scrollIntoView({ block: "center", behavior: "smooth" }); el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 1700); }, 90); }
 function swapPanel() {
   const c = S.clips[sel]; if (!swapOpen || !c) return ""; macWake();
   const card = (k, cc, lab, sub) => { const u = swapThumb(cc, cc.in ?? cc.srcMin); return `<button class="swc" ${k}><span class="swi"${u ? ` style="background-image:url(${u})"` : ""}></span><b>${esc(lab)}</b><small>${esc(sub)}</small></button>`; };
@@ -3142,7 +3165,7 @@ function doSwap(n) {
   const nw = { ...cc, in: +a.toFixed(3), out: +Math.min(cc.srcMax, a + len).toFixed(3), muted: !!old.muted };
   if (q.src === "bin") S.bin.splice(q.i, 1);
   S.clips[sel] = nw; S.bin.unshift({ ...old }); pinMove(old, nw);   /* p61b */
-  touched(); swapOpen = false; toast(`${old.name || "Klip"} ditukar dengan ${nw.name || "klip"}${nw.out - nw.in < len - .05 ? " (klip ganti lebih pendek)" : ""}. Klip lama masuk Klip simpanan`); draw();
+  touched(); swapOpen = false; toast(`${old.name || "Klip"} ditukar dengan ${nw.name || "klip"}${nw.out - nw.in < len - .05 ? " (klip ganti lebih pendek)" : ""}. Klip lama masuk Klip simpanan`); draw(); clipAdjShow();   /* p72: klip baru terus boleh dilaras */
 }
 /* p21 (2026-11-23, Mira): ambil footage dari folder lain dalam folder utama. Mac mini (job ed_foot, 0 token) senaraikan folder +
    gambar kecil, kemudian sambung video dipilih di hujung proxy; editor muat semula dan klip baru ada dalam Klip simpanan / ⇄ Tukar. */
@@ -3234,8 +3257,15 @@ let fbTk = 0, wakeAt = 0;
 function macWake() { if (!window.ED_FOOT || !window.ED_VID) return; const n = Date.now(); if (n - wakeAt < 150000) return; wakeAt = n; try { const q = window.ED_FOOT.job({ vid: window.ED_VID, mode: "wake" }); if (q && q.catch) q.catch(() => {}); } catch (e) {} }   /* p65 */
 const FB_EXP = { list: 20, brth: 45, bradd: 30, add: 90, hd: 150 };   /* p65: masa biasa selepas Mac mini dipercepat (diukur 1 Dis) */
 const fbLabel = () => FB.after === "br" ? "sediakan B-roll baru" : FB.after === "brth" ? "sediakan klip B-roll" : FB.after === "hd" ? "bina pratonton tajam" : FB.after ? "potong dan sambung video" : "buka folder";
+/* p72: loader terapung di bawah skrin (nampak walau panel diskrol jauh ke bawah). Dikemas kini oleh fbShow; hilang bila fbPill("") */
+function fbFloat(txt, pc) {
+  let f = $("fbFloat"); if (!txt) { if (f) f.remove(); return; }
+  if (!f) { f = document.createElement("div"); f.id = "fbFloat"; f.className = "fbfloat"; f.setAttribute("role", "status"); f.innerHTML = '<i class="fbsp"></i><span></span><b></b><em><u></u></em>'; document.body.appendChild(f); }
+  const sp = f.querySelector("span"), b = f.querySelector("b"), u = f.querySelector("u");
+  if (sp.textContent !== txt) sp.textContent = txt; b.textContent = pc + "%"; u.style.width = Math.max(4, pc) + "%";
+}
 function fbPill(txt) {
-  let p = $("fbPill"); if (!txt) { if (p) p.remove(); return; }
+  let p = $("fbPill"); if (!txt) { fbFloat(""); if (p) p.remove(); return; }
   if (!p) { p = document.createElement("span"); p.id = "fbPill"; p.className = "fbpill"; p.setAttribute("role", "status"); const sv = $("ccSv"); if (sv && sv.parentNode) sv.parentNode.insertBefore(p, sv.nextSibling); else document.body.appendChild(p); }
   if (p.textContent !== txt) p.textContent = txt;
 }
@@ -3249,6 +3279,7 @@ function fbShow() {
   if (b1) b1.style.width = Math.max(4, pc) + "%";
   if (b2) b2.textContent = (wait ? "Menunggu Mac mini jawab… " : `Mac mini sedang ${fbLabel()}… `) + pc + "%";
   fbPill((wait ? "Tunggu Mac mini " : "Mac mini ") + pc + "%");
+  if (FB.after !== "hd") fbFloat(wait ? "Menunggu Mac mini jawab" : "Mac mini sedang " + fbLabel(), pc);   /* p72; pratonton tajam (hd) jalan di belakang, tiada loader besar */
 }
 async function fbJob(input) {
   wakeAt = Date.now(); FB.st = "proses"; FB.msg = ""; FB.pct = 0; FB.real = 0; FB.seen = false; FB.t0 = Date.now(); FB.exp = FB_EXP[input.mode || "list"] || 60; clearInterval(fbTk); fbTk = setInterval(fbShow, 500); drawPanel(); fbShow();   /* p59 */
@@ -4917,7 +4948,7 @@ function drawPanel() {
   else if (tab === "Potong" && brSel()) { h = brPanel(); }   /* p58 */
   else if (tab === "Potong") {
     const c = S.clips[sel];
-    h = `${voNote()}<div class="row"><span class="lab">Klip dipilih</span>${c ? `<dl class="kv"><dt>Nama</dt><dd>${esc(c.name)}</dd><dt>Guna</dt><dd id="cUse">${cLen(c).toFixed(1)} s</dd><dt>Boleh sampai</dt><dd>${(c.srcMax - c.srcMin).toFixed(1)} s</dd></dl>${(c.srcMax - c.srcMin) - (c.out - c.in) > .15 ? `<label class="lab" for="slip">Geser bahagian <span id="slipV">${(c.in - c.srcMin).toFixed(1)} s</span></label><input id="slip" type="range" min="0" max="${((c.srcMax - c.srcMin) - (c.out - c.in)).toFixed(2)}" step="0.01" value="${(c.in - c.srcMin).toFixed(2)}">` : ""}` : `<div class="note">Tiada klip dipilih.</div>`}</div>
+    h = `${voNote()}<div class="row"><span class="lab">Klip dipilih</span>${c ? clipAdj(c) : `<div class="note">Tiada klip dipilih.</div>`}</div>
       ${c ? `<div class="chips"><button class="chip" id="swapClip">⇄ Tukar klip ni</button>${brCan() ? `<button class="chip" id="brNew">＋ B-roll</button>` : ""}${isTalk() ? "" : `<button class="chip" id="spBtn" aria-label="Kelajuan klip" title="Kelajuan klip"><svg class="ic"><use href="#i-speed"/></svg></button>`}</div>${hdRow()}` : ""}${swapPanel()}<div class="note">Tekan klip atau VO dalam timeline, kemudian tarik pemegang kuning. Belah pada garis hitam.</div>${footPanel()}`;
   } else if (tab === "Warna") {
     const c = S.clips[sel], g = gradeOf(c), cur = presetOf(g);
@@ -5746,6 +5777,10 @@ document.addEventListener("click", e => {
   if (d.ttw !== undefined) { if (ttHeld) { ttHeld = false; return; } return ttTapWord(+d.tti, +d.ttw, false); }   /* p52 */
   if (d.ttz) { const x = ttOf(+d.tti); if (!x) return; snapshot(); x.hz = { ...(x.hz || {}), [d.ttz]: Math.max(40, Math.min(220, ((x.hz || {})[d.ttz] || 100) + +d.ttzd)) }; x.tn = ttTn(x); touched(); ttShow(x); drawStickers(); return drawPanel(); }
   if (d.tttab) { ttTab = d.tttab; ttOpen = ""; return drawPanel(); }   /* p70 */
+  if (d.clen) { const c = S.clips[sel]; if (!c) return; if (playing) stop(); snapshot();   /* p72 */
+    const max = c.srcMax - c.srcMin, len = c.out - c.in, nl = d.clen === "max" ? max : Math.max(.3, Math.min(max, len + +d.clen * (c.sp || 1)));
+    let a = c.in; if (a + nl > c.srcMax) a = c.srcMax - nl; c.in = +Math.max(c.srcMin, a).toFixed(3); c.out = +Math.min(c.srcMax, c.in + nl).toFixed(3);
+    touched(); draw(); return seek(startOf(sel) + .02); }
   if (d.slamhk !== undefined) { const y0 = S.stickers[stSel], y = y0 && y0.k === "e-slam" ? y0 : slamT(); if (!slamToHook(y, d.slamhk)) toast(hookFx() ? "Video ni dah ada Tajuk" : "Tiada tajuk untuk dipindah"); return; }   /* p71 */
   if (d.tttidy) { const x = ttOf(+d.tttidy); if (!x) return; snapshot(); const ok = ttTidy(x, false); touched(); drawPanel(); return toast(ok ? "Baris dikemas" : "Baris dah kemas"); }
   if (d.ttopen) { ttOpen = ttOpen === d.ttopen ? "" : d.ttopen; if (d.ttopen.startsWith("col:")) ttLine = d.ttopen.slice(4); return drawPanel(); }
