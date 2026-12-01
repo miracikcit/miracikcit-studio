@@ -23,13 +23,21 @@ function brState(b){const e=b.exp||{};const k=b.kept!=null?b.kept:brLocalKeeps(b
   return ['Siap swipe · keep '+k,'#4E9B63',null,false]}
 
 /* Langkah projek dalam kad Edit: B-roll → Edit → Draf → Final */
-function brSteps(r,e){const useBr=r.kind==='f'&&BR_VO.test(r.stage||'');const bbs=useBr?brsFor(r.key):[];const st=String((e&&e.status)||'');
+/* 1 Dis 2026 (Mira: "masukkan dalam tracker di Edit untuk broll, takut aku langkau step bila tekan Edit Now"): langkah FOOTAGE = tapis ikut bahagian
+   (doc ftap/<id> dari worker ftapis.py, keputusan ftsel/<id>). ok = dah ditapis dan tiada bahagian kuning / footage baru yang belum diputus. */
+function ftState(key){const id=sbIdOf(key),d=get('ftap',id),sel=(get('ftsel',id)||{}).dec||{};
+  if(!d||!d.v)return {has:false,lab:'Belum ditapis',ok:false,cur:false,id};
+  if(d.status==='proses'&&Date.now()-(d.updated||0)<30*60000)return {has:true,lab:'Ditapis '+Math.round(d.pct||0)+'%',ok:false,cur:true,id};
+  if(d.status!=='sedia')return {has:true,lab:'Tapisan tak siap',ok:false,cur:true,id};
+  let rag=0;(d.files||[]).forEach(f=>(f.segs||[]).forEach(sg=>{const k=f.f+'|'+String(+sg[0]);if(!sel[k]&&(sg[2]==='w'||(d.flag||{})[k]))rag++}));
+  return {has:true,lab:rag?rag+' perlu kau putuskan':d.nNew?d.nNew+' footage baru':'Siap ✓',ok:!rag,cur:!!rag,rag,id}}
+function brSteps(r,e){const useBr=r.kind==='f'&&BR_VO.test(r.stage||'');const ft=useBr?ftState(r.key):null;const bbs=useBr?brsFor(r.key):[];const st=String((e&&e.status)||'');
   const pend=bbs.filter(b=>brPending(b)||b.status==='error');const pre=pend.find(b=>b.status==='precut');
   const tot=pend.reduce((a,b)=>a+(b.moments||0),0),seen=pend.reduce((a,b)=>a+brSeen(b),0);
   const lefts=pend.reduce((a,b)=>a+brLeft(b),0);const brLab=!bbs.length?(useBr?'Belum pre-cut':'—'):pre?'Pre-cut '+Math.min(100,Math.round(pre.progress||0))+'%':pend.length?(lefts>0?lefts+' tunggu swipe':'Final dalam Picker'):'Siap ✓';
   const brOk=bbs.length&&!pend.length;
-  const steps=[...(useBr?[['B-roll',brLab,brOk,pend.length>0]]:[]),['Edit',e?'Sesi dibuka':'',!!e&&!/sesi/i.test(st),!!e&&/sesi/i.test(st)],['Draf',/draf|semak|render/i.test(st)?st:'',/render|siap/i.test(st)||!!(e&&e.final),/draf|semak/i.test(st)],['Final','',!!(e&&(e.final||/siap/i.test(st))),false]];
-  return `<div class="brsteps">${steps.map(([n,l,ok,cur])=>`<button type="button" class="brs${ok?' ok':''}${cur?' cur':''}"${n==='B-roll'&&bbs.length?' data-act="teSeg" data-x="broll"':n==='Edit'?' data-act="brGo"':' tabindex="-1"'}><i>${ok?IC.check:''}</i><b>${n}</b>${l?`<span>${esc(l)}</span>`:''}</button>`).join('<em></em>')}</div>
+  const steps=[...(useBr&&(ft.has||!bbs.length)?[['Footage',ft.lab,ft.ok,ft.cur]]:[]),...(useBr&&bbs.length?[['B-roll',brLab,brOk,pend.length>0]]:[]),['Edit',e?'Sesi dibuka':'',!!e&&!/sesi/i.test(st),!!e&&/sesi/i.test(st)],['Draf',/draf|semak|render/i.test(st)?st:'',/render|siap/i.test(st)||!!(e&&e.final),/draf|semak/i.test(st)],['Final','',!!(e&&(e.final||/siap/i.test(st))),false]];
+  return `<div class="brsteps">${steps.map(([n,l,ok,cur])=>`<button type="button" class="brs${ok?' ok':''}${cur?' cur':''}"${n==='Footage'?` data-act="edGo" data-u="${esc(EDAPP+'&ft='+ft.id)}"`:n==='B-roll'&&bbs.length?' data-act="teSeg" data-x="broll"':n==='Edit'?' data-act="brGo"':' tabindex="-1"'}><i>${ok?IC.check:''}</i><b>${n}</b>${l?`<span>${esc(l)}</span>`:''}</button>`).join('<em></em>')}</div>
 `}
 /* 27 Nov (Mira: "tekan Edit tak jalan apa-apa"): bulatan langkah EDIT nampak macam butang tapi dulu kosong.
    Kini ia tekan butang utama kad tu: EDIT NOW / Sambung kerja, atau Buka chat Claude bila sesi dah ada. */

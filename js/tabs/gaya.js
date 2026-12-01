@@ -275,7 +275,11 @@ function esBody(){const e=ui.es;const no=fno(e.stage);const lib=csLib(no);const 
     <p class="essec">Nota untuk Claude (pilihan)</p><textarea class="esnota" id="esN" rows="2" maxlength="600" aria-label="Nota untuk Claude" placeholder="cth: fokus bahagian cable car, 20 saat">${esc(e.nota||'')}</textarea>
     <button type="button" class="csbtn solid big" data-act="esGo"${off?' disabled':''}>Mula edit</button>
     <div class="csnote" style="justify-content:center">${tok(TOK.edit,'satu sesi edit Claude',TOKM.edit)}<span>${e.tpl||e.looks.length?'Draf masuk Editor dulu.':'Ikut cara biasa folder.'}</span><button type="button" class="chip" data-act="closeModal">Batal</button></div></div>`}
-A.esOpen=el=>{ui.es={key:el.dataset.id,stage:el.dataset.x,name:el.dataset.n,tpl:el.dataset.k||'',looks:[],round:+el.dataset.r||0,jenis:'',nota:''};modal(esBody())};
+A.esOpen=el=>{
+  /* 1 Dis 2026: EDIT NOW pada folder VO tanya dulu kalau footage belum habis ditapis (projek lama yang guna Picker, ada doc broll, tak ditanya) */
+  if(!el.dataset.ftok&&/^0[23]\./.test(el.dataset.x||'')&&typeof ftState==='function'){const f=ftState(el.dataset.id),old=!f.has&&brsFor(el.dataset.id).length;
+    if(!f.ok&&!old){confirmBox(f.has?'Footage '+el.dataset.n+': '+f.lab+'. Claude hanya guna bahagian hijau; yang kuning tak dipakai. Teruskan EDIT NOW?':'Footage '+el.dataset.n+' belum ditapis. Buka app Editor › tab Footage dulu supaya bahagian yang tak patut tak masuk video. Teruskan EDIT NOW juga?',()=>{el.dataset.ftok='1';A.esOpen(el)},'Teruskan');return}}
+  ui.es={key:el.dataset.id,stage:el.dataset.x,name:el.dataset.n,tpl:el.dataset.k||'',looks:[],round:+el.dataset.r||0,jenis:'',nota:''};modal(esBody())};
 const esRe=()=>{const v=$('#esL')?$('#esL').value:'';if($('#esN'))ui.es.nota=$('#esN').value;modal(esBody());if($('#esL'))$('#esL').value=v};
 A.esJenis=el=>{ui.es.jenis=el.dataset.x;esRe()};
 A.esTpl=el=>{ui.es.tpl=el.dataset.x;esRe()};
