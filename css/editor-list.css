@@ -242,3 +242,17 @@ body.edapp{font-size:13px}
 .sb-pk{display:flex;flex-direction:column;gap:3px;padding:0 12px 10px}
 .sb-pk b{font-size:12.5px;color:var(--ink)}
 .sb-pk ol{margin:2px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:3px;color:var(--ink);font-size:13px}
+/* 1 Dis 2026: kad status render di halaman utama editor */
+.el-run{display:block;padding:14px;border-radius:20px;background:var(--el-panel);border:1px solid var(--el-line);color:inherit;text-decoration:none}
+.el-run .rt{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.el-run .rt b{font-size:15px;display:flex;align-items:center;gap:8px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.el-run .rt span{flex:none;font-size:20px;font-weight:800;color:var(--el-teal);font-variant-numeric:tabular-nums}
+.el-run .rg{height:10px;border-radius:6px;background:rgba(255,255,255,.14);overflow:hidden;margin:10px 0 8px}
+.el-run .rg i{display:block;height:100%;border-radius:6px;background:var(--el-teal);transition:width .6s}
+.el-run.run .rg i{background-image:linear-gradient(45deg,rgba(255,255,255,.28) 25%,transparent 25%,transparent 50%,rgba(255,255,255,.28) 50%,rgba(255,255,255,.28) 75%,transparent 75%);background-size:30px 30px;animation:elrunmv 1s linear infinite}
+.el-run.ok .rt span{color:var(--el-ok)} .el-run.ok .rg i{background:var(--el-ok)}
+.el-run.bad{border-color:var(--el-bad)} .el-run.bad .rt span{color:var(--el-bad)} .el-run.bad .rg i{background:var(--el-bad)}
+.el-run small{display:block;font-size:13px;color:var(--muted)}
+.el-run .sp{flex:none;width:16px;height:16px;border-radius:50%;border:2.5px solid rgba(255,255,255,.18);border-top-color:var(--el-teal);animation:elrunsp .8s linear infinite}
+@keyframes elrunmv{to{background-position:30px 0}} @keyframes elrunsp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.el-run.run .rg i,.el-run .sp{animation-duration:3s}}

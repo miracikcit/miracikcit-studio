@@ -83,6 +83,17 @@
       <div class="el-acts">${ready(it) ? `<a class="el-btn go" href="./?v=${encodeURIComponent(it.pw.id)}">${IC.cut}Buka editor</a>` : ''}${du ? `<a class="el-btn" href="${du}" target="_blank" rel="noopener">${IC.play}Tengok draf</a>` : ''}${e && isUrl(e.chat) ? `<a class="el-btn" href="${esc(e.chat)}" target="_blank" rel="noopener">Chat Claude</a>` : ''}</div>
       ${it.pw.id ? (T.delAsk === it.k ? `<div class="el-del"><span class="el-meta">Buang ${esc(it.name)} dari senarai Editor? Footage asal tak disentuh.</span><div class="el-acts"><button class="el-btn bad" data-act="delGo" data-k="${esc(it.k)}">Ya, buang</button><button class="el-btn" data-act="delNo">Batal</button></div></div>`
         : `<div class="el-acts"><button class="el-btn bad" data-act="delAsk" data-k="${esc(it.k)}">Buang projek</button></div>`) : ''}</div>`; }
+  /* 1 Dis 2026 (Mira): status render yang sedang berjalan di atas halaman utama (final + draf). Data edpwa/<id> finPct/finStep/finStatus (worker _fin).
+     Siap / gagal kekal 30 minit supaya Mira nampak hasilnya. Tekan kad = buka tab Siap video tu. */
+  function runs() { const now = Date.now(), out = [];
+    (T.edpwa || []).forEach(d => { if (!d || d.hidden) return; const nm = String(d.title || d.id).replace(/^Edit\s+/i, '').split(' · ')[0];
+      if (d.finAt) { const st = d.finStatus, run = st === 'proses' && now - d.finAt < 90 * 6e4, rec = (st === 'siap' || st === 'error') && now - (d.updated || d.finAt) < 30 * 6e4;
+        if (run || rec || (st === 'proses' && now - d.finAt < 3 * 3600e3)) out.push({ id: d.id, nm, k: 'Final', st: run ? 'run' : st === 'siap' ? 'ok' : 'bad', pct: Math.max(0, Math.min(100, +d.finPct || 0)), step: st === 'proses' && !run ? 'Tiada berita lebih 90 minit. Semak Mac mini.' : d.finStep || '', at: d.finAt }); }
+      const dr = d.draft; if (dr && dr.at && now - dr.at < 30 * 6e4 && dr.status !== 'sedia' && dr.status !== 'error') out.push({ id: d.id, nm, k: 'Draf', st: 'run', pct: Math.max(0, Math.min(100, +dr.pct || 0)), step: dr.msg || 'Mac mini sedang render draf', at: dr.at }); });
+    return out.sort((a, b) => b.at - a.at); }
+  function runBox() { const r = runs(); if (!r.length) return '';
+    return `<p class="el-eye">Render</p>${r.map(x => `<a class="el-run ${x.st}" href="./?v=${encodeURIComponent(x.id)}#siap"><div class="rt"><b>${x.st === 'ok' ? '✅' : x.st === 'bad' ? '⚠️' : '<i class="sp"></i>'} ${esc(x.nm)}</b><span>${x.st === 'ok' ? 'Siap' : x.pct + '%'}</span></div><div class="rg"><i style="width:${Math.max(3, x.st === 'ok' ? 100 : x.pct)}%"></i></div><small>${esc(x.k)} · ${esc(String(x.step).slice(0, 120))}</small></a>`).join('')}`; }
+
   function render(force) {
     if (!root) return; const ae = document.activeElement;
     if (!force && ae && root.contains(ae) && /^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName)) { pending = true; return; }
@@ -96,6 +107,7 @@
     root.innerHTML = `<div class="edlist">
       <div class="el-top"><b>Editor</b><button class="el-ib" data-act="search" aria-pressed="${!!(T.qOpen || q)}" aria-label="Cari">${IC.search}</button></div>
       ${T.qOpen || q ? `<div class="el-search">${IC.search}<input class="inp" id="elQ" value="${esc(T.q)}" placeholder="Cari video" autocomplete="off"></div>` : ''}
+      ${runBox()}
       <button class="el-new" data-act="nwOpen"><span class="p">${IC.plus}</span><span><b>New Video</b><span>Tambah video dari phone, atau pilih folder di Mac mini</span></span></button>
       ${window.EdSb ? EdSb.section() : ''}
       <div class="el-chips">${chip('all', 'Semua', all.length)}${chip('own', 'Edit sendiri', sets.own.length)}${chip('claude', 'Dari Claude', sets.claude.length)}</div>
@@ -163,5 +175,6 @@
       db.doc('sync/edextra').onSnapshot(s => { T.extra = s.exists ? s.data() : null; render(); });
       setInterval(() => { if (Object.values((T.extra || {}).items || {}).some(e => e && e.status === 'proses') && document.visibilityState === 'visible' && !T.nw && !T.menu) render(); }, 5000);
       db.doc('sync/toedit').onSnapshot(s => { T.toedit = s.exists ? s.data() : null; if (T.nw && T.nw.src === 'mac') render(); });
-      setInterval(() => { if (T.wait.length && document.visibilityState === 'visible') render(); }, 20000); } };
+      setInterval(() => { if (T.wait.length && document.visibilityState === 'visible') render(); }, 20000);
+      setInterval(() => { if (runs().length && document.visibilityState === 'visible' && !T.nw && !T.menu) render(); }, 10000); } };
 })();
