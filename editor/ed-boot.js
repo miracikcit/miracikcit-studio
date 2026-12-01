@@ -64,13 +64,17 @@
     } catch (x) {}
   }, true);
 
+  const LT = window.__edLT = { t0: Math.round(performance.now()) };   // p67: masa setiap langkah muat (ms dari mula page), dihantar dalam eddiag.ld
+  const lt = k => { LT[k] = Math.round(performance.now()) - LT.t0; };
   const dbReady = (async () => {
     if (!VID) throw err('novid', 'Link editor tiada id video.');
-    await Studio.ready();
-    pullOk = await Studio.pulled;
+    await Studio.ready(); lt('rdy');
+    pullOk = await Studio.pulled; lt('pull');
     base = await orig('db');
     /* p63: pembetulan caption dikongsi antara video yang kongsi transkrip (doc Studio capfix/<kunci>) */
     window.ED_CAPFIX = { sub: (k, cb) => base.doc('capfix/' + k).onSnapshot(sn => cb(sn.exists ? sn.data() : null)), put: (k, o) => base.doc('capfix/' + k).set(o) };
+    /* p67: potongan footage dikongsi antara video yang kongsi transkrip (doc Studio cutfix/<kunci>) */
+    window.ED_CUTFIX = { sub: (k, cb) => base.doc('cutfix/' + k).onSnapshot(sn => cb(sn.exists ? sn.data() : null)), put: (k, o) => base.doc('cutfix/' + k).set(o) };
     /* p66: Semak Caption. Cadangan Claude dalam doc Studio capsug/<kunci> (dikongsi macam capfix); status kerja Mac mini dalam edcap/<vid> */
     window.ED_CAPSUG = { sub: (k, cb) => base.doc('capsug/' + k).onSnapshot(sn => cb(sn.exists ? sn.data() : null)), put: (k, o) => base.doc('capsug/' + k).set(o),
       poll: async (since, k) => { const j = await studioCall('pull', { since: since - 1 }); const f = q => ((j.docs || []).find(x => x.p === q) || {}).d || null; return { st: f('edcap/' + VID), sug: f('capsug/' + k) }; } };
@@ -100,7 +104,15 @@
       if (!dev) { const u = navigator.userAgent; dev = (/iPhone/.test(u) ? 'iphone' : /iPad/.test(u) ? 'ipad' : /Android/.test(u) ? 'android' : 'mac') + '-' + Math.random().toString(36).slice(2, 6); localStorage.setItem('edDev', dev); }
       const fl = Object.assign({}, window.__edFl || {}), pl = o.pl || [];
       const sig = [o.kick || 0, o.rl || 0, pl.length && pl[pl.length - 1][0], o.smp[o.smp.length - 1][0], fl.n].join('|'); if (sig === dgSig) return; dgSig = sig; dgAt = now;
-      base.doc('eddiag/' + dev).set({ at: new Date().toISOString(), vid: VID, ver: BOOT_V, ua: String(o.ua || '').slice(0, 110), w: o.w || 0, sa: !!(navigator.standalone || matchMedia('(display-mode: standalone)').matches),
+      /* p67: au = bunyi [jenis sesi, keadaan sesi, kali app disorok, konteks dibina semula, kali diganggu, globalMute, origVol, klip di-mute, kadar konteks, kadar buffer];
+         ld = masa muat ms [Studio sedia, tarik data, manifest, service worker | parts, data.json, db, doc suntingan, editor terbuka];
+         hist = ringkasan 3 sesi sebelum ni (supaya rekod sesi yang bermasalah tak hilang bila editor dibuka semula). */
+      const mk = o.marks || {}, ld = [LT.rdy || 0, LT.pull || 0, LT.man || 0, LT.sw || 0, mk.parts || 0, mk.data || 0, mk.db || 0, mk.doc || 0, mk.shown || 0];
+      let hist = []; try { hist = JSON.parse(localStorage.getItem('edDiagH') || '[]'); } catch (e) {}
+      const me = { id: o.id, at: new Date().toISOString(), vid: VID, wa: o.wa || [], au: o.au || [], wk: (o.wk || []).slice(-8), pl: pl.slice(-6), ld };
+      hist = hist.filter(h => h && h.id !== o.id).slice(-3);
+      try { localStorage.setItem('edDiagH', JSON.stringify(hist.concat([me]))); } catch (e) {}
+      base.doc('eddiag/' + dev).set({ at: new Date().toISOString(), vid: VID, ver: BOOT_V, au: o.au || [], ld, hist, ua: String(o.ua || '').slice(0, 110), w: o.w || 0, sa: !!(navigator.standalone || matchMedia('(display-mode: standalone)').matches),
         kick: o.kick || 0, rl: o.rl || 0, ss: o.ss || 0, lat: o.lat || 0, ev: o.ev || {}, pl: pl.slice(-14), wa: o.wa || [], cutb: o.cutb || [], sw: (o.sw || []).slice(-14), swc: o.swc || {}, lf: (o.lf || []).slice(-20), vg: (o.vg || []).slice(-20), wk: (o.wk || []).slice(-24), slow: (o.slow || []).slice(-16), smp: o.smp.slice(-16), err: (o.err || []).slice(-5), fl });
     } catch (e) {}
   }
@@ -145,16 +157,37 @@
     });
   }
   window.ED_READY = dbReady.then(async () => {
-    const man = await manifest();
+    const man = await manifest(); lt('man');
     window.ED_MAN = man;
     if (man.title) document.title = man.title + ' · Editor';
-    await toSW(man);
+    await toSW(man); lt('sw');
     edTidy(man);
   });
   /* Fasa 1B: minta phone jangan buang storan editor, dan suruh service worker buang media projek yang dah final / published / tiada lagi.
      Hanya selepas tarikan pertama berjaya (senarai edpwa terkini); projek yang sedang dibuka sentiasa dikekalkan. */
+  /* p67: video lain dalam siri yang sama (id <keluarga>-p1..pN), ikut nombor part */
+  const FAM = VID.replace(/-p\d+$/, ''), PARTN = +((VID.match(/-p(\d+)$/) || [])[1] || 0);
+  let SIBS = [];
+  window.ED_SIBS = () => SIBS.slice();
+  function sibsFrom(docs) {
+    if (!PARTN) return;
+    SIBS = docs.map(d => ({ id: d.id, n: +((d.id.match(/-p(\d+)$/) || [])[1] || 0), x: d.data() || {} })).filter(q => q.n && q.id.replace(/-p\d+$/, '') === FAM && q.x.files).sort((a, b) => a.n - b.n);
+  }
+  let warmed = false;
+  function warmSibs() {   // selepas video ni terbuka: muat turun data + video bahagian lain di belakang (satu fail pada satu masa)
+    if (warmed || LOCAL || !pullOk) return; warmed = true;
+    setTimeout(async () => {
+      try {
+        const sw = navigator.serviceWorker.controller; if (!sw) return;
+        let code = ''; try { code = JSON.parse(localStorage.getItem('mstudio:code') || '""'); } catch (e) {}
+        const api = new URL(STUDIO_CONFIG.api, location.href).href;
+        SIBS.filter(q => q.id !== VID && !q.x.final && !q.x.pub).slice(0, 8).forEach(q => sw.postMessage({ t: 'edwarm', vid: q.id, files: q.x.files, code, api, names: ['data.json', 'poster.jpg', 'strip.jpg', 'proxy.mp4'] }));
+      } catch (e) {}
+    }, 12000);
+  }
   function edTidy(man) {
     try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}
+    try { base.collection('edpwa').onSnapshot(snap => { sibsFrom(snap.docs); warmSibs(); }); } catch (e) {}
     if (LOCAL || !pullOk || window.ED_TIDY) return;
     window.ED_TIDY = 1;
     let done = false;
@@ -181,7 +214,7 @@
   };
   window.ED_FAIL = e => {
     const b = document.getElementById('boot');
-    if (b) { b.hidden = false; b.innerHTML = 'Editor tak dapat dibuka: ' + String((e && e.message) || e) + '<br><a href="../../../#editor">Balik ke Studio</a>'; }
+    if (b) { b.dataset.x = '1'; b.hidden = false; b.innerHTML = 'Editor tak dapat dibuka: ' + String((e && e.message) || e) + '<br><a href="../../../#editor">Balik ke Studio</a>'; }
   };
 
   /* ---- Siap: Draf = Mac mini render terus (0 token); Final / Render All = sesi Claude di Mac mini ---- */
@@ -258,6 +291,11 @@
         upMsg('Mac mini sedang render draf 540×960 (2–6 minit). Kau boleh tutup page ni; draf juga keluar dalam tab Editor Studio.');
         watchDraft(upMsg, t0);
         return;
+      }
+      if (payload && payload.action === 'render-all' && !payload.combined && !(payload.editors || []).length) {
+        const ids = SIBS.map(q => q.id);
+        if (ids.length !== +payload.total || SIBS.some((q, i) => q.n !== i + 1)) { upMsg('Tak jumpa semua ' + payload.total + ' video siri ni dalam Studio (jumpa ' + ids.length + '). Render tak dihantar. Beritahu Claude.'); return; }
+        payload.editors = ids;
       }
       FIN = { finAt: Date.now(), finPct: 2, finStep: 'Menghantar ke Mac mini…', finStatus: 'proses', finChat: '' }; finDraw();
       await studioCall('job_add', { type: 'ed_send', input: { vid: VID, title: (window.ED_MAN || {}).title || '', dir: (window.ED_MAN || {}).dir || '', text, payload } });
@@ -503,17 +541,34 @@
     const toSiap = () => { if (!goTab('Siap') && window.toast) toast('Butang render ada pada video terakhir projek ni'); };
     /* 24 Nov (Mira lulus): DONE buka helaian dua butang. Draf = terus hantar (Mac mini render, 0 token). Final = buka skrin Render dengan Final dipilih
        (pilihan Jobs / Creative dan fail asal perlu disemak dulu, jadi satu tekan UPLOAD lagi). */
-    document.body.insertAdjacentHTML('beforeend', `<div class="ccveil" id="ccDVeil" hidden></div><div class="ccdsheet" id="ccDSheet" hidden role="dialog" aria-label="Render">
-      <button type="button" class="big" data-r="draft"><b>Draf</b><span>540×960 · Mac mini render terus</span></button>
-      <button type="button" class="big fin" data-r="final"><b>Final</b><span>1080×1920 · semak pilihan, kemudian UPLOAD</span></button>
+    /* 1 Dis 2026 (p67, Mira: "Done boleh keep tapi aku hanya nak pakai untuk render semua video all together"): DONE = SATU kerja, render SEMUA video siri ni (final).
+       Helaian: nombor video siri (tekan = buka video tu; titik jingga = belum ambil potongan terbaru dari video lain) + satu butang besar + Batal.
+       Butang besar bawa ke skrin Render video TERAKHIR dengan Final dipilih (pilihan Jobs / Creative dan fail asal disemak di situ, kemudian RENDER ALL). Draf kekal dalam tab Siap. */
+    document.body.insertAdjacentHTML('beforeend', `<div class="ccveil" id="ccDVeil" hidden></div><div class="ccdsheet" id="ccDSheet" hidden role="dialog" aria-label="Render semua video">
+      <div class="dparts" id="ccDParts" hidden></div><div class="dwarn" id="ccDWarn" hidden></div>
+      <button type="button" class="big fin" data-r="all"><b id="ccDTx">Render semua video</b><span>Final 1080×1920</span><i class="tkdot" id="ccDTk" aria-label="Token sederhana"></i></button>
       <button type="button" class="x" data-r="">Batal</button></div>`);
     { const sh = $('ccDSheet'), ve = $('ccDVeil'), open = on => { sh.hidden = ve.hidden = !on; };
-      $('ccDone').onclick = e => { e.stopPropagation(); if (!document.querySelector('#tabs [data-tab="Siap"]')) return toSiap(); open(true); };
+      const vid = window.ED_VID || '', sibs = () => (window.ED_SIBS ? window.ED_SIBS() : []);
+      const toRender = () => { if (!goTab('Siap')) return toSiap();
+        setTimeout(() => { const c = document.querySelector('#panel [data-fp="render"][data-v="final"]'); if (c && c.getAttribute('aria-pressed') !== 'true') c.click();
+          setTimeout(() => { const up = $('upload'); if (up) up.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 250); }, 250); };
+      const goVid = (id, hash) => { location.href = '../' + encodeURIComponent(id) + '/' + (hash || ''); };
+      const fill = () => { const L = sibs(), n = L.length > 1 ? L.length : 1; let stale = []; try { stale = L.length > 1 ? G('xcStale(' + JSON.stringify(L.map(q => q.id)) + ')') || [] : []; } catch (e) {}
+        $('ccDTx').textContent = n > 1 ? 'Render semua ' + n + ' video' : 'Render video ni';
+        { const tk = $('ccDTk'), t = n > 1 ? 'md' : 'lo'; tk.className = 'tkdot t-' + t; tk.setAttribute('aria-label', t === 'md' ? 'Token sederhana' : 'Token rendah'); }   // caption Claude sekali setiap video
+        const pe = $('ccDParts'); pe.hidden = n < 2;
+        pe.innerHTML = n < 2 ? '' : L.map(q => `<button type="button" class="dpart${stale.includes(q.id) ? ' st' : ''}" data-go="${q.id}" aria-pressed="${q.id === vid}" aria-label="Video ${q.n}${stale.includes(q.id) ? ', belum ambil potongan terbaru' : ''}">${q.n}</button>`).join('');
+        const w = $('ccDWarn'); w.hidden = !stale.length; w.textContent = stale.length ? 'Titik jingga: video tu belum ambil potongan terbaru. Buka sekali sebelum render.' : ''; };
+      $('ccDone').onclick = e => { e.stopPropagation(); if (!document.querySelector('#tabs [data-tab="Siap"]')) return toSiap(); fill(); open(true); };
       ve.onclick = () => open(false);
-      sh.onclick = e => { const b = e.target.closest('button'); if (!b) return; open(false); const r = b.dataset.r; if (!r) return;
-        if (!goTab('Siap')) return toSiap();
-        setTimeout(() => { const c = document.querySelector(`#panel [data-fp="render"][data-v="${r}"]`); if (c && c.getAttribute('aria-pressed') !== 'true') c.click();
-          setTimeout(() => { const up = $('upload'); if (!up) return; if (r === 'draft') up.click(); else up.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 250); }, 250); }; }
+      sh.onclick = e => { const b = e.target.closest('button'); if (!b) return; open(false);
+        if (b.dataset.go) { if (b.dataset.go !== vid) goVid(b.dataset.go); return; }
+        if (b.dataset.r !== 'all') return;
+        const L = sibs(), last = L.length > 1 ? L[L.length - 1].id : vid;
+        if (last !== vid) return goVid(last, '#siap');   // butang RENDER ALL ada pada video terakhir siri
+        toRender(); };
+      if (location.hash === '#siap') { const t = setInterval(() => { let ok = false; try { ok = G('loaded'); } catch (e) {} if (!ok) return; clearInterval(t); try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} setTimeout(toRender, 400); }, 300); } }
     /* 24 Nov (Mira lulus): tekan lama kad preset = tengok warna ASAL selagi ditekan (banding sebelum / selepas). Tak ubah apa-apa, tak simpan. */
     { let tm = 0, held = false, x0 = 0, y0 = 0;
       const off = () => { clearTimeout(tm); if (!held) return; held = false; H.classList.remove('edcmp');

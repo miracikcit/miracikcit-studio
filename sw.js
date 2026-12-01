@@ -1,5 +1,5 @@
 /* Simpan app dalam phone supaya boleh dibuka tanpa internet. Data sendiri disimpan oleh runtime.js. */
-const V = '2026.12.01-3';
+const V = '2026.12.01-4';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-180.png'];
 const SHELL = 'studio-' + V, SC = self.registration.scope, NET_MS = 3000;
 /* Fasa 1B: precache shell Studio + editor. Senarai fail dibaca dari HTML sendiri (index.html guna ?v=<versi>, editor.html guna ?v=<hash isi>),
@@ -33,6 +33,9 @@ self.addEventListener('message', e => {
   const d = e.data || {};
   if (d.t === 'edping') { if (e.ports[0]) e.ports[0].postMessage('ed1'); return; }   // pintu masuk editor: sw ni kenal laluan editor/v/
   if (d.t === 'edclean') { e.waitUntil(edClean(d.keep || [], d.vids || []).catch(() => -1).then(n => { if (e.ports[0]) e.ports[0].postMessage(n); })); return; }
+  /* 1 Dis 2026: panaskan video LAIN di belakang (bahagian lain produk yang sama) supaya dah ada dalam phone bila dibuka.
+     Satu fail pada satu masa melalui giliran edQ, jadi tak berebut dengan video yang sedang dibuka. Manifest disimpan hanya kalau belum ada. */
+  if (d.t === 'edwarm') { e.waitUntil(edWarm(d).catch(() => 0).then(n => { if (e.ports[0]) e.ports[0].postMessage(n); })); return; }
   if (d.t !== 'edman') return;
   ED[d.vid] = d;
   e.waitUntil(caches.open('ed-meta').then(c => c.put('/edmeta/' + encodeURIComponent(d.vid), new Response(JSON.stringify(d)))).then(() => { if (e.ports[0]) e.ports[0].postMessage('ok'); }));
@@ -49,15 +52,29 @@ async function edLocal(vid, rest, type) {
   const r = await fetch(SC + 'edlocal/' + encodeURIComponent(vid) + '/' + rest); if (!r.ok) throw new Error('local ' + r.status);
   return new Blob([await r.arrayBuffer()], { type });
 }
-/* satu keping dari Drive melalui Apps Script ed_chunk (akses rawak ikut start) */
-async function edFetch(meta, id, i) {
+/* satu panggilan Apps Script ed_chunk (akses rawak ikut start) */
+async function edGet(meta, id, start, len) {
   const r = await fetch(meta.api, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow',
-    body: JSON.stringify({ action: 'ed_chunk', code: meta.code, id, start: i * CS, len: CS }) });
+    body: JSON.stringify({ action: 'ed_chunk', code: meta.code, id, start, len }) });
   const j = await r.json();
   if (!j.ok) throw new Error(j.error || 'ed_chunk');
   const bin = atob(j.b64 || ''), u8 = new Uint8Array(bin.length);
   for (let k = 0; k < bin.length; k++) u8[k] = bin.charCodeAt(k);
   return { u8, total: Number(j.total) || 0 };
+}
+/* 1 Dis 2026 (Mira: "video lambat masuk editor"): satu keping 8 MB dulu = SATU panggilan Apps Script (diukur 8.5 s untuk 4.2 MB).
+   Sekarang keping yang sama diambil sebagai bahagian 2 MB SERENTAK (diukur 4 x 2 MB = 5.3 s) dan dicantum; susunan cache (keping 8 MB) tak berubah.
+   Saiz fail belum diketahui: bahagian pertama dulu (fail kecil = satu panggilan macam biasa); video (.mp4) terus dua bahagian serentak. */
+const SUB = 2000000;
+async function edFetch(meta, id, i, known, big) {
+  const base = i * CS, one = k => edGet(meta, id, base + k * SUB, SUB);
+  let parts = [], total = known || 0;
+  if (!total) { parts = await Promise.all((big ? [0, 1] : [0]).map(one)); total = parts[0].total; }
+  const need = Math.max(1, Math.ceil(Math.max(0, Math.min(CS, total - base)) / SUB));
+  if (need > parts.length) parts = parts.concat(await Promise.all(Array.from({ length: need - parts.length }, (_, k) => one(parts.length + k))));
+  parts = parts.slice(0, need);
+  const u8 = new Uint8Array(parts.reduce((a, q) => a + q.u8.length, 0)); let o = 0; parts.forEach(q => { u8.set(q.u8, o); o += q.u8.length; });
+  return { u8, total };
 }
 const edLen = (info, i) => Math.min(CS, info.size - i * CS);
 async function edSetInfo(cache, K, total, type) {
@@ -73,7 +90,7 @@ async function edChunk(cache, K, meta, id, i, type) {
   const key = K + '/' + i, hit = await cache.match(key);
   if (hit) { const b = await hit.blob(); if (!EDI[K] || b.size === edLen(EDI[K], i)) return b; }
   return (EDIN[key] = EDIN[key] || (async () => {
-    const { u8, total } = await edFetch(meta, id, i);
+    const { u8, total } = await edFetch(meta, id, i, EDI[K] && EDI[K].size, type === 'video/mp4');
     const info = await edSetInfo(cache, K, total, type);
     if (i < info.n && u8.length !== edLen(info, i)) throw new Error('keping tak lengkap');
     const b = new Blob([u8], { type });
@@ -158,6 +175,19 @@ async function edMedia(e, vid, rest) {
   }
   const fill = edFill(cache, K, meta, id, type); if (fill) e.waitUntil(fill);
   return edReply(new Blob(parts, { type }), r, size, type);
+}
+async function edWarm(d) {
+  if (!d.vid || !d.files || d.local) return 0;
+  const mc = await caches.open('ed-meta'), mk = '/edmeta/' + encodeURIComponent(d.vid);
+  if (!ED[d.vid] && !(await mc.match(mk))) { ED[d.vid] = { t: 'edman', vid: d.vid, files: d.files, local: false, code: d.code, api: d.api }; await mc.put(mk, new Response(JSON.stringify(ED[d.vid]))); }
+  const meta = await edMeta(d.vid), cache = await caches.open('ed-media'); let n = 0;
+  for (const name of d.names || []) {
+    const id = meta && meta.files && meta.files[name]; if (!id) continue;
+    const type = MIME[(name.split('.').pop() || '').toLowerCase()] || 'application/octet-stream', K = SC + 'edc/' + encodeURIComponent(id);
+    if (EDFULL[K]) continue;
+    await (edQ = edQ.then(async () => { try { const info = await edInfo(cache, K, meta, id, type); for (let i = 0; i < info.n; i++) await edChunk(cache, K, meta, id, i, type); EDFULL[K] = 2; n++; } catch (e) {} }));
+  }
+  return n;
 }
 /* buang media projek yang dah final / published / tiada lagi. keep = id Drive yang masih diguna, vids = projek yang masih diedit (dari page). */
 async function edClean(keep, vids) {

@@ -539,3 +539,29 @@ html.pwa #panel > .cccap #ccSug .sgtok.sgdot { top: -3px; left: 23px; width: 11p
 html.pwa #panel > .cccap #ccSug .sgdot.t-lo { background: #7fd49a; }
 html.pwa #panel > .cccap #ccSug .sgdot.t-md { background: #f0c95a; }
 html.pwa #panel > .cccap #ccSug .sgdot.t-hi { background: #ef7d7d; }
+
+/* ===== p67 (1 Dis 2026, Mira: "Nak tekan back susah. Done boleh keep tapi aku hanya nak pakai untuk render semua video all together") =====
+   Back = butang sendiri selebar lajur kanan (dulu 30 px terhimpit di sebelah DONE), 46 px tinggi. DONE di bawahnya, lebih kecil (jarang dipakai: render semua video).
+   Helaian DONE: nombor video siri + satu butang besar. Skrin muat: pusingan + %. */
+@media (min-width: 0px) {
+  html.pwa .ccside .ccrow { flex-direction: column; gap: 8px; }
+  html.pwa .ccside .ccback { flex: 0 0 46px; width: 100%; height: 46px; border-radius: 14px; background: var(--glass2, var(--glass)); }
+  html.pwa .ccside .ccback svg { width: 24px; height: 24px; stroke-width: 2.6; }
+  html.pwa .ccside .ccback:active { background: rgba(255,255,255,.22); }
+  html.pwa .ccside .ccrow .ccdone { flex: 0 0 32px; height: 32px; font-size: 11px; letter-spacing: .06em; border-radius: 11px; background: none; border: 1.5px solid #58c7d6; color: #8fe3ee; }
+  html.pwa.edbig .ccside .ccback { height: 44px; flex-basis: 44px; }
+}
+html.pwa .ccdsheet .dparts { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; padding: 2px 0 4px; }
+html.pwa .ccdsheet .dpart { position: relative; width: 44px; height: 44px; border-radius: 13px; border: 1px solid var(--line); background: var(--glass2); color: var(--fg); font: 700 15px var(--display); }
+html.pwa .ccdsheet .dpart[aria-pressed="true"] { background: var(--fg); color: #0d0d11; border-color: var(--fg); }
+html.pwa .ccdsheet .dpart.st::after { content: ""; position: absolute; top: -3px; right: -3px; width: 11px; height: 11px; border-radius: 50%; background: #ffa94d; box-shadow: 0 0 0 2px #15151b; }
+html.pwa .ccdsheet .dwarn { font: 600 12px/1.35 var(--display); color: #ffc078; text-align: center; padding: 0 6px 2px; }
+html.pwa .ccdsheet .big { position: relative; }
+html.pwa .ccdsheet .tkdot { position: absolute; top: 12px; right: 14px; width: 12px; height: 12px; border-radius: 50%; box-shadow: 0 0 0 2px rgba(6,38,43,.55); }
+html.pwa .ccdsheet .tkdot.t-lo { background: #7fd49a; } html.pwa .ccdsheet .tkdot.t-md { background: #f0c95a; } html.pwa .ccdsheet .tkdot.t-hi { background: #ef7d7d; }
+html.pwa .boot { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-height: 46vh; font: 600 14px var(--display); }
+html.pwa .boot[hidden] { display: none; }
+html.pwa .boot b { font: 800 26px var(--display); color: var(--fg); font-variant-numeric: tabular-nums; }
+html.pwa .boot .bootsp { width: 34px; height: 34px; border-radius: 50%; border: 3px solid rgba(255,255,255,.16); border-top-color: #58c7d6; animation: bootsp .8s linear infinite; }
+@keyframes bootsp { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { html.pwa .boot .bootsp { animation-duration: 2.4s; } }
