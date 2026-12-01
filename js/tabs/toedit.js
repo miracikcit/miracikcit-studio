@@ -22,7 +22,7 @@ V['to-edit']=()=>{const te=S.sync.toedit;const folders=toEditFolders();const fse
     ${brSteps(r,e)}
     ${edPartsList(e,r)}
     <div class="btns tem" style="margin-top:12px">${edBtns(r,e,busy,off)}${sbBtn(r)}${r.kind==='f'||r.kind==='r'?`<button class="btn icon sm" data-act="peek" data-id="${esc(r.key)}" data-x="${esc(r.stage)}" data-n="${esc(r.name)}" aria-label="Lihat footage" title="Lihat footage">${IC.footage}</button>`:''}${r.kind==='f'?`<button class="btn icon sm" data-act="airMore" data-x="${esc(r.stage)}" data-n="${esc(r.name)}" aria-label="Tambah footage dengan AirDrop" title="Tambah footage dengan AirDrop">${IC.up}</button>`:''}<button class="btn icon sm bad" data-act="${r.kind==='f'?'fHide':r.kind==='r'?'redoDel':'delItem'}" data-id="${esc(r.kind==='r'?r.rid:r.key)}" aria-label="Buang">${IC.trash}</button></div>
-    ${r.kind==='f'?airRowStatus(r):''}${edNote(r,e)}${tipRep(e)}</div>`}).join('')||`<div class="empty">${te?'Tiada video tunggu edit.':'Belum sync. Tekan Sync folder di Home.'}</div>`}</div>`};
+    ${r.kind==='f'?airRowStatus(r):''}${edNote(r,e)}${edNext(r,e)}${tipRep(e)}</div>`}).join('')||`<div class="empty">${te?'Tiada video tunggu edit.':'Belum sync. Tekan Sync folder di Home.'}</div>`}</div>`};
 /* 29 Nov (Fasa 4): aliran baru di SEBELAH EDIT NOW untuk 01. HARD SELL. "Storyboard auto" = job sb_hs (Mac mini dengar take, padan label shot list,
    Claude Sonnet susun 4 video Hard Sell ikut templat, tanpa sesi Terminal). Storyboard dibuka + dilulus dalam APP EDITOR (#sb/<id>), bukan dalam Studio.
    Video Cerita kekal guna EDIT NOW. Doc sb/<id> = id tracker editor/ed-f-... (ditulis worker mac-mini/sbhs.py). */
@@ -50,9 +50,25 @@ function edBtns(r,e,busy,off){if(r.kind==='r'&&!r.clips)return rawBackBtn(String
   const now=`<button class="btn sm${e&&!dead?'':' solid tab'} edgo${dead?' edgd':''}" data-act="esOpen" data-id="${esc(r.key)}" data-x="${esc(r.stage)}" data-n="${esc(r.name)}"${r.round?` data-r="${r.round}"`:''}${busy||off||!r.stage||esScan(r.key)?' disabled':''}>${esScan(r.key)?'<i class="spin"></i>Analysing '+Math.round(esScan(r.key).pct||0)+'%':busy?'<i class="spin"></i>'+esc(busy):e?(dead?'▶ Sambung kerja':'Buka sesi baru'):'▶ EDIT NOW'}</button>${tok(TOK.edit,'satu sesi edit Claude, ikut panjang video',TOKM.edit)}`;
   if(!e)return now;const st=e.status||'';const stuck=/perlu|tiada link/i.test(st);
   const chat=isUrl(e.chat)?`<a class="btn sm${dead?'':' solid tab'}" href="${esc(e.chat)}" target="_blank" rel="noopener">${IC.ext}${dead?'Chat lama':'Buka chat Claude'}</a>`:'';
-  const page=isUrl(e.url)?`<a class="btn sm${chat?'':' solid tab'}" href="${esc(e.url)}" target="_blank" rel="noopener">${IC.ext}${/storyboard/i.test(st)?'Storyboard':'Editor'}</a>`:'';
-  const wait=!chat&&!page&&!stuck?`<span class="pill" style="--pc:var(--c)"><i class="spin"></i>Sedang buka sesi</span>`:'';
-  return (dead?now+chat:chat)+page+wait+(!dead&&(r.kind==='r'||stuck||old||(!chat&&Date.now()-(e.sessionAt||e.updated||0)>15*60000))?now:'')}
+  /* 1 Dis 2026 (Mira: "flow edit bersepah, tak ada butang chat, dah lulus storyboard tapi tak boleh render draf"). Satu butang utama ikut langkah:
+     draf dah dalam app Editor = "Buka app Editor" (edGo; JANGAN href terus ke editor/), storyboard menunggu = "Storyboard" (hanya bila status masih Storyboard:
+     dulu link artifact storyboard lama kekal berlabel "Editor" selepas draf siap). Tiada link chat = butang sesi baru keluar selepas 3 minit (dulu 15). */
+  const inEd=edInEditor(e),sbWait=/storyboard|lulus/i.test(st)||edParts(e).some(p=>!p.final&&/storyboard|lulus/i.test(p.status||''));
+  const page=inEd?`<button class="btn sm${sbWait?'':' solid tab'}" data-act="edGo"${isEdUrl(e.url)?` data-u="${esc(e.url)}"`:''}>${IC.ext}Buka app Editor</button>`
+    :isUrl(e.url)&&sbWait?`<a class="btn sm solid tab" href="${esc(e.url)}" target="_blank" rel="noopener">${IC.ext}Storyboard</a>`:'';
+  const young=Date.now()-(e.sessionAt||e.updated||0)<3*60000;
+  const wait=!chat&&!stuck&&young?`<span class="pill" style="--pc:var(--c)"><i class="spin"></i>Sedang buka sesi</span>`:'';
+  const chatBtn=chat&&page&&!dead?chat.replace(' solid tab',''):chat;
+  return page+(dead?now+chatBtn:chatBtn)+wait+(!dead&&(r.kind==='r'||stuck||old||(!chat&&!young))?now:'')}
+const isEdUrl=u=>isUrl(u)&&/\/editor\/\?/.test(String(u));
+const edInEditor=e=>!!e&&(isEdUrl(e.url)||edParts(e).some(p=>!p.final&&isEdUrl(p.url)));
+/* Satu ayat: apa Mira perlu buat seterusnya untuk kad ni */
+function edNext(r,e){if(!e||edDead(e))return '';const st=e.status||'';if(/perlu|tiada link/i.test(st))return '';const P=edParts(e).filter(p=>!p.final);
+  const sb=/storyboard|lulus/i.test(st)||P.some(p=>/storyboard|lulus/i.test(p.status||'')),dr=edInEditor(e),noChat=!isUrl(e.chat),young=Date.now()-(e.sessionAt||e.updated||0)<3*60000;
+  const t=sb&&!dr?(noChat?'Storyboard tunggu kau. Dah okay? Tekan Buka sesi baru dan beritahu Claude "lulus, buat draf".':'Semak storyboard. Okay atau nak ubah, beritahu dalam chat Claude.')
+    :dr?'Draf dah ada dalam app Editor. Semak dan edit di situ, kemudian tekan DONE › Siap untuk render final.'
+    :noChat&&!young?'Sesi ni tiada link chat. Tekan Buka sesi baru untuk sambung dengan Claude.':'';
+  return t?`<p class="meta tenext" style="margin:8px 0 0"><b>Seterusnya:</b> ${t}</p>`:''}
 const edAlive=e=>{const s=S.sync.sessions;return !!(e&&s&&Array.isArray(s.ids)&&s.ids.includes(e.id))};
 const edDead=e=>{const s=S.sync.sessions;return !!(e&&isUrl(e.chat)&&s&&Array.isArray(s.ids)&&!s.ids.includes(e.id)&&Date.now()-(e.sessionAt||e.updated||0)>3*60000&&!macOff())};
 /* Bahagian projek banyak video: mana dah ada final, mana masih storyboard / draf (26 Nov, Mira) */
@@ -69,6 +85,7 @@ function edPartsList(e,r){const P=e?edParts(e):[];if(!P.length)return '';const t
   const act=p=>{if(p.final)return '';const sb=/storyboard|lulus/i.test(p.status||''),br=partBr(p);
     if(br&&br.ok&&r)return `<button type="button" class="btn sm solid tab edpgo" data-act="esOpen" data-id="${esc(r.key)}" data-x="${esc(r.stage)}" data-n="${esc(r.name)}">▶ Sambung kerja</button>`;
     if(br&&br.b)return `<a class="btn sm${br.need?' solid tab':''} edpgo" href="${esc(brPick(br.b))}" target="_blank" rel="noopener">${IC.ext}Final lagi</a>`;
+    if(isEdUrl(p.url))return `<button type="button" class="btn sm edpgo" data-act="edGo" data-u="${esc(p.url)}">${IC.ext}Buka</button>`;
     if(isUrl(p.url))return `<a class="btn sm${sb?' solid tab':''} edpgo" href="${esc(p.url)}" target="_blank" rel="noopener">${IC.ext}${sb?'Buka storyboard':'Buka'}</a>`;
     if(/b-?roll/i.test(p.status||''))return `<button type="button" class="btn sm edpgo" data-act="teSeg" data-x="broll">B-roll</button>`;
     return isUrl(e.chat)&&!edDead(e)?`<a class="btn sm edpgo" href="${esc(e.chat)}" target="_blank" rel="noopener">${IC.ext}Chat</a>`:''};

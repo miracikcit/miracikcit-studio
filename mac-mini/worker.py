@@ -69,6 +69,23 @@ def find_tool(name, extra=()):
     return shutil.which(name)
 
 
+def rc_cli(cli):
+    """1 Dis 2026: sesi yang Mira kawal dari phone (--remote-control) perlukan LOGIN BIASA claude.ai.
+    bin/claude (token 1 tahun, 29 Nov) tak boleh buka Remote Control, jadi link chat tak pernah keluar.
+    Login biasa masih sah = guna ~/.local/bin/claude; kalau tak, kekal dengan token (sesi jalan, tanpa link chat)."""
+    real = os.path.expanduser("~/.local/bin/claude")
+    try:
+        if os.path.isfile(real) and os.access(real, os.X_OK):
+            env = {k: v for k, v in os.environ.items() if k != "CLAUDE_CODE_OAUTH_TOKEN"}
+            r = subprocess.run([real, "auth", "status"], capture_output=True, text=True, timeout=60, cwd="/tmp", env=env)
+            d = json.loads(r.stdout or "{}")
+            if d.get("loggedIn") and d.get("authMethod") == "claude.ai":
+                return real
+    except Exception:
+        pass
+    return cli
+
+
 # ---------------------------------------------------------------- Sheet API
 class Sheet:
     def __init__(self, cfg):
@@ -1581,7 +1598,7 @@ def open_claude_session(cwd, title, prompt, slug, cfg, model=None, effort=None, 
         os.remove(logf)
     with open(cmdf, "w", encoding="utf-8") as fh:
         fh.write("#!/bin/zsh -l\n# Dibuat oleh Miracikcit Studio\n" f"cd {q(cwd)} || exit 1\n"
-                 f"exec /usr/bin/script -q {q(logf)} {q(cli)} --model {model or EDIT_MODEL} --effort {effort or EDIT_EFFORT} -n {q(title)} --remote-control {q(title)} {q(prompt)}\n")
+                 f"exec /usr/bin/script -q {q(logf)} {q(rc_cli(cli))} --model {model or EDIT_MODEL} --effort {effort or EDIT_EFFORT} -n {q(title)} --remote-control {q(title)} {q(prompt)}\n")
     os.chmod(cmdf, 0o755)
     r = subprocess.run(["/usr/bin/open", "-a", "Terminal", cmdf], capture_output=True, text=True, timeout=30)
     if r.returncode != 0:
@@ -1701,7 +1718,7 @@ def run_edit_now(inp, sheet, cfg):
         fh.write("#!/bin/zsh -l\n# Dibuat oleh butang EDIT NOW dalam Miracikcit Studio\n"
                  f"cd {q(main)} || exit 1\n"
                  # script: rakam skrin supaya worker boleh ambil link Remote Control dan status
-                 f"exec /usr/bin/script -q {q(logf)} {q(cli)} --model {EDIT_MODEL} --effort {EDIT_EFFORT} -n {q(title)} --remote-control {q(title)} {q(prompt)}\n")
+                 f"exec /usr/bin/script -q {q(logf)} {q(rc_cli(cli))} --model {EDIT_MODEL} --effort {EDIT_EFFORT} -n {q(title)} --remote-control {q(title)} {q(prompt)}\n")
     os.chmod(cmdf, 0o755)
     r = subprocess.run(["/usr/bin/open", "-a", "Terminal", cmdf], capture_output=True, text=True, timeout=30)
     if r.returncode != 0:
@@ -1794,7 +1811,7 @@ def run_ed_send(inp, sheet, cfg):
     with open(cmdf, "w", encoding="utf-8") as fh:
         fh.write("#!/bin/zsh -l\n# Dibuat oleh butang Siap dalam Editor PWA Studio\n"
                  f"cd {q(main)} || exit 1\n"
-                 f"exec /usr/bin/script -q {q(logf)} {q(cli)} --model {EDIT_MODEL} --effort {effort} -n {q(title)} --remote-control {q(title)} {q(prompt)}\n")
+                 f"exec /usr/bin/script -q {q(logf)} {q(rc_cli(cli))} --model {EDIT_MODEL} --effort {effort} -n {q(title)} --remote-control {q(title)} {q(prompt)}\n")
     os.chmod(cmdf, 0o755)
     fin = effort == "low"   # final: bar % dan link chat dalam editor (p23)
     if fin:
