@@ -2010,7 +2010,7 @@ body > .fbpill { position: fixed; right: 10px; top: 10px; z-index: 60; padding: 
 .fbprog i { display: block; height: 100%; background: var(--brown); border-radius: 3px; transition: width .4s ease; }
 .fbbusy span { font: 600 12px var(--display); }
 </style>
-<link rel="stylesheet" href="../../ed-capcut.css?v=81f5aae992">
+<link rel="stylesheet" href="../../ed-capcut.css?v=0030beadb6">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="i-fback" viewBox="0 0 24 24"><path d="M15 6L7 12l8 6z" fill="currentColor"/><path d="M18 5v14"/></symbol>
@@ -2125,9 +2125,9 @@ body > .fbpill { position: fixed; right: 10px; top: 10px; z-index: 60; padding: 
 <audio id="vo" preload="metadata"></audio>
 <audio id="bgm" loop preload="none"></audio>
 
-<script src="../../../js/config.js?v=81f5aae992"></script>
-<script src="../../../js/runtime.js?v=81f5aae992"></script>
-<script src="../../ed-boot.js?v=81f5aae992"></script>
+<script src="../../../js/config.js?v=0030beadb6"></script>
+<script src="../../../js/runtime.js?v=0030beadb6"></script>
+<script src="../../ed-boot.js?v=0030beadb6"></script>
 <script>
 const T0 = performance.now(), DIAG = { id: Date.now().toString(36), ua: navigator.userAgent.slice(0, 120), w: innerWidth, marks: {}, long: [], taps: [] };
 const mark = n => { DIAG.marks[n] = Math.round(performance.now() - T0); };
@@ -4881,11 +4881,11 @@ function drawPanel() {
       ${S.final.tab === "product" ? `<label class="lab" for="prodName">Nama produk (perkataan pertama ikut nama video)</label><input id="prodName" type="text" value="${esc(S.final.product || "")}" placeholder="${esc(D.title.replace(/^Edit\s+/, "").toUpperCase())}">` : ""}</div>
       <div class="row"><span class="lab">Fail asal</span><div class="chips">${chip("Delete", S.final.src === "buang", 'data-fp="src" data-v="buang"' + (canDeleteSrc() ? "" : " disabled"))}${chip("Keep", S.final.src === "simpan", 'data-fp="src" data-v="simpan"')}${window.ED_SEND ? chip("Transfer", /^pindah/.test(S.final.src || ""), 'data-fp="src" data-v="pindah"') : ""}</div>${window.ED_SEND && /^pindah/.test(S.final.src || "") ? `<label class="lab" for="srcTo">Pindah ke folder no.</label><select id="srcTo" class="srcto"><option value="">Pilih no. folder</option>${((window.ED_MAN || {}).folders || []).map(f => { const no = (/^(\d+)/.exec(f) || [0, f])[1]; return `<option value="${esc(f)}"${S.final.srcTo === f ? " selected" : ""}>${esc(no)}</option>`; }).join("")}</select>` : ""}</div>
       <div class="row"><span class="lab">Fail product listing</span><div class="chips">${chip("Delete", S.final.list === "buang", 'data-fp="list" data-v="buang"' + (canDeleteSrc() ? "" : " disabled"))}${chip("Keep", S.final.list === "simpan", 'data-fp="list" data-v="simpan"')}</div><span class="legend">${canDeleteSrc() ? "Buang bermaksud masuk Trash Mac selepas final siap, dan boleh dipulihkan." : D.series && +D.series.part < +D.series.total ? `Video ni bahagian ${D.series.part} daripada ${D.series.total}. Fail asal dan product listing hanya boleh dibuang masa render final video terakhir.` : "Delete hanya untuk render final."}</span></div>
-      <button class="chip up" id="upload">${SER() ? (S.final.render === "draft" ? `RENDER ALL · draf ${esc(String(SER().total))} video` : `RENDER ALL · ${esc(String(SER().total))} video`) : (S.final.render === "draft" ? "UPLOAD · render draf" : "UPLOAD · render final")}</button>
-      ${tokRing(S.final.render === "draft" && window.ED_SEND ? 0 : SER() ? 250000 : 150000)}
+      <button class="chip up" id="upload">${SER() ? (S.final.render === "draft" ? `RENDER ALL · draf ${esc(String(SER().total))} video` : `RENDER ALL · ${esc(String(SER().total))} video`) : (S.final.render === "draft" ? "UPLOAD · render draf" : "UPLOAD · render final")}${window.ED_SEND ? `<i class="tkd t-${S.final.render !== "draft" && SER() ? "md" : "lo"}" role="img" aria-label="Token ${S.final.render !== "draft" && SER() ? "sederhana" : "rendah"}"></i>` : ""}</button>
+      ${window.ED_SEND ? "" : tokRing(SER() ? 250000 : 150000)}
       ${window.ED_SEND ? `<div id="finBox"></div>${renderInfo()}` : `<span class="legend">Tekan butang, kemudian tekan Send pada kotak Claude app (app tanya setiap kali, untuk keselamatan; page tak boleh matikan). Atau taip terus dalam chat: \"${SER() ? "RENDER ALL" : "UPLOAD"}\". Mac kena hidup untuk render.</span>`}` : ""}
       <div class="note" id="upMsg" hidden></div>
-      ${window.ED_SEND ? (isLastPart() ? `<div class="row"><span class="lab">Kalau butang render tak jalan</span><span class="legend">Salin prompt ni dan tampal dalam chat Claude baru di Mac (folder CLAUDE EDITS).</span><textarea id="finPrompt" class="finprompt" readonly rows="5">${esc(window.ED_PROMPT ? window.ED_PROMPT(upPayload()) : "")}</textarea><button class="chip" id="finCopy">Salin prompt</button></div>` : "")
+      ${window.ED_SEND ? ""
         : `<div class="row"><button class="chip" data-sz="1" aria-pressed="${safeOn}">Show safe zone</button></div>
       <div class="row"><button class="chip" id="copyEd">Copy choices</button><span class="legend">Guna hanya kalau page tak dapat simpan.</span></div>`}`;
   }
@@ -4898,7 +4898,7 @@ function renderInfo() {
   const f = S.final, dr = f.render === "draft", n = SER() ? SER().total : 1;
   const L = dr ? ["Mac mini render draf kecil 540×960, terus tanpa Claude (0 token)", "Link draf keluar di sini dan dalam tab Editor Studio", "Sheet dan fail asal tak diusik"]
     : [`Render ${n > 1 ? "kesemua " + n + " video" : "video ni"} 1080×1920 dari edit yang kau simpan`, "Simpan ke 00. SIAP POST", `Tambah baris + caption dalam Sheet (${f.tab === "product" ? "PRODUCTS" : f.tab === "non" ? "NON PRODUCT" : "pilih tab di atas"})`, "Tanda siap dalam Studio",
-      f.src === "buang" ? "Fail asal ke Trash Mac (boleh pulih)" : /^pindah/.test(f.src || "") ? `Fail asal dipindah ke folder ${esc(((/^(\d+)/.exec(f.srcTo || "") || [0, "?"])[1]))}` : "Fail asal disimpan", f.list === "buang" ? "Fail product listing ke Trash" : "Fail product listing disimpan", "Buang fail sementara, link chat Claude keluar di sini"];
+      f.src === "buang" ? "Fail asal ke Trash Mac (boleh pulih)" : /^pindah/.test(f.src || "") ? `Fail asal dipindah ke folder ${esc(((/^(\d+)/.exec(f.srcTo || "") || [0, "?"])[1]))}` : "Fail asal disimpan", f.list === "buang" ? "Fail product listing ke Trash" : "Fail product listing disimpan", "Buang fail sementara"];
   return `<ul class="rinfo">${L.map(x => `<li>${x}</li>`).join("")}</ul>`;
 }
 function upPayload() { const f = S.final, ser = SER(); return { title: D.title, total: ser ? +ser.total : 1, multi: !!ser, render: f.render === "draft" ? "draft" : "final", failAsal: f.src, srcTo: f.srcTo || "", productListing: f.list, sheet: f.tab, product: f.product || "" }; }
@@ -5342,7 +5342,7 @@ async function pollStatus() {
   } catch (e) {}
   statusT = setTimeout(pollStatus, 20000);
 }
-function upMsg(t) { const m = $("upMsg"); if (m) { m.hidden = false; m.textContent = t; } }
+function upMsg(t) { const m = $("upMsg"); if (m) { m.hidden = !t; m.textContent = t; } }
 function upload(btn) {
   const f = S.final;
   const draft = f.render === "draft";

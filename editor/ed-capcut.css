@@ -565,3 +565,16 @@ html.pwa .boot b { font: 800 26px var(--display); color: var(--fg); font-variant
 html.pwa .boot .bootsp { width: 34px; height: 34px; border-radius: 50%; border: 3px solid rgba(255,255,255,.16); border-top-color: #58c7d6; animation: bootsp .8s linear infinite; }
 @keyframes bootsp { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { html.pwa .boot .bootsp { animation-duration: 2.4s; } }
+/* p68 (1 Dis 2026, Mira): loader render final ikut tema gelap (dulu kad putih, tulisan tak nampak); titik token dalam butang render */
+html.pwa #panel .finbar { background: var(--glass2); border: 1px solid var(--line); color: var(--fg); padding: 14px; }
+html.pwa #panel .finbar .fbt { font-size: 15px; color: var(--fg); }
+html.pwa #panel .finbar .fbt span:last-child { font: 800 20px var(--display); color: #58c7d6; font-variant-numeric: tabular-nums; }
+html.pwa #panel .finbar .fbg { height: 12px; background: rgba(255,255,255,.14); }
+html.pwa #panel .finbar .fbg i { background-color: #58c7d6; background-image: none; }
+html.pwa #panel .finbar.run .fbg i { background-image: linear-gradient(45deg, rgba(255,255,255,.28) 25%, transparent 25%, transparent 50%, rgba(255,255,255,.28) 50%, rgba(255,255,255,.28) 75%, transparent 75%); background-size: 30px 30px; }
+html.pwa #panel .finbar small { color: var(--fg); opacity: .8; font-size: 13px; }
+html.pwa #panel .finbar .fchat { background: var(--glass2); border: 1px solid var(--line); }
+html.pwa #panel #upload { position: relative; }
+html.pwa #panel #upload[disabled] { opacity: .45; }
+html.pwa #panel #upload .tkd { position: absolute; top: 50%; right: 14px; width: 12px; height: 12px; margin-top: -6px; border-radius: 50%; box-shadow: 0 0 0 2px rgba(0,0,0,.35); }
+html.pwa #panel #upload .tkd.t-lo { background: #7fd49a; } html.pwa #panel #upload .tkd.t-md { background: #f0c95a; }
