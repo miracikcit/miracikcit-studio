@@ -578,3 +578,7 @@ html.pwa #panel #upload { position: relative; }
 html.pwa #panel #upload[disabled] { opacity: .45; }
 html.pwa #panel #upload .tkd { position: absolute; top: 50%; right: 14px; width: 12px; height: 12px; margin-top: -6px; border-radius: 50%; box-shadow: 0 0 0 2px rgba(0,0,0,.35); }
 html.pwa #panel #upload .tkd.t-lo { background: #7fd49a; } html.pwa #panel #upload .tkd.t-md { background: #f0c95a; }
+
+/* p73: titik merah pada cip Highlight (dua perkataan besar bertindih) */
+html.pwa #panel .ccteks > button.clash { position: relative; }
+html.pwa #panel .ccteks > button.clash::after { content: ""; position: absolute; top: 3px; right: 3px; width: 8px; height: 8px; border-radius: 50%; background: #ff5a50; }

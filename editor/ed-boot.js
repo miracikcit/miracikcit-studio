@@ -774,7 +774,8 @@
       if (old) tk.lastElementChild.appendChild(old);
     }
     if (p.firstElementChild !== tk) p.prepend(tk);
-    tk.querySelectorAll('button[data-cct]').forEach(b => b.setAttribute('aria-pressed', b.dataset.cct === tab));
+    { const cl = !!document.querySelector('#tabs [data-tab="Highlight"].clash');   /* p73: titik merah bila dua perkataan besar bertindih */
+      tk.querySelectorAll('button[data-cct]').forEach(b => { b.setAttribute('aria-pressed', b.dataset.cct === tab); const on = cl && b.dataset.cct === 'Highlight'; if (b.classList.contains('clash') !== on) b.classList.toggle('clash', on); }); }
     return tk;
   }
   function apply() {

@@ -2030,8 +2030,13 @@ body > .fbpill { position: fixed; right: 10px; top: 10px; z-index: 60; padding: 
 .fbfloat .fbsp { width: 14px; height: 14px; border-radius: 50%; border: 2px solid rgba(255,255,255,.3); border-top-color: #58c7d6; animation: fbspin .8s linear infinite; }
 @keyframes fbspin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .fbfloat .fbsp, .cadj.flash { animation: none; } }
+
+/* p73: titik merah pada tab Highlight bila dua perkataan besar bertindih */
+.tab.clash { position: relative; }
+.clashbox { background: rgba(255,90,80,.16); border: 1px solid var(--red); color: var(--fg); border-radius: 12px; padding: 9px 12px; font-size: 14px; margin-bottom: 8px; }
+.tab.clash::after { content: ""; position: absolute; top: 4px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--red); }
 </style>
-<link rel="stylesheet" href="../../ed-capcut.css?v=40f587e4d7">
+<link rel="stylesheet" href="../../ed-capcut.css?v=1455cc468b">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="i-fback" viewBox="0 0 24 24"><path d="M15 6L7 12l8 6z" fill="currentColor"/><path d="M18 5v14"/></symbol>
@@ -2146,9 +2151,9 @@ body > .fbpill { position: fixed; right: 10px; top: 10px; z-index: 60; padding: 
 <audio id="vo" preload="metadata"></audio>
 <audio id="bgm" loop preload="none"></audio>
 
-<script src="../../../js/config.js?v=40f587e4d7"></script>
-<script src="../../../js/runtime.js?v=40f587e4d7"></script>
-<script src="../../ed-boot.js?v=40f587e4d7"></script>
+<script src="../../../js/config.js?v=1455cc468b"></script>
+<script src="../../../js/runtime.js?v=1455cc468b"></script>
+<script src="../../ed-boot.js?v=1455cc468b"></script>
 <script>
 const T0 = performance.now(), DIAG = { id: Date.now().toString(36), ua: navigator.userAgent.slice(0, 120), w: innerWidth, marks: {}, long: [], taps: [] };
 const mark = n => { DIAG.marks[n] = Math.round(performance.now() - T0); };
@@ -2322,7 +2327,7 @@ const FX_KINDS = [
   ["Review", [["e-stars", "Bintang rating", "5 bintang terisi ikut skor, nombor besar, nota bawah.", { a: "4/5", text: "rating Mira", b: "datang lagi? YES" }], ["e-ring", "Cincin skor", "Cincin terisi ikut skor, nombor di tengah.", { a: "8/10", text: "rating" }], ["e-poll", "Poll TikTok", "Soalan dengan bar undi, macam sticker poll.", { text: "Worth it tak?", items: ["Worth it|82", "Tak|18"] }], ["e-save", "Butang SAVE", "Ikon bookmark + ajak save video.", { text: "SAVE untuk trip nanti" }], ["e-tag", "Tanda harga", "Tag harga tergantung dan berayun.", { a: "RM20", text: "tiket" }], ["e-stamp", "Cop review", "Cop besar dihentak, macam stamp.", { text: "WORTH IT", a: "rating 4/5" }]]],
   ["Trend", [["e-wheel", "Kaunter nombor", "Nombor bergolek macam mesin kira, label atas, pill jumlah bawah.", { a: "RM238", text: "bilik SkyWorlds", b: "jumlah RM238" }], ["e-receipt", "Resit jumlah", "Resit kertas: baris masuk satu-satu, TOTAL bergolek.", { a: "Bajet trip", items: ["Bilik|RM238", "Tiket|RM140"], b: "RM378" }], ["e-ticket", "Tiket koyak", "Tiket berwarna, stub terkoyak.", { a: "RM70", text: "beli 1 FREE 1", b: "TIKET" }], ["e-pin", "Pin lokasi", "Pin jatuh dengan riak, nama tempat.", { a: "Awana", text: "bukan di puncak" }], ["e-slam", "Tajuk slam", "Tajuk besar hentak masuk dan bergegar.", { a: "", text: "WORTH IT!" }]]],
   ["Text", [...TXT_KINDS, ["e-gtype", "Glass type", "Tulisan besar dalam panel kaca. Huruf BESAR jadi italic.", { a: "kenapa aku suka", text: "dua-dua KACA" }], ["e-arrow", "Arrow note", "Nota tangan dengan anak panah.", { text: "cuba yang ni" }], ["e-strike", "Crossed word", "Perkataan kena potong.", { text: "kos renovation" }]]],
-  ["HUD", [["e-vfind", "Bingkai kamera", "Sudut viewfinder + REC berkelip sepanjang video, macam rakaman kamera.", { a: "REVIEW // PRODUK", y: .5 }], ["e-chap", "Label bab", "Tulisan mono kecil ditaip atas tengah, tukar setiap bahagian cerita.", { text: "KORANG PERASAN TAK?", y: .135 }], ["e-scram", "Label HUD", "Kad gelap: nama produk bertukar huruf rawak sampai jadi nama.", { a: "PRODUK // MODEL", text: "JOYBOS", b: "MOP PERAH SENDIRI", y: .2 }], ["e-meter", "Tajuk + meter", "Dua perkataan (kedua bercahaya) dan bar tahap bergerak.", { a: "LANTAI", text: "BASAH", b: "TAHAP", lv: 85, y: .2 }], ["e-neon", "Neon merah", "Pill ayat setup, kemudian satu perkataan neon bercahaya.", { a: "LEPAS MOP PUN...", text: "BASAH", y: .2 }], ["e-illus", "Kad ilustrasi", "Kad kertas grid penuh skrin: tajuk, perkataan besar, ilustrasi atau sebelum / selepas.", { a: "mop biasa, tangan", text: "BASAH", var: "vs", items: ["SEBELUM", "SELEPAS"], ph: 2, y: .5 }]]],   /* p36 */
+  ["HUD", [["e-vfind", "Bingkai kamera", "Sudut viewfinder + REC berkelip sepanjang video, macam rakaman kamera.", { a: "REVIEW // PRODUK", y: .5 }], ["e-chap", "Label bab", "Tulisan mono kecil ditaip atas tengah, tukar setiap bahagian cerita.", { text: "KORANG PERASAN TAK?", y: .135 }], ["e-meter", "Tajuk + meter", "Dua perkataan (kedua bercahaya) dan bar tahap bergerak.", { a: "LANTAI", text: "BASAH", b: "TAHAP", lv: 85, y: .2 }], ["e-illus", "Kad ilustrasi", "Kad kertas grid penuh skrin: tajuk, perkataan besar, ilustrasi atau sebelum / selepas.", { a: "mop biasa, tangan", text: "BASAH", var: "vs", items: ["SEBELUM", "SELEPAS"], ph: 2, y: .5 }]]],   /* p36 */
   ["Cutout", [["e-pcutout", "Paper cut out", "Kau jadi potongan kertas: garis putih, latar kertas, goyang stop-motion.", { text: "" }], ["e-fesc", "Frame escape", "Video masuk frame, kau terkeluar dari frame.", {}], ["e-orbit", "Orbit", "Perkataan atau gambar berpusing mengelilingi kau.", { items: ["lembut", "sejuk", "RM59"], y: .4 }]]],
   ["Photos", [["e-clipwall", "Dinding klip", "Kolaj gambar penuh di belakang kau, pop satu-satu.", { ph: 9, bh: 1, y: .5 }], ["e-wall", "Couch wall", "Tiga gambar di dinding belakang kau.", { ph: 3, bh: 1, y: .2 }], ["e-polg", "Frame kaca", "Satu gambar, frame lut sinar macam kaca.", { text: "", ph: 1 }], ["e-polt", "Frame nipis", "Satu gambar, frame putih nipis.", { text: "", ph: 1 }], ["e-fbreak", "Frame break", "Gambar terkeluar dari frame kaca.", { text: "", ph: 1 }], ["e-wipe", "Before / after", "Garis sapu dari sebelum ke selepas.", { a: "sebelum", b: "selepas", ph: 2 }], ["e-phone", "Phone mock-up", "Gambar dalam telefon.", { ph: 1 }], ["e-pola", "Polaroid", "Satu gambar senget.", { text: "sebelum", ph: 1 }], ["e-stack", "Stack of three", "Tiga gambar bertindan.", { ph: 3 }], ["e-fan", "Photo fan", "Tiga gambar macam kipas.", { ph: 3 }], ["e-cardrow", "Video cards", "Tiga kad video berbingkai.", { ph: 3 }]]],
   ["USP", [["e-uspa", "A Serif + skrip", "Serif italic besar, tulisan tangan atas bawah, atas close-up.", { a: "bau dia macam", text: "fruity, floral", b: "& SWEET", items: ["playful & chic ♡"], ph: 1 }], ["e-uspg", "G Panel kaca", "Panel kaca: skrip kecil, serif italic besar, tiga chip kaca.", { a: "kenapa best", text: "jag kaca", items: ["tak kuning", "tak melekat bau", "tahan panas"], ph: 1 }], ["e-usph", "H Dua frame kaca", "Tajuk serif, dua gambar dalam frame kaca.", { text: "dua jag", a: "jus & kering", items: ["jag jus", "jag kering"], ph: 3 }], ["e-uspm", "M Marker + senarai", "Perkataan marker besar, senarai tulisan tangan.", { a: "satu mesin je", text: "9 in 1", items: ["cincang", "parut", "perah"], ph: 1 }], ["e-uspb4", "B4 Empat gambar", "Empat gambar besar bersusun 2 x 2.", { text: "Reversible", a: "2 warna dalam 1 selimut", items: ["gelap · cerah", "hijau", "pink", "beige"], ph: 4 }]]],
@@ -3634,23 +3639,26 @@ function hlSet(f, v) {   // a look button: every highlight, or only the picked o
   touched(); drawHL(); planCaps(); grKey = ""; drawCaption(); hlPeek();
 }
 /* first time a video opens in v3: Claude's big words (t-hl stickers) become purple words, with their text, spot, look and timing kept */
+const GONE73 = ["e-neon", "e-scram"], BIG73 = x => /^e-big/.test(x.k) && x.k !== "e-bigblur";   /* p73 */
 function hlMigrate() {
-  if (S.hlMode === "manual") return false;
-  S.hlx = S.hlx || {}; S.words.forEach(w => { if (w.hl === 0) delete w.hl; });
+  const fresh = S.hlMode !== "manual"; if (!fresh && !S.stickers.some(x => GONE73.includes(x.k))) return false;
+  S.hlx = S.hlx || {}; if (fresh) S.words.forEach(w => { if (w.hl === 0) delete w.hl; });
   const L = wordTimes(), kindOf = { "t-hl": "script", "t-hls": "serif", "t-hlm": "marker" }, norm = t => clean(t).toLowerCase().replace(/[^a-z0-9]/g, ""), keep = [];
   S.stickers.forEach(x => {
-    if (!kindOf[x.k]) return keep.push(x);
+    const old = fresh && !!kindOf[x.k], gone = GONE73.includes(x.k), big = fresh && BIG73(x);   /* p73: old = t-hl lama (bawa rupa), big / gone = jadi highlight gaya tajuk */
+    if (!old && !gone && !big) return keep.push(x);
     const toks = (x.text || "").split(/\s+/).map(norm).filter(Boolean), cand = L.filter(q => q.es >= x.t - 2.5 && q.es < x.t + Math.max(x.d, 1.2) + 1.5);
     const like = (p, q) => p === q || (p.length > 3 && q.length > 3 && p.slice(0, 3) === q.slice(0, 3) && Math.abs(p.length - q.length) <= 1), hit = q => { const w = norm(S.words[q.i].t); return !!w && toks.some(t => like(w, t)); };   // "resepi" on the sticker, "resipi" in the transcript
     let best = null; cand.forEach((_, a) => { let n = 0; while (a + n < cand.length && n < toks.length + 2 && hit(cand[a + n])) n++; if (n && (!best || n > best.n || (n === best.n && Math.abs(cand[a].es - x.t) < Math.abs(cand[best.a].es - x.t)))) best = { a, n }; });
     let ids = best ? cand.slice(best.a, best.a + best.n).map(q => q.i) : [];
+    if (!old) { if (!ids.length) { if (!gone) keep.push(x); return; } if (!ids.some(i => isKey(S.words[i]))) { ids.forEach(i => { S.words[i].hl = 1; }); const f0 = L.find(q => q.i === ids[0]); S.hlx[ids[0]] = { ...(S.hlx[ids[0]] || {}), dt: +Math.max(-1, Math.min(1, x.t - f0.es)).toFixed(3), d: +Math.min(4, Math.max(1.2, x.d || 1.6)).toFixed(2), ...(x.bh ? { bh: 1 } : {}) }; } return; }   /* dah highlight = effect berganda dibuang */
     if (!ids.length) { const near = L.reduce((b, q) => !b || Math.abs(q.es - x.t) < Math.abs(b.es - x.t) ? q : b, null); if (near && Math.abs(near.es - x.t) < 1.5) ids = [near.i]; }
     if (!ids.length || ids.some(i => S.words[i].hl === 1 && S.hlx[i])) return keep.push(x);   // nothing is said there: it stays a plain text effect
     const first = L.find(q => q.i === ids[0]);
     ids.forEach(i => { S.words[i].hl = 1; });
     S.hlx[ids[0]] = { text: (x.text || "").replace(/&amp;/g, "&"), x: x.x, y: x.y, kind: kindOf[x.k], size: +((x.s || .19) / .19).toFixed(3), dt: +(x.t - first.es).toFixed(3), d: x.d, ...(x.c === "key" ? { color: "key" } : {}) };
   });
-  S.stickers = keep; S.hlMode = "manual"; S.hlFix = 1; WT = null;
+  S.stickers = keep; if (fresh) { S.hlMode = "manual"; S.hlFix = 1; } WT = null;
   return true;
 }
 /* one-time repair (13 Nov): a first version of the conversion matched "resepi" (sticker) against "resipi" (transcript) badly and put the
@@ -3695,11 +3703,34 @@ const hltOn = (h, t) => h && h.kind === t[1] && h.look === t[2] && (h.color || "
 const hlHid = () => S.hlHideCap === false ? new Set() : new Set((HLS || []).filter(h => h.tt).flatMap(h => h.ids));
 const ttHidden = () => { try { return JSON.parse(localStorage.getItem("ttHide") || "[]"); } catch (e) { return []; } };
 const ttVisible = () => HOOKS.filter(q => GSETS.some(g => g.hook === String(q[0])) && !ttHidden().includes(String(q[0])));   /* p41 */
+/* p73: dua perkataan besar serentak. x.olap = 1 pada yang kedua = Mira kata biar. */
+const BIGW73 = x => !!x.hl || BIG73(x) || /^t-hl/.test(x.k);
+function hlClash() {
+  const L = (S.stickers || []).filter(BIGW73).sort((a, b) => a.t - b.t);
+  for (let a = 0; a < L.length; a++) for (let b = a + 1; b < L.length; b++) { const p = L[a], q = L[b]; if (q.t >= p.t + p.d - .15) break; if (!q.olap) return { p, q }; }
+  return null;
+}
+function clashNote() {
+  const c = hlClash(); if (!c) return "";
+  const nm = x => esc(([x.a, x.text, x.b].filter(Boolean).join(" ").replace(/<[^>]+>/g, "") || "perkataan").slice(0, 18));
+  return `<div class="hlwl clashbox" id="clashBox">Dua perkataan besar keluar serentak pada ${fmt(c.q.t)}. Simpan yang mana?<div class="chips" style="margin-top:8px"><button class="chip" data-clash="p">${nm(c.p)}</button><button class="chip" data-clash="q">${nm(c.q)}</button>${c.q.t - c.p.t >= .5 ? `<button class="chip" data-clash="cut">Pendekkan yang pertama</button>` : ""}<button class="chip" data-clash="ok">Biar dua-dua</button><button class="chip" data-clash="go">Tengok</button></div></div>`;
+}
+function clashDo(how) {
+  const c = hlClash(); if (!c) return drawPanel();
+  if (how === "go") return seek(c.q.t + .1);
+  snapshot(); let msg = "Dua-dua dikekalkan";
+  if (how === "ok") c.q.olap = 1;
+  else if (how === "cut") { c.p.d = +Math.max(.3, c.q.t - c.p.t - .02).toFixed(2); if (c.p.hl) { const id = +c.p.hl.slice(1); S.hlx = S.hlx || {}; S.hlx[id] = { ...(S.hlx[id] || {}), d: c.p.d }; } msg = "Yang pertama dipendekkan"; }
+  else { const x = how === "p" ? c.q : c.p;
+    if (x.hl) { const h = HLS.find(q => "w" + q.id === x.hl); if (h) { h.ids.forEach(i => { const w = S.words[i]; if (w.hl === 1) delete w.hl; if (isKey(w)) w.hl = 0; }); delete (S.hlx || {})[h.id]; } }
+    S.stickers = S.stickers.filter(y => y !== x); clearPick(); hlScope = "all"; msg = "Satu perkataan besar dibuang"; }
+  touched(); refreshGroups(); drawHL(); planCaps(); grKey = ""; drawCaption(); drawStickers(); drawTimeline(); drawTabs(); drawPanel(); toast(msg);
+}
 function hlTabPanel() {
   { const sx = S.stickers[stSel]; if (sx && sx.hl) { hlSel = +sx.hl.slice(1); hlScope = "one"; } }
   if (!HLS.length) return `<div class="row"><div class="note">Belum ada perkataan highlight. Dalam tab Caption, tekan satu perkataan kemudian ★ Jadi highlight.</div><div class="chips"><button class="chip" id="hlAuto">Pilih auto</button><button class="chip" data-gotab="Caption">Ke tab Caption</button></div></div>`;
   const cur = HLS.find(q => q.id === hlSel) || HLS[0]; hlSel = cur.id; hlScope = "one";
-  return `${gsRow(ttOf(cur.id))}<div class="row ttop" id="ttTop"><div class="chips hlwl">${HLS.map(h => `<button class="chip" aria-pressed="${h.id === cur.id}" data-ttpick="${h.id}">${esc(h.text.slice(0, 22))}</button>`).join("")}</div>
+  return `${gsRow(ttOf(cur.id))}<div class="row ttop" id="ttTop">${clashNote()}<div class="chips hlwl">${HLS.map(h => `<button class="chip" aria-pressed="${h.id === cur.id}" data-ttpick="${h.id}">${esc(h.text.slice(0, 22))}</button>`).join("")}</div>
     ${cur.tt ? ttEditor(cur) : ""}<div class="grid ttgrid">${ttCards(cur)}</div>
     <div class="chips" style="margin-top:8px">${chip("Sorok perkataan highlight dari caption video", S.hlHideCap !== false, 'id="hlHideCap"')}<button class="chip" data-gotab="Caption">+ Pilih perkataan (Caption)</button>${ttHidden().length ? `<button class="chip" id="ttUnhide">Pulihkan ${ttHidden().length} template</button>` : ""}</div></div>`;
 }
@@ -3901,7 +3932,7 @@ function ttShow(x) { if (playing || !x) return; const full = x.t + Math.min(x.d 
 function ttAuto() {
   if (!D || !hasCap() || !HLS.length) return false; const vis = ttVisible(); if (!vis.length) return false;
   const n = vis.some(q => String(q[0]) === String(S.ttLast)) ? S.ttLast : vis[0][0]; let ch = false; S.hlx = S.hlx || {};
-  HLS.forEach(h => { if (h.tt || ttOf(h.id)) return; S.stickers.push({ k: "e-hook" + n, hl: "w" + h.id, t: h.t, d: +Math.max(1.6, h.d).toFixed(2), x: .5, y: .5, s: .19, ...ttSplit(h.text), hsrc: h.text, items: [""], ty: 0, fx: "pop", hz: {}, tn: "hlw" }); S.hlx[h.id] = { ...(S.hlx[h.id] || {}), tt: 1 }; ch = true; });
+  HLS.forEach(h => { if (h.tt || ttOf(h.id)) return; S.stickers.push({ k: "e-hook" + n, hl: "w" + h.id, t: h.t, d: +Math.max(1.6, h.d).toFixed(2), x: .5, y: .5, s: .19, ...ttSplit(h.text), hsrc: h.text, items: [""], ty: 0, fx: "pop", hz: {}, tn: "hlw", ...((S.hlx[h.id] || {}).bh ? { bh: 1, ty: -260 } : {}) }); S.hlx[h.id] = { ...(S.hlx[h.id] || {}), tt: 1 }; ch = true; });
   return ch;
 }
 let ttRefT = 0;
@@ -4703,7 +4734,7 @@ const SB_OF = {}, TAB_OF = {};
 const tabOf = x => x && x.k === "e-cut" ? "Potong" : x && x.hl ? "Highlight" : x && x.k.startsWith("e-hook") ? "Title" : inFx(x) ? "Effects" : "Sticker";   // hook is edited in Title, never in Effects
 const sbTabs = () => `<div class="btabs">${BT.map(([k, n]) => `<button class="btab" aria-selected="${k === bTab}" data-bt="${k}">${n}</button>`).join("")}</div>`;
 const TAB_IC = { Potong: ["i-split", "Cut"], Title: ["i-title", "Title"], Caption: ["i-cc", "Caption"], Highlight: ["i-hl", "Highlight"], Effects: ["i-fx", "Effects"], Sticker: ["i-star", "Stickers"], Bunyi: ["i-note", "Sounds", 1], Warna: ["i-adjust", "Adjust", 1], "Style Board": ["i-palette", "Style", 1], Siap: ["i-up", "RENDER"] };
-function drawTabs() { $("tabs").innerHTML = TABS().map(t => { const ic = TAB_IC[t]; return `<button class="tab${ic[2] ? " ictab" : ""}" role="tab" aria-selected="${t === tab}" data-tab="${t}" aria-label="${ic[1]}" title="${ic[1]}"><svg class="ic"><use href="#${ic[0]}"/></svg><span class="tlab">${ic[1]}</span></button>`; }).join(""); }
+function drawTabs() { $("tabs").innerHTML = TABS().map(t => { const ic = TAB_IC[t]; return `<button class="tab${ic[2] ? " ictab" : ""}${t === "Highlight" && D && hlClash() ? " clash" : ""}" role="tab" aria-selected="${t === tab}" data-tab="${t}" aria-label="${ic[1]}" title="${ic[1]}"><svg class="ic"><use href="#${ic[0]}"/></svg><span class="tlab">${ic[1]}</span></button>`; }).join(""); }
 function unsureLeft() { return S.words.filter(w => w.unsure && !w.fixed).length; }
 function leftText() { const n = unsureLeft(); return n ? `${n} perkataan bertitik perlu disemak` : "Tiada perkataan bertitik lagi"; }
 function voNote() {
@@ -4854,7 +4885,7 @@ const FX_FAMILY = [
   ["Number", ["e-num", "e-tiles", "e-cal", "e-chart"]],
   ["Photo", ["e-polg", "e-polt", "e-pola", "e-fbreak", "e-wipe", "e-stack", "e-fan", "e-phone", "e-cardrow"]],
   ["B-roll", ["e-cut"]],   /* p33 */
-  ["HUD", ["e-vfind", "e-chap", "e-scram", "e-meter", "e-neon", "e-illus"]],   /* p36 */
+  ["HUD", ["e-vfind", "e-chap", "e-meter", "e-illus"]],   /* p36 */
   ["USP scene", ["e-uspa", "e-uspg", "e-usph", "e-uspm", "e-uspb4"]],
   ["End card", ["e-endc", "e-endc2", "e-endc3", "e-endc4"]]
 ];
@@ -5776,6 +5807,7 @@ document.addEventListener("click", e => {
   if (d.hmove) return (hlSet("fx", d.hmove), drawPanel());
   if (d.ttw !== undefined) { if (ttHeld) { ttHeld = false; return; } return ttTapWord(+d.tti, +d.ttw, false); }   /* p52 */
   if (d.ttz) { const x = ttOf(+d.tti); if (!x) return; snapshot(); x.hz = { ...(x.hz || {}), [d.ttz]: Math.max(40, Math.min(220, ((x.hz || {})[d.ttz] || 100) + +d.ttzd)) }; x.tn = ttTn(x); touched(); ttShow(x); drawStickers(); return drawPanel(); }
+  if (d.clash) return clashDo(d.clash);   /* p73 */
   if (d.tttab) { ttTab = d.tttab; ttOpen = ""; return drawPanel(); }   /* p70 */
   if (d.clen) { const c = S.clips[sel]; if (!c) return; if (playing) stop(); snapshot();   /* p72 */
     const max = c.srcMax - c.srcMin, len = c.out - c.in, nl = d.clen === "max" ? max : Math.max(.3, Math.min(max, len + +d.clen * (c.sp || 1)));
