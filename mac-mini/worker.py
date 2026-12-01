@@ -69,6 +69,44 @@ def find_tool(name, extra=()):
     return shutil.which(name)
 
 
+def ed_clean(sheet, vid, log=None):
+    """1 Dis 2026 (Mira: "Buang"): sebaik final siap, salinan kerja Editor video tu dibuang ke Trash (boleh pulih):
+    folder Drive EDITOR PWA/<id> (proxy, poster, gambar; fail kongsi _shared TAK disentuh), draf mp4 di Drive, dan folder `page` di Mac mini.
+    Video final (00. SIAP POST + Drive), project.json, edit yang disimpan dan footage asal TAK disentuh. Doc edpwa kekal dengan `cleaned`."""
+    log = log or logging.getLogger("worker")
+    vid = re.sub(r"[^a-z0-9-]", "", str(vid or ""))
+    d = sheet.call("dget", path="edpwa/" + vid).get("doc") or {}
+    if not vid or d.get("final") != "siap" or d.get("cleaned") or d.get("finStatus") == "proses":
+        return False
+    done = []
+    try:
+        if d.get("files"):
+            fid = sheet.call("dpath", base="studio", path=["EDITOR PWA", vid])["id"]
+            sheet.call("dtrash", id=fid); done.append("Drive")
+    except Exception as e:
+        log.warning("ed_clean %s: Drive tak dapat dibuang: %s", vid, e)
+    try:
+        did = (d.get("draft") or {}).get("id")
+        if did:
+            sheet.call("dtrash", id=did); done.append("draf")
+    except Exception as e:
+        log.warning("ed_clean %s: draf tak dapat dibuang: %s", vid, e)
+    try:
+        pg = os.path.realpath(str(d.get("dir") or ""))
+        root = os.path.realpath(os.path.expanduser("~/Desktop/WORK 2026/CLAUDE EDITS"))
+        if os.path.basename(pg) == "page" and pg.startswith(root + os.sep) and os.path.isdir(pg):
+            dst = os.path.expanduser("~/.Trash/editor-page-%s-%s" % (vid[:50], time.strftime("%m%d%H%M%S")))
+            shutil.move(pg, dst); done.append("page")
+    except Exception as e:
+        log.warning("ed_clean %s: folder page tak dapat dibuang: %s", vid, e)
+    cur = sheet.call("dget", path="edpwa/" + vid).get("doc") or d
+    cur.pop("files", None)
+    cur.update({"cleaned": int(time.time() * 1000), "n": 0})
+    sheet.call("dset", path="edpwa/" + vid, data=cur)
+    log.info("Salinan kerja Editor dibuang (%s): %s", ", ".join(done) or "tiada apa", vid)
+    return True
+
+
 def rc_cli(cli):
     """1 Dis 2026: sesi yang Mira kawal dari phone (--remote-control) perlukan LOGIN BIASA claude.ai.
     bin/claude (token 1 tahun, 29 Nov) tak boleh buka Remote Control, jadi link chat tak pernah keluar.
@@ -827,6 +865,11 @@ def editor_autosync(sheet, files):
                 d = dict(d, final="siap")
                 sheet.call("dset", path=pth, data=d); _edsync["docs"][pth] = d
                 log.info("Tab Editor: %s final (%s)", pth, fn)
+                try:
+                    ed_clean(sheet, pth.split("/", 1)[1], log)   # 1 Dis: final siap = salinan kerja Editor dibuang
+                    _edsync["docs"].pop(pth, None)
+                except Exception as e:
+                    log.warning("ed_clean gagal (tak kritikal): %s", e)
 
 
 def push_scan(sheet, force=False):
