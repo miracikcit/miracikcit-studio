@@ -1185,3 +1185,10 @@ button.sellb.on.h:not(.sellg *){border-radius:999px}
 .trhk{display:flex;flex-wrap:wrap;gap:6px}.trhk span{font-size:12px;padding:4px 9px;border-radius:999px;background:rgba(222,212,255,.7);color:#4A33A0}
 .trq{display:grid;gap:4px;padding:8px 0;border-top:1px solid var(--line)}.trq p{margin:0;font-size:13px}.trq .btns{justify-content:flex-end}
 .trtm{width:96px;height:32px}
+
+/* 1 Dis 2026 (Mira: "button yang tulisan terkeluar dari pill tolong adjust"): butang kad Edit tak lagi dihimpit dalam satu baris. Butang berteks kekal saiz teksnya
+   dan turun ke baris baru bila tak muat; ikon kekal bulat. Untuk semua kad (sekarang dan akan datang). */
+.btns.tem{flex-wrap:wrap;row-gap:8px}
+.btns.tem>.btn:not(.icon),.btns.tem>a.btn{flex:1 1 auto;min-width:max-content;max-width:100%;overflow:visible;text-overflow:clip;letter-spacing:.1em;padding-left:14px;padding-right:14px}
+.btns.tem>.btn.icon{flex:none}
+.edparts .btn.sm{letter-spacing:.08em;white-space:nowrap}

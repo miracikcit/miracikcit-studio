@@ -7,7 +7,9 @@ const brCfg=()=>Object.assign({home:BR_HOME,away:''},((S.settings||{}).broll)||{
 const dThumb=id=>id?`https://drive.google.com/thumbnail?id=${encodeURIComponent(id)}&sz=w320`:'';
 const dView=id=>'https://drive.google.com/file/d/'+encodeURIComponent(id)+'/view';
 const gb=b=>b?(b/1073741824>=1?(b/1073741824).toFixed(1)+' GB':Math.round(b/1048576)+' MB'):'';
-const brPending=b=>b&&['precut','ready','backup'].includes(b.status);
+/* 1 Dis 2026: B-roll projek yang videonya dah siap (final / published) tak lagi minta swipe */
+const brGone=b=>{const k=String(b.project||b.key||'');if(!k||(typeof multiKey==='function'&&multiKey(k)))return false;return !!(edAllFin(k)||edFinal(k)||(typeof isPublishedName==='function'&&isPublishedName(k.split('/').pop())))};
+const brPending=b=>b&&['precut','ready','backup'].includes(b.status)&&!brGone(b);
 function thumbImg(id,extra){return id?`<img src="${esc(dThumb(id))}" alt="" loading="lazy" referrerpolicy="no-referrer"${extra||''}>`:'<span class="noth"></span>'}
 V.footage=()=>{const seg=['stok','disk'].includes(ui.ftSeg)?ui.ftSeg:'all';   /* 28 Nov: Semua footage jadi utama */
   const segs=[['all','Semua footage'],['disk','B-roll & ruang'],['stok','Stok klip']];

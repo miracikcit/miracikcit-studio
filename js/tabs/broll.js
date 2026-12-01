@@ -115,7 +115,7 @@ function brSubRow(s,c){const b=s.b;const busy=ui.ftBusy&&(ui.ftBusy[s.rel]||(b&&
   else if(s.st==='siap'){txt='✓ '+(b.kept||(b.clips||[]).length||0)+' klip dalam library';col='var(--ok)'}
   else{const [t,cl,pct,run]=brState(b);txt=t;col=cl;if(run)act=ldr('Final',pct)}
   return `<div class="brrow"><div style="flex:1;min-width:0"><strong>${esc(nm)}</strong><span class="meta" style="display:block;color:${col}">${esc(txt)}</span></div>${act}${b&&s.st!=='belum'&&s.st!=='precut'?ext:''}</div>`}
-function brProjectsView(){const c=brCfg();const L=brProjects();
+function brProjectsView(){const c=brCfg();const L=brProjects().filter(p=>!brGone({project:p.key}));   /* 1 Dis: projek yang videonya dah siap tak lagi minta swipe */
   const card=p=>{const belum=p.subs.filter(s=>s.st==='belum').length;const busy=ui.ftBusy&&ui.ftBusy[p.key];const prod=p.subs.some(s=>s.b&&s.b.type==='product');
     return `<div class="card glass"><div class="rowh" style="align-items:center">${fnoBadge(fno(p.stage))}<div style="flex:1;min-width:0"><h3>${esc(p.name)}</h3><div class="meta">${esc(String(p.stage).replace(/^\d+\.\s*/,''))}${p.subs.length>1?' · '+p.subs.length+' folder':''}</div></div></div>
      ${p.subs.map(s=>brSubRow(s,c)).join('')}
