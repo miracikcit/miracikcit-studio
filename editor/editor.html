@@ -2010,7 +2010,7 @@ body > .fbpill { position: fixed; right: 10px; top: 10px; z-index: 60; padding: 
 .fbprog i { display: block; height: 100%; background: var(--brown); border-radius: 3px; transition: width .4s ease; }
 .fbbusy span { font: 600 12px var(--display); }
 </style>
-<link rel="stylesheet" href="../../ed-capcut.css?v=598e6818d4">
+<link rel="stylesheet" href="../../ed-capcut.css?v=81f5aae992">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="i-fback" viewBox="0 0 24 24"><path d="M15 6L7 12l8 6z" fill="currentColor"/><path d="M18 5v14"/></symbol>
@@ -2125,9 +2125,9 @@ body > .fbpill { position: fixed; right: 10px; top: 10px; z-index: 60; padding: 
 <audio id="vo" preload="metadata"></audio>
 <audio id="bgm" loop preload="none"></audio>
 
-<script src="../../../js/config.js?v=598e6818d4"></script>
-<script src="../../../js/runtime.js?v=598e6818d4"></script>
-<script src="../../ed-boot.js?v=598e6818d4"></script>
+<script src="../../../js/config.js?v=81f5aae992"></script>
+<script src="../../../js/runtime.js?v=81f5aae992"></script>
+<script src="../../ed-boot.js?v=81f5aae992"></script>
 <script>
 const T0 = performance.now(), DIAG = { id: Date.now().toString(36), ua: navigator.userAgent.slice(0, 120), w: innerWidth, marks: {}, long: [], taps: [] };
 const mark = n => { DIAG.marks[n] = Math.round(performance.now() - T0); };
@@ -2986,7 +2986,7 @@ function cutShareIn() {
   if (!n) return;
   XC.via = 1; if (sel >= S.clips.length) sel = 0; touched(); draw(); seek(Math.min(pos, endT() - .05));
   const after = histNow();
-  actBar(`${n} potongan dari video lain dipakai di sini (${secs.toFixed(1)} s)`, "Batalkan", () => {
+  actBar(`${n} potongan ikut video lain (${secs.toFixed(1)} s)`, "Batalkan", () => {
     if (histNow() !== after) return toast("Ada edit baru selepas tu. Guna Undo untuk pulihkan.");
     if (!histApply(before)) return; if (undoStack[undoStack.length - 1] === before) undoStack.pop();
     toast("Dibatalkan. Potongan tu tak akan dipakai lagi dalam video ni"); }, 15000);
