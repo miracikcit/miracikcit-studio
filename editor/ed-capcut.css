@@ -534,3 +534,8 @@ html.pwa #words .sgerr span { flex: 1 1 auto; min-width: 0; }
 html.pwa #words .sgerr button { flex: 0 0 auto; border: 0; border-radius: 8px; padding: 7px 10px; background: #ef7d7d; color: #2a0c0c; font: 700 12px var(--display); cursor: pointer; }
 html.pwa #words .sgerr button[data-sgx] { background: none; color: #f6b3b3; padding: 7px 8px; font-size: 16px; line-height: 1; }
 @media (prefers-reduced-motion: reduce) { html.pwa #panel > .cccap #ccSug .sgspin, html.pwa #words .sgc.flash { animation: none; } }
+/* p66b (1 Dis, Mira: "tak nak tulisan nombor, nak low medium high ikut warna"): lencana token = titik warna sahaja. Hijau rendah (<10k), kuning sederhana (<100k), merah tinggi. % semasa menunggu kekal. */
+html.pwa #panel > .cccap #ccSug .sgtok.sgdot { top: -3px; left: 23px; width: 11px; height: 11px; padding: 0; border: 2px solid #14151d; box-sizing: border-box; }
+html.pwa #panel > .cccap #ccSug .sgdot.t-lo { background: #7fd49a; }
+html.pwa #panel > .cccap #ccSug .sgdot.t-md { background: #f0c95a; }
+html.pwa #panel > .cccap #ccSug .sgdot.t-hi { background: #ef7d7d; }

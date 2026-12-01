@@ -2010,7 +2010,7 @@ body > .fbpill { position: fixed; right: 10px; top: 10px; z-index: 60; padding: 
 .fbprog i { display: block; height: 100%; background: var(--brown); border-radius: 3px; transition: width .4s ease; }
 .fbbusy span { font: 600 12px var(--display); }
 </style>
-<link rel="stylesheet" href="../../ed-capcut.css?v=888f609c66">
+<link rel="stylesheet" href="../../ed-capcut.css?v=b222b8bca1">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="i-fback" viewBox="0 0 24 24"><path d="M15 6L7 12l8 6z" fill="currentColor"/><path d="M18 5v14"/></symbol>
@@ -2125,9 +2125,9 @@ body > .fbpill { position: fixed; right: 10px; top: 10px; z-index: 60; padding: 
 <audio id="vo" preload="metadata"></audio>
 <audio id="bgm" loop preload="none"></audio>
 
-<script src="../../../js/config.js?v=888f609c66"></script>
-<script src="../../../js/runtime.js?v=888f609c66"></script>
-<script src="../../ed-boot.js?v=888f609c66"></script>
+<script src="../../../js/config.js?v=b222b8bca1"></script>
+<script src="../../../js/runtime.js?v=b222b8bca1"></script>
+<script src="../../ed-boot.js?v=b222b8bca1"></script>
 <script>
 const T0 = performance.now(), DIAG = { id: Date.now().toString(36), ua: navigator.userAgent.slice(0, 120), w: innerWidth, marks: {}, long: [], taps: [] };
 const mark = n => { DIAG.marks[n] = Math.round(performance.now() - T0); };
@@ -2818,6 +2818,8 @@ function capShareOut() {
 const CS = { on: 0, doc: null, busy: false, t0: 0, pct: 0, real: 0, seen: false, tk: 0, pt: 0, err: null, arm: 0, at: -1, hear: 0 };
 const csAt = d => (d && (d.ut || d.at)) || 0;
 const csK = n => (n / 1000).toFixed(1).replace(/\.0$/, "") + "k";
+const csTier = n => n < 10000 ? ["lo", "rendah"] : n < 100000 ? ["md", "sederhana"] : ["hi", "tinggi"];   /* p66b (Mira): penunjuk token = WARNA sahaja (hijau / kuning / merah), tiada nombor. Had sama dengan tok() Studio */
+const csDot = n => `<span class="sgtok sgdot t-${csTier(n)[0]}"></span>`;
 const csEst = () => 1500 + 3 * ((D && D.words) || []).length;   /* diukur 1 Dis: ~1.2k tetap + ~3 token setiap perkataan + ~0.3k jawapan */
 const csHead = () => { try { if (window.ED_CAPHEAD) window.ED_CAPHEAD(); } catch (e) {} };
 function capSugStart() {
@@ -2834,8 +2836,8 @@ function csBtn() {
   const star = '<svg class="sgi" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1l1.6 4.4L14 7l-4.4 1.6L8 13l-1.6-4.4L2 7l4.4-1.6z"/></svg>';
   if (CS.busy) return { c: "busy", l: "Claude sedang semak ejaan", h: `<span class="sgspin"></span><span class="sgtok">${Math.round(CS.pct)}%</span>` };
   const n = csList().length, u = (CS.doc && CS.doc.usage) || {}, est = csK(csEst()), used = csK((u.in || 0) + (u.out || 0));
-  if (CS.doc && n) return { c: "cnt", l: `${n} cadangan ejaan, semakan guna ${used} token. Tekan untuk lompat ke cadangan seterusnya`, h: `<b>${n}</b><span class="sgtok">${used}</span>` };
-  return { c: CS.doc ? "done" : "", l: `Semak ejaan dengan Claude Sonnet, anggaran ${est} token`, h: `${star}<span class="sgtok">~${est}</span>` };
+  if (CS.doc && n) return { c: "cnt", l: `${n} cadangan ejaan, semakan guna ${used} token. Tekan untuk lompat ke cadangan seterusnya`, h: `<b>${n}</b>${csDot((u.in || 0) + (u.out || 0))}` };
+  return { c: CS.doc ? "done" : "", l: `Semak ejaan dengan Claude Sonnet, token ${csTier(csEst())[1]} (anggaran ${est})`, h: `${star}${csDot(csEst())}` };
 }
 function csPaint() {
   csHead();
