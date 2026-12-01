@@ -2018,7 +2018,7 @@ body > .fbpill { position: fixed; right: 10px; top: 10px; z-index: 60; padding: 
 .ttgap { display: flex; gap: 8px; align-items: center; }
 .ttgap input { flex: 1; min-width: 0; }
 </style>
-<link rel="stylesheet" href="../../ed-capcut.css?v=0534174e82">
+<link rel="stylesheet" href="../../ed-capcut.css?v=a98e40a22a">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="i-fback" viewBox="0 0 24 24"><path d="M15 6L7 12l8 6z" fill="currentColor"/><path d="M18 5v14"/></symbol>
@@ -2133,9 +2133,9 @@ body > .fbpill { position: fixed; right: 10px; top: 10px; z-index: 60; padding: 
 <audio id="vo" preload="metadata"></audio>
 <audio id="bgm" loop preload="none"></audio>
 
-<script src="../../../js/config.js?v=0534174e82"></script>
-<script src="../../../js/runtime.js?v=0534174e82"></script>
-<script src="../../ed-boot.js?v=0534174e82"></script>
+<script src="../../../js/config.js?v=a98e40a22a"></script>
+<script src="../../../js/runtime.js?v=a98e40a22a"></script>
+<script src="../../ed-boot.js?v=a98e40a22a"></script>
 <script>
 const T0 = performance.now(), DIAG = { id: Date.now().toString(36), ua: navigator.userAgent.slice(0, 120), w: innerWidth, marks: {}, long: [], taps: [] };
 const mark = n => { DIAG.marks[n] = Math.round(performance.now() - T0); };
@@ -3343,6 +3343,24 @@ const HOOKS = [[1, "H1 Serif + skrip", "Serif besar, tulisan tangan kecil."], [2
   ["a", "Ha Majalah", "Huruf tinggi mustard, serif kecil, putih besar."], ["b", "Hb Typewriter kertas", "Typewriter merah atas kertas."], ["c", "Hc Huruf jarang", "Huruf besar nipis, jarak lebar."],
   ["d", "Hd Kuning pucat", "Bold kuning pucat besar, serif italic, sari kata kecil."], ["e", "He Pastel warna-warni", "Setiap baris warna pastel lain."], ["f", "Hf Bold + tandatangan", "Bold, tulisan tandatangan bertindih, serif nipis."],
   /* p38: gaya reel unboxing */ ["g", "Hg Kata gergasi", "Kecil atas kiri, perkataan putih gergasi, kecil bawah kanan.", true], ["h", "Hh Kata berus", "Perkataan besar font berus, baris kecil tebal.", true], /* p42 */ ["i", "Hi Lilac 3D", "Bold lilac rapat, perkataan putih berbayang 3D.", true], /* p39 */ ["x", "Hx Set saya", "Asas putih untuk set font dari Font Library.", true]];
+/* p71: tajuk yang dibuat sebagai effect "Tajuk slam" (e-slam, keluarga Trend) dipindah jadi Tajuk sebenar. Teks dipecah ikut ttSplit, label kecil jadi label (pill), gerakan Slam. */
+const slamT = () => hookFx() ? null : S.stickers.find(x => x.k === "e-slam" && x.t < 1) || null;
+/* baris besar = kumpulan huruf BESAR (dengan nombor di sebelahnya), cth "3 BULAN Pakai Masih Gebu" = besar "3 BULAN", bawah "Pakai Masih Gebu"; tiada / semua huruf besar = ttSplit */
+function slamSplit(t) {
+  const W = String(t || "").trim().split(/\s+/).filter(Boolean), cap = w => /[A-Z]{2,}/.test(w) && w === w.toUpperCase(), num = w => /^[0-9RM%.,+x-]+$/.test(w);
+  let i = W.findIndex(cap); if (i < 0) return ttSplit(W.join(" "));
+  let j = i; while (j + 1 < W.length && (cap(W[j + 1]) || num(W[j + 1]))) j++; while (i > 0 && num(W[i - 1])) i--;
+  if (i === 0 && j === W.length - 1 && W.length > 3) return ttSplit(W.join(" "));
+  return { a: W.slice(0, i).join(" "), text: W.slice(i, j + 1).join(" "), b: W.slice(j + 1).join(" ") };
+}
+function slamToHook(y, card) {
+  if (!y || y.k !== "e-slam" || hookFx()) return false; snapshot();
+  const c = String(card || S.ttLast || 1), v = vSkin(c), sp = slamSplit(y.text);
+  const lab = y.a || ""; ["sk", "tn", "hz", "hx", "ff", "hw", "fset", "al", "ol"].forEach(f => delete y[f]);
+  Object.assign(y, { k: "e-hook" + (/^[0-9a-z]$/i.test(vBase(c)) ? vBase(c) : 1), t: 0, x: .5, y: .5, s: .19, a: sp.a || "", text: sp.text || "", b: sp.b || "", items: [lab], ty: 0, fx: "slam" });
+  if (v.sk) y.sk = v.sk; if (v.tn) y.tn = v.tn;
+  stSel = -1; touched(); tab = "Title"; ttTab = "susun"; draw(); ttTidy(y, true); drawPanel(); toast("Tajuk dipindah ke tab Tajuk"); hookDemo(); return true;
+}
 const HOOK_FX = [["pop", "Pop"], ["rise", "Naik"], ["slam", "Slam"], ["blur", "Blur in"], ["slide", "Slide"]];
 /* replay the title on the video right after any Title button */
 function hookDemo() {
@@ -3676,9 +3694,11 @@ function ffCss(L) {
   return s;
 }
 const ffOf = (x, k) => ffCss((x.ff || {})[k]);
-const ttOf = id => S.stickers.find(x => x.hl === "w" + id);
+const ttOf = id => id === "hook" || id !== id ? hookFx() : S.stickers.find(x => x.hl === "w" + id);   /* p71: "hook" / NaN = Tajuk utama */
 const ttTn = x => { const z = x.hz || {}, m = x.hx || {}, n = v => v < 0 ? "m" + -v : "" + v;
-  return ["hlw", ...["a", "b", "c"].flatMap(k => { const o = m[k] || {}; return [z[k] && z[k] !== 100 ? `z${k}-${z[k]}` : "", o.x ? `x${k}-${n(o.x)}` : "", o.y ? `y${k}-${n(o.y)}` : "", o.c ? `k${k}-${o.c}` : ""]; })].filter(Boolean).join(" "); };
+  /* p71: Tajuk utama (tiada x.hl) kekalkan token pertama tn (tona skin, cth "rose") dan TIADA hlw (bayang gelap .hs kekal); tiada laras = "" */
+  const t0 = String(x.tn || "").split(" ")[0], base = x.hl ? "hlw" : (t0 && t0 !== "hlw" && !/^[xyzk][abc]-/.test(t0) ? t0 : "x");
+  const out = [base, ...["a", "b", "c"].flatMap(k => { const o = m[k] || {}; return [z[k] && z[k] !== 100 ? `z${k}-${z[k]}` : "", o.x ? `x${k}-${n(o.x)}` : "", o.y ? `y${k}-${n(o.y)}` : "", o.c ? `k${k}-${o.c}` : ""]; })].filter(Boolean); return !x.hl && out.length === 1 && base === "x" ? "" : out.join(" "); };
 const TTCOL = [["", "Asal"], ["white", "#ffffff"], ["black", "#1d1b1a"], ["pink", "#f6a8d8"], ["yellow", "#fdf4a0"], ["mint", "#bfe8e3"], ["blue", "#a9c6ff"], ["red", "#e5484d"], ["orange", "#f7a35c"], ["purple", "#c8a8f0"], ["brown", "#8a6a52"]];
 let ttLine = "b";
 function hlTtSync() {   // sticker ikut masa perkataan; buang bila perkataan tak lagi highlight
@@ -3783,7 +3803,20 @@ function ttEditor(h) {
   const gapV = x.a && (x.text || x.b) ? -(((x.hx || {}).a || {}).y || 0) : (((x.hx || {}).c || {}).y || 0);
   const gap = lines.length > 1 ? `<label class="lab">Jarak baris <b id="ttv_gap_${id}">${gapV}</b></label><div class="ttgap"><input type="range" min="-40" max="40" step="1" data-ttf="gap" data-tti="${id}" value="${gapV}" aria-label="Jarak baris"><button class="chip" data-tttidy="${id}">Kemas</button></div>` : "";
   let body = "";
-  if (ttTab === "susun") body = ttWordRow(h) + (h.ids.length > 1 ? sPecah() : "") + (ttCanMerge(h) ? `<div class="chips"><button class="chip" data-ttmerge="${id}">Gabung dengan highlight seterusnya</button></div>` : "")
+  const isHook = id === "hook";   /* p71: Tajuk utama guna kawalan tajuk sedia ada (hookPill, data-tp, data-tout, hookDur, data-hfx) supaya caption dan garis masa ikut */
+  if (isHook) {
+    const inp = (f, nm, ph) => `<label class="ttin"><span class="lab">${nm}</span><input type="text" data-ttf="${f}" data-tti="hook" value="${esc(x[f] || "")}" placeholder="${ph}" aria-label="${nm}" style="font-size:16px;padding:8px 11px;border-radius:10px;border:1px solid rgba(0,0,0,.15)"></label>`;
+    const posOf = x.al === "l" ? "left" : x.al === "r" ? "right" : (x.y ?? .5) < .34 ? "top" : (x.y ?? .5) > .6 ? "bot" : "mid";
+    if (ttTab === "susun") body = `${inp("a", "Baris atas", "Tambah baris atas")}${inp("text", "Tajuk besar", "Tajuk")}${inp("b", "Baris bawah", "Tambah baris bawah")}
+      <label class="ttin"><span class="lab">Label</span><input id="hookPill" type="text" value="${esc((x.items || [])[0] || "")}" placeholder="Tambah label, cth nama produk" aria-label="Label" style="font-size:16px;padding:8px 11px;border-radius:10px;border:1px solid rgba(0,0,0,.15)"></label>${ttWordRow(h)}`;
+    else if (ttTab === "rupa") body = `${rows}<div class="chips ttmore">${FS.fonts.length ? btn("font", "Font") : ""}${chip("Filled", !x.ol, 'data-tout="0"')}${chip("Outline", !!x.ol, 'data-tout="1"')}</div>${ttOpen === "font" && FS.fonts.length ? sFont() : ""}`;
+    else if (ttTab === "letak") { const P = sPos(), cut = lines.length > 1 ? P.indexOf(lineChips) : -1;
+      body = `<div class="chips">${chip("Atas", posOf === "top", 'data-tp="top"')}${chip("Tengah", posOf === "mid", 'data-tp="mid"')}${chip("Bawah", posOf === "bot", 'data-tp="bot"')}${chip("Kiri", posOf === "left", 'data-tp="left"')}${chip("Kanan", posOf === "right", 'data-tp="right"')}</div>`
+        + (cut > 0 ? P.slice(0, cut) + gap + P.slice(cut) : P + gap) + (bhChip(x, "hook") ? `<div class="chips">${bhChip(x, "hook")}</div>` : ""); }
+    else body = `<label class="lab" for="hookDur">Tempoh tajuk: <span id="hookDurV">${x.d.toFixed(1)} s</span></label><input id="hookDur" type="range" min="15" max="60" step="1" value="${Math.round(x.d * 10)}">
+      <span class="lab">Gerakan</span><div class="chips">${HOOK_FX.map(([f, nm]) => chip(nm, (x.fx || "pop") === f, `data-hfx="${f}"`)).join("")}<button class="chip" id="hookReplay">▶ Main semula</button></div>`;
+  }
+  else if (ttTab === "susun") body = ttWordRow(h) + (h.ids.length > 1 ? sPecah() : "") + (ttCanMerge(h) ? `<div class="chips"><button class="chip" data-ttmerge="${id}">Gabung dengan highlight seterusnya</button></div>` : "")
     || `<div class="chips"><button class="chip" data-gotab="Caption">+ Pilih perkataan (Caption)</button></div>`;
   else if (ttTab === "rupa") body = `${rows}<div class="chips ttmore">${btn("tulis", "Tulis")}${FS.fonts.length ? btn("font", "Font") : ""}</div>${ttOpen === "tulis" ? sTulis() : ttOpen === "font" && FS.fonts.length ? sFont() : ""}`;
   else if (ttTab === "letak") { const P = sPos(), cut = lines.length > 1 ? P.indexOf(lineChips) : -1;   /* Jarak baris di antara kawalan seluruh highlight dan laras satu baris */
@@ -4681,7 +4714,7 @@ function bPanel(only) {
     const posOf = hx ? (hx.al === "l" ? "left" : hx.al === "r" ? "right" : (hx.y ?? .5) < .34 ? "top" : (hx.y ?? .5) > .6 ? "bot" : "mid") : st.titlePos, out = hx ? !!hx.ol : st.titleOutline;
     const smp = hx || { a: plain, text: keyW, b: "", items: [""] };
     const hkList = fillCat("hook:", HOOKS.map(h => [String(h[0]), h[1], h[2], {}])).map(r => [r[0], r[1], r[2], r[4]]);
-    const hkCard = ([n, nm, ds, isNew]) => { const b = vBase(n), v = vSkin(n), on = !!hx && hx.k === "e-hook" + b && (hx.sk || "") === v.sk && (hx.tn || "") === v.tn; return `<div class="opt"><button class="mini hk${skCls(n)}" aria-pressed="${on}" ${hx ? `data-hks="${n}"` : `data-hadd="e-hook${b}"`} aria-label="Guna ${nm}"><div>${effectHTML({ ...smp, k: "e-hook" + b, al: "", ol: 0, fx: "" }, photoUrl)}</div></button>${isNew ? `<span class="newtag">baru</span>` : ""}<h3>${nm}</h3><p>${ds}</p>${lk("hook:" + n)}</div>`; };
+    const hkCard = ([n, nm, ds, isNew]) => { const b = vBase(n), v = vSkin(n), on = !!hx && hx.k === "e-hook" + b && (hx.sk || "") === v.sk && (hx.tn || "") === v.tn; return `<div class="opt"><button class="mini hk${skCls(n)}" aria-pressed="${on}" ${hx ? `data-hks="${n}"` : slamT() ? `data-slamhk="${n}"` : `data-hadd="e-hook${b}"`} aria-label="Guna ${nm}"><div>${effectHTML({ ...smp, k: "e-hook" + b, al: "", ol: 0, fx: "" }, photoUrl)}</div></button>${isNew ? `<span class="newtag">baru</span>` : ""}<h3>${nm}</h3><p>${ds}</p>${lk("hook:" + n)}</div>`; };
     main = `${hx ? `<div class="row"><label class="lab" for="hookIn">Teks tajuk (pisahkan baris dengan /)</label><input id="hookIn" type="text" value="${esc([hx.a || "", hx.text || "", hx.b || ""].join(" / "))}">
         <label class="lab" for="hookPill">Nama produk</label><input id="hookPill" type="text" value="${esc((hx.items || [])[0] || "")}">
         <label class="lab" for="hookSize">Saiz tajuk: <span id="hookSizeV">${Math.round((hx.s || .19) / .19 * 100)}%</span></label><input id="hookSize" type="range" min="60" max="140" step="2" value="${Math.round((hx.s || .19) / .19 * 100)}">
@@ -4693,6 +4726,9 @@ function bPanel(only) {
       ${gsRow(smp)}
       <div class="row"><span class="lab">Animasi tajuk</span>${hx ? `<div class="chips">${HOOK_FX.map(([id, nm]) => chip(nm, (hx.fx || "pop") === id, `data-hfx="${id}"`)).join("")}</div>` : `<div class="grid">${fxList("title").map(([id, x]) => fxCard("title", id, x, `<div style="font:700 15cqw var(--hf);color:#fff" data-fx="${id}">${fxUnits(keyW, id, 0).html}</div>`)).join("")}</div>`}</div>
       <div class="row"><button class="chip" id="hookReplay">▶ Main semula tajuk</button></div>`;
+    /* p71 */
+    if (hx) main = `<div class="row">${ttEditor({ id: "hook", ids: [], text: "" })}</div>${gsRow(smp)}`;
+    else if (slamT()) main = `<div class="row"><span class="lab">Tajuk video ni masih dalam Effects</span><div class="chips"><button class="chip" data-slamhk="" aria-pressed="true">Pindah "${esc(String(slamT().text || "").slice(0, 24))}" ke Tajuk</button></div></div>${main}`;
   } else if (key === "capStyle") {
     const modeTip = { frasa: "2–4 perkataan", short: "1–2 perkataan, ringkas dan jelas", single: "Keluar perkataan satu-satu", line: "Sehingga 4 perkataan, dua baris" }[S.capMode];
     main = `${gsRow()}<div class="row capset capset-a"><span class="lab" title="${modeTip}">Mod</span><div class="chips">${chip("Frasa", S.capMode === "frasa", 'data-cm="frasa"')}${chip("Short", S.capMode === "short", 'data-cm="short"')}${chip("Single", S.capMode === "single", 'data-cm="single"')}${chip("Line", S.capMode === "line", 'data-cm="line"')}</div></div>
@@ -4834,7 +4870,8 @@ function fxPanel() {
       ${(x.k.startsWith("e-usp") || x.k === "e-cut") && (D.broll || []).length ? `<span class="lab">${x.k === "e-cut" ? "Klip B-roll" : "Video belakang"}</span><div class="chips">${x.k === "e-cut" ? "" : chip("Tiada (guna gambar)", !x.vid, 'data-evid=""')}${D.broll.map(b => chip(b.n, x.vid === b.id, `data-evid="${b.id}"`)).join("")}</div>` : ""}
       ${o.ph ? `<span class="lab">Pilih ${o.ph} gambar${x.k === "e-usph" ? " (pertama = latar)" : ""}</span><div class="phgrid">${(D.photos || []).map(p => `<button data-eph="${p.id}" aria-pressed="${(x.photos || []).includes(p.id)}" aria-label="${esc(p.n)}"><img src="${photoUrl(p.id)}" alt="" loading="lazy"></button>`).join("")}</div>` : ""}
       ${x.k === "e-cut" ? "" : `<label class="lab" for="stSize">Saiz: <span id="stSizeV">${Math.round(x.s * 100)}%</span></label><input id="stSize" type="range" min="8" max="50" value="${Math.round(x.s * 100)}">`}${FX5.includes(x.k) ? fx5Form(x) : ""}
-      ${fam && x.k !== "e-cut" ? `<span class="lab">Tukar gaya</span><div class="grid etkgrid">${fam[1].filter(k => fxDef(k) && (ok("fx:" + k) || x.k === k)).map(k => { const f = fxDef(k); return `<div class="opt"><button class="mini ecard" data-etk="${k}" aria-pressed="${x.k === k}" aria-label="Tukar ke ${esc(f[1])}"><div>${fxPreview(vBase(k), { ...f[3], ...(x.text ? { text: x.text } : {}) })}</div></button><h3>${f[1]}</h3>${lk("fx:" + k)}</div>`; }).join("")}</div>` : ""}
+      ${x.k === "e-slam" && !hookFx() ? `<span class="lab">Tukar gaya tajuk</span><div class="grid etkgrid">${HOOKS.map(([n, nm]) => `<div class="opt"><button class="mini ecard hk" data-slamhk="${n}" aria-label="Jadikan tajuk ${esc(nm)}"><div>${effectHTML({ ...slamSplit(x.text || "Tajuk"), k: "e-hook" + n, items: [x.a || ""], al: "", ol: 0, fx: "" }, photoUrl)}</div></button><h3>${esc(nm)}</h3></div>`).join("")}</div>` : ""}
+      ${fam && x.k !== "e-cut" && !(x.k === "e-slam" && !hookFx()) ? `<span class="lab">Tukar gaya</span><div class="grid etkgrid">${fam[1].filter(k => fxDef(k) && (ok("fx:" + k) || x.k === k)).map(k => { const f = fxDef(k); return `<div class="opt"><button class="mini ecard" data-etk="${k}" aria-pressed="${x.k === k}" aria-label="Tukar ke ${esc(f[1])}"><div>${fxPreview(vBase(k), { ...f[3], ...(x.text ? { text: x.text } : {}) })}</div></button><h3>${f[1]}</h3>${lk("fx:" + k)}</div>`; }).join("")}</div>` : ""}
       <div class="chips">${bhChip(x, "st")}${gsFxOk(x) && (x.gs || GSETS.some(gsOn)) ? chip("Ikut set", !!x.gs, 'data-gsfx="1"') : ""}<button class="chip" data-minesave="1">Simpan sebagai templat</button><button class="chip" data-stdel="${stSel}">Buang effect ni</button></div>
       <span class="legend">Seret atas video untuk alih tempat. Tarik blok di baris Effects untuk alih masa dan tempoh.</span></div>`;
   }
@@ -5709,6 +5746,7 @@ document.addEventListener("click", e => {
   if (d.ttw !== undefined) { if (ttHeld) { ttHeld = false; return; } return ttTapWord(+d.tti, +d.ttw, false); }   /* p52 */
   if (d.ttz) { const x = ttOf(+d.tti); if (!x) return; snapshot(); x.hz = { ...(x.hz || {}), [d.ttz]: Math.max(40, Math.min(220, ((x.hz || {})[d.ttz] || 100) + +d.ttzd)) }; x.tn = ttTn(x); touched(); ttShow(x); drawStickers(); return drawPanel(); }
   if (d.tttab) { ttTab = d.tttab; ttOpen = ""; return drawPanel(); }   /* p70 */
+  if (d.slamhk !== undefined) { const y0 = S.stickers[stSel], y = y0 && y0.k === "e-slam" ? y0 : slamT(); if (!slamToHook(y, d.slamhk)) toast(hookFx() ? "Video ni dah ada Tajuk" : "Tiada tajuk untuk dipindah"); return; }   /* p71 */
   if (d.tttidy) { const x = ttOf(+d.tttidy); if (!x) return; snapshot(); const ok = ttTidy(x, false); touched(); drawPanel(); return toast(ok ? "Baris dikemas" : "Baris dah kemas"); }
   if (d.ttopen) { ttOpen = ttOpen === d.ttopen ? "" : d.ttopen; if (d.ttopen.startsWith("col:")) ttLine = d.ttopen.slice(4); return drawPanel(); }
   if (d.ttfx) { const x = ttOf(+d.tti); if (!x) return; snapshot(); x.fx = d.ttfx; touched(); drawPanel(); return ttDemo(x); }
@@ -5773,7 +5811,7 @@ document.addEventListener("click", e => {
   if (d.gstog) { gsOpen = !gsOpen; return drawPanel(); }
   if (d.gssave) return gsSave();   /* p43 */
   if (d.gsfx) { const x = S.stickers[stSel]; if (!x) return; snapshot(); if (x.gs) delete x.gs; else x.gs = (GSETS.find(gsOn) || GSETS[0]).fxf; touched(); drawStickers(); return drawPanel(); }
-  if (d.hks) { const hx = hookFx(); if (hx) { snapshot(); const v = vSkin(d.hks); hx.k = "e-hook" + vBase(d.hks); if (v.sk) hx.sk = v.sk; else delete hx.sk; if (v.tn) hx.tn = v.tn; else delete hx.tn; touched(); drawPanel(); return hookDemo(); } }
+  if (d.hks) { const hx = hookFx(); if (hx) { snapshot(); const v = vSkin(d.hks); hx.k = "e-hook" + vBase(d.hks); if (v.sk) hx.sk = v.sk; else delete hx.sk; if (v.tn) hx.tn = v.tn; else delete hx.tn; { const z = ttTn(hx); if (z) hx.tn = z; } touched(); drawPanel(); return hookDemo(); } }
   if (d.readd !== undefined) { snapshot(); const list = d.readd === "all" ? origMissing().map(m => m.i) : [+d.readd]; list.forEach(readdOrig); clearPick(); touched(); draw(); return toast(list.length > 1 ? `${list.length} effects ditambah balik` : "Effect ditambah balik"); }
   if (d.fp) { if (d.v === "buang" && (d.fp === "src" || d.fp === "list") && !canDeleteSrc()) return toast("Hanya masa render final video terakhir"); S.final[d.fp] = d.v; if (d.fp === "render" && !canDeleteSrc()) { S.final.src = "simpan"; S.final.list = "simpan"; } touched(); return drawPanel(); }
   if (b.id === "upload") { if (b.disabled || b.dataset.busy) return; return upload(b); }
