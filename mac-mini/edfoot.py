@@ -41,8 +41,9 @@ _DPATH = {}
 def _put(sh, vid, **kw):
     """Status kerja dalam doc edfoot/<vid>. 1 Dis 2026: setiap panggilan ke Studio ~2.5 s, jadi status "proses" (peratus) dihantar di BELAKANG supaya kerja tak menunggu;
     status akhir (sedia / error) dihantar terus. Nombor giliran pastikan status lama tak menimpa yang baru."""
+    path = kw.pop("_doc", None) or ("edfoot/" + vid)   # 1 Dis 2026: Semak Caption guna doc status sendiri (edcap/<vid>) supaya tak bertembung dengan kerja footage
     kw["at"] = int(time.time() * 1000)
-    st = _PUTS.setdefault(vid, {"seq": 0, "lock": threading.Lock()})
+    st = _PUTS.setdefault(path, {"seq": 0, "lock": threading.Lock()})
     st["seq"] += 1
     my = st["seq"]
 
@@ -51,7 +52,7 @@ def _put(sh, vid, **kw):
             if st["seq"] != my:
                 return
             try:
-                sh.call("dset", path="edfoot/" + vid, data=kw)
+                sh.call("dset", path=path, data=kw)
             except Exception:
                 if kw.get("status") != "proses":
                     raise
@@ -70,6 +71,9 @@ def run(inp, sheet, cfg, W):
     if not doc.get("dir") or not os.path.isdir(doc["dir"]):
         raise RuntimeError("Folder editor tak dijumpai dalam Mac mini")
     mode = inp.get("mode") or "list"
+    if mode == "capsemak":   # 1 Dis 2026: Semak Caption (Claude Sonnet low, ~2.5k token, hanya bila Mira tekan ✦); status dalam edcap/<vid>
+        import capsemak
+        return capsemak.start(inp, sheet, cfg, W, vid, doc, _put)
     _put(sheet, vid, mode=mode, status="proses", path=str(inp.get("path") or ""))
     t = threading.Thread(target=_safe, args=({"list": _list, "hd": _hd, "brth": _brth, "bradd": _bradd}.get(mode, _add), inp, sheet, cfg, W, vid, doc), daemon=True)
     t.start()

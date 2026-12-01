@@ -71,6 +71,9 @@
     base = await orig('db');
     /* p63: pembetulan caption dikongsi antara video yang kongsi transkrip (doc Studio capfix/<kunci>) */
     window.ED_CAPFIX = { sub: (k, cb) => base.doc('capfix/' + k).onSnapshot(sn => cb(sn.exists ? sn.data() : null)), put: (k, o) => base.doc('capfix/' + k).set(o) };
+    /* p66: Semak Caption. Cadangan Claude dalam doc Studio capsug/<kunci> (dikongsi macam capfix); status kerja Mac mini dalam edcap/<vid> */
+    window.ED_CAPSUG = { sub: (k, cb) => base.doc('capsug/' + k).onSnapshot(sn => cb(sn.exists ? sn.data() : null)), put: (k, o) => base.doc('capsug/' + k).set(o),
+      poll: async (since, k) => { const j = await studioCall('pull', { since: since - 1 }); const f = q => ((j.docs || []).find(x => x.p === q) || {}).d || null; return { st: f('edcap/' + VID), sug: f('capsug/' + k) }; } };
     /* p43 Set Gaya sendiri: koleksi gsets (Studio \u203a Gaya) -> enjin gsLoad; ED_GSAVE = Simpan set dari editor */
     { let gsL = [];
       window.ED_GSETS = () => gsL;
@@ -588,7 +591,7 @@
     if (!H.classList.contains('edtab-Caption')) { if (box && box.parentNode) box.remove(); return; }
     if (!box) {
       box = capBox = document.createElement('div'); box.id = 'ccCap'; box.className = 'cccap';
-      box.innerHTML = `<span class="ccseg" role="group" aria-label="Paparan caption"><button type="button" data-cm="baris">Baris</button><button type="button" data-cm="para">Perenggan</button></span><button type="button" id="ccFind" aria-label="Cari perkataan" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button><button type="button" id="ccHl">★ Highlight</button>
+      box.innerHTML = `<span class="ccseg" role="group" aria-label="Paparan caption"><button type="button" data-cm="baris">Baris</button><button type="button" data-cm="para">Perenggan</button></span><button type="button" id="ccFind" aria-label="Cari perkataan" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button><button type="button" id="ccSug" hidden></button><button type="button" id="ccHl">★ Highlight</button>
         <span class="ccfind" hidden><input type="search" id="ccFindIn" placeholder="Cari perkataan" enterkeyhint="search" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Cari perkataan dalam caption"><span id="ccFindN" aria-live="polite"></span><button type="button" data-ccf="-1" aria-label="Sebelum">‹</button><button type="button" data-ccf="1" aria-label="Seterusnya">›</button><button type="button" data-ccf="0" aria-label="Tutup carian">×</button></span>`;
       /* p55 (30 Nov 2026, Mira lulus lakaran D): cari perkataan. Taip = lompat ke padanan pertama; ‹ › = padanan lain; padanan ditanda. */
       { const fr = box.querySelector('.ccfind'), fi = box.querySelector('#ccFindIn'), fn = box.querySelector('#ccFindN'), fb = box.querySelector('#ccFind'); let hits = [], at = 0;
@@ -604,6 +607,7 @@
         const b = e.target.closest('button'); if (!b) return;
         if (b.dataset.cm) { mode = b.dataset.cm; try { localStorage.setItem('edCapMode', mode); } catch (x) {} const w = $('words'); if (w) delete w.dataset.cc; apply(); }
         if (b.id === 'ccHl') { const o = $('hlBtn'); if (o) o.click(); setTimeout(head, 50); }
+        if (b.id === 'ccSug') { G('csTap()'); setTimeout(head, 50); }   /* p66: semak ejaan / lompat ke cadangan seterusnya */
       });
     }
     { const tk = p.querySelector(':scope > .ccteks'); if (box.parentNode !== p || (tk ? box.previousElementSibling !== tk : p.firstElementChild !== box)) { if (tk) tk.after(box); else p.prepend(box); } }
@@ -612,7 +616,11 @@
     const wSel = G('wSel'), KS = G('KEYSET'), hb = box.querySelector('#ccHl'), on = wSel >= 0 && KS && KS.has(wSel);
     { const tx = wSel >= 0 ? (on ? '★ Buang highlight' : '★ Jadi highlight') : '★ Highlight'; if (hb.textContent !== tx) hb.textContent = tx; }   /* p53: kotak ni kini DALAM #panel; tulis teks hanya bila berubah, kalau tak pemerhati panel berpusing tanpa henti */
     hb.classList.toggle('on', !!on); hb.classList.toggle('ready', wSel >= 0);
+    /* p66: butang ✦ Semak Caption. Isi datang dari enjin (csBtn: lencana token / spinner + % / bilangan cadangan); tulis hanya bila berubah (lihat p53) */
+    { const sb = box.querySelector('#ccSug'), o = G('csBtn()'), h = o ? o.h : '';
+      if (sb && sugH !== h + '|' + (o ? o.c : '')) { sugH = h + '|' + (o ? o.c : ''); sb.innerHTML = h; sb.hidden = !o; sb.className = o && o.c ? o.c : ''; if (o) sb.setAttribute('aria-label', o.l); } }
   }
+  let sugH = null; window.ED_CAPHEAD = () => { try { head(); } catch (e) {} };
   function emm() {
     try {
       const S = G('S'); let n = 0;
@@ -626,9 +634,9 @@
     head();
     const box = $('words'); if (!box || !H.classList.contains('edtab-Caption')) return;
     const want = mode === 'baris' ? 'baris' : 'para';
-    if (box.dataset.cc === want) return;
+    if (box.dataset.cc === want) { G('csPaint()'); return; }
     const spans = [...box.querySelectorAll('.w')];
-    if (want === 'para') { box.classList.remove('edrows'); spans.forEach(s => box.appendChild(s)); box.querySelectorAll('.edrow').forEach(r => r.remove()); box.dataset.cc = 'para'; return; }
+    if (want === 'para') { box.classList.remove('edrows'); spans.forEach(s => box.appendChild(s)); box.querySelectorAll('.edrow').forEach(r => r.remove()); box.dataset.cc = 'para'; G('csPaint()'); return; }
     let WT = null; try { WT = (0, eval)('WT || (WT = wordTimes())'); } catch (e) {}
     const tOf = {}; (WT || []).forEach(x => { if (x) tOf[x.i] = x.es; });
     const frag = document.createDocumentFragment(); let row = null, n = 0, last = -9;
@@ -645,6 +653,7 @@
       if (t != null) last = t;
     });
     box.innerHTML = ''; box.appendChild(frag); box.classList.add('edrows'); box.dataset.cc = 'baris';
+    G('csPaint()');   /* p66 */
   }
   document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#words')) setTimeout(head, 30); });
   document.addEventListener('click', e => {

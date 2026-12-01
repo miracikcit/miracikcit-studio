@@ -499,3 +499,38 @@ html.pwa.edsheet.edtab-Potong .ccadd { display: none !important; }
 
 /* p64: mod Perenggan: perkataan semasa = cip teal yang sama dengan mod Baris (dulu kuning dengan tulisan cerah, susah dibaca) */
 html.pwa #words .w.now, html.pwa #words .w.hlw.now { background: #58c8d6; color: #06262b; border-radius: 4px; }
+
+/* ===== p66 (1 Dis 2026, Mira lulus lakaran): Semak Caption. Butang bulat ✦ dalam bar kepala caption (lencana token di penjuru) + cadangan Claude dalam senarai perkataan.
+   Jingga = cadangan Claude (teal = perkataan semasa, hijau = dah dibetulkan, kuning = carian, lilac = highlight; ungu milik Trial Reels sahaja).
+   Butang sengaja bulat 32 px dengan lencana penjuru: lencana sebaris ("Sonnet · ~2.5k") buat ★ Highlight jatuh ke baris kedua di phone. ===== */
+html.pwa #panel > .cccap #ccSug { position: relative; width: 32px; height: 32px; padding: 0; margin-right: 14px; display: grid; place-items: center; border: 1px solid var(--line); background: var(--glass); color: var(--fg); border-radius: 50%; font: 700 13px var(--display); cursor: pointer; overflow: visible; flex: 0 0 auto; }
+html.pwa #panel > .cccap #ccSug[hidden] { display: none; }
+html.pwa #panel > .cccap #ccSug .sgi { width: 15px; height: 15px; fill: #f29a6b; }
+html.pwa #panel > .cccap #ccSug b { font-weight: 700; font-variant-numeric: tabular-nums; }
+html.pwa #panel > .cccap #ccSug .sgtok { position: absolute; top: -8px; left: 17px; padding: 2px 5px; border-radius: 999px; background: #14151d; border: 1px solid var(--line); color: var(--fg); font: 700 9.5px/1.1 var(--display); white-space: nowrap; font-variant-numeric: tabular-nums; pointer-events: none; }
+html.pwa #panel > .cccap #ccSug.cnt { background: #f29a6b; border-color: #f29a6b; color: #2a1408; }
+html.pwa #panel > .cccap #ccSug.done .sgi { fill: #7fd49a; }
+html.pwa #panel > .cccap #ccSug.busy .sgtok { border-color: #f29a6b; color: #f29a6b; }
+html.pwa #panel > .cccap #ccSug .sgspin { width: 14px; height: 14px; border-radius: 50%; border: 2px solid rgba(255,255,255,.25); border-top-color: #f29a6b; animation: sgspin 1s linear infinite; }
+@keyframes sgspin { to { transform: rotate(360deg); } }
+html.pwa #words .w.sg { border-bottom: 2px solid #f29a6b; border-radius: 0; }
+html.pwa #words .w.sg.sgm { border-bottom-style: dotted; }
+html.pwa #words .sgc { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; flex: 0 0 100%; width: 100%; box-sizing: border-box; margin: 5px 0 3px; padding: 4px 4px 4px 9px; border-radius: 11px; background: rgba(242,154,107,.1); border: 1px solid rgba(242,154,107,.5); font: 600 13px var(--display); color: var(--fg); min-width: 0; }
+html.pwa #words .edws > .sgc { margin-left: -42px; flex-basis: calc(100% + 42px); width: calc(100% + 42px); }   /* mod Baris: jalur guna lebar penuh baris (di bawah lajur masa) supaya ▶ ✓ ✕ muat sebaris */
+html.pwa #words .sgc.m { border-style: dashed; }
+html.pwa #words .sgc del { color: var(--muted); font-weight: 500; flex: 0 0 auto; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html.pwa #words .sgc > i { font-style: normal; color: var(--muted); flex: 0 0 auto; }
+html.pwa #words .sgc .sgin { flex: 1 1 56px; width: 0; min-width: 56px; max-width: 170px; box-sizing: border-box; font: 600 16px var(--display); padding: 4px 7px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel2); color: var(--fg); }
+html.pwa #words .sgc .sgin:focus { outline: 2px solid #f29a6b; outline-offset: 1px; }
+html.pwa #words .sgc .sgq { color: #f29a6b; font-weight: 700; flex: 0 0 auto; }
+html.pwa #words .sgc .sgb { margin-left: auto; display: inline-flex; gap: 5px; flex: 0 0 auto; }
+html.pwa #words .sgc .sgb button { width: 32px; height: 30px; padding: 0; border: 0; border-radius: 8px; background: rgba(255,255,255,.1); color: var(--fg); font: 700 13px var(--display); cursor: pointer; display: grid; place-items: center; }
+html.pwa #words .sgc .sgb button.y { background: #7fd49a; color: #0c2415; }
+html.pwa #words .sgc .sgb button.n { color: #ef7d7d; }
+html.pwa #words .sgc.flash { animation: sgflash .9s ease-out; }
+@keyframes sgflash { 0% { box-shadow: 0 0 0 3px #f29a6b; } 100% { box-shadow: 0 0 0 0 rgba(242,154,107,0); } }
+html.pwa #words .sgerr { display: flex; align-items: center; gap: 8px; flex: 0 0 100%; width: 100%; box-sizing: border-box; margin: 4px 0 8px; padding: 8px 8px 8px 11px; border-radius: 11px; border: 1px solid #ef7d7d; background: rgba(239,125,125,.1); color: #f6b3b3; font: 500 12.5px/1.35 var(--display); }
+html.pwa #words .sgerr span { flex: 1 1 auto; min-width: 0; }
+html.pwa #words .sgerr button { flex: 0 0 auto; border: 0; border-radius: 8px; padding: 7px 10px; background: #ef7d7d; color: #2a0c0c; font: 700 12px var(--display); cursor: pointer; }
+html.pwa #words .sgerr button[data-sgx] { background: none; color: #f6b3b3; padding: 7px 8px; font-size: 16px; line-height: 1; }
+@media (prefers-reduced-motion: reduce) { html.pwa #panel > .cccap #ccSug .sgspin, html.pwa #words .sgc.flash { animation: none; } }

@@ -2010,7 +2010,7 @@ body > .fbpill { position: fixed; right: 10px; top: 10px; z-index: 60; padding: 
 .fbprog i { display: block; height: 100%; background: var(--brown); border-radius: 3px; transition: width .4s ease; }
 .fbbusy span { font: 600 12px var(--display); }
 </style>
-<link rel="stylesheet" href="../../ed-capcut.css?v=5c5014b5fb">
+<link rel="stylesheet" href="../../ed-capcut.css?v=888f609c66">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="i-fback" viewBox="0 0 24 24"><path d="M15 6L7 12l8 6z" fill="currentColor"/><path d="M18 5v14"/></symbol>
@@ -2125,9 +2125,9 @@ body > .fbpill { position: fixed; right: 10px; top: 10px; z-index: 60; padding: 
 <audio id="vo" preload="metadata"></audio>
 <audio id="bgm" loop preload="none"></audio>
 
-<script src="../../../js/config.js?v=5c5014b5fb"></script>
-<script src="../../../js/runtime.js?v=5c5014b5fb"></script>
-<script src="../../ed-boot.js?v=5c5014b5fb"></script>
+<script src="../../../js/config.js?v=888f609c66"></script>
+<script src="../../../js/runtime.js?v=888f609c66"></script>
+<script src="../../ed-boot.js?v=888f609c66"></script>
 <script>
 const T0 = performance.now(), DIAG = { id: Date.now().toString(36), ua: navigator.userAgent.slice(0, 120), w: innerWidth, marks: {}, long: [], taps: [] };
 const mark = n => { DIAG.marks[n] = Math.round(performance.now() - T0); };
@@ -2791,6 +2791,7 @@ function capShareStart() {
   if (!window.ED_CAPFIX || !D || !(D.words || []).length || CF.key) return;
   CF.key = capKey(); CF.base = Date.parse(lastAt || "") || 0;
   try { window.ED_CAPFIX.sub(CF.key, d => { CF.doc = d && d.fixes ? d : { fixes: {} }; capShareIn(); capShareOut(); }); } catch (e) {}
+  try { capSugStart(); } catch (e) {}   /* p66 */
 }
 function capShareIn() {
   if (!loaded || !CF.doc) return; if (playing || dr || scrubOn) { CF.pend = true; return; } CF.pend = false;
@@ -2811,6 +2812,127 @@ function capShareOut() {
     F[i] = { t: w.t, at }; CF.seen[i] = at; delete w._ed; ch++; });
   if (ch) { CF.doc = { fixes: F, at: now, by: window.ED_VID || "" }; try { const q = window.ED_CAPFIX.put(CF.key, CF.doc); if (q && q.catch) q.catch(() => {}); } catch (e) {} }
 }
+
+/* ---------- p66 (1 Dis 2026): Semak Caption. Claude tanda perkataan yang mesin mungkin salah dengar; Mira dengar (▶), kemudian ✓ atau ✕.
+   Hanya jalan bila Mira tekan ✦ (~2.5k token setiap transkrip, sekali untuk semua video yang kongsi transkrip). Doc Studio capsug/<capKey>. ---------- */
+const CS = { on: 0, doc: null, busy: false, t0: 0, pct: 0, real: 0, seen: false, tk: 0, pt: 0, err: null, arm: 0, at: -1, hear: 0 };
+const csAt = d => (d && (d.ut || d.at)) || 0;
+const csK = n => (n / 1000).toFixed(1).replace(/\.0$/, "") + "k";
+const csEst = () => 1500 + 3 * ((D && D.words) || []).length;   /* diukur 1 Dis: ~1.2k tetap + ~3 token setiap perkataan + ~0.3k jawapan */
+const csHead = () => { try { if (window.ED_CAPHEAD) window.ED_CAPHEAD(); } catch (e) {} };
+function capSugStart() {
+  if (!window.ED_CAPSUG || !CF.key || CS.on) return; CS.on = 1;
+  try { window.ED_CAPSUG.sub(CF.key, d => { if (!d || !Array.isArray(d.sug) || csAt(CS.doc) > csAt(d)) return; CS.doc = d; csPaint(); }); } catch (e) {}
+}
+function csList() {
+  const d = CS.doc; if (!d || !loaded || !Array.isArray(d.sug)) return [];
+  const off = d.off || {}, kept = new Set((WT || (WT = wordTimes())).map(x => x.i));
+  return d.sug.filter(x => { const w = S.words[x.i], o = D.words[x.i]; return w && o && x.t && !off[x.i] && !w.cut && !w.fixed && w.t === o.t && kept.has(x.i) && fixKey(x.t) !== fixKey(w.t); });
+}
+function csBtn() {
+  if (!window.ED_CAPSUG || !window.ED_FOOT || !CF.key || !loaded) return null;
+  const star = '<svg class="sgi" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1l1.6 4.4L14 7l-4.4 1.6L8 13l-1.6-4.4L2 7l4.4-1.6z"/></svg>';
+  if (CS.busy) return { c: "busy", l: "Claude sedang semak ejaan", h: `<span class="sgspin"></span><span class="sgtok">${Math.round(CS.pct)}%</span>` };
+  const n = csList().length, u = (CS.doc && CS.doc.usage) || {}, est = csK(csEst()), used = csK((u.in || 0) + (u.out || 0));
+  if (CS.doc && n) return { c: "cnt", l: `${n} cadangan ejaan, semakan guna ${used} token. Tekan untuk lompat ke cadangan seterusnya`, h: `<b>${n}</b><span class="sgtok">${used}</span>` };
+  return { c: CS.doc ? "done" : "", l: `Semak ejaan dengan Claude Sonnet, anggaran ${est} token`, h: `${star}<span class="sgtok">~${est}</span>` };
+}
+function csPaint() {
+  csHead();
+  const box = $("words"); if (!box) return;
+  const L = csList(), sig = L.map(x => x.i + ":" + x.t + ":" + x.c).join("|") + "#" + (CS.err ? CS.err.msg : "") + "#" + (box.dataset.cc || "");
+  if (box._sgSig === sig && box.querySelectorAll(".sgc").length === L.length && !!box.querySelector(".sgerr") === !!CS.err) return;
+  box._sgSig = sig;
+  box.querySelectorAll(".sgc, .sgerr").forEach(e => e.remove());
+  box.querySelectorAll(".w.sg").forEach(w => w.classList.remove("sg", "sgm"));
+  if (CS.err) { const e = document.createElement("div"); e.className = "sgerr"; e.setAttribute("role", "alert");
+    e.innerHTML = `<span>${esc(CS.err.msg)}. ${CS.err.tok ? "Guna " + csK(CS.err.tok) + " token" : "Tiada token dipakai"}.</span><button type="button" data-sgretry="1">Cuba lagi</button><button type="button" data-sgx="1" aria-label="Tutup amaran">×</button>`; box.prepend(e); }
+  L.forEach(x => {
+    const w = box.querySelector(`.w[data-w="${x.i}"]`); if (!w) return;
+    w.classList.add("sg"); if (x.c !== "y") w.classList.add("sgm");
+    const o = clean(S.words[x.i].t), el = document.createElement("span"); el.className = "sgc" + (x.c === "y" ? "" : " m"); el.dataset.sg = x.i;
+    el.innerHTML = `<del>${esc(o)}</del><i aria-hidden="true">→</i><input class="sgin" type="text" value="${esc(x.t)}" size="${Math.max(3, Math.min(14, x.t.length + 1))}" aria-label="Pembetulan untuk ${esc(o)}" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done">${x.c === "y" ? "" : '<b class="sgq" title="Claude kurang yakin">?</b>'}<span class="sgb"><button type="button" data-sgp="${x.i}" aria-label="Dengar perkataan ni">▶</button><button type="button" class="y" data-sgy="${x.i}" aria-label="Guna pembetulan">✓</button><button type="button" class="n" data-sgn="${x.i}" aria-label="Buang cadangan">✕</button></span>`;
+    const row = w.closest(".edws"); if (row) row.appendChild(el); else w.after(el);
+  });
+}
+function csTap() {
+  if (!window.ED_CAPSUG || !window.ED_FOOT || !CF.key) return;
+  if (CS.busy) return toast(`Claude sedang semak ejaan… ${Math.round(CS.pct)}%`);
+  const L = csList();
+  if (L.length) { CS.at = (CS.at + 1) % L.length; const el = document.querySelector(`#words .sgc[data-sg="${L[CS.at].i}"]`);
+    if (el) { capHold = performance.now() + 3500; el.scrollIntoView({ block: "center", behavior: "smooth" }); el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash"); } return; }
+  if (CS.doc && Date.now() > CS.arm) { CS.arm = Date.now() + 5000; return toast(`Dah disemak. Tekan ✦ sekali lagi untuk semak semula (~${csK(csEst())} token)`); }
+  csRun();
+}
+function csEnd() { CS.busy = false; clearInterval(CS.tk); CS.tk = 0; clearTimeout(CS.pt); if (FB.st !== "proses") fbPill(""); csHead(); }
+function csFail(msg, u) { csEnd(); CS.err = { msg: String(msg || "Semakan gagal").replace(/[.\s]+$/, ""), tok: u ? (u.in || 0) + (u.out || 0) : 0 }; toast("Semakan caption gagal"); csPaint(); }
+function csShow() {
+  if (!CS.busy) { clearInterval(CS.tk); CS.tk = 0; return; }
+  const el = (Date.now() - CS.t0) / 1000;
+  if (!CS.seen && el > 300) return csFail("Mac mini tak jawab selepas 5 minit. Pastikan Mac mini hidup dan ada internet");
+  if (el > 480) return csFail("Claude tak jawab selepas 8 minit");
+  const est = CS.seen ? 95 * (1 - Math.exp(-1.8 * el / 30)) : Math.min(12, el / 4);
+  CS.pct = Math.min(99, Math.max(CS.real || 0, est, CS.pct || 0));
+  if (FB.st !== "proses") fbPill((!CS.seen && el > 45 ? "Tunggu Mac mini " : "Claude semak ejaan ") + Math.round(CS.pct) + "%");
+  csHead();
+}
+async function csRun() {
+  if (CS.busy) return;
+  CS.busy = true; CS.err = null; CS.arm = 0; CS.pct = 0; CS.real = 0; CS.seen = false; CS.t0 = Date.now(); clearInterval(CS.tk); CS.tk = setInterval(csShow, 500); csPaint(); csShow();
+  const t0 = CS.t0; wakeAt = t0;
+  try { await window.ED_FOOT.job({ vid: window.ED_VID, mode: "capsemak", key: CF.key }); } catch (e) { return csFail("Tak dapat hantar ke Mac mini"); }
+  const poll = async () => {
+    if (!CS.busy || CS.t0 !== t0) return;
+    let r = null; try { r = await window.ED_CAPSUG.poll(t0, CF.key); } catch (e) {}
+    if (!CS.busy || CS.t0 !== t0) return;
+    const d = r && r.st;
+    if (d && d.at >= t0 - 2000 && d.key === CF.key) {
+      CS.seen = true; if (d.pct != null) CS.real = Math.max(CS.real, d.pct);
+      if (d.status === "error") return csFail(d.msg, d.usage);
+      if (d.status === "sedia") {
+        if (r.sug && Array.isArray(r.sug.sug) && csAt(r.sug) >= csAt(CS.doc)) CS.doc = r.sug;
+        if (!CS.doc || csAt(CS.doc) < t0 - 2000) return void (CS.pt = setTimeout(poll, 2000));   /* doc cadangan belum sampai */
+        const u = d.usage || CS.doc.usage || {}; csEnd(); CS.at = -1; csPaint(); const n = csList().length;
+        return toast(`Semakan siap · ${n ? n + " cadangan" : "tiada cadangan untuk video ni"} · guna ${csK((u.in || 0) + (u.out || 0))} token`);
+      }
+    }
+    CS.pt = setTimeout(poll, 3000);
+  };
+  CS.pt = setTimeout(poll, 2500);
+}
+function csHear(i) {
+  const x = (WT || (WT = wordTimes())).find(q => q.i === i); if (!x) return;
+  const tk = ++CS.hear; if (playing) stop(); seek(Math.max(0, x.es - .7)); start();
+  setTimeout(() => { if (CS.hear === tk && playing) stop(); }, 2300);
+}
+function csNo(i) {
+  const d = CS.doc; if (!d) return;
+  d.off = { ...(d.off || {}), [i]: Date.now() }; d.ut = Date.now();
+  try { const q = window.ED_CAPSUG.put(CF.key, d); if (q && q.catch) q.catch(() => {}); } catch (e) {}
+  csPaint();
+}
+function csYes(i, txt) {
+  const it = S.words[i], o = D.words[i]; if (!it || !o) return;
+  txt = String(txt || "").replace(/\s+/g, " ").trim().replace(/[.,?!]+$/, "");
+  if (!txt) return toast("Taip pembetulan dulu");
+  if (fixKey(txt) === fixKey(o.t)) return csNo(i);   /* sama dengan asal = tiada pembetulan */
+  snapshot(); const p = (it.t.match(/[.,?!]+$/) || [""])[0]; it.t = txt + p; it.fixed = true; it._ed = Date.now();
+  const w = document.querySelector(`#words .w[data-w="${i}"]`); if (w) { w.textContent = it.t; w.classList.remove("unsure", "sg", "sgm"); w.classList.add("fixed"); }
+  { const l = $("left"); if (l) l.textContent = leftText(); }
+  refreshGroups(); drawCaption(); touched();
+  { const b = $("fixSug"); if (b) b.innerHTML = fixSugHTML(i); }
+  csPaint(); toast("Dibetulkan. Video lain yang sama footage ikut sekali");
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest && e.target.closest("[data-sgp],[data-sgy],[data-sgn],[data-sgretry],[data-sgx]"); if (!b) return;
+  e.preventDefault(); e.stopPropagation(); const d = b.dataset;
+  if (d.sgretry) { CS.err = null; return csRun(); }
+  if (d.sgx) { CS.err = null; return csPaint(); }
+  if (d.sgp != null) return csHear(+d.sgp);
+  if (d.sgn != null) return csNo(+d.sgn);
+  const c = b.closest(".sgc"), v = c && c.querySelector(".sgin"); csYes(+d.sgy, v ? v.value : "");
+}, true);
+document.addEventListener("keydown", e => { const t = e.target; if (e.key === "Enter" && t && t.classList && t.classList.contains("sgin")) { e.preventDefault(); const c = t.closest(".sgc"); t.blur(); if (c) csYes(+c.dataset.sg, t.value); } }, true);
 
 /* ---------- save ---------- */
 function setSaved(txt, cls) { const s = $("saved"); s.textContent = txt; s.className = "saved " + (cls || ""); }
