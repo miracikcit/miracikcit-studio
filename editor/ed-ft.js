@@ -1,0 +1,92 @@
+/* Tapis footage dalam app Editor (1 Dis 2026, Mira lulus lakaran claude.ai/artifact/SbNiZu6AqQYS9oCtGZFLkx).
+   Tab "Footage" di halaman utama + skrin #ft/<id>. Footage folder VO (02. / 03.) ditapis IKUT BAHAGIAN oleh Mac mini (0 token):
+   hijau = elok, kuning = Mac mini ragu (sebab ditulis), merah = Mira buang. Tekan satu bahagian untuk tukar.
+   Satu tapisan, dua gaya: Laju (semua yang lulus, dicepatkan) / Potong klip (bahagian berbintang).
+   Data: ftap/<id> (worker mac-mini/ftapis.py SAHAJA) + ftsel/<id> (app SAHAJA: dec, gaya). Kerja: ft_scan / ft_save (0 token), ft_sens (Claude, pilihan).
+   Gaya: ../css/editor-list.css blok "Tapis footage", kelas .ft-*. Dipanggil oleh ed-list.js (EdFt.init / view / section / count). */
+(function () {
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const IC = { back: '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>', chev: '<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>', warn: '<svg viewBox="0 0 24 24"><path d="M12 4 2.5 20h19z"/><path d="M12 10v4M12 17h.01"/></svg>',
+    redo: '<svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg>', eye: '<svg viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></svg>' };
+  /* semak sensitif diukur 1 Dis pada salinan: 18 bahagian (satu grid) = 6.4k token masuk + 0.3k keluar. Anggaran: 4k asas + 70 setiap bahagian. */
+  const sensTok = d => { let n = 0; (d.files || []).forEach(f => { n += (f.segs || []).length; }); return [4000 + 70 * n, 'Sonnet L']; };
+  const tk = (n, note, m) => typeof window.tok === 'function' ? window.tok(n, note || '', m || '') : `<span class="tokn${n ? '' : ' free'}">${n ? '~' + Math.round(n / 1000) + 'k' : '0 token'}</span>`;
+  let E = null; const U = { pend: {}, spr: {}, saveT: {}, err: {}, sens: {} };
+  const now = () => Date.now(), stale = (t, m) => t && now() - t > m * 60000;
+  const est = (t0, secs, lo = 3, hi = 95) => Math.max(lo, Math.min(hi, Math.round(lo + (hi - lo) * (now() - (t0 || now())) / (secs * 1000))));
+  const docs = () => (E.T.ftap || []).filter(d => d && d.v && !d.hidden);
+  const docOf = id => docs().find(d => d.id === id) || null;
+  const route = () => { const m = location.hash.match(/^#ft\/([A-Za-z0-9_-]+)$/); return m ? { id: m[1] } : null; };
+  const selOf = id => { const s = (E.T.ftsel || []).find(d => d.id === id) || {}, p = U.pend[id] || {}; return { gaya: p.gaya || s.gaya || 'laju', dec: Object.assign({}, s.dec, p.dec) }; };
+  const key = (f, sg) => f.f + '|' + String(+sg[0]);
+  /* keadaan satu bahagian selepas keputusan Mira: g elok, w ragu (belum diputus), x dibuang */
+  function stOf(d, sel, f, sg) { const k = key(f, sg), dc = sel.dec[k], fl = (d.flag || {})[k]; return dc === 'x' ? 'x' : dc === 'g' ? 'g' : (sg[2] === 'w' || fl) ? 'w' : 'g'; }
+  const whyOf = (d, f, sg) => (d.flag || {})[key(f, sg)] || sg[3] || '';
+  function tally(d) { const sel = selOf(d.id); let ok = 0, cut = 0, rag = 0, pick = 0, n = 0; (d.files || []).forEach(f => (f.segs || []).forEach(sg => { const s = stOf(d, sel, f, sg), L = sg[1] - sg[0]; n++; if (s === 'x') cut += L; else if (s === 'w') rag++; else { ok += L; if (sg[4]) pick++; } })); return { ok, cut, rag, pick, n, gaya: sel.gaya }; }
+  const mmss = s => Math.floor(s / 60) + ':' + String(Math.round(s % 60)).padStart(2, '0');
+  const loader = (txt, pct, sub) => `<div class="sb-ld" role="status"><div class="r"><span><i class="sb-spin"></i>${esc(txt)}</span><b>${Math.round(pct || 0)}%</b></div><div class="el-bar"><i style="width:${Math.max(3, Math.min(100, pct || 0))}%"></i></div>${sub ? `<span class="el-note">${esc(sub)}</span>` : ''}</div>`;
+  const fail = (title, msg, act, attrs, badge) => `<div class="sb-fail" role="alert"><b>${IC.warn}${esc(title)}</b><span>${esc(msg || 'Mac mini tak jawab')}</span><button class="el-btn" data-act="${act}" ${attrs || ''}>Cuba lagi ${badge || tk(0)}</button></div>`;
+
+  function sprite(d) { const sp = d.sprite; if (!sp || !sp.id) return null; const c = U.spr[sp.id]; if (c !== undefined) return c; U.spr[sp.id] = null;
+    (async () => { try { const ca = await caches.open('ed-posters'); let r = await ca.match('/fts/' + sp.id);
+        if (!r) { const parts = []; let start = 0; for (let i = 0; i < 6; i++) { const j = await studioCall('ed_chunk', { id: sp.id, start, len: 2500000 }); const bin = atob(j.b64 || ''); if (!bin.length) break; const u = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) u[k] = bin.charCodeAt(k); parts.push(u); start += bin.length; if (bin.length < 2500000) break; }
+          if (!parts.length) throw 0; r = new Response(new Blob(parts, { type: 'image/jpeg' })); await ca.put('/fts/' + sp.id, r.clone()); }
+        U.spr[sp.id] = URL.createObjectURL(await r.blob()); E.render(true); } catch (e) { U.spr[sp.id] = ''; } })();
+    return null; }
+  function cellBg(d, i) { const sp = d.sprite || {}, u = sprite(d); if (!u) return ''; const cols = sp.cols || 20, rows = sp.rows || 1, c = i % cols, r = Math.floor(i / cols);
+    return `background-image:url(${u});background-size:${cols * 100}% ${rows * 100}%;background-position:${cols > 1 ? c / (cols - 1) * 100 : 0}% ${rows > 1 ? r / (rows - 1) * 100 : 0}%`; }
+
+  /* ---- tab Footage ---- */
+  const VO = /^0[23]\. /;
+  const untap = () => { const have = new Set(docs().map(d => d.key)); const out = []; (((E.T.toedit || {}).stages) || []).forEach(s => { if (!VO.test(s.name)) return; (s.items || []).forEach(i => { const k = s.name + '/' + i.name; if (i.clips > 0 && !have.has(k)) out.push({ key: k, name: i.name, stage: s.name, clips: i.clips }); }); }); return out; };
+  const count = () => docs().filter(d => d.status === 'proses' || d.status === 'error' || tally(d).rag || d.nNew).length;
+  function section() { const L = docs().sort((a, b) => (b.updated || 0) - (a.updated || 0)), N = untap();
+    const row = d => { const t = d.status === 'sedia' ? tally(d) : null;
+      const sub = d.status === 'proses' && !stale(d.updated, 30) ? `Ditapis ${Math.round(d.pct || 0)}% · ${d.step || 'Mac mini sedang tapis'}` : d.status === 'error' || d.status === 'proses' ? 'Tak siap: ' + (d.status === 'proses' ? 'Mac mini senyap' : d.msg || '') :
+        `${(d.files || []).length} footage · ${mmss(t.ok)} lulus${t.rag ? ' · ' + t.rag + ' perlu kau putuskan' : ''}${d.nNew ? ' · ' + d.nNew + ' baru' : ''}`;
+      return `<a class="sb-row ft" href="#ft/${esc(d.id)}"><span class="inf"><b>${esc(d.name || d.key)}</b><span class="el-meta" style="color:${d.status === 'error' ? 'var(--el-bad)' : t && t.rag ? 'var(--el-warn)' : ''}">${esc(sub)}</span>${d.status === 'proses' ? `<span class="el-bar"><i style="width:${Math.max(3, d.pct || 0)}%"></i></span>` : ''}</span>${IC.chev}</a>`; };
+    const nrow = x => { const busy = U.err['n' + x.key] === 'send'; return `<div class="sb-row ft no"><span class="inf"><b>${esc(x.name)}</b><span class="el-meta">${esc(x.stage.replace(/^\d+\.\s*/, ''))} · ${x.clips} klip · belum ditapis</span></span><button class="el-btn" data-act="ftScan" data-k="${esc(x.key)}"${busy ? ' disabled' : ''}>${busy ? '<i class="sb-spin"></i>Menghantar' : 'Tapis footage'} ${tk(0)}</button></div>`; };
+    if (!L.length && !N.length) return `<div class="el-empty">${E.T.loaded ? 'Tiada footage folder VO lagi. Masukkan footage ke folder 02 atau 03, Mac mini tapis sendiri.' : 'Memuatkan…'}</div>`;
+    return `<div class="sb-rows">${L.map(row).join('')}</div>${N.length ? `<p class="el-eye">Projek lama, belum ditapis</p><div class="sb-rows">${N.map(nrow).join('')}</div>` : ''}`; }
+
+  /* ---- skrin satu projek ---- */
+  function view() { const r = route(); if (!r) return ''; const d = docOf(r.id);
+    const head = `<div class="el-top sb-top"><button class="el-ib" data-act="ftBack" aria-label="Balik ke senarai">${IC.back}</button><b>${esc((d && (d.name || d.key)) || 'Footage')}</b><span class="el-meta">${d && d.files ? d.files.length + ' footage' : ''}</span></div>`;
+    if (!d) return `<div class="edlist sbv">${head}<div class="el-empty">${E.T.loaded ? 'Tapisan ni tiada lagi.' : 'Memuatkan…'}</div></div>`;
+    if (d.status === 'proses' && !stale(d.updated, 30)) return `<div class="edlist sbv">${head}${loader('Mac mini tapis footage', d.pct || 2, d.step)}<p class="el-note">Tiada token. Kau boleh tutup app, notifikasi masuk bila siap.</p></div>`;
+    if (d.status !== 'sedia') return `<div class="edlist sbv">${head}${fail('Tapisan tak siap', d.status === 'proses' ? 'Mac mini senyap lebih 30 minit' : d.msg, 'ftScan', `data-k="${esc(d.key)}"`)}</div>`;
+    const sel = selOf(d.id), t = tally(d), sn = d.sens || {}, t0 = U.sens[d.id] || sn.t0 || sn.at;
+    const sensRun = (sn.status === 'proses' || U.err['s' + d.id] === 'send') && !stale(t0, 15);
+    const sens = sensRun ? loader('Claude semak sensitif', est(t0, 120), 'Tengok satu gambar setiap bahagian') : sn.status === 'error' || (sn.status === 'proses' && stale(t0, 15)) ? fail('Semakan tak siap', sn.msg || 'Claude tak jawab', 'ftSens', '', tk(sensTok(d)[0], 'Claude tengok gambar kecil setiap bahagian', sensTok(d)[1]))
+      : `<button class="el-btn" data-act="ftSens">${IC.eye}Semak sensitif ${tk(sensTok(d)[0], 'Claude tengok gambar kecil setiap bahagian', sensTok(d)[1])}</button>${sn.status === 'siap' ? `<span class="el-meta">Semakan terakhir: ${sn.n || 0} daripada ${sn.cells || 0} bahagian ditanda kuning.</span>` : ''}`;
+    const file = f => `<div class="ft-f"><div class="h"><b>${esc(f.f)}</b><span>${f.new ? '<i class="ft-new">baru</i>' : ''}${mmss(f.dur || 0)}</span></div>
+      <div class="ft-g">${(f.segs || []).map((sg, k) => { const s = stOf(d, sel, f, sg), why = s === 'w' ? whyOf(d, f, sg) : '';
+        return `<button class="ft-c ${s}${sg[4] && s === 'g' && sel.gaya === 'potong' ? ' pick' : ''}" data-act="ftTog" data-f="${esc(f.f)}" data-a="${+sg[0]}" style="${cellBg(d, (f.c0 || 0) + k)}" aria-label="${mmss(sg[0])} hingga ${mmss(sg[1])}, ${s === 'x' ? 'dibuang' : s === 'w' ? 'ragu: ' + esc(why) : 'elok'}"><i>${mmss(sg[0])}</i>${why ? `<em>${esc(why)}</em>` : ''}</button>`; }).join('')}</div></div>`;
+    return `<div class="edlist sbv ftv">${head}
+      <div class="el-seg ft-gaya" role="group" aria-label="Gaya video"><button data-act="ftGaya" data-g="laju" aria-pressed="${sel.gaya === 'laju'}">Laju (speed)</button><button data-act="ftGaya" data-g="potong" aria-pressed="${sel.gaya === 'potong'}">Potong klip</button></div>
+      <div class="ft-sum"><span class="ok">${mmss(t.ok)} lulus</span>${t.rag ? `<span class="warn">${t.rag} perlu kau putuskan</span>` : ''}${t.cut ? `<span class="bad">${mmss(t.cut)} dibuang</span>` : ''}${sel.gaya === 'potong' ? `<span>${t.pick} klip pilihan ★</span>` : ''}</div>
+      <p class="el-note">Tekan satu bahagian: hijau elok, merah buang. Kuning = Mac mini ragu, kau putuskan. ${sel.gaya === 'laju' ? 'Gaya Laju guna semua yang hijau, dicepatkan ikut panjang ayat VO.' : 'Gaya Potong klip guna bahagian berbintang, 2 hingga 3 saat.'}</p>
+      ${(d.files || []).map(file).join('')}
+      <div class="ft-acts">${sens}<button class="el-btn" data-act="ftScan" data-k="${esc(d.key)}">${IC.redo}Tapis semula ${tk(0)}</button></div>
+      <p class="el-note sb-c" id="ftSave">${U.saveT[d.id] ? 'Menyimpan…' : 'Disimpan sendiri. Claude hanya guna bahagian hijau.'}</p></div>`; }
+
+  async function job(type, input, k) { if (k) { U.err[k] = 'send'; E.render(true); }
+    try { await studioCall('job_add', { type, input }); return true; } catch (e) { E.toast('Tak dapat hantar ke Mac mini. Cuba lagi'); return false; } finally { if (k) { delete U.err[k]; E.render(true); } } }
+  async function save(d, patch) { const p = U.pend[d.id] = Object.assign({}, U.pend[d.id]); if (patch.dec) p.dec = Object.assign({}, p.dec, patch.dec); if (patch.gaya) p.gaya = patch.gaya; E.render(true);
+    clearTimeout(U.saveT[d.id]); U.saveT[d.id] = setTimeout(async () => { try { const db = await claude.use('db'); const s = selOf(d.id); Object.keys(s.dec).forEach(k => { if (!s.dec[k]) delete s.dec[k]; }); s.at = now(); await db.doc('ftsel/' + d.id).set(s); await studioCall('job_add', { type: 'ft_save', input: { id: d.id } }); }
+      catch (e) { E.toast('Tak dapat simpan. Cuba lagi'); } U.saveT[d.id] = 0; const el = document.getElementById('ftSave'); if (el) el.textContent = 'Disimpan sendiri. Claude hanya guna bahagian hijau.'; }, 2500); }
+  const cur = () => { const r = route(); return r ? docOf(r.id) : null; };
+  function init(api) { E = api; const A = E.A;
+    A.ftBack = () => { location.hash = ''; };
+    A.ftTog = el => { const d = cur(); if (!d) return; const f = (d.files || []).find(x => x.f === el.dataset.f); if (!f) return; const sg = (f.segs || []).find(s => +s[0] === +el.dataset.a); if (!sg) return;
+      const sel = selOf(d.id), k = key(f, sg), s = stOf(d, sel, f, sg), base = sg[2] === 'w' || (d.flag || {})[k] ? 'w' : 'g';
+      /* elok: g <-> x. ragu: w -> x -> g -> w */
+      const nx = s === 'x' ? (base === 'w' ? 'g' : '') : s === 'w' ? 'x' : base === 'w' ? '' : 'x'; save(d, { dec: { [k]: nx } }); };
+    A.ftGaya = el => { const d = cur(); if (d) save(d, { gaya: el.dataset.g === 'potong' ? 'potong' : 'laju' }); };
+    A.ftScan = async el => { const k = el.dataset.k; if (await job('ft_scan', { key: k }, 'n' + k)) { const d = docs().find(x => x.key === k); if (d) Object.assign(d, { status: 'proses', pct: 1, step: 'Menunggu Mac mini', updated: now() }); E.toast('Mac mini tapis footage. Tiada token'); E.render(true); } };
+    A.ftSens = async () => { const d = cur(); if (!d) return; if (await job('ft_sens', { id: d.id }, 's' + d.id)) { U.sens[d.id] = now(); d.sens = { status: 'proses', pct: 3, at: now(), t0: now() }; E.toast('Claude semak gambar setiap bahagian'); E.render(true); } };
+    setInterval(() => { if (document.visibilityState !== 'visible') return; const d = cur(); if (d && (d.status === 'proses' || (d.sens || {}).status === 'proses')) E.render(); }, 4000);
+    const q = new URLSearchParams(location.search).get('ft'); if (q && !route() && !location.hash) location.hash = '#ft/' + q.replace(/[^A-Za-z0-9_-]/g, '');
+  }
+  window.EdFt = { init, view, section, route, count, U };
+})();

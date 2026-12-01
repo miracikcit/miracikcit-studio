@@ -2373,6 +2373,9 @@ def studio_jobs(sheet, cfg):
                 outp = edfoot.run(inp, sheet, cfg, sys.modules[__name__])
             elif j["type"] == "ed_send":
                 outp = run_ed_send(inp, sheet, cfg)
+            elif j["type"] in ("ft_scan", "ft_save", "ft_sens"):   # 1 Dis: tapis footage ikut bahagian (ftapis.py; ft_sens = Claude Sonnet low)
+                import ftapis
+                outp = getattr(ftapis, "job_" + j["type"])(inp, sheet, cfg, sys.modules[__name__])
             elif j["type"] in ("sb_hs", "sb_hook", "sb_redo", "sb_ok"):   # 29 Nov Fasa 4: storyboard Hard Sell dalam app Editor (sbhs.py; sb_ok 0 token)
                 import sbhs
                 outp = getattr(sbhs, "job_" + j["type"])(inp, sheet, cfg, sys.modules[__name__])
@@ -2481,6 +2484,11 @@ def main():
             brlib.quick(sheet)          # kiraan B-roll, library, ruang, hard disk (thread sendiri, tiada token)
         except Exception as e:
             log.warning("brlib gagal: %s", e)
+        try:
+            import ftapis
+            ftapis.quick(sheet, sys.modules[__name__])   # 1 Dis: footage baru dalam folder 02. / 03. ditapis sendiri (0 token)
+        except Exception as e:
+            log.warning("ftapis gagal: %s", e)
         try:
             import rawfoot
             rawfoot.quick(sheet)        # raw footage projek published: salin ke PERTAMA, buang dari Mac lepas 30 hari (thread sendiri)

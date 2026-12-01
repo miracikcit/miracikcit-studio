@@ -13,7 +13,7 @@
   const IC = { search: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>', plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>', x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>',
     dots: '<svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="12" cy="19" r="1.2"/></svg>', cut: '<svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><path d="M8.2 7.5 20 18M8.2 16.5 20 6"/></svg>', play: '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l10-6.5z"/></svg>' };
   const MAXMB = 500;
-  const T = { edpwa: [], tracker: [], items: [], view: (() => { try { return localStorage.getItem('edView') === 'sb' ? 'sb' : 'vid'; } catch (e) { return 'vid'; } })(), toedit: null, F: 'all', q: '', qOpen: false, nw: null, menu: null, wait: [], loaded: false };
+  const T = { edpwa: [], tracker: [], items: [], view: (() => { try { return ({ sb: 'sb', ft: 'ft' })[localStorage.getItem('edView')] || 'vid'; } catch (e) { return 'vid'; } })(), toedit: null, F: 'all', q: '', qOpen: false, nw: null, menu: null, wait: [], loaded: false };
   let root, pick, pending = false, toastEl, toastH;
   const A = {};
 
@@ -117,6 +117,7 @@
     pending = false;
     /* 29 Nov (Fasa 4): storyboard dalam app Editor, #sb/<id>[/<video>] (ed-sb.js) */
     if (window.EdSb && EdSb.route()) { const y0 = scrollY; root.innerHTML = EdSb.view(); scrollTo(0, y0); return; }
+    if (window.EdFt && EdFt.route()) { const y0 = scrollY; root.innerHTML = EdFt.view(); scrollTo(0, y0); return; }   /* 1 Dis: tapis footage (ed-ft.js) */
     const all = items(), sets = { all, own: all.filter(it => it.own), claude: all.filter(it => !it.own) }, F = T.F, q = T.q.trim();
     const cont = F === 'all' && !q ? all.find(ready) : null, list = (sets[F] || []).filter(it => it !== cont);
     const chip = (k, l, n) => `<button class="el-chip" data-act="filt" data-f="${k}" aria-pressed="${F === k}">${l}<i>${n}</i></button>`;
@@ -125,8 +126,8 @@
       <div class="el-top"><b>Editor</b><button class="el-ib" data-act="search" aria-pressed="${!!(T.qOpen || q)}" aria-label="Cari">${IC.search}</button></div>
       ${T.qOpen || q ? `<div class="el-search">${IC.search}<input class="inp" id="elQ" value="${esc(T.q)}" placeholder="Cari video" autocomplete="off"></div>` : ''}
       ${dueBox()}
-      <div class="el-tabs2" role="tablist" aria-label="Senarai"><button role="tab" data-act="view" data-v="vid" aria-selected="${T.view !== 'sb'}">Video<i>${all.length}</i></button><button role="tab" data-act="view" data-v="sb" aria-selected="${T.view === 'sb'}">Storyboard<i>${window.EdSb ? EdSb.count() : 0}</i></button></div>
-      ${T.view === 'sb' ? `${window.EdSb ? EdSb.section() : ''}` : `${runBox()}
+      <div class="el-tabs2 t3" role="tablist" aria-label="Senarai"><button role="tab" data-act="view" data-v="vid" aria-selected="${T.view !== 'sb' && T.view !== 'ft'}">Video<i>${all.length}</i></button><button role="tab" data-act="view" data-v="sb" aria-selected="${T.view === 'sb'}">Storyboard<i>${window.EdSb ? EdSb.count() : 0}</i></button><button role="tab" data-act="view" data-v="ft" aria-selected="${T.view === 'ft'}">Footage<i>${window.EdFt ? EdFt.count() : 0}</i></button></div>
+      ${T.view === 'ft' ? `${window.EdFt ? EdFt.section() : ''}` : T.view === 'sb' ? `${window.EdSb ? EdSb.section() : ''}` : `${runBox()}
       <button class="el-new" data-act="nwOpen"><span class="p">${IC.plus}</span><span><b>New Video</b><span>Tambah video dari phone, atau pilih folder di Mac mini</span></span></button>
       <div class="el-chips">${chip('all', 'Semua', all.length)}${chip('own', 'Edit sendiri', sets.own.length)}${chip('claude', 'Dari Claude', sets.claude.length)}</div>
       ${cont ? `<p class="el-eye">Sambung edit</p><div class="el-cont">${thumb(cont)}</span><div class="inf"><h3>${esc(cont.name)}</h3><span class="el-meta">${esc([cont.e && cont.e.style, cont.at ? 'diedit ' + ago(cont.at) : ''].filter(Boolean).join(' · '))}</span>
@@ -142,7 +143,7 @@
   const keep = () => { if (T.nw && $('#enN')) T.nw.name = $('#enN').value; };
   const free = () => { if (T.nw) (T.nw.urls || []).forEach(u => { try { URL.revokeObjectURL(u); } catch (e) {} }); };
   A.filt = el => { T.F = el.dataset.f; render(true); };
-  A.view = el => { T.view = el.dataset.v === 'sb' ? 'sb' : 'vid'; try { localStorage.setItem('edView', T.view); } catch (e) {} render(true); };
+  A.view = el => { T.view = ({ sb: 'sb', ft: 'ft' })[el.dataset.v] || 'vid'; try { localStorage.setItem('edView', T.view); } catch (e) {} render(true); };
   A.dueAll = () => { T.dueAll = !T.dueAll; render(true); };
   A.search = () => { T.qOpen = !T.qOpen; if (!T.qOpen) T.q = ''; render(true); const i = $('#elQ'); if (i) i.focus(); };
   A.menu = el => { T.menu = el.dataset.k; render(true); };
@@ -184,17 +185,17 @@
     catch (e) { ids.forEach(x => studioCall('file_delete', { id: x.id }).catch(() => {})); n.up = null; toast('Muat naik tak jadi: ' + String((e && e.message) || 'semak internet').slice(0, 70)); render(true); } };
 
   window.EdList = { T, A, render,
-    async start(box) { root = box; document.body.classList.add('edapp'); if (window.EdSb) EdSb.init({ T, A, render, toast }); render(true);
+    async start(box) { root = box; document.body.classList.add('edapp'); if (window.EdSb) EdSb.init({ T, A, render, toast }); if (window.EdFt) EdFt.init({ T, A, render, toast }); render(true);
       root.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (!el || el.disabled) return; const f = A[el.dataset.act]; if (f) f(el); });
       root.addEventListener('input', e => { if (e.target.id === 'elQ') { T.q = e.target.value; pending = true; } });
       root.addEventListener('focusout', () => setTimeout(() => { const ae = document.activeElement; if (pending && !(ae && root.contains(ae) && /^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName))) render(); }, 250));
       root.addEventListener('keydown', e => { if (e.target.id === 'elQ' && e.key === 'Enter') e.target.blur(); });
       await Studio.ready(); const db = await claude.use('db');
       const col = (name, key) => db.collection(name).onSnapshot(snap => { T[key] = snap.docs.map(d => Object.assign({}, d.data(), { id: d.id })); if (name === 'edpwa') T.loaded = true; render(); });
-      col('edpwa', 'edpwa'); col('editor', 'tracker'); col('sb', 'sb'); col('sbsel', 'sbsel'); col('items', 'items');
+      col('edpwa', 'edpwa'); col('editor', 'tracker'); col('sb', 'sb'); col('sbsel', 'sbsel'); col('items', 'items'); col('ftap', 'ftap'); col('ftsel', 'ftsel');
       db.doc('sync/edextra').onSnapshot(s => { T.extra = s.exists ? s.data() : null; render(); });
       setInterval(() => { if (Object.values((T.extra || {}).items || {}).some(e => e && e.status === 'proses') && document.visibilityState === 'visible' && !T.nw && !T.menu) render(); }, 5000);
-      db.doc('sync/toedit').onSnapshot(s => { T.toedit = s.exists ? s.data() : null; if (T.nw && T.nw.src === 'mac') render(); });
+      db.doc('sync/toedit').onSnapshot(s => { T.toedit = s.exists ? s.data() : null; if ((T.nw && T.nw.src === 'mac') || T.view === 'ft') render(); });
       setInterval(() => { if (T.wait.length && document.visibilityState === 'visible') render(); }, 20000);
       setInterval(() => { if (runs().length && document.visibilityState === 'visible' && !T.nw && !T.menu) render(); }, 10000); } };
 })();

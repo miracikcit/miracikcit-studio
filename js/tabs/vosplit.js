@@ -71,9 +71,11 @@ function vsView(d,x){const S=x.S||[],V=x.V||[],fk=+((ui.vsV||{})[d.id]||0),F=V.f
     ${fp}${sugBox}
     <p class="eyebrow" style="margin:14px 0 6px">Semua ayat · ${S.length}${F?` · tekan = masuk / keluar <b style="color:${vsCol(F.k)}">V${F.k}</b>`:' · tekan ayat untuk pilih video'}</p>
     <div class="vsrows">${rows}</div>
-    ${bank.length?`<details style="margin-top:10px"><summary class="meta">Bank ayat · ${bank.length} ayat tak masuk mana-mana video (disimpan untuk idea lain)</summary><div class="vsbank">${bank.map(i=>`<p>${esc(vsTxt(x,i))}</p>`).join('')}</div></details>`:''}
+    ${(()=>{const tot=S.filter(s=>!s[3]).length,used=tot-bank.length,pc=tot?Math.round(used/tot*100):100;   /* 1 Dis 2026 (Mira: "semua yang aku cakap masuk dalam video, jangan potong terus VO aku") */
+      return `<div class="vsuse ${bank.length?'bad':'ok'}" role="status"><b>${pc}%</b><span>ayat dipakai · ${used} daripada ${tot}${bank.length?` · <b>${bank.length} ayat belum masuk mana-mana video</b>`:' · tiada ayat tertinggal'}</span><i style="width:${pc}%"></i></div>`})()}
+    ${bank.length?`<details open style="margin-top:10px"><summary class="meta" style="color:var(--bad)">${bank.length} ayat belum masuk video. Pilih satu video di atas, kemudian tekan ayat tu dalam senarai untuk masukkan.</summary><div class="vsbank">${bank.map(i=>`<p>${esc(vsTxt(x,i))}</p>`).join('')}</div></details>`:''}
     <div class="btns" style="margin-top:14px;flex-wrap:wrap"><button class="btn sm" data-act="vsCancel" data-id="${esc(d.id)}">Batal</button><button class="btn sm" data-act="vsReplan" data-id="${esc(d.id)}">Cadang semula (Claude)</button>${tok(18000,'Claude cadang pecahan VO (kebanyakannya cache)')}
-      <button class="btn solid tab" style="margin-left:auto" data-act="vsOk" data-id="${esc(d.id)}">${IC.check}LULUS · potong ${V.filter(v=>v.ids.length).length} video</button></div></div>`}
+      <button class="btn solid tab" style="margin-left:auto${bank.length?';opacity:.5':''}" data-act="vsOk" data-id="${esc(d.id)}"${bank.length?' aria-disabled="true"':''}>${IC.check}LULUS · potong ${V.filter(v=>v.ids.length).length} video</button></div></div>`}
 function vsBankBox(x){return `<details class="card glass vsbox"><summary><b>Bank ayat</b> <span class="meta">· ${x.bank.length} ayat dari memo yang tak masuk video${(x.made||[]).length?' · VO '+x.made.join(', ')+' dari memo terakhir':''}</span></summary>
   <div class="vsbank">${x.bank.map(b=>`<p>${esc(b.t)}</p>`).join('')}</div><div class="btns"><button class="btn sm" data-act="vsBankCopy" data-id="${esc(x.id)}">Copy semua</button></div></details>`}
 
@@ -116,6 +118,7 @@ A.vsCancel=el=>{const x=vsX(el);if(!x)return;const go=async()=>{closeModal();vsS
   if(x.status==='error')go();else confirmBox('Batal pecahan ni? Memo yang diupload dibuang dari Mac mini.',go,'Ya, batal')};
 A.vsOk=el=>{const x=vsX(el),d=voAll().find(v=>v.id===x.id)||{};const V=(x.V||[]).filter(v=>v.ids.length);
   if(!V.length){toast('Belum ada video. Tekan + Video');return}
+  {const SS=x.S||[],inn=new Set(V.flatMap(v=>v.ids)),miss=SS.map((q,i)=>i).filter(i=>!SS[i][3]&&!inn.has(i));if(miss.length){toast(miss.length+' ayat belum masuk mana-mana video. Semua ayat VO mesti dipakai');return}}
   const bad=V.find(v=>!vsOkLen(vsLen(x,v.ids)));if(bad){toast(`V${bad.k} ${Math.round(vsLen(x,bad.ids))} s. Setiap video mesti 40 s hingga 2 min`);return}
   const f=new Set(),l=new Set();for(const v of V){const a=v.ids[0],b=v.ids[v.ids.length-1];if(f.has(a)||l.has(b)){toast(`V${v.k}: ayat pertama / terakhir sama dengan video lain. Opening dan ending mesti berbeza`);return}f.add(a);l.add(b)}
   const go=async()=>{closeModal();vsStop();vsSave(x,{V,status:'potong',pct:1,msg:'Sedang potong VO',err:''});

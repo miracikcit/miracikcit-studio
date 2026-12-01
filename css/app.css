@@ -1192,3 +1192,8 @@ button.sellb.on.h:not(.sellg *){border-radius:999px}
 .btns.tem>.btn:not(.icon),.btns.tem>a.btn{flex:1 1 auto;min-width:max-content;max-width:100%;overflow:visible;text-overflow:clip;letter-spacing:.1em;padding-left:14px;padding-right:14px}
 .btns.tem>.btn.icon{flex:none}
 .edparts .btn.sm{letter-spacing:.08em;white-space:nowrap}
+
+/* 1 Dis 2026: meter "ayat dipakai" dalam Pecahan VO (semua ayat VO mesti masuk video) */
+.vsuse{position:relative;display:flex;align-items:baseline;gap:10px;margin-top:14px;padding:10px 14px 14px;border-radius:14px;background:rgba(255,255,255,.6);overflow:hidden;--uc:var(--ok)}
+.vsuse.bad{--uc:var(--bad)}.vsuse>b{font-size:22px;font-weight:700;color:var(--uc);font-variant-numeric:tabular-nums}.vsuse span{font-size:13px;line-height:1.35}.vsuse span b{color:var(--bad)}
+.vsuse i{position:absolute;left:0;bottom:0;height:4px;background:var(--uc)}
