@@ -2046,7 +2046,7 @@ body > .fbpill { position: fixed; right: 10px; top: 10px; z-index: 60; padding: 
 .clashbox { background: rgba(255,90,80,.16); border: 1px solid var(--red); color: var(--fg); border-radius: 12px; padding: 9px 12px; font-size: 14px; margin-bottom: 8px; }
 .tab.clash::after { content: ""; position: absolute; top: 4px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--red); }
 </style>
-<link rel="stylesheet" href="../../ed-capcut.css?v=21e82c19e9">
+<link rel="stylesheet" href="../../ed-capcut.css?v=490675251b">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="i-fback" viewBox="0 0 24 24"><path d="M15 6L7 12l8 6z" fill="currentColor"/><path d="M18 5v14"/></symbol>
@@ -2161,9 +2161,9 @@ body > .fbpill { position: fixed; right: 10px; top: 10px; z-index: 60; padding: 
 <audio id="vo" preload="metadata"></audio>
 <audio id="bgm" loop preload="none"></audio>
 
-<script src="../../../js/config.js?v=21e82c19e9"></script>
-<script src="../../../js/runtime.js?v=21e82c19e9"></script>
-<script src="../../ed-boot.js?v=21e82c19e9"></script>
+<script src="../../../js/config.js?v=490675251b"></script>
+<script src="../../../js/runtime.js?v=490675251b"></script>
+<script src="../../ed-boot.js?v=490675251b"></script>
 <script>
 const T0 = performance.now(), DIAG = { id: Date.now().toString(36), ua: navigator.userAgent.slice(0, 120), w: innerWidth, marks: {}, long: [], taps: [] };
 const mark = n => { DIAG.marks[n] = Math.round(performance.now() - T0); };
@@ -2570,7 +2570,7 @@ function effectHTML(x, url) {
   }
   if (x.k.startsWith("e-hook")) {   // hooks H1-H4 (2026-11-08), same layout as the v7 build; items[0] = product-name pill
     const n = x.k.slice(-1), pill = (x.items || [])[0] || "";
-    return `<div class="e-hook h${n}${x.al ? " al-" + x.al : ""}${x.ol ? " ol" : ""}${x.fx && x.fx !== "pop" ? " hf-" + x.fx : ""}" style="--ty:${((+x.ty || 0) / 10.8).toFixed(2)}cqw"><div class="hs"></div><div class="st"><span class="eu a" style="${ffOf(x, "a")}">${esc(x.a || "")}</span><span class="eu b" style="--d:.35s;${ffOf(x, "b")}">${esc(x.text || "")}</span><span class="eu c" style="--d:.9s;${ffOf(x, "c")}">${esc(x.b || "")}</span>${pill ? `<span class="eu" style="--d:1.3s"><span class="pl">${esc(pill)}</span></span>` : ""}</div></div>`;
+    return `<div class="e-hook h${n}${x.al ? " al-" + x.al : ""}${x.ol ? " ol" : ""}${x.fx && x.fx !== "pop" ? " hf-" + x.fx : ""}" style="--ty:${((+x.ty || 0) / 10.8).toFixed(2)}cqw"><div class="hs"></div><div class="st">${hxOrd(x).map(k => k === "a" ? `<span class="eu a" style="${ffOf(x, "a")}">${esc(x.a || "")}</span>` : k === "b" ? `<span class="eu b" style="--d:.35s;${ffOf(x, "b")}">${esc(x.text || "")}</span>` : `<span class="eu c" style="--d:.9s;${ffOf(x, "c")}">${esc(x.b || "")}</span>`).join("")}${pill ? `<span class="eu" style="--d:1.3s"><span class="pl">${esc(pill)}</span></span>` : ""}</div></div>`;
   }
   if (x.k.startsWith("e-usp")) {   // USP scenes from her editor references (2026-11-08): full frame, close-up photo behind
     const pu = i => url((x.photos || [])[i] || ((D.photos || [])[i] || {}).id), it = x.items || [], key = t => esc(t).replace(/([A-Z][A-Z0-9&;]+)/g, "<em>$1</em>");
@@ -2644,7 +2644,7 @@ function gsFromDoc(o) {
   const L = k => { const q = o[k] || o.b; return { f: q.f, w: +q.w || 400, i: q.i ? 1 : 0, u: q.u || "", c: q.c || "", al: q.al || "" }; };
   const hz = {}; ["a", "b", "c"].forEach(k => { const z = Math.min(220, Math.max(40, Math.round((+((o[k] || {}).size) || 100) / 10) * 10)); if (z !== 100) hz[k] = z; });
   const a = o.a || o.b, cap = o.cap || { f: a.f, w: a.w }, key = o.key || o.b, col = o.col || {};
-  return { id: "u-" + o.id, n: String(o.name || "Set saya").slice(0, 40), hook: "x", fxf: String(o.fxf || o.b.f).replace(/[^A-Za-z0-9 ]/g, ""), user: 1, ff: { a: L("a"), b: L("b"), c: L("c") }, hz,
+  return { id: "u-" + o.id, n: String(o.name || "Set saya").slice(0, 40), hook: "x", fxf: String(o.fxf || o.b.f).replace(/[^A-Za-z0-9 ]/g, ""), user: 1, ff: { a: L("a"), b: L("b"), c: L("c") }, hz, ord: Array.isArray(o.ord) ? o.ord.slice(0, 3) : null,
     s: { pal: "gsx", font: "gsx", capStyle: o.capStyle || "bigkey", fontDef: [a.f, +a.w || 400, a.i ? "italic" : "normal", key.f, +key.w || 400, key.i ? "italic" : "normal", cap.f, +cap.w || 400, 1, 1, +cap.z || 1], palDef: [col.t || "#ffffff", col.k || "#ffd447"] } };
 }
 window.gsLoad = list => {
@@ -2657,7 +2657,7 @@ const gsSame = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 function gsOn(g) { const hx = hookFx(), st = S.style; return (!hx || (hx.k === "e-hook" + g.hook && !hx.sk && (g.ff ? hx.fset === "gs:" + g.id : !hx.fset))) && Object.keys(g.s).every(k => gsSame(st[k], g.s[k])); }
 function gsLines(x, g, main) {   /* templat + fon setiap baris pada satu sticker tajuk (main = tajuk utama, bukan highlight) */
   x.k = "e-hook" + g.hook; delete x.sk;
-  if (g.ff) { x.ff = JSON.parse(JSON.stringify(g.ff)); x.hz = { ...(g.hz || {}) }; x.fset = "gs:" + g.id; } else { delete x.ff; delete x.fset; if (main) delete x.hz; }
+  if (g.ff) { x.ff = JSON.parse(JSON.stringify(g.ff)); x.hz = { ...(g.hz || {}) }; x.fset = "gs:" + g.id; if (g.ord) x.ord = g.ord.slice(); else delete x.ord; } else { delete x.ff; delete x.fset; delete x.ord; if (main) delete x.hz; }
   if (main) { const z = g.ff ? ttTn(x).replace(/^hlw ?/, "") : ""; if (z) x.tn = "x " + z; else delete x.tn; } else x.tn = ttTn(x);
 }
 function gsRow(smp) {
@@ -3771,6 +3771,8 @@ function ffCss(L) {
   if (["left", "right", "center"].includes(L.al)) s += `text-align:${L.al};`;
   return s;
 }
+/* susunan baris dari Set Gaya (x.ord, cth. ["a","c","b"]) */
+const hxOrd = x => Array.isArray(x.ord) && x.ord.length === 3 && ["a","b","c"].every(k => x.ord.includes(k)) ? x.ord : ["a", "b", "c"];
 const ffOf = (x, k) => ffCss((x.ff || {})[k]);
 const ttOf = id => id === "hook" || id !== id ? hookFx() : S.stickers.find(x => x.hl === "w" + id);   /* p71: "hook" / NaN = Tajuk utama */
 const ttTn = x => { const z = x.hz || {}, m = x.hx || {}, n = v => v < 0 ? "m" + -v : "" + v;

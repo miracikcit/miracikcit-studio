@@ -26,7 +26,8 @@ const gsSafe=f=>String(f||'Poppins').replace(/[^A-Za-z0-9 ]/g,'');
 function gsPrev(lines,txt){return `<div class="gsprev"><div>${lines.map((L,k)=>{if(!L)return '';gsFont(L[0],L[1],L[2]);
   return `<span style="font-family:'${gsSafe(L[0])}',sans-serif;font-weight:${+L[1]||400};font-style:${L[2]?'italic':'normal'};color:${/^#[0-9a-f]{3,8}$/i.test(L[3])?L[3]:'#fff'};font-size:${(+L[4]||.5).toFixed(2)}em;text-transform:${{upper:'uppercase',lower:'lowercase',title:'capitalize'}[L[5]]||'none'}">${esc((txt&&txt[k])||GS_TXT[k])}</span>`}).join('')}</div></div>`}
 /* baris set sendiri: saiz ikut templat Hx enjin (a, c = 8.6cqw, b = 20cqw) x peratus set */
-const gsDocLines=d=>['a','b','c'].map(r=>{const L=d[r];if(!L||!L.f)return null;return [L.f,L.w,L.i,L.c,(r==='b'?1:.43)*(+L.size||100)/100,L.u]});
+const gsOrd=d=>Array.isArray(d.ord)&&d.ord.length===3&&['a','b','c'].every(k=>d.ord.includes(k))?d.ord:['a','b','c'];
+const gsDocLines=d=>gsOrd(d).map(r=>{const L=d[r];if(!L||!L.f)return null;return [L.f,L.w,L.i,L.c,(r==='b'?1:.43)*(+L.size||100)/100,L.u]});
 const gsUser=()=>S.gsets.filter(g=>g.status==='aktif'&&g.b&&g.b.f).sort((a,b)=>(b.updated||0)-(a.updated||0));
 const gsName=id=>{if(!id)return 'Belum pilih';const b=GS_BUILT.find(x=>x[0]===id);if(b)return b[1];const u=S.gsets.find(g=>'u-'+g.id===id);return u?(u.name||'Set saya'):'Belum pilih'};
 function gsCard(prev,name,attr,tag){return `<button type="button" class="gscard" ${attr||'disabled'}>${prev}<b>${esc(name)}</b>${tag||''}</button>`}
@@ -38,7 +39,7 @@ function gsView(){const users=gsUser(),pend=S.gsets.filter(g=>g.status!=='aktif'
        <span class="meta">${busy?`<i class="spin"></i>${esc(g.msg||GS_ST[g.status])} · ${+g.pct||0}%`:g.status==='error'?'Gagal: '+esc(g.err||'tak diketahui'):GS_ST[g.status]||''}</span></div>
        ${g.status==='semak'?`<button class="btn sm solid tab" data-act="gsOpen" data-id="${esc(g.id)}">Semak</button>`:g.status==='error'?`<button class="btn sm" data-act="gsRetry" data-id="${esc(g.id)}">Cuba lagi</button><button class="btn sm icon" data-act="gsDrop" data-id="${esc(g.id)}" aria-label="Buang">${IC.trash}</button>`:''}</div>`}).join('')}`:''}
    <p class="eyebrow" style="margin:16px 0 8px">Set aku · ${GS_BUILT.length+users.length}</p>
-   <div class="gsgrid">${users.map(g=>gsCard(gsPrev(gsDocLines(g),[g.txt&&g.txt.a,g.txt&&g.txt.b,g.txt&&g.txt.c]),g.name||'Set saya',`data-act="gsOpen" data-id="${esc(g.id)}"`,'<em>sendiri</em>')).join('')}${GS_BUILT.map(b=>gsCard(gsPrev(b[2]),b[1])).join('')}</div>
+   <div class="gsgrid">${users.map(g=>gsCard(gsPrev(gsDocLines(g),gsOrd(g).map(r=>g.txt&&g.txt[r])),g.name||'Set saya',`data-act="gsOpen" data-id="${esc(g.id)}"`,'<em>sendiri</em>')).join('')}${GS_BUILT.map(b=>gsCard(gsPrev(b[2]),b[1])).join('')}</div>
    <p class="eyebrow" style="margin:16px 0 8px">Set lalai ikut folder</p>
    <div class="gsfold">${GS_FOLD.map(f=>`<button type="button" class="btn sm" data-act="gsFold" data-x="${f[0]}"><b>${f[0]}</b> ${esc(f[1])}: ${esc(gsName(fold[f[0]]))}</button>`).join('')}</div>
    <div class="rowh" style="margin:18px 0 8px;align-items:baseline"><p class="eyebrow" style="margin:0">Rujukan · ${imgs.length}</p></div>
@@ -56,7 +57,8 @@ A.gsDrop=el=>{const id=el.dataset.id;confirmBox('Buang set ni?',()=>{closeModal(
 function gsSemak(d){const tx=d.txt||{},rows=['a','b','c'].filter(r=>d[r]&&d[r].f),sw=[...new Set((d.pal||[]).concat(['#ffffff','#1d1b1a']))].filter(c=>/^#[0-9a-f]{3,8}$/i.test(c)).slice(0,12);
   const cand=(list,cur,act,r,sample)=>`<div class="gscand">${list.map((c,k)=>{gsFont(c.f,c.w,c.i);return `<button type="button" class="${cur&&c.f===cur.f&&(+c.w||400)===(+cur.w||400)?'on':''}" data-act="${act}"${r?` data-r="${r}"`:''} data-k="${k}"><span style="font-family:'${gsSafe(c.f)}',sans-serif;font-weight:${+c.w||400};font-style:${c.i?'italic':'normal'}">${esc(sample)}</span><small>${esc(c.f)}</small></button>`}).join('')}</div>`;
   return `<h2>${d.status==='aktif'?'Ubah set':'Semak set'}</h2>
-   <div class="gscmp"><figure>${d.asset?`<img src="${blobUrl(esc(d.asset))}" alt="Gambar rujukan">`:'<div class="gsprev"><div></div></div>'}<figcaption>Rujukan</figcaption></figure><figure>${gsPrev(gsDocLines(d),[tx.a,tx.b,tx.c])}<figcaption>Hasil</figcaption></figure></div>
+   <div class="gscmp"><figure>${d.asset?`<img src="${blobUrl(esc(d.asset))}" alt="Gambar rujukan">`:'<div class="gsprev"><div></div></div>'}<figcaption>Rujukan</figcaption></figure><figure>${gsPrev(gsDocLines(d),gsOrd(d).map(r=>tx[r]))}<figcaption>Hasil</figcaption></figure></div>
+   <p class="eyebrow" style="margin:4px 0 6px">Susunan hasil · tekan ↑ ↓ ikut rujukan</p><div class="gsfold" style="margin-bottom:10px">${gsOrd(d).filter(r=>d[r]&&d[r].f).map((r,k,arr)=>`<span class="btn sm" style="gap:6px"><b>${esc(tx[r]||GS_TXT[{a:0,b:1,c:2}[r]])}</b><button type="button" class="btn sm icon" data-act="gsMv" data-r="${r}" data-d="-1" aria-label="Naik"${k?'':' disabled'}>↑</button><button type="button" class="btn sm icon" data-act="gsMv" data-r="${r}" data-d="1" aria-label="Turun"${k<arr.length-1?'':' disabled'}>↓</button></span>`).join('')}</div>
    ${d.note?`<p class="meta" style="margin:0 0 10px">Tak dapat ditiru: ${esc(d.note)}</p>`:''}
    <label class="f"><span>Nama set</span><input class="inp" id="gsName" value="${esc(d.name||'')}" maxlength="40"></label>
    ${rows.map(r=>`<p class="eyebrow" style="margin:12px 0 6px">${{a:'Baris atas',b:'Baris besar',c:'Baris bawah'}[r]}${r!=='b'?` · saiz ${+d[r].size||100}% <button type="button" class="btn sm icon" data-act="gsSize" data-r="${r}" data-d="-10" aria-label="Kecilkan">−</button><button type="button" class="btn sm icon" data-act="gsSize" data-r="${r}" data-d="10" aria-label="Besarkan">+</button>`:''}</p>
@@ -72,6 +74,7 @@ A.gsOpen=el=>{const g=get('gsets',el.dataset.id);if(!g)return;ui.gsEd=JSON.parse
 A.gsCand=el=>{gsKeep();const d=ui.gsEd,r=el.dataset.r,c=((d.cand||{})[r]||[])[+el.dataset.k];if(!c)return;d[r]=Object.assign({},d[r],{f:c.f,w:c.w,i:c.i?1:0});gsDraw()};
 A.gsCol=el=>{gsKeep();const d=ui.gsEd,r=el.dataset.r;d[r]=Object.assign({},d[r],{c:el.dataset.c});gsDraw()};
 A.gsSize=el=>{gsKeep();const d=ui.gsEd,r=el.dataset.r;d[r]=Object.assign({},d[r],{size:Math.max(40,Math.min(220,(+d[r].size||100)+(+el.dataset.d)))});gsDraw()};
+A.gsMv=el=>{gsKeep();const d=ui.gsEd,o=gsOrd(d).slice(),vis=o.filter(r=>d[r]&&d[r].f),i=vis.indexOf(el.dataset.r),j=i+(+el.dataset.d);if(i<0||j<0||j>=vis.length)return;const a=o.indexOf(vis[i]),b=o.indexOf(vis[j]);[o[a],o[b]]=[o[b],o[a]];d.ord=o;gsDraw()};
 A.gsCap=el=>{gsKeep();const d=ui.gsEd,c=(d.capc||[])[+el.dataset.k];if(!c)return;d.cap={f:c.f,w:c.w,z:(d.cap&&d.cap.z)||1};gsDraw()};
 A.gsOk=()=>{gsKeep();const d=ui.gsEd;if(!d||!d.b)return;const small=d.a||d.c;
   d.name=(d.name||'').trim()||'Set saya';d.status='aktif';d.pct=100;d.key={f:d.b.f,w:d.b.w,i:d.b.i?1:0};d.col={t:small?small.c:'#ffffff',k:d.b.c};
