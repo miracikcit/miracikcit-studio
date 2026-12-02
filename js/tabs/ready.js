@@ -3,7 +3,7 @@ function capVariants(cap,link){const c=noEmoji(cap);const ps=c.split(/\n\s*\n/).
   const body=ps.filter(p=>!isTags(p)),tags=ps.filter(isTags);
   const strip=p=>p.split(/\s+/).filter(w=>!/shopee/i.test(w)).join(' ');
   return {fb:[body.join('\n\n'),link||'',tags.join('\n\n')].filter(Boolean).join('\n\n'),ig:[body.join('\n\n'),tags.join('\n\n')].filter(Boolean).join('\n\n'),tt:[body.join('\n\n'),tags.map(strip).filter(Boolean).join('\n\n')].filter(Boolean).join('\n\n')}}
-V.ready=()=>{const sv=sheetView();const items=appReady(sv);setTimeout(postedSweep,3000);
+V.ready=()=>{const sv=sheetView();const items=appReady(sv);
   if(!sv)return head('Sheet CONTENT 2026')+sheetNote()+lsChoice()+itemReady(items);
   const byG=new Map();sv.ready.forEach(r=>{if(!byG.has(r.group))byG.set(r.group,[]);byG.get(r.group).push(r)});
   const groups=[...byG.entries()].map(([g,rows])=>({g,rows:rows.map(r=>({r,d:deadline(rowStart(r,sv),7)}))}));
@@ -113,3 +113,5 @@ function postedSweep(){if(postedSweep.done||!window.studioJob)return;const sv=sh
   if(names.length)studioJob('final_posted',{names},120000).catch(()=>{postedSweep.done=0})}
 /* ketat: padan nombor video sahaja (atau kumpulan satu video), supaya video belum post tak terpindah */
 function postedFile(r,sv){const fs=(sv.gf&&sv.gf.get(r.group))||[];return r.vid?fs.find(f=>new RegExp('_'+r.vid+'(_|\\.)','i').test(f.name))||null:(r.group.rows.length===1&&fs.length===1?fs[0]:null)}
+/* sapu bila app dibuka (mana-mana tab), cuba setiap 5 s sampai data Sheet sedia */
+{let n=0;const iv=setInterval(()=>{try{postedSweep()}catch(e){}if(postedSweep.done||++n>60)clearInterval(iv)},5000)}
