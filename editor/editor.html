@@ -1057,6 +1057,11 @@
 .e-chat.v-komen .bb { background: none; box-shadow: none; color: #fff; padding: 0 0 0 9cqw; position: relative; max-width: 100%; align-self: flex-start; text-shadow: 0 .3cqw 1.4cqw rgba(0,0,0,.7); border-radius: 0; }
 .e-chat.v-komen .bb::before { content: ""; position: absolute; left: 0; top: .2cqw; width: 7cqw; height: 7cqw; border-radius: 50%; background: var(--c1); }
 .e-chat.v-komen .bb.r::before { background: var(--c2); }
+.e-img { --c1: #fff; --r: 6; } .e-img .qi { position: relative; display: block; width: 50cqw; border-radius: calc(var(--r) * .5cqw); box-shadow: 0 1.2cqw 3.4cqw rgba(0,0,0,.4); }   /* p74 gambar sendiri */
+.e-img .qi img { display: block; width: 100%; height: auto; border-radius: inherit; }
+.e-img.v-putih .qi { background: var(--c1); padding: 1.2cqw; } .e-img.v-putih .qi img { border-radius: calc(var(--r) * .35cqw); }
+.e-img.v-pola .qi { background: var(--c1); padding: 1.8cqw 1.8cqw 8cqw; border-radius: .6cqw; rotate: -4deg; } .e-img.v-pola .qi img { border-radius: 0; aspect-ratio: 1; object-fit: cover; }
+.e-img.v-bulat .qi { border-radius: 50%; border: 1.2cqw solid var(--c1); overflow: hidden; } .e-img.v-bulat .qi img { aspect-ratio: 1; object-fit: cover; border-radius: 50%; }
 .e-wall { --c1: #fff; display: flex; align-items: flex-start; justify-content: center; gap: 3cqw; width: 90cqw; }
 .e-wall .fr { display: block; width: 25cqw; aspect-ratio: 3 / 4; background: var(--c1); padding: 1cqw; box-shadow: 0 1.4cqw 3.4cqw rgba(0,0,0,.38); }
 .e-wall .fr img { display: block; width: 100%; height: 100%; object-fit: cover; }
@@ -1322,6 +1327,11 @@ button:focus-visible, [contenteditable]:focus-visible, input:focus-visible, text
 .t-cta { background: rgba(244,199,211,.85); color: #3a2a26; font: 400 3.4cqw/1.2 "League Gothic", sans-serif; letter-spacing: .15cqw; text-transform: uppercase; padding: .83cqw 2.4cqw; border-radius: 3.7cqw; box-shadow: 0 .55cqw 1.5cqw rgba(0,0,0,.25); white-space: nowrap; }
 .t-pill { background: rgba(20,18,26,.58); color: #fff; font: 600 3.6cqw/1.2 "Outfit", sans-serif; padding: 1.2cqw 3.2cqw; border-radius: 99px; white-space: nowrap; }
 .eu { animation: eu .32s cubic-bezier(.34,1.56,.64,1) both; animation-delay: var(--d, 0s); }
+.e-img.an-fade .eu { animation: imFade .3s ease-out both; } .e-img.an-slide .eu { animation: imSlide .4s cubic-bezier(.22,1,.36,1) both; } .e-img.an-none .eu { animation: none; }   /* p74 */
+@keyframes imFade { from { opacity: 0; } } @keyframes imSlide { from { opacity: 0; transform: translateY(12cqw); } }
+.e-img .qh { display: none; position: absolute; right: -2.6cqw; bottom: -2.6cqw; width: 5.2cqw; height: 5.2cqw; border-radius: 50%; background: #fff; box-shadow: 0 .4cqw 1.4cqw rgba(0,0,0,.5); touch-action: none; }
+.stk.sel .e-img .qh { display: block; }
+.e-img .qw { display: grid; place-items: center; width: 50cqw; height: 30cqw; font: 600 3cqw/1.2 system-ui, sans-serif; color: #fff; background: rgba(0,0,0,.4); }
 /* p36: animasi HUD Review (editor sahaja) */
 .e-chap .qty { white-space: nowrap; animation: qty calc(var(--n, 6) * .07s) linear both; animation-delay: var(--d, 0s); }
 .e-chap .qcur, .e-vfind .qrec i { animation: qblink 1s steps(1) infinite; }
@@ -2036,7 +2046,7 @@ body > .fbpill { position: fixed; right: 10px; top: 10px; z-index: 60; padding: 
 .clashbox { background: rgba(255,90,80,.16); border: 1px solid var(--red); color: var(--fg); border-radius: 12px; padding: 9px 12px; font-size: 14px; margin-bottom: 8px; }
 .tab.clash::after { content: ""; position: absolute; top: 4px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--red); }
 </style>
-<link rel="stylesheet" href="../../ed-capcut.css?v=da3aa336e9">
+<link rel="stylesheet" href="../../ed-capcut.css?v=25ee62ef0d">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="i-fback" viewBox="0 0 24 24"><path d="M15 6L7 12l8 6z" fill="currentColor"/><path d="M18 5v14"/></symbol>
@@ -2151,9 +2161,9 @@ body > .fbpill { position: fixed; right: 10px; top: 10px; z-index: 60; padding: 
 <audio id="vo" preload="metadata"></audio>
 <audio id="bgm" loop preload="none"></audio>
 
-<script src="../../../js/config.js?v=da3aa336e9"></script>
-<script src="../../../js/runtime.js?v=da3aa336e9"></script>
-<script src="../../ed-boot.js?v=da3aa336e9"></script>
+<script src="../../../js/config.js?v=25ee62ef0d"></script>
+<script src="../../../js/runtime.js?v=25ee62ef0d"></script>
+<script src="../../ed-boot.js?v=25ee62ef0d"></script>
 <script>
 const T0 = performance.now(), DIAG = { id: Date.now().toString(36), ua: navigator.userAgent.slice(0, 120), w: innerWidth, marks: {}, long: [], taps: [] };
 const mark = n => { DIAG.marks[n] = Math.round(performance.now() - T0); };
@@ -2329,7 +2339,7 @@ const FX_KINDS = [
   ["Text", [...TXT_KINDS, ["e-gtype", "Glass type", "Tulisan besar dalam panel kaca. Huruf BESAR jadi italic.", { a: "kenapa aku suka", text: "dua-dua KACA" }], ["e-arrow", "Arrow note", "Nota tangan dengan anak panah.", { text: "cuba yang ni" }], ["e-strike", "Crossed word", "Perkataan kena potong.", { text: "kos renovation" }]]],
   ["HUD", [["e-vfind", "Bingkai kamera", "Sudut viewfinder + REC berkelip sepanjang video, macam rakaman kamera.", { a: "REVIEW // PRODUK", y: .5 }], ["e-chap", "Label bab", "Tulisan mono kecil ditaip atas tengah, tukar setiap bahagian cerita.", { text: "KORANG PERASAN TAK?", y: .135 }], ["e-meter", "Tajuk + meter", "Dua perkataan (kedua bercahaya) dan bar tahap bergerak.", { a: "LANTAI", text: "BASAH", b: "TAHAP", lv: 85, y: .2 }], ["e-illus", "Kad ilustrasi", "Kad kertas grid penuh skrin: tajuk, perkataan besar, ilustrasi atau sebelum / selepas.", { a: "mop biasa, tangan", text: "BASAH", var: "vs", items: ["SEBELUM", "SELEPAS"], ph: 2, y: .5 }]]],   /* p36 */
   ["Cutout", [["e-pcutout", "Paper cut out", "Kau jadi potongan kertas: garis putih, latar kertas, goyang stop-motion.", { text: "" }], ["e-fesc", "Frame escape", "Video masuk frame, kau terkeluar dari frame.", {}], ["e-orbit", "Orbit", "Perkataan atau gambar berpusing mengelilingi kau.", { items: ["lembut", "sejuk", "RM59"], y: .4 }]]],
-  ["Photos", [["e-clipwall", "Dinding klip", "Kolaj gambar penuh di belakang kau, pop satu-satu.", { ph: 9, bh: 1, y: .5 }], ["e-wall", "Couch wall", "Tiga gambar di dinding belakang kau.", { ph: 3, bh: 1, y: .2 }], ["e-polg", "Frame kaca", "Satu gambar, frame lut sinar macam kaca.", { text: "", ph: 1 }], ["e-polt", "Frame nipis", "Satu gambar, frame putih nipis.", { text: "", ph: 1 }], ["e-fbreak", "Frame break", "Gambar terkeluar dari frame kaca.", { text: "", ph: 1 }], ["e-wipe", "Before / after", "Garis sapu dari sebelum ke selepas.", { a: "sebelum", b: "selepas", ph: 2 }], ["e-phone", "Phone mock-up", "Gambar dalam telefon.", { ph: 1 }], ["e-pola", "Polaroid", "Satu gambar senget.", { text: "sebelum", ph: 1 }], ["e-stack", "Stack of three", "Tiga gambar bertindan.", { ph: 3 }], ["e-fan", "Photo fan", "Tiga gambar macam kipas.", { ph: 3 }], ["e-cardrow", "Video cards", "Tiga kad video berbingkai.", { ph: 3 }]]],
+  ["Photos", [["e-img", "Gambar sendiri", "Gambar dari phone kau, terapung atas video.", {}], ["e-clipwall", "Dinding klip", "Kolaj gambar penuh di belakang kau, pop satu-satu.", { ph: 9, bh: 1, y: .5 }], ["e-wall", "Couch wall", "Tiga gambar di dinding belakang kau.", { ph: 3, bh: 1, y: .2 }], ["e-polg", "Frame kaca", "Satu gambar, frame lut sinar macam kaca.", { text: "", ph: 1 }], ["e-polt", "Frame nipis", "Satu gambar, frame putih nipis.", { text: "", ph: 1 }], ["e-fbreak", "Frame break", "Gambar terkeluar dari frame kaca.", { text: "", ph: 1 }], ["e-wipe", "Before / after", "Garis sapu dari sebelum ke selepas.", { a: "sebelum", b: "selepas", ph: 2 }], ["e-phone", "Phone mock-up", "Gambar dalam telefon.", { ph: 1 }], ["e-pola", "Polaroid", "Satu gambar senget.", { text: "sebelum", ph: 1 }], ["e-stack", "Stack of three", "Tiga gambar bertindan.", { ph: 3 }], ["e-fan", "Photo fan", "Tiga gambar macam kipas.", { ph: 3 }], ["e-cardrow", "Video cards", "Tiga kad video berbingkai.", { ph: 3 }]]],
   ["USP", [["e-uspa", "A Serif + skrip", "Serif italic besar, tulisan tangan atas bawah, atas close-up.", { a: "bau dia macam", text: "fruity, floral", b: "& SWEET", items: ["playful & chic ♡"], ph: 1 }], ["e-uspg", "G Panel kaca", "Panel kaca: skrip kecil, serif italic besar, tiga chip kaca.", { a: "kenapa best", text: "jag kaca", items: ["tak kuning", "tak melekat bau", "tahan panas"], ph: 1 }], ["e-usph", "H Dua frame kaca", "Tajuk serif, dua gambar dalam frame kaca.", { text: "dua jag", a: "jus & kering", items: ["jag jus", "jag kering"], ph: 3 }], ["e-uspm", "M Marker + senarai", "Perkataan marker besar, senarai tulisan tangan.", { a: "satu mesin je", text: "9 in 1", items: ["cincang", "parut", "perah"], ph: 1 }], ["e-uspb4", "B4 Empat gambar", "Empat gambar besar bersusun 2 x 2.", { text: "Reversible", a: "2 warna dalam 1 selimut", items: ["gelap · cerah", "hijau", "pink", "beige"], ph: 4 }]]],
   ["End Card", [["e-endc", "Kad pastel", "Latar kabur, 4 kad USP, lakaran produk, pill.", { a: "Bath Garden", text: "Tengok beg bawah", items: ["CALM|mandi lebih tenang", "HA|hyaluronic acid", "B3|niacinamide", "PAMPER|self-care petang"], b: "#f6ecd6,#e9dcf5,#f5dce6,#dff0e4" }], ["e-endc2", "Panel kaca", "Lakaran, nama serif italic, chip USP kaca, butang kaca.", { a: "Bath Garden", text: "Tengok beg bawah", items: ["CALM|mandi lebih tenang", "HA|hyaluronic acid", "B3|niacinamide", "PAMPER|self-care petang"] }], ["e-endc3", "Gambar frame kaca", "Gambar listing dalam frame kaca, nama skrip, butang kaca.", { a: "Bath Garden", text: "Tengok beg bawah", items: ["CALM", "HA", "B3"], ph: 1 }], ["e-endc4", "Marker + senarai", "Tajuk marker, senarai tulisan tangan, lakaran, butang kaca.", { a: "kenapa best?", text: "Tengok beg bawah", items: ["mandi lebih tenang", "hyaluronic acid", "niacinamide"] }]]],
   ["Labels", [["e-chip", "Label chip", "Label kecil di sebelah kau.", { text: "Tahan lembap" }], ["e-badges", "Badges fly in", "Beberapa badge masuk satu-satu.", { items: ["Tahan air", "Mudah pasang", "Jimat"] }], ["e-marq", "Label strip", "Jalur label bergerak, tengah menyala.", { items: ["murah", "tahan lembap", "mudah pasang"] }], ["e-emboss", "Label maker", "Jalur merah huruf timbul.", { items: ["langkah satu", "langkah dua", "langkah tiga"] }], ["e-dboil", "Doodle boil", "Bulatan lakaran yang bergetar, untuk tunjuk produk.", { text: "" }]]],
@@ -2370,26 +2380,27 @@ const FXL = {
 };
 /* p28 (26 Nov 2026, Mira): effect baru yang boleh dilaras. x.c1 warna teks, x.c2 warna aksen, x.bo legap latar (0-100), x.gap jarak masa antara baris (s),
    x.var gaya. Markup dan masa MESTI sama dengan fx5_html() / fx5_anim() dalam render_draft.py. */
-const FX5 = ["e-cpop", "e-storm", "e-chat", "e-wall", "e-pcutout", "e-fesc", "e-orbit", "e-cboard", "e-apptake", "e-notewall", "e-clipwall", "e-vfind", "e-chap", "e-scram", "e-meter", "e-neon", "e-illus"], BODYFX = ["e-pcutout", "e-fesc"], FX5_GAP = { "e-cpop": .45, "e-storm": .14, "e-chat": .55, "e-wall": .18, "e-cboard": .9, "e-apptake": .14, "e-notewall": .22, "e-clipwall": .12, "e-meter": .5, "e-neon": .9, "e-illus": .5 };
+const FX5 = ["e-img", "e-cpop", "e-storm", "e-chat", "e-wall", "e-pcutout", "e-fesc", "e-orbit", "e-cboard", "e-apptake", "e-notewall", "e-clipwall", "e-vfind", "e-chap", "e-scram", "e-meter", "e-neon", "e-illus"], BODYFX = ["e-pcutout", "e-fesc"], FX5_GAP = { "e-cpop": .45, "e-storm": .14, "e-chat": .55, "e-wall": .18, "e-cboard": .9, "e-apptake": .14, "e-notewall": .22, "e-clipwall": .12, "e-meter": .5, "e-neon": .9, "e-illus": .5 };
 /* p36: gaya HUD Review. HUD_BG = latar penuh skrin yang tak dikira dalam semakan tindih / safe zone. hudScram() sama dengan hud_scram() dalam render_draft.py */
 const HUD_BG = ["e-vfind", "e-illus"], HUD_CH = "ABCDEFGHJKLMNPQRSTUVWXYZ0123456789#%&";
 const hudScram = t => Array.from({ length: 6 }, (_, i) => [...t].map((c, j) => c === " " || j < Math.floor(t.length * i / 6) ? c : HUD_CH[(i * 31 + j * 17 + c.charCodeAt(0) * 7) % HUD_CH.length]).join(""));
 /* p31 (26 Nov 2026, Mira): gaya ikut video rujukan. Slot kad Dinding nota: [kiri cqw, atas cqw, pusing darjah, gaya]; sama dengan NOTE_SLOTS dalam render_draft.py */
 const NOTE_SLOTS = [[4, 2, -4, "p"], [36, 0, 2, "k"], [68, 4, 3, "p"], [8, 20, 2, "c"], [40, 17, -2, "p"], [70, 22, -3, "s"], [2, 39, -3, "k"], [34, 36, 3, "p"], [66, 41, 2, "c"], [20, 56, -2, "p"]];
 const orbPic = x => x.var === "gambar" || x.var === "phone";
-const FX5_R = { "e-pcutout": [["ow", "Tebal garis", 0, 100, 5, 50, "%"], ["wob", "Goyang", 0, 100, 5, 50, "%"]], "e-fesc": [["fy", "Tinggi frame", 15, 70, 1, 42, "%"], ["fm", "Tepi frame", 0, 25, 1, 8, "%"]],
+const FX5_R = { "e-img": [["r", "Bucu", 0, 50, 1, 6, ""]], "e-pcutout": [["ow", "Tebal garis", 0, 100, 5, 50, "%"], ["wob", "Goyang", 0, 100, 5, 50, "%"]], "e-fesc": [["fy", "Tinggi frame", 15, 70, 1, 42, "%"], ["fm", "Tepi frame", 0, 25, 1, 8, "%"]],
   "e-cboard": [["w", "Lebar papan", 50, 96, 1, 78, ""], ["fs", "Saiz teks", 70, 150, 5, 100, "%"], ["rd", "Bucu", 0, 10, .5, 4.5, ""]], "e-apptake": [["ht", "Tinggi skrin", 70, 130, 2, 96, ""], ["fs", "Saiz teks", 70, 150, 5, 100, "%"]],
   "e-notewall": [["nw", "Lebar kad", 20, 40, 1, 28, ""], ["fs", "Saiz teks", 70, 150, 5, 100, "%"]], "e-meter": [["lv", "Tahap meter", 0, 100, 5, 85, "%"]],   /* p36 */ "e-clipwall": [["gp", "Celah", 0, 30, 1, 5, ""], ["rd", "Bucu", 0, 6, .5, 0, ""]],   /* p32: empat ni dihantar sebagai --medan dalam fx5Vars (FX5_RV) */
   "e-orbit": [["rx", "Lebar pusingan", 15, 48, 1, 34, ""], ["ry", "Condong", 0, 14, 1, 5, ""], ["spd", "Laju", 10, 80, 2, 32, ""]] };   /* slider tambahan: [medan, label, min, max, langkah, lalai, unit] */
-const FX5_RV = ["e-cboard", "e-apptake", "e-notewall", "e-clipwall", "e-meter"];
-const FX5_CL = { "e-vfind": ["Warna bingkai", "Warna label"], "e-chap": ["Warna teks", ""], "e-scram": ["Warna nama", "Warna aksen", "Warna kad"], "e-meter": ["Warna perkataan 1", "Warna perkataan 2"], "e-neon": ["Warna neon", "Warna pill"], "e-illus": ["Warna perkataan", "Warna latar"], "e-cboard": ["Warna teks", "Warna aksen", "Warna papan"], "e-apptake": ["Warna teks", "Warna label", "Warna latar"], "e-notewall": ["Warna kertas", "Warna teks", "Warna kad gelap"], "e-clipwall": ["Warna celah", ""], "e-chat": ["Warna kiri", "Warna kanan"], "e-wall": ["Warna frame", ""], "e-pcutout": ["Warna kertas", "Warna garis", "Warna blok"], "e-fesc": ["Warna latar", "Warna frame"], "e-orbit": ["Warna pil", "Warna teks"] };
-const FX5_VAR = { "e-vfind": [["", "Penuh"], ["min", "Sudut sahaja"]], "e-illus": [["vs", "Sebelum / Selepas"], ["", "Satu gambar"]], "e-pcutout": [["", "Bintik"], ["polos", "Polos"], ["kolaj", "Kolaj"]], "e-fesc": [["", "Biasa"], ["reels", "Reels"]], "e-orbit": [["", "Pil"], ["teks", "Teks sahaja"], ["gambar", "Gambar"], ["phone", "Kad phone"]], "e-chat": [["", "Chat"], ["komen", "Komen"]], "e-wall": [["", "Frame putih"], ["pola", "Polaroid"], ["tiada", "Tanpa frame"]], "e-cpop": [["", "Gelap"], ["cerah", "Cerah"], ["tiada", "Tanpa kad"]], "e-storm": [["", "Bold"], ["serif", "Serif"], ["marker", "Marker"]] };
+const FX5_RV = ["e-img", "e-cboard", "e-apptake", "e-notewall", "e-clipwall", "e-meter"];
+const FX5_CL = { "e-img": ["Warna bingkai", ""], "e-vfind": ["Warna bingkai", "Warna label"], "e-chap": ["Warna teks", ""], "e-scram": ["Warna nama", "Warna aksen", "Warna kad"], "e-meter": ["Warna perkataan 1", "Warna perkataan 2"], "e-neon": ["Warna neon", "Warna pill"], "e-illus": ["Warna perkataan", "Warna latar"], "e-cboard": ["Warna teks", "Warna aksen", "Warna papan"], "e-apptake": ["Warna teks", "Warna label", "Warna latar"], "e-notewall": ["Warna kertas", "Warna teks", "Warna kad gelap"], "e-clipwall": ["Warna celah", ""], "e-chat": ["Warna kiri", "Warna kanan"], "e-wall": ["Warna frame", ""], "e-pcutout": ["Warna kertas", "Warna garis", "Warna blok"], "e-fesc": ["Warna latar", "Warna frame"], "e-orbit": ["Warna pil", "Warna teks"] };
+const FX5_VAR = { "e-img": [["", "Tiada bingkai"], ["putih", "Putih"], ["pola", "Polaroid"], ["bulat", "Bulat"]], "e-vfind": [["", "Penuh"], ["min", "Sudut sahaja"]], "e-illus": [["vs", "Sebelum / Selepas"], ["", "Satu gambar"]], "e-pcutout": [["", "Bintik"], ["polos", "Polos"], ["kolaj", "Kolaj"]], "e-fesc": [["", "Biasa"], ["reels", "Reels"]], "e-orbit": [["", "Pil"], ["teks", "Teks sahaja"], ["gambar", "Gambar"], ["phone", "Kad phone"]], "e-chat": [["", "Chat"], ["komen", "Komen"]], "e-wall": [["", "Frame putih"], ["pola", "Polaroid"], ["tiada", "Tanpa frame"]], "e-cpop": [["", "Gelap"], ["cerah", "Cerah"], ["tiada", "Tanpa kad"]], "e-storm": [["", "Bold"], ["serif", "Serif"], ["marker", "Marker"]] };
 const FX5_COL = ["#ffffff", "#14141a", "#ffd447", "#35d6c3", "#ff8fa3", "#b9a7ff", "#ffb86b", "#7ee08a"];
 const fx5Col = c => /^#[0-9a-f]{3,8}$/i.test(c || "") ? c : "";
 const fx5Vars = x => `${fx5Col(x.c1) ? `--c1:${x.c1};` : ""}${fx5Col(x.c2) ? `--c2:${x.c2};` : ""}${x.bo != null ? `--bo:${(Math.max(0, Math.min(100, +x.bo)) / 100).toFixed(2)};` : ""}${fx5Col(x.c3) ? `--c3:${x.c3};` : ""}${FX5_RV.includes(x.k) ? FX5_R[x.k].map(q => x[q[0]] != null && isFinite(+x[q[0]]) ? `--${q[0]}:${+x[q[0]]};` : "").join("") : ""}`;
 function fx5(x, url) {
   const k = x.k; if (!FX5.includes(k)) return null;
   const it = x.items || [], e = esc, gap = +x.gap || FX5_GAP[k], st = fx5Vars(x), v = x.var ? " v-" + String(x.var).replace(/[^a-z]/g, "") : "", d = n => `--d:${n.toFixed(2)}s`;
+  if (k === "e-img") { const u = imgUrl(x.im); return `<div class="e-img${v} an-${String(x.an || "pop").replace(/[^a-z]/g, "")}" style="${st}"><span class="eu qi" style="${d(0)}">${u ? `<img src="${u}" alt="">` : `<b class="qw">Memuat gambar…</b>`}<i class="qh"></i></span></div>`; }   /* p74 */
   if (k === "e-cpop") return `<div class="e-cpop${v}" style="${st}">${x.a ? `<h5 class="eu" style="${d(0)}">${e(x.a)}</h5>` : ""}${it.map((t, i) => `<div class="eu rw" style="${d((x.a ? .3 : 0) + i * gap)}"><i>✓</i><span>${e(t)}</span></div>`).join("")}</div>`;
   if (k === "e-storm") { const L = [[it[0]], [it[1]], [x.text, 1], [it[2]], [it[3]]].filter(q => q[0]); return `<div class="e-storm${v}" style="${st}">${L.map(([t, key], i) => `<span class="eu ln ${i % 2 ? "fr" : "fl"}${key ? " k" : ""}" style="${d(i * gap)};font-size:${Math.min(key ? 30 : 17, 84 / (Math.max(1, t.length) * .47)).toFixed(2)}cqw">${e(t)}</span>`).join("")}</div>`; }
   if (k === "e-chat") return `<div class="e-chat${v}" style="${st}">${it.map((t, i) => { const r = /^\s*>/.test(t), m = t.replace(/^\s*>\s*/, ""); return `<div class="eu bb ${r ? "r" : "l"}" style="${d(i * gap)}">${x.var === "komen" ? `<b>${e(r ? (x.b || "miracikcit") : (x.a || "kawan"))}</b>` : ""}<span>${e(m)}</span></div>`; }).join("")}</div>`;
@@ -2418,7 +2429,7 @@ function fx5Form(x) {
   const sw = (f, lab) => `<span class="lab">${lab}</span><div class="chips fx5c">${FX5_COL.map(c => `<button class="chip e5sw" aria-pressed="${(x[f] || "").toLowerCase() === c}" data-e5c="${f}" data-v="${c}" aria-label="Warna ${c}"><i style="background:${c}"></i></button>`).join("")}<label class="chip e5sw pk" aria-label="Warna lain"><input type="color" data-e5p="${f}" value="${/^#[0-9a-f]{6}$/i.test(x[f] || "") ? x[f] : "#ffffff"}"></label><button class="chip" data-e5c="${f}" data-v="">Asal</button></div>`;
   const R = (f, lab, min, max, step, v, tx) => `<label class="lab" for="e5_${f}">${lab}: <span id="e5V_${f}">${tx}</span></label><input id="e5_${f}" data-e5r="${f}" type="range" min="${min}" max="${max}" step="${step}" value="${v}">`;
   const vars = FX5_VAR[x.k] || [], chat = x.k === "e-chat", gap = +x.gap || FX5_GAP[x.k], bo = x.bo ?? (x.k === "e-cpop" ? 55 : 100), cl = FX5_CL[x.k];
-  if (cl) return `${vars.length ? `<span class="lab">Gaya</span><div class="chips">${vars.map(([id, nm]) => chip(nm, (x.var || "") === id, `data-e5v="${id}"`)).join("")}</div>` : ""}${x.k === "e-orbit" && orbPic(x) ? `<span class="lab">Pilih gambar</span><div class="phgrid">${(D.photos || []).map(p => `<button data-eph="${p.id}" aria-pressed="${(x.photos || []).includes(p.id)}" aria-label="${esc(p.n)}"><img src="${photoUrl(p.id)}" alt="" loading="lazy"></button>`).join("")}</div>` : ""}${x.k === "e-fesc" && x.var === "reels" ? `<label class="lab" for="ef-a">Nama akaun</label><input id="ef-a" data-ef="a" type="text" value="${esc(x.a || "miracikcit")}">` : ""}${sw("c1", x.k === "e-orbit" && x.var === "phone" ? "Warna bingkai" : cl[0])}${cl[1] && !(x.k === "e-orbit" && x.var === "phone") ? sw("c2", cl[1]) : ""}${cl[2] && (x.k !== "e-pcutout" || x.var === "kolaj") ? sw("c3", cl[2]) : ""}${chat ? R("bo", "Latar (legap)", 0, 100, 5, bo, bo + "%") : ""}${(FX5_R[x.k] || []).map(([f, lab, mn, mx, stp, df, u]) => R(f, lab, mn, mx, stp, x[f] ?? df, (x[f] ?? df) + u)).join("")}${FX5_GAP[x.k] ? R("gap", "Jarak masa", 5, 120, 5, Math.round(gap * 100), gap.toFixed(2) + " s") : ""}`;
+  if (cl) return `${x.k === "e-img" ? imgForm(x) : ""}${vars.length ? `<span class="lab">Gaya</span><div class="chips">${vars.map(([id, nm]) => chip(nm, (x.var || "") === id, `data-e5v="${id}"`)).join("")}</div>` : ""}${x.k === "e-orbit" && orbPic(x) ? `<span class="lab">Pilih gambar</span><div class="phgrid">${(D.photos || []).map(p => `<button data-eph="${p.id}" aria-pressed="${(x.photos || []).includes(p.id)}" aria-label="${esc(p.n)}"><img src="${photoUrl(p.id)}" alt="" loading="lazy"></button>`).join("")}</div>` : ""}${x.k === "e-fesc" && x.var === "reels" ? `<label class="lab" for="ef-a">Nama akaun</label><input id="ef-a" data-ef="a" type="text" value="${esc(x.a || "miracikcit")}">` : ""}${sw("c1", x.k === "e-orbit" && x.var === "phone" ? "Warna bingkai" : cl[0])}${cl[1] && !(x.k === "e-orbit" && x.var === "phone") ? sw("c2", cl[1]) : ""}${cl[2] && (x.k !== "e-pcutout" || x.var === "kolaj") ? sw("c3", cl[2]) : ""}${chat ? R("bo", "Latar (legap)", 0, 100, 5, bo, bo + "%") : ""}${(FX5_R[x.k] || []).map(([f, lab, mn, mx, stp, df, u]) => R(f, lab, mn, mx, stp, x[f] ?? df, (x[f] ?? df) + u)).join("")}${FX5_GAP[x.k] ? R("gap", "Jarak masa", 5, 120, 5, Math.round(gap * 100), gap.toFixed(2) + " s") : ""}`;
   return `${vars.length ? `<span class="lab">Gaya</span><div class="chips">${vars.map(([id, nm]) => chip(nm, (x.var || "") === id, `data-e5v="${id}"`)).join("")}</div>` : ""}${sw("c1", chat ? "Warna kiri" : x.k === "e-wall" ? "Warna frame" : "Warna teks")}${x.k === "e-wall" ? "" : sw("c2", chat ? "Warna kanan" : "Warna aksen")}${x.k === "e-cpop" || chat ? R("bo", "Latar (legap)", 0, 100, 5, bo, bo + "%") : ""}${R("gap", "Jarak masa", 5, 120, 5, Math.round(gap * 100), gap.toFixed(2) + " s")}`;
 }
 /* p16: review effects (stars, score ring, poll, save, price tag, stamp). Same markup in render_draft.py fx4_html() */
@@ -5560,6 +5571,47 @@ function removeSticker(i) {
   if (!S.stickers[i]) return;
   snapshot(); S.stickers.splice(i, 1); clearPick(); touched(); draw(); toast("Sticker dibuang");
 }
+/* p74 (2 Dis 2026): gambar sendiri dari galeri phone. Disimpan sekali dalam Studio (doc img/<id>), cache dalam memori page. */
+const IMGC = {}, IMGW = {};
+function imgUrl(id) {
+  if (!id) return "";
+  if (IMGC[id]) return IMGC[id];
+  if (!IMGW[id]) { IMGW[id] = 1; claude.use("db").then(db => db.doc("img/" + id).get()).then(s => { const v = s.exists && s.data(); if (v && v.d) { IMGC[id] = v.d; drawStickers(); } else IMGW[id] = 0; }).catch(() => { IMGW[id] = 0; }); }
+  return "";
+}
+const imgForm = x => `<div class="chips"><button class="chip" id="imgSwap">⇄ Tukar gambar</button></div><span class="lab">Masuk</span><div class="chips">${[["", "Pop"], ["fade", "Pudar"], ["slide", "Slaid"], ["none", "Tiada"]].map(([v, n]) => `<button class="chip" data-e5c="an" data-v="${v}" aria-pressed="${(x.an || "") === v}">${n}</button>`).join("")}</div>`;
+function imgShrink(f) {
+  return new Promise((res, rej) => {
+    const u = URL.createObjectURL(f), im = new Image();
+    im.onload = () => {
+      const k = Math.min(1, 1080 / Math.max(im.naturalWidth, im.naturalHeight)), w = Math.max(1, Math.round(im.naturalWidth * k)), h = Math.max(1, Math.round(im.naturalHeight * k));
+      const c = document.createElement("canvas"); c.width = w; c.height = h; c.getContext("2d").drawImage(im, 0, 0, w, h); URL.revokeObjectURL(u);
+      let out = "";
+      if (/png|webp|gif/.test(f.type)) { out = c.toDataURL("image/webp", .82); if (!/^data:image\/webp/.test(out) || out.length > 600000) { const s = Math.min(1, 720 / Math.max(w, h)); if (s < 1) { const c2 = document.createElement("canvas"); c2.width = Math.round(w * s); c2.height = Math.round(h * s); c2.getContext("2d").drawImage(c, 0, 0, c2.width, c2.height); out = c2.toDataURL("image/png"); } else out = c.toDataURL("image/png"); } }
+      if (!out || out.length > 900000) out = c.toDataURL("image/jpeg", .82);
+      res({ d: out, w, h });
+    };
+    im.onerror = () => { URL.revokeObjectURL(u); rej(new Error("Gambar tak dapat dibuka")); };
+    im.src = u;
+  });
+}
+function imgPick(i) {
+  const inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*"; inp.style.display = "none"; document.body.appendChild(inp);
+  inp.onchange = async () => {
+    const f = inp.files && inp.files[0]; inp.remove(); if (!f) return;
+    toast("Menyimpan gambar…");
+    try {
+      const g = await imgShrink(f), id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      await (await claude.use("db")).doc("img/" + id).set({ d: g.d, w: g.w, h: g.h, at: Date.now() });
+      IMGC[id] = g.d; snapshot();
+      const ik = "edx/" + (window.ED_VID || "") + "~img~" + id;
+      if (i >= 0 && S.stickers[i] && S.stickers[i].k === "e-img") { S.stickers[i].im = id; S.stickers[i].ik = ik; stSel = i; }
+      else { S.stickers.push({ k: "e-img", im: id, ik, t: +Math.min(pos, Math.max(0, total() - .5)).toFixed(2), d: 3, x: .5, y: .42, s: .19 }); clearPick(); stSel = S.stickers.length - 1; }
+      touched(); draw(); showForm(); toast(i >= 0 ? "Gambar ditukar" : "Gambar ditambah pada " + fmt(pos));
+    } catch (e) { toast("Gambar tak dapat disimpan: " + (e.message || e)); }
+  };
+  inp.click();
+}
 function addSticker(k, text) {
   snapshot();
   const x = { k, t: +pos.toFixed(2), d: 1.7, x: .74, y: .3, s: k.startsWith("t-") ? .19 : .19 }; if (text !== undefined) x.text = text;
@@ -5910,6 +5962,8 @@ document.addEventListener("click", e => {
   if (d.hadd) { const o = fxDef(d.hadd)[3]; snapshot(); const y = { k: d.hadd, t: 0, d: Math.max(2.5, Math.min(3.3, HOOK_END - .3)), x: .5, y: .5, s: .19 }; ["text", "a", "b"].forEach(f => { if (o[f] !== undefined) y[f] = o[f]; }); if (o.items) y.items = o.items.slice();
     const hw = S.hook.trim().split(/\s+/).filter(Boolean); if (hw.length) { let ki = hw.findIndex(w => w.length > 1 && w === w.toUpperCase() && /[A-Za-z]/.test(w)); if (ki < 0) ki = hw.length - 1; y.a = hw.slice(0, ki).join(" "); y.text = hw[ki].toLowerCase(); y.b = hw.slice(ki + 1).join(" "); y.items = [""]; S.hook = ""; }
     S.stickers.push(y); clearPick(); touched(); draw(); return hookDemo(); }
+  if (d.eadd === "e-img") return imgPick(-1);   /* p74 */
+  if (b.id === "imgSwap") return imgPick(stSel);
   if (d.eadd) { const kid = d.eadd, k = vBase(kid), o = fxDef(k)[3], vv = vSkin(kid); snapshot();
     const endc = k.startsWith("e-endc"), full = endc || k.startsWith("e-usp") || k === "e-cover" || k === "e-bigblur";
     const y = { k, t: +Math.min(pos, Math.max(0, total() - .5)).toFixed(2), d: k.startsWith("t-") ? 1.7 : ["e-check", "e-checkg", "e-badges", "e-chart"].includes(k) ? 2.5 : k.startsWith("e-usp") ? 4 : ["e-cover", "e-hwall", "e-wipe"].includes(k) ? 3 : BODYFX.includes(k) ? 2.6 : FX5.includes(k) ? 3.5 : 2, x: .5, y: full ? .5 : o.y || .32, s: .19 };

@@ -868,3 +868,30 @@
     addEventListener('pointermove', mv, true); addEventListener('pointerup', up, true); }, true);
   window.ED_CLIPMOVE = { get on() { return !!D; } };
 })();
+
+/* 2 Dis 2026 (p74, Mira lulus lakaran Qh3djN5v): gambar sendiri atas video. Seret = alih (enjin). Besar-kecil: tarik bulatan putih di penjuru, atau cubit dua jari atas pratonton.
+   Semasa jari bergerak hanya zoom elemen diubah (bina semula elemen bawah jari putuskan sentuhan di iOS); lepas jari = satu Undo + lukis semula. */
+(function () {
+  const G = s => (0, eval)(s);
+  let R = null;
+  const cur = () => { try { const i = G('stSel'), x = G('S').stickers[i]; return x && x.k === 'e-img' ? { i, x } : null; } catch (e) { return null; } };
+  const elOf = i => document.querySelector(`#stlayer .stk[data-st="${i}"]`);
+  function put(s) { const x = G('S').stickers[R.i]; x.s = +Math.max(.05, Math.min(.9, s)).toFixed(4); const z = R.el && R.el.firstElementChild; if (z) z.style.zoom = (x.s / .19).toFixed(3); }
+  function done() { if (!R) return; R = null; try { G('touched(); drawStickers(); if (typeof drawPanel === "function") drawPanel();'); } catch (e) {} }
+  function start(c, d0) { try { G('snapshot(); dr = null;'); } catch (e) {} const el = elOf(c.i); R = { i: c.i, el, s0: c.x.s || .19, d0: Math.max(10, d0) }; }
+  /* bulatan putih */
+  addEventListener('pointerdown', e => {
+    const h = e.target.closest && e.target.closest('.e-img .qh'); if (!h) return; const c = cur(); if (!c) return;
+    e.preventDefault(); e.stopPropagation();
+    const r = elOf(c.i).getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    start(c, Math.hypot(e.clientX - cx, e.clientY - cy)); R.cx = cx; R.cy = cy;
+    const mv = ev => { if (!R) return; ev.preventDefault(); put(R.s0 * Math.hypot(ev.clientX - R.cx, ev.clientY - R.cy) / R.d0); };
+    const up = () => { removeEventListener('pointermove', mv, true); removeEventListener('pointerup', up, true); removeEventListener('pointercancel', up, true); done(); };
+    addEventListener('pointermove', mv, true); addEventListener('pointerup', up, true); addEventListener('pointercancel', up, true);
+  }, true);
+  /* cubit dua jari */
+  const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  addEventListener('touchstart', e => { if (e.touches.length !== 2 || R || !(e.target.closest && e.target.closest('#stage'))) return; const c = cur(); if (!c) return; start(c, dist(e.touches)); }, { passive: true, capture: true });
+  addEventListener('touchmove', e => { if (!R || R.cx != null || e.touches.length !== 2) return; e.preventDefault(); put(R.s0 * dist(e.touches) / R.d0); }, { passive: false, capture: true });
+  addEventListener('touchend', e => { if (R && R.cx == null && e.touches.length < 2) done(); }, true);
+})();
