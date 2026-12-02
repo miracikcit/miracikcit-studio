@@ -717,6 +717,14 @@
     window.__edSeek = +b.dataset.t;
     try { (0, eval)('if (playing) stop(); seek(window.__edSeek);'); const p = document.querySelector('[data-p="play"]'); if (p) p.click(); } catch (x) {}
   }, true);
+  /* Mira 2 Dis: ketik ruang kosong dalam senarai caption = main / henti (perkataan, butang, kotak taip kekal cara lama) */
+  document.addEventListener('click', e => {
+    if (!document.documentElement.classList.contains('edtab-Caption') || !e.target.closest) return;
+    const box = e.target.closest('#words'); if (!box) return;
+    if (e.target.closest('.w, button, input, textarea, select, a, label, [contenteditable], .sgc, .edt')) return;
+    if (getSelection && String(getSelection()).length) return;
+    const p = document.querySelector('[data-p="play"]') || $('play'); if (p) setTimeout(() => p.click(), 0);   /* lepas pengendali enjin #words (yang henti main bila diketik) */
+  }, true);
   let t = setInterval(() => {
     const p = $('panel'); if (!p) return; clearInterval(t);
     new MutationObserver(() => apply()).observe(p, { childList: true, subtree: true });
