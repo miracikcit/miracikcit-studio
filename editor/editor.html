@@ -1316,6 +1316,24 @@ button:focus-visible, [contenteditable]:focus-visible, input:focus-visible, text
 .mini .e-cut { position: relative; width: 100%; aspect-ratio: 9/16; }
 .stk.sel { outline: 2px dashed #fff; outline-offset: 2px; border-radius: 4px; }
 .stk svg { display: block; width: 100%; height: auto; overflow: visible; }
+/* p75: doodle bergerak (sama gerak dengan render_draft.py doodle_mv) */
+@keyframes mvDrive { 0% { transform: translate(-40%, 0); } 25% { transform: translate(-20%, -3%); } 50% { transform: translate(0, 0); } 75% { transform: translate(20%, -3%); } 100% { transform: translate(40%, 0); } }
+@keyframes mvGlide { from { transform: translate(-22%, 8%); } to { transform: translate(18%, -8%); } }
+@keyframes mvWave { from { transform: translateX(-6%) skewX(-4deg); } to { transform: translateX(6%) skewX(4deg); } }
+@keyframes mvSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@keyframes mvWob { from { transform: scale(1) rotate(-6deg); } to { transform: scale(1.14) rotate(8deg); } }
+@keyframes mvStomp { from { transform: translateY(0) rotate(0deg); } to { transform: translateY(-16%) rotate(-10deg); } }
+@keyframes mvSwing { from { transform: rotate(-9deg); } to { transform: rotate(9deg); } }
+@keyframes mvBob { from { transform: translateY(0); } to { transform: translateY(-5%); } }
+.stk svg.mv-drive { animation: mvDrive 3.6s linear infinite alternate; }
+.stk svg.mv-glide { animation: mvGlide 3s ease-in-out infinite alternate; }
+.stk svg.mv-wave { animation: mvWave 1.2s ease-in-out infinite alternate; }
+.stk svg.mv-spin { animation: mvSpin 6s linear infinite; }
+.stk svg.mv-wob { animation: mvWob .65s ease-in-out infinite alternate; }
+.stk svg.mv-stomp { animation: mvStomp .35s ease-in-out infinite alternate; }
+.stk svg.mv-swing { animation: mvSwing .8s ease-in-out infinite alternate; transform-origin: 50% 10%; }
+.stk svg.mv-bob { animation: mvBob .9s ease-in-out infinite alternate; }
+@media (prefers-reduced-motion: reduce) { .stk svg[class^="mv-"] { animation: none; } }
 .t-stick { background: #fff; color: #d6336c; font: 900 4.44cqw/1.1 "Montserrat", sans-serif; padding: 1cqw 2.6cqw; border-radius: 2cqw; transform: rotate(-6deg); white-space: nowrap; }
 .t-note { background: #fff7c2; color: #2a2430; font: 700 5cqw/1.05 "Caveat", cursive; padding: 2cqw 3cqw; transform: rotate(3deg); box-shadow: 0 .6cqw 2cqw rgba(0,0,0,.35); white-space: nowrap; }
 .t-blob { background: #fff6e4; color: #3a2a26; font: 400 6.2cqw/1.15 "League Gothic", sans-serif; letter-spacing: .1cqw; text-transform: uppercase; padding: 1cqw 2.4cqw; border-radius: 1.7cqw; border: .37cqw solid #3a2a26; box-shadow: .55cqw .55cqw 0 #e98fa8; transform: rotate(-4deg); white-space: nowrap; }
@@ -2046,7 +2064,7 @@ body > .fbpill { position: fixed; right: 10px; top: 10px; z-index: 60; padding: 
 .clashbox { background: rgba(255,90,80,.16); border: 1px solid var(--red); color: var(--fg); border-radius: 12px; padding: 9px 12px; font-size: 14px; margin-bottom: 8px; }
 .tab.clash::after { content: ""; position: absolute; top: 4px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--red); }
 </style>
-<link rel="stylesheet" href="../../ed-capcut.css?v=490675251b">
+<link rel="stylesheet" href="../../ed-capcut.css?v=c8cb397507">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="i-fback" viewBox="0 0 24 24"><path d="M15 6L7 12l8 6z" fill="currentColor"/><path d="M18 5v14"/></symbol>
@@ -2161,9 +2179,9 @@ body > .fbpill { position: fixed; right: 10px; top: 10px; z-index: 60; padding: 
 <audio id="vo" preload="metadata"></audio>
 <audio id="bgm" loop preload="none"></audio>
 
-<script src="../../../js/config.js?v=490675251b"></script>
-<script src="../../../js/runtime.js?v=490675251b"></script>
-<script src="../../ed-boot.js?v=490675251b"></script>
+<script src="../../../js/config.js?v=c8cb397507"></script>
+<script src="../../../js/runtime.js?v=c8cb397507"></script>
+<script src="../../ed-boot.js?v=c8cb397507"></script>
 <script>
 const T0 = performance.now(), DIAG = { id: Date.now().toString(36), ua: navigator.userAgent.slice(0, 120), w: innerWidth, marks: {}, long: [], taps: [] };
 const mark = n => { DIAG.marks[n] = Math.round(performance.now() - T0); };
@@ -3464,13 +3482,14 @@ const FULLFX = x => x.k === "e-bigblur" || x.k === "e-cover" || x.k.startsWith("
 // full-frame effects (2026-11-10, user: "pastikan aku boleh alih atau ubah"): background stays full frame, the content layer .fxc follows x / y / size
 const wrapFx = s => { const m = s.search(/<(?:span|div) class="(?:eu[ "]|st")/); if (m < 0) return s; const e = s.lastIndexOf("</div>"); return s.slice(0, m) + '<div class="fxc">' + s.slice(m, e) + "</div>" + s.slice(e); };
 const fxVars = x => `--fxx:${(((x.x ?? .5) - .5) * 100).toFixed(2)}%;--fxy:${(((x.y ?? .5) - .5) * 100).toFixed(2)}%;--fxs:${((x.s || .19) / .19).toFixed(3)};`;
+const MVDEF = { "pc-bas": "drive", "pc-kabel": "glide", "pc-sungai": "wave", "pc-salji": "spin", "pc-soal": "wob", "pc-kasut": "stomp", "pc-shopping": "swing" };   /* p75: gerak lalai doodle */
 function stickerInner(x) {
   if (x.k === "e-cut") return cutHTML(x);   /* p33 */
   if (x.k === "e-bigblur") return effectHTML(x, photoUrl);
   if (FULLFX(x)) return wrapFx(effectHTML(x, photoUrl));
   if (isFxS(x)) return `<div style="zoom:${(x.s / .19).toFixed(3)}">${effectHTML(x, photoUrl)}</div>`;
   if (x.k.startsWith("t-")) return `<div class="${x.k}" style="zoom:${(x.s / .19).toFixed(3)}${x.c === "key" ? ";--hlc:var(--kc)" : ""}">${esc(x.text || "")}</div>`;
-  const l = libOf(x.k); return l ? `<svg viewBox="0 0 200 200"><g ${STROKE}>${l.svg}</g></svg>` : "";
+  const l = libOf(x.k), mv = String(x.mv || MVDEF[x.k] || "").replace(/[^a-z]/g, ""); return l ? `<svg viewBox="0 0 200 200"${mv && mv !== "none" ? ` class="mv-${mv}"` : ""}><g ${STROKE}>${l.svg}</g></svg>` : "";   /* p75 */
 }
 const libOf = k => (D.stickerLib || []).find(l => l.k === k);
 const stStyle = x => x.k === "e-cut" ? "left:50%;top:50%;width:100%;height:100%;" : FULLFX(x) ? "left:50%;top:50%;" + fxVars(x) : `left:${x.x * 100}%;top:${x.y * 100}%;${x.k.startsWith("t-") || isFxS(x) ? "" : `width:${x.s * 100}%`}`;
