@@ -598,3 +598,10 @@ html.pwa.edtab-Caption #panel > .cccap { gap: 4px; }
 html.pwa.edtab-Caption #panel > .cccap .ccseg button { padding: 5px 6px; font-size: 11.5px; }
 html.pwa.edtab-Caption #panel > .cccap #ccFind, html.pwa.edtab-Caption #panel > .cccap #ccSug { flex: 0 0 32px; margin-right: 0; }
 html.pwa.edtab-Caption #panel > .cccap #ccHl { font-size: 12px; padding: 8px 9px; min-width: 0; }
+
+/* 2 Dis 2026: tekan lama + seret klip (ed-boot.js ED_CLIPMOVE) */
+.edmv-ghost { position: fixed; z-index: 90; pointer-events: none; border-radius: 10px; overflow: hidden; outline: 3px solid #58c7d6; box-shadow: 0 12px 28px rgba(0,0,0,.55); opacity: .92; transform: scale(1.06); background: #222; }
+.edmv-ghost .handle, .edmv-ghost .clen { display: none !important; }
+html.pwa #vrow .clip.edmv-src { opacity: .35; }
+.edmv-bar { position: absolute; top: 0; bottom: 0; width: 4px; border-radius: 2px; background: #58c7d6; box-shadow: 0 0 10px #58c7d6; z-index: 8; pointer-events: none; }
+.edmv-bar[hidden] { display: none; }

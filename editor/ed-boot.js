@@ -822,3 +822,49 @@
 })();
 
 /* Kit Gaya dalam Style Board dibuang 30 Nov 2026 (p46, Set Gaya ganti). Kit Gaya kekal untuk Design / cover dalam Studio. */
+
+/* 2 Dis 2026 (Mira: "tak ada option nak swipe klip footage, aku nak alihkan klip ke depan"): TEKAN LAMA klip dalam timeline (0.35 s, getar) lalu SERET ke kiri / kanan,
+   lepas jari = klip pindah ke situ (satu Undo). Gerak jari sebelum 0.35 s = skrol timeline macam biasa. Dekat tepi skrin = timeline skrol sendiri. Butang Alih kiri / kanan dalam MORE kekal. */
+(function () {
+  const G = s => (0, eval)(s), $ = id => document.getElementById(id);
+  let D = null, hold = 0;
+  const clips = () => [...document.querySelectorAll('#vrow .clip[data-c]')];
+  function cancel() { clearTimeout(hold); hold = 0; }
+  function slotAt(x) { const cs = clips(); let j = 0; cs.forEach((c, i) => { const r = c.getBoundingClientRect(); if (x > r.left + r.width / 2) j = i + (i >= D.i ? 0 : 1); }); return Math.max(0, Math.min(cs.length - 1, j)); }
+  function mark() { const cs = clips(), j = D.j; cs.forEach(c => c.classList.remove('edmv-l', 'edmv-r')); if (j === D.i) { D.bar.hidden = true; return; } const t = cs[j], r = t.getBoundingClientRect(), ir = $('rinner').getBoundingClientRect();
+    D.bar.hidden = false; D.bar.style.left = ((j > D.i ? r.right : r.left) - ir.left - 2) + 'px'; }
+  function begin(el, x, y) {
+    const i = +el.dataset.c; try { if (G('playing')) G('stop()'); } catch (e) {}
+    const r = el.getBoundingClientRect(), gh = el.cloneNode(true); gh.className = 'clip edmv-ghost'; gh.style.width = Math.min(r.width, 120) + 'px'; gh.style.height = r.height + 'px';
+    gh.style.left = (x - Math.min(r.width, 120) / 2) + 'px'; gh.style.top = (r.top - 8) + 'px'; document.body.appendChild(gh);
+    const bar = document.createElement('i'); bar.className = 'edmv-bar'; bar.hidden = true; $('rinner').appendChild(bar);
+    el.classList.add('edmv-src'); D = { i, j: i, el, gh, bar, x, w: Math.min(r.width, 120), raf: 0 };
+    if (navigator.vibrate) try { navigator.vibrate(12); } catch (e) {}
+    const sc = $('rscroll'); const edge = () => { if (!D) return; const sr = sc.getBoundingClientRect(), z = 44; let v = 0; if (D.x < sr.left + z) v = -Math.ceil((sr.left + z - D.x) / 4); else if (D.x > sr.right - z) v = Math.ceil((D.x - sr.right + z) / 4);
+      if (v) { sc.scrollLeft += v; D.j = slotAt(D.x); mark(); } D.raf = requestAnimationFrame(edge); }; D.raf = requestAnimationFrame(edge);
+  }
+  function finish(ok) {
+    const d = D; D = null; if (!d) return; cancelAnimationFrame(d.raf); d.gh.remove(); d.bar.remove(); d.el.classList.remove('edmv-src'); clips().forEach(c => c.classList.remove('edmv-l', 'edmv-r'));
+    if (!ok || d.j === d.i) return;
+    try { G(`(() => { snapshot(); const c = S.clips.splice(${d.i}, 1)[0]; S.clips.splice(${d.j}, 0, c); sel = ${d.j}; clearPick(); seek(startOf(sel)); touched(); draw(); toast("Klip dipindah"); })()`); } catch (e) {}
+  }
+  document.addEventListener('touchstart', e => {
+    if (e.touches.length !== 1 || D) { cancel(); return; }
+    const el = e.target.closest && e.target.closest('#vrow .clip[data-c]'); if (!el || e.target.closest('.handle, .jn')) return;
+    const t = e.touches[0], x0 = t.clientX, y0 = t.clientY; cancel();
+    hold = setTimeout(() => { hold = 0; begin(el, x0, y0); }, 350);
+    const mv = ev => { const p = ev.touches[0]; if (!p) return; if (hold && Math.hypot(p.clientX - x0, p.clientY - y0) > 8) cancel(); };
+    const up = () => { cancel(); removeEventListener('touchmove', mv, true); removeEventListener('touchend', up, true); removeEventListener('touchcancel', up, true); };
+    addEventListener('touchmove', mv, true); addEventListener('touchend', up, true); addEventListener('touchcancel', up, true);
+  }, { passive: true, capture: true });
+  addEventListener('touchmove', e => { if (!D) return; e.preventDefault(); e.stopPropagation(); const p = e.touches[0]; D.x = p.clientX; D.gh.style.left = (p.clientX - D.w / 2) + 'px'; D.j = slotAt(p.clientX); mark(); }, { passive: false, capture: true });
+  addEventListener('touchend', e => { if (!D) return; e.preventDefault(); e.stopPropagation(); finish(true); }, { passive: false, capture: true });
+  addEventListener('touchcancel', () => finish(false), true);
+  /* tetikus / desktop: tekan lama juga */
+  document.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') return; const el = e.target.closest && e.target.closest('#vrow .clip[data-c]'); if (!el || e.target.closest('.handle, .jn')) return;
+    const x0 = e.clientX, y0 = e.clientY; cancel(); hold = setTimeout(() => { hold = 0; begin(el, x0, y0); }, 350);
+    const mv = ev => { if (hold && Math.hypot(ev.clientX - x0, ev.clientY - y0) > 6) cancel(); if (D) { D.x = ev.clientX; D.gh.style.left = (ev.clientX - D.w / 2) + 'px'; D.j = slotAt(ev.clientX); mark(); } };
+    const up = () => { cancel(); finish(true); removeEventListener('pointermove', mv, true); removeEventListener('pointerup', up, true); };
+    addEventListener('pointermove', mv, true); addEventListener('pointerup', up, true); }, true);
+  window.ED_CLIPMOVE = { get on() { return !!D; } };
+})();
