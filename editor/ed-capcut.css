@@ -582,3 +582,19 @@ html.pwa #panel #upload .tkd.t-lo { background: #7fd49a; } html.pwa #panel #uplo
 /* p73: titik merah pada cip Highlight (dua perkataan besar bertindih) */
 html.pwa #panel .ccteks > button.clash { position: relative; }
 html.pwa #panel .ccteks > button.clash::after { content: ""; position: absolute; top: 3px; right: 3px; width: 8px; height: 8px; border-radius: 50%; background: #ff5a50; }
+
+/* 2 Dis 2026 (Mira: "macam mana nak jadikan word highlight? ini je aku nampak"): baris Baris / Perenggan / cari / ★ Highlight dulu ikut skrol dan hilang
+   sebaik senarai caption diskrol, jadi butang ★ tak nampak langsung. Kini MELEKAT di bawah bar Tajuk / Caption / Highlight. Latar pekat supaya ayat tak tembus. */
+html.pwa.edtab-Caption #panel > .cccap { position: sticky; top: var(--cccap-top, 30px); z-index: 5; padding: 5px 6px; border-radius: 14px; background: rgba(20,20,28,.97); border: 1px solid var(--line); box-shadow: 0 8px 18px rgba(0,0,0,.4); }
+html.pwa.edtab-Caption #panel .ccteks { background: rgba(20,20,28,.97); }
+html.pwa #panel > .cccap #ccHl { font-size: 13px; padding: 8px 14px; }
+html.pwa #panel > .cccap #ccHl.on { background: #ef7d74; border-color: #ef7d74; color: #2a0906; }
+html.pwa.edtab-Caption #panel > .cccap, html.pwa.edtab-Caption #panel .ccteks { background: #14141c; -webkit-backdrop-filter: none; backdrop-filter: none; opacity: 1; }
+html.pwa.edtab-Caption #panel > .cccap:not(.finding) { flex-wrap: nowrap; }
+html.pwa.edtab-Caption #panel > .cccap .ccseg button { padding: 5px 8px; }
+html.pwa.edtab-Caption #panel > .cccap #ccSug { margin-right: 6px; }
+html.pwa.edtab-Caption #panel > .cccap #ccHl { white-space: nowrap; padding: 8px 11px; flex: 0 0 auto; }
+html.pwa.edtab-Caption #panel > .cccap { gap: 4px; }
+html.pwa.edtab-Caption #panel > .cccap .ccseg button { padding: 5px 6px; font-size: 11.5px; }
+html.pwa.edtab-Caption #panel > .cccap #ccFind, html.pwa.edtab-Caption #panel > .cccap #ccSug { flex: 0 0 32px; margin-right: 0; }
+html.pwa.edtab-Caption #panel > .cccap #ccHl { font-size: 12px; padding: 8px 9px; min-width: 0; }
