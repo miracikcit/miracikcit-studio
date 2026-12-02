@@ -66,3 +66,5 @@ A.imbKom=()=>{const v=parseFloat(($('#imbKom')||{}).value);if(!(v>=0)||$('#imbKo
     else{st.step=Math.max(1,(st.step||1)-1);st.held=false;msg='Komisen masih rendah. Undur ke langkah '+st.step}
     st.stepAt=t}
   imbSave(st);toast(msg)};
+/* 2 Dis 2026 (Mira: "kenapa IG dan FB tak ada caption?"): butang IG / FB dikunci dulu senyap sahaja; kini tekan = terangkan kenapa */
+A.plLock=el=>toast(el.dataset.x==='hard'?'Video Hard: @miracikcit post TikTok sahaja. Tekan Soft kalau nak IG dan FB':'Tekan Soft dulu (atas tajuk video), baru caption IG dan FB keluar');

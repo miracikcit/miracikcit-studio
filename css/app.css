@@ -1197,3 +1197,10 @@ button.sellb.on.h:not(.sellg *){border-radius:999px}
 .vsuse{position:relative;display:flex;align-items:baseline;gap:10px;margin-top:14px;padding:10px 14px 14px;border-radius:14px;background:rgba(255,255,255,.6);overflow:hidden;--uc:var(--ok)}
 .vsuse.bad{--uc:var(--bad)}.vsuse>b{font-size:22px;font-weight:700;color:var(--uc);font-variant-numeric:tabular-nums}.vsuse span{font-size:13px;line-height:1.35}.vsuse span b{color:var(--bad)}
 .vsuse i{position:absolute;left:0;bottom:0;height:4px;background:var(--uc)}
+
+/* 2 Dis 2026: butang naik ke atas (shell.js) */
+.totop{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(var(--safeB,0px) + 108px);z-index:41;width:48px;height:48px;border-radius:50%;border:1px solid rgba(0,0,0,.08);background:rgba(255,255,255,.92);box-shadow:0 6px 18px rgba(0,0,0,.18);display:grid;place-items:center;opacity:0;transform:translateY(10px);pointer-events:none;transition:opacity .2s,transform .2s;cursor:pointer;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.totop.on{opacity:1;transform:none;pointer-events:auto}
+.totop svg{width:22px;height:22px;fill:none;stroke:#7a3b45;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+body.edapp .totop,body:has(#main .edlist) .totop{background:rgba(30,30,40,.9);border-color:rgba(255,255,255,.14)}body.edapp .totop svg,body:has(#main .edlist) .totop svg{stroke:#58c7d6}
+@media (prefers-reduced-motion:reduce){.totop{transition:none}}

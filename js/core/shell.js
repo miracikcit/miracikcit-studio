@@ -35,3 +35,8 @@ A.edGo=el=>{const u=(el&&el.dataset.u)||EDAPP;if(!edStandalone()){window.open(u,
   modal(`<h2>Buka app Editor</h2><p class="meta" style="margin:0 0 4px">iPhone tak benarkan Studio buka app lain. Tekan ikon <b>Editor</b> (hijau) di Home Screen. Semua video kau ada di situ.</p>
     <div class="btns" style="justify-content:space-between;margin-top:14px"><button class="btn" data-act="edCopy">${IC.copy}Copy link</button><button class="btn solid tab" data-act="closeModal">Okay</button></div>`,TAB.editor.c)};
 A.edCopy=()=>copyText(EDAPP,'Link app Editor dicopy');
+
+/* 2 Dis 2026 (Mira: "aku perlukan button untuk naik semula ke atas"): butang bulat ↑ di kanan bawah, atas menu, keluar bila skrol jauh */
+(function(){const b=document.createElement('button');b.type='button';b.className='totop';b.setAttribute('aria-label','Naik ke atas');b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
+  b.addEventListener('click',()=>scrollTo({top:0,behavior:'smooth'}));const t=()=>b.classList.toggle('on',scrollY>innerHeight*1.2);addEventListener('scroll',t,{passive:true});
+  const go=()=>{document.body.appendChild(b);t()};document.body?go():addEventListener('DOMContentLoaded',go)})();
