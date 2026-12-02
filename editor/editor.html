@@ -2036,7 +2036,7 @@ body > .fbpill { position: fixed; right: 10px; top: 10px; z-index: 60; padding: 
 .clashbox { background: rgba(255,90,80,.16); border: 1px solid var(--red); color: var(--fg); border-radius: 12px; padding: 9px 12px; font-size: 14px; margin-bottom: 8px; }
 .tab.clash::after { content: ""; position: absolute; top: 4px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--red); }
 </style>
-<link rel="stylesheet" href="../../ed-capcut.css?v=fc17609d4e">
+<link rel="stylesheet" href="../../ed-capcut.css?v=839f813211">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="i-fback" viewBox="0 0 24 24"><path d="M15 6L7 12l8 6z" fill="currentColor"/><path d="M18 5v14"/></symbol>
@@ -2151,9 +2151,9 @@ body > .fbpill { position: fixed; right: 10px; top: 10px; z-index: 60; padding: 
 <audio id="vo" preload="metadata"></audio>
 <audio id="bgm" loop preload="none"></audio>
 
-<script src="../../../js/config.js?v=fc17609d4e"></script>
-<script src="../../../js/runtime.js?v=fc17609d4e"></script>
-<script src="../../ed-boot.js?v=fc17609d4e"></script>
+<script src="../../../js/config.js?v=839f813211"></script>
+<script src="../../../js/runtime.js?v=839f813211"></script>
+<script src="../../ed-boot.js?v=839f813211"></script>
 <script>
 const T0 = performance.now(), DIAG = { id: Date.now().toString(36), ua: navigator.userAgent.slice(0, 120), w: innerWidth, marks: {}, long: [], taps: [] };
 const mark = n => { DIAG.marks[n] = Math.round(performance.now() - T0); };
@@ -3622,8 +3622,13 @@ function drawHL() {
   showHL();
 }
 const hlInner = h => h.fx === "type" ? [...h.text].map((c, i) => `<span class="tc" style="--d:${(i * .045).toFixed(3)}s">${c === " " ? "&nbsp;" : esc(c)}</span>`).join("") : esc(h.text);
-function showHL() { document.querySelectorAll("#hllayer .hlw").forEach(el => { const h = HLS.find(q => q.id === +el.dataset.hl); if (!h) return; el.hidden = !((pos >= h.t && pos < h.t + h.d) || h.id === hlPeekId || (h.id === hlSel && !playing)); }); }
+/* 2 Dis 2026 (Mira: "bila aku betulkan apa-apa mesti jadi double dengan last edit aku"): highlight yang DIPILIH dulu kekal terpapar bila-bila video berhenti,
+   di mana-mana masa dan tab, jadi ia bertindih dengan highlight / perkataan besar di tempat lain. Kini di luar masanya ia hanya nampak dalam tab Highlight, dan hanya bila tiada highlight lain di kedudukan tu. */
+function showHL() { const busy = HLS.some(q => q.id !== hlSel && pos >= q.t && pos < q.t + q.d) || S.stickers.some(x => BIG73(x) && !x.hl && pos >= x.t && pos < x.t + x.d); document.querySelectorAll("#hllayer .hlw").forEach(el => { const h = HLS.find(q => q.id === +el.dataset.hl); if (!h) return; el.hidden = !((pos >= h.t && pos < h.t + h.d) || h.id === hlPeekId || (h.id === hlSel && !playing && tab === "Highlight" && !busy)); }); }
 /* show the change at once WITHOUT moving the playhead: the highlight on screen replays; if none is on screen, the nearest one shows for a moment */
+/* 2 Dis 2026: perkataan besar Claude (sticker e-big*) pada perkataan yang Mira jadikan word highlight = dibuang, kalau tak dua-dua keluar serentak (berganda). */
+function hlEat(i) { const w = S.words[i], q = wordTimes().find(r => r.i === i); if (!w || !q) return 0; const norm = t => clean(t).toLowerCase().replace(/[^a-z0-9]/g, ""), me = norm(w.t); if (!me) return 0;
+  const n0 = S.stickers.length; S.stickers = S.stickers.filter(x => !(BIG73(x) && !x.hl && q.es >= x.t - 1.5 && q.es < x.t + Math.max(x.d, 1.2) + 1 && (x.text || "").split(/\s+/).map(norm).some(t => t && (t === me || (t.length > 3 && me.length > 3 && t.slice(0, 3) === me.slice(0, 3) && Math.abs(t.length - me.length) <= 1))))); return n0 - S.stickers.length; }
 function hlPeek() {
   if (S.hlPlace !== "big") return;
   if (!HLS.length || playing) return;
@@ -3996,7 +4001,10 @@ const HL_STYLES = [["color", "Warna sahaja", ""], ["wall", "Headline wall", 'fon
 const HL_FONTS = [["", "Ikut gaya"], ["caveat", "Caveat", '"Caveat",cursive', 700, "normal"], ["serif", "Instrument Serif", '"Instrument Serif",serif', 400, "italic"], ["marker", "Permanent Marker", '"Permanent Marker",cursive', 400, "normal"], ["gothic", "League Gothic", '"League Gothic",sans-serif', 400, "normal"], ["gloock", "Gloock", '"Gloock",serif', 400, "normal"], ["jakarta", "Jakarta Bold", '"Plus Jakarta Sans",sans-serif', 800, "normal"], ["bethellen", "Beth Ellen", '"Beth Ellen",cursive', 400, "normal"], ["snell", "Snell Roundhand", '"Snell Roundhand",cursive', 400, "normal"] ];
 const HL_COLORS = [["", "Ikut palet"], ["#ffffff", "Putih"], ["#cdb4f2", "Purple"], ["#fdf4a0", "Butter"], ["#f4c2cf", "Pink"], ["#bfe8e3", "Mint"]];
 function hlCss() { const st = (HL_STYLES.find(x => x[0] === S.hlStyle) || [])[2] || "", f = HL_FONTS.find(x => x[0] === S.hlFont); return st + (f && f[2] ? `font-family:${f[2]};font-weight:${f[3]};font-style:${f[4]};` : "") + (S.hlColor ? `color:${S.hlColor};` : ""); }
-function showStickers() { document.querySelectorAll("#stlayer .stk").forEach(el => { const i = +el.dataset.st, x = S.stickers[i]; if (!x) return; const was = el.hidden; el.hidden = !((i === stSel && !playing) || (pos >= x.t && pos < x.t + x.d));
+/* 2 Dis 2026 (Mira: "jadi double dengan last edit aku"): sticker / tajuk highlight yang DIPILIH dulu kekal terpapar bila video berhenti, di mana-mana masa,
+   jadi edit terakhir bertindih dengan teks di tempat lain. Di luar masanya ia kini nampak hanya bila BUKAN tab Caption dan tiada sticker lain sedang keluar di kedudukan tu. */
+function stLone() { if (playing || stSel < 0) return false; const x = S.stickers[stSel]; if (!x) return false; if (pos >= x.t && pos < x.t + x.d) return true; if (tab === "Caption") return false; return !S.stickers.some((q, i) => i !== stSel && pos >= q.t && pos < q.t + q.d); }
+function showStickers() { document.querySelectorAll("#stlayer .stk").forEach(el => { const i = +el.dataset.st, x = S.stickers[i]; if (!x) return; const was = el.hidden; el.hidden = !((i === stSel && stLone()) || (pos >= x.t && pos < x.t + x.d));
   if (!el.hidden && /^e-(usp|hook|orbit)/.test(x.k) && (!playing || was)) el.style.setProperty("--p", Math.max(0, pos - x.t).toFixed(2) + "s");
   const v = el.querySelector("video.bgp"); if (v) { const want = Math.max(0, pos - x.t) + (x.k === "e-cut" ? (+x.vs || 0) : 0);   // the close-up plays with the edit and follows scrubbing (p58: vs = bahagian klip B-roll yang dipakai)
     brvSync(v, el, x, want, x.k === "e-cut" ? (+x.vs || 0) : 0); } }); }   /* p62 */
@@ -5796,7 +5804,7 @@ document.addEventListener("click", e => {
     if (b.id === "hlClear") { S.words.forEach(w => { if (w.hl === 1) delete w.hl; else if (isKey(w)) w.hl = 0; }); S.hlx = {}; hlSel = -1; msg = "Semua word highlight dibuang"; }
     else if (b.id === "hlAuto") { const n = hlAutoPick(); msg = n ? `${n} word highlight ditambah` : "Tiada perkataan baru untuk dipilih"; }
     else if (b.id === "hlDel") { const h = HLS.find(q => q.id === hlSel); if (!h) return; h.ids.forEach(i => { const w = S.words[i]; if (w.hl === 1) delete w.hl; if (isKey(w)) w.hl = 0; }); delete S.hlx[h.id]; hlSel = -1; hlScope = "all"; msg = "Highlight dibuang"; }
-    else { const w = S.words[wSel]; if (!w) return toast("Tekan satu perkataan dulu"); if (KEYSET.has(wSel)) { if (w.hl === 1) delete w.hl; if (isKey(w)) w.hl = 0; delete S.hlx[wSel]; msg = "Word highlight dibuang dari perkataan ni"; } else { w.hl = 1; msg = "Perkataan ni jadi word highlight"; } }
+    else { const w = S.words[wSel]; if (!w) return toast("Tekan satu perkataan dulu"); if (KEYSET.has(wSel)) { if (w.hl === 1) delete w.hl; if (isKey(w)) w.hl = 0; delete S.hlx[wSel]; msg = "Word highlight dibuang dari perkataan ni"; } else { w.hl = 1; const n = hlEat(wSel); msg = n ? "Perkataan ni jadi word highlight (perkataan besar Claude di sini diganti)" : "Perkataan ni jadi word highlight"; } }
     const box = $("words"), top = box ? box.scrollTop : 0; touched(); refreshGroups(); drawPanel(); drawTimeline(); drawStageStatic(); const nb = $("words"); if (nb) nb.scrollTop = top;
     if (b.id === "hlBtn" && KEYSET.has(wSel)) { const h = HLS.find(q => q.ids.includes(wSel)); if (h) { hlSel = h.id; showHL(); hlPeek(); } }
     return toast(msg);
@@ -6229,7 +6237,7 @@ function paperKolaj(x, W, H, c3) {
 const CUT_WOB = [[-1.6, -4, 2], [1.2, 3, -2], [-.6, -2, -3], [1.8, 4, 3]];   /* goyang stop-motion Paper cut out: darjah, dx, dy (sama dengan WOB dalam cutout.py) */
 function cutDraw() {
   const cb = $("cbg"), cf = $("cfg"); if (!cb || !cf) return;
-  const m = CUT.meta, on = (x, i) => (i === stSel && !playing) || (pos >= x.t && pos < x.t + x.d);
+  const m = CUT.meta, on = (x, i) => (i === stSel && stLone()) || (pos >= x.t && pos < x.t + x.d);
   const bf = m ? S.stickers.find((x, i) => BODYFX.includes(x.k) && on(x, i)) : null, dz = m ? S.zooms.find(z => z.k === "dolly" && pos >= z.t && pos < z.t + zmLen(z)) : null;
   const needBg = cutOn() || !!bf || !!dz, needFg = !!bf || !!dz || (!!m && S.stickers.some((x, i) => (x.bh || x.k === "e-orbit") && on(x, i)));
   CUT.live = cutOn() || (!!m && (S.stickers.some(x => x.bh || x.k === "e-orbit" || BODYFX.includes(x.k)) || S.zooms.some(z => z.k === "dolly")));
