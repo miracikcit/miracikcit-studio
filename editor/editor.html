@@ -2036,7 +2036,7 @@ body > .fbpill { position: fixed; right: 10px; top: 10px; z-index: 60; padding: 
 .clashbox { background: rgba(255,90,80,.16); border: 1px solid var(--red); color: var(--fg); border-radius: 12px; padding: 9px 12px; font-size: 14px; margin-bottom: 8px; }
 .tab.clash::after { content: ""; position: absolute; top: 4px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--red); }
 </style>
-<link rel="stylesheet" href="../../ed-capcut.css?v=df488106be">
+<link rel="stylesheet" href="../../ed-capcut.css?v=da3aa336e9">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="i-fback" viewBox="0 0 24 24"><path d="M15 6L7 12l8 6z" fill="currentColor"/><path d="M18 5v14"/></symbol>
@@ -2151,9 +2151,9 @@ body > .fbpill { position: fixed; right: 10px; top: 10px; z-index: 60; padding: 
 <audio id="vo" preload="metadata"></audio>
 <audio id="bgm" loop preload="none"></audio>
 
-<script src="../../../js/config.js?v=df488106be"></script>
-<script src="../../../js/runtime.js?v=df488106be"></script>
-<script src="../../ed-boot.js?v=df488106be"></script>
+<script src="../../../js/config.js?v=da3aa336e9"></script>
+<script src="../../../js/runtime.js?v=da3aa336e9"></script>
+<script src="../../ed-boot.js?v=da3aa336e9"></script>
 <script>
 const T0 = performance.now(), DIAG = { id: Date.now().toString(36), ua: navigator.userAgent.slice(0, 120), w: innerWidth, marks: {}, long: [], taps: [] };
 const mark = n => { DIAG.marks[n] = Math.round(performance.now() - T0); };
@@ -4992,7 +4992,7 @@ function drawPanel() {
   } else if (tab === "Warna") {
     const c = S.clips[sel], g = gradeOf(c), cur = presetOf(g);
     h = c ? `<div class="row"><span class="lab">Klip dipilih: ${esc(c.name)}</span><span class="legend">Tekan klip lain dalam timeline untuk ubah klip tu.</span></div>
-      ${gsegHTML()}${grSeg !== "preset" ? "" : `<div class="row"><span class="lab" style="font-size:14px">Preset warna</span><div class="presets">${GRADE_PRESETS.filter(p => p[0] === "none" || ok("preset:" + p[0]) || cur === p[0]).map(([id, n, p]) => `<div class="pwrap"><button class="preset" data-gp="${id}" aria-pressed="${cur === id}"><i style="filter:${cssGrade({ ...gradeOf(null), ...p }) || "none"}"></i>${n}</button>${id === "none" ? "" : lk("preset:" + id)}</div>`).join("")}</div>
+      ${gsegHTML()}${grSeg === "mk" ? (mkOf(c) ? `<div class="chips"><button class="chip" id="mkAllT">Apply to all</button></div>` : "") : `<div class="chips"><button class="chip" id="grAllT">Apply to all</button></div>`}${grSeg !== "preset" ? "" : `<div class="row"><span class="lab" style="font-size:14px">Preset warna</span><div class="presets">${GRADE_PRESETS.filter(p => p[0] === "none" || ok("preset:" + p[0]) || cur === p[0]).map(([id, n, p]) => `<div class="pwrap"><button class="preset" data-gp="${id}" aria-pressed="${cur === id}"><i style="filter:${cssGrade({ ...gradeOf(null), ...p }) || "none"}"></i>${n}</button>${id === "none" ? "" : lk("preset:" + id)}</div>`).join("")}</div>
       <span class="legend">Satu tekan tukar warna klip ni. Halus lagi dengan slider di bawah.</span></div>
       ${cur && cur !== "none" ? `<div class="row"><label class="lab" for="gpK">Kekuatan preset: <span id="gpKv">${presetK(gradeOf(c))[1]}%</span></label><input id="gpK" type="range" min="20" max="150" step="5" value="${presetK(gradeOf(c))[1]}" style="--fill:${((presetK(gradeOf(c))[1] - 20) / 130 * 100).toFixed(1)}%"></div>` : ""}
       <div class="chips"><button class="chip" id="grAll">Apply to all</button><button class="chip" id="grReset">Reset warna klip</button></div>`}${grSeg !== "slider" ? "" : `<div class="row"><span class="lab" style="font-size:14px">Kesan filem (seluruh video)</span><div class="chips">${chip("Vignette", !!S.overlay.vig, 'data-ovl="vig"')}${chip("Light leak", !!S.overlay.leak, 'data-ovl="leak"')}${chip("Film grain", !!S.overlay.grain, 'data-ovl="grain"')}</div></div>
@@ -5768,10 +5768,10 @@ document.addEventListener("click", e => {
   if (b.id === "redo") return undoStep(1);
   if (d.gseg) { grSeg = d.gseg; drawPanel(); if (grSeg === "mk") mkQueue(); return; }
   if (d.mk) { const c = S.clips[sel]; if (c && MK_LOOKS[d.mk]) { snapshot(); if (mkOf(c) && c.mk.l === d.mk) delete c.mk; else c.mk = { l: d.mk, k: 100 }; if (curIdx !== sel && !playing) seek(startOf(sel) + .05); lastGrade = ""; setVideoMute(); gradeKick(); touched(); drawPanel(); mkQueue(); } return; }
-  if (b.id === "mkAll") { const c = S.clips[sel], m = mkOf(c); if (m) { snapshot(); S.clips.forEach(x => { x.mk = { ...m }; }); lastGrade = ""; setVideoMute(); touched(); toast("Makeup klip ni dipakai pada semua " + S.clips.length + " klip"); } return; }
+  if (b.id === "mkAll" || b.id === "mkAllT") { const c = S.clips[sel], m = mkOf(c); if (m) { snapshot(); S.clips.forEach(x => { x.mk = { ...m }; }); lastGrade = ""; setVideoMute(); touched(); toast("Makeup klip ni dipakai pada semua " + S.clips.length + " klip"); } return; }
   if (d.gp) { const c = S.clips[sel], p = (GRADE_PRESETS.find(x => x[0] === d.gp) || [])[2]; if (c && p) { snapshot(); if (d.gp === "none") delete c.grade; else c.grade = { ...gradeOf(null), ...p }; if (curIdx !== sel && !playing) seek(startOf(sel) + .05); lastGrade = ""; setVideoMute(); gradeKick(); touched(); drawPanel(); } return; }
   if (b.id === "grReset") { const c = S.clips[sel]; if (c) { snapshot(); delete c.grade; lastGrade = ""; setVideoMute(); touched(); drawPanel(); } return; }
-  if (b.id === "grAll") { const c = S.clips[sel]; if (c) { snapshot(); const g = gradeOf(c); S.clips.forEach(x => { x.grade = { ...g }; }); lastGrade = ""; setVideoMute(); touched(); toast("Warna klip ni dipakai pada semua " + S.clips.length + " klip"); } return; }
+  if (b.id === "grAll" || b.id === "grAllT") { const c = S.clips[sel]; if (c) { snapshot(); const g = gradeOf(c); S.clips.forEach(x => { x.grade = { ...g }; }); lastGrade = ""; setVideoMute(); touched(); toast("Warna klip ni dipakai pada semua " + S.clips.length + " klip"); } return; }
   if (b.id === "muteClip") { const c = S.clips[sel]; if (c) { c.muted = !c.muted; touched(); drawTimeline(); setVideoMute(); } return; }
   if (d.sz) { safeOn = !safeOn; return drawStageStatic(); }
   if (b.id === "gm") { S.globalMute = !S.globalMute; touched(); return draw(); }
