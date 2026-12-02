@@ -91,6 +91,7 @@ function trBest(t){let best='zoom',bv=-1;TR_KEYS.forEach(k=>{const v=trViews(t,k
 const trDrv=id=>'https://drive.google.com/file/d/'+encodeURIComponent(id)+'/view';
 /* butang video bulat 🎥 macam kad posting; belum siap = pil status */
 function trVid(t,k){const s=(t.steps||{})[k==='feed90'?trBest(t):k]||{};
+  if(s.purged)return `<span class="pill tpnf">${k==='feed90'?'Trial deleted · use the original video':'Posted · file deleted'}</span>`;
   if(s.st==='ready'&&s.drive)return `<a class="tpvb" href="${esc(trDrv(s.drive))}" target="_blank" rel="noopener" aria-label="Download video">🎥</a>`;
   const [txt,c]=s.st==='render'?['Making video','warn']:s.st==='upload'?['Upload '+(s.pct||0)+'%','warn']:s.st==='error'?['Failed on Mac','bad']:['Waiting for Mac','muted'];
   return `<span class="pill tpnf" style="--pc:var(--${c})">${c==='bad'?'':'<i class="spin"></i>'}${txt}</span>`}

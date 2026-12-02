@@ -3,7 +3,7 @@ function capVariants(cap,link){const c=noEmoji(cap);const ps=c.split(/\n\s*\n/).
   const body=ps.filter(p=>!isTags(p)),tags=ps.filter(isTags);
   const strip=p=>p.split(/\s+/).filter(w=>!/shopee/i.test(w)).join(' ');
   return {fb:[body.join('\n\n'),link||'',tags.join('\n\n')].filter(Boolean).join('\n\n'),ig:[body.join('\n\n'),tags.join('\n\n')].filter(Boolean).join('\n\n'),tt:[body.join('\n\n'),tags.map(strip).filter(Boolean).join('\n\n')].filter(Boolean).join('\n\n')}}
-V.ready=()=>{const sv=sheetView();const items=appReady(sv);
+V.ready=()=>{const sv=sheetView();const items=appReady(sv);setTimeout(postedSweep,3000);
   if(!sv)return head('Sheet CONTENT 2026')+sheetNote()+lsChoice()+itemReady(items);
   const byG=new Map();sv.ready.forEach(r=>{if(!byG.has(r.group))byG.set(r.group,[]);byG.get(r.group).push(r)});
   const groups=[...byG.entries()].map(([g,rows])=>({g,rows:rows.map(r=>({r,d:deadline(rowStart(r,sv),7)}))}));
@@ -64,8 +64,10 @@ A.lkSave=el=>saveLinks(+el.dataset.id);
 A.dl=el=>{const id=el.dataset.id;const rm=get('readymeta',id)||{id};save('readymeta',Object.assign({},rm,{downloaded:!rm.downloaded}))};
 A.settle=el=>{const id=el.dataset.id;const rm=get('readymeta',id)||{id};const on=!rm.settled;save('readymeta',Object.assign({},rm,{settled:on,settledAt:Date.now()}));
   if(!on){toast('Dibatalkan');return}toast('Settled. Dipindah ke Published');
-  /* Platform yang dijadual tapi belum ditanda Posted: tanda Posted dalam Sheet */
-  const r=(parseSheet()||[]).flatMap(g=>g.rows).find(x=>rmKey(x)===id);if(!r||!MCP)return;const t=SH[r.tab];
+  /* 2 Dis 2026 (Mira): video dah post -> Mac pindah ke PERTAMA, Drive dibuang (posted.py) */
+  const r=(parseSheet()||[]).flatMap(g=>g.rows).find(x=>rmKey(x)===id);
+  {const sv=sheetView();const f=r&&sv&&postedFile(r,sv);if(f&&window.studioJob)studioJob('final_posted',{name:f.name},120000).catch(()=>{})}
+  if(!r||!MCP)return;const t=SH[r.tab];
   r.sched.forEach((sc,i)=>{if(sc&&!r.posted[i])sheetTick(r.tab,r.row,'posted',i)})};
 A.settleG=el=>{const ids=el.dataset.id.split(',');const on=el.getAttribute('aria-pressed')!=='true';ids.forEach(id=>{const rm=get('readymeta',id)||{id};if(!!rm.settled!==on){const b=document.createElement('i');b.dataset.id=id;A.settle(b)}})};
 A.dlItem=el=>{const it=get('items',el.dataset.id);save('items',Object.assign({},it,{downloaded:!it.downloaded}))};
@@ -105,3 +107,9 @@ async function newBatch(fname){const files=((S.sync.topost||{}).files)||[];const
   catch(e){toast(e&&e.code==='off'?'Sheet tak bersambung':'Tak dapat tulis ke Sheet')}}
 A.toCard=el=>{if(!el.dataset.x&&el.dataset.f){confirmBox('Video ni belum ada kad (produk lama dah published). Buat kad + baris baru dalam Sheet untuk batch baru?',()=>newBatch(el.dataset.f),'Ya, buat kad baru');return}
 const c=document.getElementById(el.dataset.x);if(c){c.scrollIntoView({behavior:'smooth',block:'start'});c.animate&&c.animate([{boxShadow:'0 0 0 3px var(--ok) inset'},{boxShadow:'none'}],{duration:1600})}else toast('Video ni dah settled, tengok di tab Published')};
+/* 2 Dis 2026: sekali setiap buka app, video Settled yang masih dalam 00. SIAP POST dihantar ke PERTAMA (Mac abaikan yang dah tiada) */
+function postedSweep(){if(postedSweep.done||!window.studioJob)return;const sv=sheetView();if(!sv||!sv.gf)return;postedSweep.done=1;
+  const names=[...new Set((sv.groups||parseSheet()||[]).flatMap(g=>g.rows).filter(r=>(get('readymeta',rmKey(r))||{}).settled).map(r=>{const f=postedFile(r,sv);return f&&f.name}).filter(Boolean))];
+  if(names.length)studioJob('final_posted',{names},120000).catch(()=>{postedSweep.done=0})}
+/* ketat: padan nombor video sahaja (atau kumpulan satu video), supaya video belum post tak terpindah */
+function postedFile(r,sv){const fs=(sv.gf&&sv.gf.get(r.group))||[];return r.vid?fs.find(f=>new RegExp('_'+r.vid+'(_|\\.)','i').test(f.name))||null:(r.group.rows.length===1&&fs.length===1?fs[0]:null)}
