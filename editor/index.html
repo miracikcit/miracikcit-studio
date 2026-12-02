@@ -2,7 +2,7 @@
 <html lang="ms">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Editor</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -39,6 +39,8 @@ body.list{margin:0;padding:calc(env(safe-area-inset-top) + 18px) 16px 40px;min-h
 async function edList(m) {
   /* 25 Nov 2026 (Mira): senarai + New Video duduk DALAM APP EDITOR ni (bukan tab Studio). Kod: ed-list.js, gaya: ../css/editor-list.css */
   m.textContent = 'Memuatkan video…';
+  /* 2 Dis 2026 (Mira): skrin senarai tetap di phone. iOS abaikan user-scalable, jadi cubit zoom ditahan di sini juga. */
+  ['gesturestart', 'gesturechange'].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }));
   const bust = '?v=' + Date.now();
   const load = src => new Promise((res, rej) => { const t = document.createElement('script'); t.src = src + bust; t.onload = res; t.onerror = rej; document.head.appendChild(t); });
   await new Promise(res => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '../css/editor-list.css' + bust; l.onload = l.onerror = res; document.head.appendChild(l); });

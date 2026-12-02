@@ -17,7 +17,7 @@
   const docs = () => (E.T.ftap || []).filter(d => d && d.v && !d.hidden);
   const docOf = id => docs().find(d => d.id === id) || null;
   const route = () => { const m = location.hash.match(/^#ft\/([A-Za-z0-9_-]+)$/); return m ? { id: m[1] } : null; };
-  const selOf = id => { const s = (E.T.ftsel || []).find(d => d.id === id) || {}, p = U.pend[id] || {}; return { gaya: p.gaya || s.gaya || 'laju', dec: Object.assign({}, s.dec, p.dec) }; };
+  const selOf = id => { const s = (E.T.ftsel || []).find(d => d.id === id) || {}, p = U.pend[id] || {}; return { gaya: p.gaya || s.gaya || 'laju', dec: Object.assign({}, s.dec, p.dec), ok: p.ok || s.ok || 0 }; };
   const key = (f, sg) => f.f + '|' + String(+sg[0]);
   /* keadaan satu bahagian selepas keputusan Mira: g elok, w ragu (belum diputus), x dibuang */
   function stOf(d, sel, f, sg) { const k = key(f, sg), dc = sel.dec[k], fl = (d.flag || {})[k]; return dc === 'x' ? 'x' : dc === 'g' ? 'g' : (sg[2] === 'w' || fl) ? 'w' : 'g'; }
@@ -68,13 +68,20 @@
       <p class="el-note">Tekan satu bahagian: hijau elok, merah buang. Kuning = Mac mini ragu, kau putuskan. ${sel.gaya === 'laju' ? 'Gaya Laju guna semua yang hijau, dicepatkan ikut panjang ayat VO.' : 'Gaya Potong klip guna bahagian berbintang, 2 hingga 3 saat.'}</p>
       ${(d.files || []).map(file).join('')}
       <div class="ft-acts">${sens}<button class="el-btn" data-act="ftScan" data-k="${esc(d.key)}">${IC.redo}Tapis semula ${tk(0)}</button></div>
-      <p class="el-note sb-c" id="ftSave">${U.saveT[d.id] ? 'Menyimpan…' : 'Disimpan sendiri. Claude hanya guna bahagian hijau.'}</p></div>`; }
+      <p class="el-note sb-c" id="ftSave">${U.saveT[d.id] ? 'Menyimpan…' : 'Disimpan sendiri. Claude hanya guna bahagian hijau.'}</p>
+      ${bar(d, sel, t)}</div>`; }
+  /* 2 Dis 2026 (Mira: "mana button approve?"): bar Lulus melekat di bawah skrin. Kuning yang tinggal = tekan dua kali (tanya dulu), sebab kuning mungkin sensitif.
+     Lulus = ftsel.ok (masa). Dikira lulus selagi tiada kuning dan tiada footage baru selepas masa tu. */
+  function bar(d, sel, t) { const fresh = (d.files || []).some(f => f.new) && !(sel.ok > (d.updated || 0)), done = sel.ok && !t.rag && !fresh, ask = U.ask === d.id && t.rag;
+    if (done) return `<div class="ft-bar ok" role="status"><b>Dah lulus ✓</b><span>${mmss(t.ok)} footage hijau sedia untuk edit. Tukar mana-mana petak bila-bila, simpan sendiri.</span></div>`;
+    return `<div class="ft-bar${ask ? ' ask' : ''}">${ask ? `<span>${t.rag} petak kuning akan jadi hijau (dipakai dalam video). Betul?</span><div class="r"><button class="el-btn" data-act="ftOkNo">Belum, aku semak dulu</button><button class="el-btn go" data-act="ftOk" data-y="1">Ya, lulus semua ${tk(0)}</button></div>`
+      : `<button class="el-btn go" data-act="ftOk">${t.rag ? 'Lulus footage · ' + t.rag + ' kuning belum diputus' : 'Lulus footage'} ${tk(0)}</button>`}</div>`; }
 
   async function job(type, input, k) { if (k) { U.err[k] = 'send'; E.render(true); }
     try { await studioCall('job_add', { type, input }); return true; } catch (e) { E.toast('Tak dapat hantar ke Mac mini. Cuba lagi'); return false; } finally { if (k) { delete U.err[k]; E.render(true); } } }
-  async function save(d, patch) { const p = U.pend[d.id] = Object.assign({}, U.pend[d.id]); if (patch.dec) p.dec = Object.assign({}, p.dec, patch.dec); if (patch.gaya) p.gaya = patch.gaya; E.render(true);
+  async function save(d, patch, wait) { const p = U.pend[d.id] = Object.assign({}, U.pend[d.id]); if (patch.dec) p.dec = Object.assign({}, p.dec, patch.dec); if (patch.gaya) p.gaya = patch.gaya; if (patch.ok) p.ok = patch.ok; E.render(true);
     clearTimeout(U.saveT[d.id]); U.saveT[d.id] = setTimeout(async () => { try { const db = await claude.use('db'); const s = selOf(d.id); Object.keys(s.dec).forEach(k => { if (!s.dec[k]) delete s.dec[k]; }); s.at = now(); await db.doc('ftsel/' + d.id).set(s); await studioCall('job_add', { type: 'ft_save', input: { id: d.id } }); }
-      catch (e) { E.toast('Tak dapat simpan. Cuba lagi'); } U.saveT[d.id] = 0; const el = document.getElementById('ftSave'); if (el) el.textContent = 'Disimpan sendiri. Claude hanya guna bahagian hijau.'; }, 2500); }
+      catch (e) { E.toast('Tak dapat simpan. Cuba lagi'); } U.saveT[d.id] = 0; const el = document.getElementById('ftSave'); if (el) el.textContent = 'Disimpan sendiri. Claude hanya guna bahagian hijau.'; }, wait === undefined ? 2500 : wait); }
   const cur = () => { const r = route(); return r ? docOf(r.id) : null; };
   function init(api) { E = api; const A = E.A;
     A.ftBack = () => { location.hash = ''; };
@@ -82,6 +89,11 @@
       const sel = selOf(d.id), k = key(f, sg), s = stOf(d, sel, f, sg), base = sg[2] === 'w' || (d.flag || {})[k] ? 'w' : 'g';
       /* elok: g <-> x. ragu: w -> x -> g -> w */
       const nx = s === 'x' ? (base === 'w' ? 'g' : '') : s === 'w' ? 'x' : base === 'w' ? '' : 'x'; save(d, { dec: { [k]: nx } }); };
+    A.ftOkNo = () => { U.ask = null; E.render(true); };
+    A.ftOk = el => { const d = cur(); if (!d) return; const sel = selOf(d.id), dec = {}; let n = 0;
+      (d.files || []).forEach(f => (f.segs || []).forEach(sg => { if (stOf(d, sel, f, sg) === 'w') { dec[key(f, sg)] = 'g'; n++; } }));
+      if (n && !el.dataset.y) { U.ask = d.id; E.render(true); return; }
+      U.ask = null; save(d, { dec, ok: now() }, 0); E.toast('Footage diluluskan'); };
     A.ftGaya = el => { const d = cur(); if (d) save(d, { gaya: el.dataset.g === 'potong' ? 'potong' : 'laju' }); };
     A.ftScan = async el => { const k = el.dataset.k; if (await job('ft_scan', { key: k }, 'n' + k)) { const d = docs().find(x => x.key === k); if (d) Object.assign(d, { status: 'proses', pct: 1, step: 'Menunggu Mac mini', updated: now() }); E.toast('Mac mini tapis footage. Tiada token'); E.render(true); } };
     A.ftSens = async () => { const d = cur(); if (!d) return; if (await job('ft_sens', { id: d.id }, 's' + d.id)) { U.sens[d.id] = now(); d.sens = { status: 'proses', pct: 3, at: now(), t0: now() }; E.toast('Claude semak gambar setiap bahagian'); E.render(true); } };
