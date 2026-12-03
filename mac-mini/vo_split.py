@@ -177,12 +177,9 @@ def _same(a, b):
 
 
 def group(segs):
-    """Ayat diulang berturut-turut: simpan yang terakhir (Mira biasanya cakap semula dengan lebih baik)."""
-    out = [{"s": s, "e": e, "t": t, "keep": True, "why": ""} for s, e, t in segs]
-    for i in range(len(out) - 1):
-        if _same(out[i]["t"], out[i + 1]["t"]):
-            out[i]["keep"], out[i]["why"] = False, "ulang"
-    return out
+    """Mira 1 Dis 2026: "aku tak nak VO aku kena cut langsung", hanya senyap dibuang. Ayat diulang TIDAK dibuang lagi
+    (dulu: simpan yang terakhir). Semua ayat kekal keep."""
+    return [{"s": s, "e": e, "t": t, "keep": True, "why": ""} for s, e, t in segs]
 
 
 def tidy(t):
@@ -345,7 +342,7 @@ Peraturan:
 3. Boleh ambil ayat dari mana-mana bahagian dan susun semula supaya cerita faham. Ayat yang sama boleh masuk lebih dari satu video,
    TAPI ayat pertama dan ayat terakhir setiap video mesti berbeza dari semua video lain.
 4. Ayat pertama setiap video = hook paling kuat untuk topik tu.
-5. Tak perlu guna semua ayat. Buang ayat yang tergantung atau tak faham tanpa konteks.
+5. WAJIB guna SEMUA ayat: setiap id mesti masuk sekurang-kurangnya satu video. Jangan buang apa-apa ayat (Mira tak nak VO dia hilang walau sedikit).
 6. Ejaan: senaraikan perkataan yang jelas salah dengar (nama produk, jenama, istilah English). Jangan ubah gaya rojak Mira. Maksimum 25.
 Balas JSON sahaja:
 {"videos":[{"title":"tajuk pendek","ids":[3,4,17,18],"why":"topik video dalam satu ayat"}],"hooks":[id ayat yang kuat jadi hook],"fix":[{"id":12,"from":"salah","to":"betul"}]}"""
@@ -360,6 +357,10 @@ def job_vo_plan(inp, sheet, cfg, W):
 
 def _plan_check(S, vids):
     bad, firsts, lasts = [], {}, {}
+    used = {i for v in vids for i in v["ids"]}
+    miss = [i for i, s in enumerate(S) if not s[3] and i not in used]
+    if miss:   # Mira 1 Dis 2026: semua ayat VO mesti dipakai
+        bad.append("ayat ni tak masuk mana-mana video: %s (WAJIB guna semua ayat)" % ", ".join(map(str, miss)))
     for v in vids:
         n = _len(S, v["ids"])
         if not (MIN_S <= n <= MAX_S):
@@ -455,6 +456,9 @@ def _plan_run(vid, sheet, cfg, W, note=""):
             if not bad or attempt:
                 break
             prompt += "\n\nJawapan tadi ada masalah: " + "; ".join(bad) + ". Betulkan dan balas JSON penuh semula."
+        used = {i for v in vids for i in v["ids"]}
+        if not vids or any(i not in used for i in ids):   # 1 Dis 2026: masih ada ayat tertinggal, guna pecahan asas yang pakai semua ayat
+            vids = _auto(S)
         sug = []
         for f in js.get("fix") or []:
             try:

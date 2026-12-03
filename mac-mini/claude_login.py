@@ -20,7 +20,7 @@ def logged_in(W):
         pass
     if os.path.isfile(TOKEN):   # token 1 tahun: pastikan dengan panggilan kecil (haiku, beberapa ratus token)
         r = subprocess.run([cli, "-p", "Balas OK", "--model", "haiku", "--tools", "", "--no-session-persistence",
-                            "--setting-sources", "", "--output-format", "json"], capture_output=True, text=True, timeout=120, cwd="/tmp")
+                            "--setting-sources", "", "--output-format", "json", "--strict-mcp-config"], capture_output=True, text=True, timeout=120, cwd="/tmp")  # 3 Dis: hadkan MCP.
         try:
             return not json.loads(r.stdout).get("is_error")
         except Exception:

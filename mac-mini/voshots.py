@@ -75,7 +75,7 @@ def make(sheet, W, vid, text, cfg):
     prompt = PROMPT.format(sub=doc.get("sub") or vid, folder=doc.get("folder") or "", ayat="\n".join("%d. %s" % (i + 1, a) for i, a in enumerate(ayat)),
                            lib="\n".join(rows) or "(library kosong)")
     cmd = [cli, "-p", prompt, "--model", cfg.get("claude_model", "sonnet"), "--tools", "", "--system-prompt", W.AI_SYSTEM,
-           "--no-session-persistence", "--output-format", "json", "--setting-sources", ""]
+           "--no-session-persistence", "--output-format", "json", "--setting-sources", "", "--strict-mcp-config"]  # 3 Dis: hadkan MCP.
     with __import__("tempfile").TemporaryDirectory(prefix="miracikcit-voshots-") as tmp:
         r = subprocess.run(cmd, capture_output=True, text=True, timeout=600, cwd=tmp)
     try:

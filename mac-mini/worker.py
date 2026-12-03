@@ -47,14 +47,26 @@ def setup_log():
         log.addHandler(s)
 
 
+_last_cfg = None
+
+
 def load_cfg():
-    cfg = dict(DEFAULTS)
-    try:
-        with open(CFG_PATH, encoding="utf-8") as f:
-            cfg.update(json.load(f))
-    except FileNotFoundError:
-        pass
-    return cfg
+    global _last_cfg
+    # 3 Dis: cuba lagi tiga kali jika fail config sedang ditulis.
+    for attempt in range(4):
+        try:
+            with open(CFG_PATH, encoding="utf-8") as f:
+                data = json.load(f)
+            if not isinstance(data, dict):
+                raise ValueError("Config mesti objek JSON")
+            _last_cfg = dict(DEFAULTS, **data)
+            return dict(_last_cfg)
+        except (OSError, ValueError) as e:
+            if attempt == 3:
+                log.warning("Config tak dapat dibaca, guna tetapan simpanan: %s", e)
+            else:
+                time.sleep(0.5)
+    return dict(_last_cfg if _last_cfg is not None else DEFAULTS)
 
 
 def p(path):
@@ -532,6 +544,14 @@ def _finals_run(sheet):
             if fn.lower().endswith(VIDEO_EXT) and os.path.isfile(full) and not fn.startswith("."):
                 names[fn] = os.stat(full)
         parent = None
+        for fn, rec in list(state.items()):   # 3 Dis: final lama yang gagal dibuang dulu
+            if isinstance(rec, dict) and rec.get("old"):
+                try:
+                    sheet.call("dtrash", id=rec["old"])
+                    rec.pop("old", None)
+                    save_finals(state)
+                except Exception:
+                    pass
         for fn in sorted(names, key=lambda n: -names[n].st_mtime):
             st, rec = names[fn], state.get(fn)
             if rec and rec.get("size") == st.st_size and rec.get("mtime") == int(st.st_mtime):
@@ -539,20 +559,28 @@ def _finals_run(sheet):
             if time.time() - st.st_mtime < 120:
                 continue   # masih ditulis (render belum habis)
             parent = parent or sheet.call("dpath", base="studio", path=["TO POST FINAL"], share=True)["id"]
-            if rec:
-                sheet.call("dtrash", id=rec["id"])
             todo = [n for n in sorted(names, key=lambda n: -names[n].st_mtime) if n != fn and not (state.get(n) and state[n].get("size") == names[n].st_size)]
             up = lambda p, fn=fn, todo=todo: sheet.call("dset", path="sync/finalsup", data={"name": fn, "pct": p, "queue": todo, "at": int(time.time() * 1000)})
             up(0)
             fid = drive_upload(sheet, os.path.join(tp, fn), parent, progress=up)
+            # 3 Dis: rekod versi baru sebelum pindah versi lama ke Trash.
             state[fn] = {"id": fid, "size": st.st_size, "mtime": int(st.st_mtime)}
-            sheet.call("dset", path="sync/finalsup", data={"name": "", "pct": 100, "queue": todo, "done": fn, "at": int(time.time() * 1000)})
             save_finals(state)
+            old = (rec or {}).get("id")
+            if old and old != fid:
+                try:
+                    sheet.call("dtrash", id=old)
+                except Exception:
+                    log.exception("Final lama tak dapat dipindah ke Trash: %s", fn)
+                    state[fn]["old"] = old   # 3 Dis: cuba lagi pusingan seterusnya
+                    save_finals(state)
+            sheet.call("dset", path="sync/finalsup", data={"name": "", "pct": 100, "queue": todo, "done": fn, "at": int(time.time() * 1000)})
             _scan_last["t"] = 0
             log.info("Final dimuat naik ke Drive: %s", fn)
         for fn in [n for n in state if n not in names]:
             try:
-                sheet.call("dtrash", id=state[fn]["id"])
+                if state[fn].get("id"):
+                    sheet.call("dtrash", id=state[fn]["id"])
             except Exception:
                 pass
             del state[fn]
@@ -881,6 +909,11 @@ def push_scan(sheet, force=False):
     except PermissionError:
         log.warning("Scan folder disekat macOS: beri Python akses folder Desktop (Full Disk Access).")
         return None
+    try:
+        import posted
+        posted.run()   # video dah post menunggu PERTAMA disambung
+    except Exception:
+        log.exception("posted.run gagal")
     finals_sync(sheet)
     for path, doc in docs.items():
         sig = json.dumps({k: v for k, v in doc.items() if k != "syncedAt"}, sort_keys=True)
@@ -912,7 +945,7 @@ def run_claude(prompt, cfg):
     if not cli:
         raise RuntimeError("Claude Code tak dijumpai dalam Mac mini.")
     cmd = [cli, "-p", prompt, "--model", cfg.get("claude_model", "sonnet"), "--tools", "",
-           "--system-prompt", AI_SYSTEM, "--no-session-persistence", "--output-format", "json"]
+           "--system-prompt", AI_SYSTEM, "--no-session-persistence", "--output-format", "json", "--strict-mcp-config"]  # 3 Dis: hadkan MCP.
     if cfg.get("claude_bare_settings", True):
         cmd += ["--setting-sources", ""]
     with tempfile.TemporaryDirectory(prefix="miracikcit-ai-") as tmp:
@@ -1129,7 +1162,7 @@ def run_nota(inp, sheet, cfg):
                                     link=inp.get("link") or "-", files=files)
     cmd = [cli, "-p", prompt, "--model", cfg.get("nota_model", "claude-opus-5-5"), "--effort", cfg.get("nota_effort", "low"),
            "--tools", "Read", "--allowedTools", "Read", "--add-dir", src,
-           "--system-prompt", AI_SYSTEM, "--no-session-persistence", "--output-format", "json", "--setting-sources", ""]
+           "--system-prompt", AI_SYSTEM, "--no-session-persistence", "--output-format", "json", "--setting-sources", "", "--strict-mcp-config"]  # 3 Dis: hadkan MCP.
     r = subprocess.run(cmd, capture_output=True, text=True, timeout=900, cwd=src)
     try:
         d = json.loads(r.stdout)
@@ -1208,10 +1241,10 @@ PERATURAN AYAT (Mira 30 Nov 2026, WAJIB, sebab skrip lama tak relatable dan Mira
 JENIS VIDEO:
 - HS (HS1, HS2, HS3): satu TAKE sendiri setiap satu, 20-30 saat, untuk SATU jenis pembeli dan SATU masalah sahaja (setiap HS orang / masalah LAIN).
   "hook.say" = ayat pertama 2-3 saat; "hookType" satu dari rezeki | tunjuk | jangan | masalah | carabaru, setiap HS jenis lain.
-  "lines" = 3-4 ayat SELEPAS hook ikut susunan: masalah orang tu -> produk selesaikan macam mana (sambil tunjuk) -> satu benefit yang orang rasa -> CTA promo + "tekan beg kuning" (ayat terakhir).
+  "lines" = 3-4 ayat SELEPAS hook ikut susunan: masalah orang tu -> produk selesaikan macam mana (sambil tunjuk) -> satu benefit yang orang rasa -> CTA promo + "link kat bio" / "komen NAK" (ayat terakhir). JANGAN sebut beg kuning (Mira tiada beg kuning).
   Mira ulang ayat hook di hujung take untuk loop (jangan tulis dalam lines).
 - CERITA (Cerita 1, Cerita 2, Cerita 3): take sendiri, 60-90 s, Mira cakap BEBAS ikut faham sendiri. "hook.say" = ayat buka, "points" = 3 SOALAN PANDUAN untuk Mira (tanya Mira guna "kau", BUKAN soalan kepada penonton), Mira jawab dengan cerita sendiri depan kamera (contoh "Kau selalu rakam kat mana, apa yang susah?", "Masa cuba tadi, apa yang buat kau rasa best?", "Siapa yang kau rasa patut ada benda ni?"), "cta" = ayat tutup lembut. Setiap Cerita sudut lain.
-- HS4 FACELESS: masa shoot TIADA cakap (tangan sahaja, senyap). "vo" = 4-5 ayat VO pendek (15-20 s) yang Mira rakam ASING guna Voice Memo: hook -> masalah -> tunjuk cara guna -> CTA "tekan beg kuning". "actions" = id close-up C yang dipakai.
+- HS4 FACELESS: masa shoot TIADA cakap (tangan sahaja, senyap). "vo" = 4-5 ayat VO pendek (15-20 s) yang Mira rakam ASING guna Voice Memo: hook -> masalah -> tunjuk cara guna -> CTA "link kat bio". "actions" = id close-up C yang dipakai.
 - Cakap terus kepada pembeli sasaran (mak-mak, akak, orang lelaki, yang buat live ...) ikut produk.
 
 SHOT LIST (Mira shoot ikut susunan sendiri; senarai pendek, bahasa biasa):
@@ -1394,7 +1427,7 @@ def run_skrip(inp, sheet, cfg):
                                      cakap="\n".join("- " + x for x in (ck.get("say") or [])[-25:]) or "(belum ada)",
                                      drop="\n".join("- " + x for x in (ck.get("drop") or [])[-20:]) or "(belum ada)")
     cmd = [cli, "-p", prompt, "--model", cfg.get("nota_model", "claude-opus-5-5"), "--effort", cfg.get("nota_effort", "low"),
-           "--tools", "", "--system-prompt", AI_SYSTEM, "--no-session-persistence", "--output-format", "json", "--setting-sources", ""]
+           "--tools", "", "--system-prompt", AI_SYSTEM, "--no-session-persistence", "--output-format", "json", "--setting-sources", "", "--strict-mcp-config"]  # 3 Dis: hadkan MCP.
     r = subprocess.run(cmd, capture_output=True, text=True, timeout=900)
     try:
         d = json.loads(r.stdout)
@@ -1529,7 +1562,7 @@ def run_skfix(inp, sheet, cfg):
     km = "; ".join("%s = %s" % (k.get("t"), k.get("m")) for k in sk.get("kamus") or [])
     prompt = SKFIX_PROMPT.format(label=lab, name=p.get("name") or pid, facts=facts, kamus=km or "-", lines=lines)
     cmd = [cli, "-p", prompt, "--model", cfg.get("sb_model", "claude-sonnet-5-5"), "--effort", "low", "--tools", "", "--system-prompt", AI_SYSTEM,
-           "--no-session-persistence", "--output-format", "json", "--setting-sources", ""]
+           "--no-session-persistence", "--output-format", "json", "--setting-sources", "", "--strict-mcp-config"]  # 3 Dis: hadkan MCP.
     r = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
     try:
         d = json.loads(r.stdout)
@@ -2231,7 +2264,7 @@ def run_jobparse(inp, sheet, cfg):
         raise RuntimeError("Claude Code tak dijumpai dalam Mac mini.")
     cmd = [cli, "-p", JOB_PROMPT.format(today=inp.get("today") or time.strftime("%Y-%m-%d"), text=text),
            "--model", cfg.get("job_model", "claude-opus-5-5"), "--effort", cfg.get("job_effort", "low"), "--tools", "",
-           "--system-prompt", AI_SYSTEM, "--no-session-persistence", "--output-format", "json", "--setting-sources", ""]
+           "--system-prompt", AI_SYSTEM, "--no-session-persistence", "--output-format", "json", "--setting-sources", "", "--strict-mcp-config"]  # 3 Dis: hadkan MCP.
     with tempfile.TemporaryDirectory(prefix="miracikcit-job-") as tmp:
         r = subprocess.run(cmd, capture_output=True, text=True, timeout=300, cwd=tmp)
     try:
@@ -2393,6 +2426,9 @@ def studio_jobs(sheet, cfg):
             elif j["type"] in ("ig_retry", "ig_manual", "ig_learn"):   # Trial Reels Auto: Cuba lagi / Post sendiri / laporan sekarang
                 import igpost
                 outp = getattr(igpost, "job_" + j["type"])(inp, sheet, cfg, sys.modules[__name__])
+            elif j["type"] == "final_posted":   # To Publish > Settled: final ke PERTAMA, Drive dibuang (posted.py)
+                import posted
+                outp = posted.job_final_posted(inp, sheet, cfg, sys.modules[__name__])
             elif j["type"] in ("trial_hook", "trial_clear"):   # Trial Reels IG: ubah hook Trial B / buang fail trial (0 token)
                 import trial
                 outp = getattr(trial, "job_" + j["type"])(inp, sheet, cfg, sys.modules[__name__])

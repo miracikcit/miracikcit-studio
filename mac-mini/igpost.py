@@ -128,7 +128,7 @@ def refresh_all():
 
 
 # ---------- post ----------
-def publish(acc, path, caption, grad="auto"):
+def publish(acc, path, caption, grad="auto", progress=None, before_publish=None):
     """Post satu Trial Reel. Pulang {media, link}. grad auto = IG share ke follower sendiri bila perform."""
     a = accs()["accounts"][acc]
     tp = {"graduation_strategy": "SS_PERFORMANCE" if grad == "auto" else "MANUAL"}
@@ -141,6 +141,8 @@ def publish(acc, path, caption, grad="auto"):
                   headers={"Authorization": "OAuth " + a["token"], "offset": "0", "file_size": str(size)})
     if not up.get("success", True):
         raise IGError("Upload video ke IG gagal")
+    if progress:
+        progress()
     for _ in range(90):     # IG proses video: biasanya 30 s - 3 min
         s = api(acc, "GET", cid, fields="status_code,status")
         if s.get("status_code") == "FINISHED":
@@ -150,6 +152,9 @@ def publish(acc, path, caption, grad="auto"):
         time.sleep(10)
     else:
         raise IGError("IG ambil masa terlalu lama proses video")
+    # 3 Dis: simpan masa cubaan sebelum hantar arahan terbit.
+    if before_publish:
+        before_publish()
     m = api(acc, "POST", "%s/media_publish" % a["ig_id"], creation_id=cid)
     mid = m["id"]
     link = ""
@@ -254,7 +259,10 @@ def post_due(sheet, W, st_all):
         if not e or e.get("gone") or e.get("cleared"):
             continue
         g = (e.get("ig") or {}).get(k) or {}
-        if g.get("st") in ("posted", "posting") or g.get("st") == "error" and (g.get("tries", 0) >= 2 or time.time() * 1000 - g.get("at", 0) < 30 * 60e3):
+        # 3 Dis: hasil terbit yang belum pasti hanya boleh dicuba semula secara manual.
+        if g.get("pubTried") or g.get("st") in ("posted", "posting", "check", "manual"):
+            continue
+        if g.get("st") == "error" and (g.get("tries", 0) >= 2 or time.time() * 1000 - g.get("at", 0) < 30 * 60e3):
             continue
         s = (e.get("steps") or {}).get(k) or {}
         path = os.path.join(trial.OUT, s.get("file") or "")
@@ -262,15 +270,35 @@ def post_due(sheet, W, st_all):
             continue
         done_acc.add(acc)
         trial.ig_set(sheet, eid, k, st="posting", at=int(time.time() * 1000), acc=acc)
+        pub_tried = False
+
+        def before_publish():
+            nonlocal pub_tried
+            at = int(time.time() * 1000)
+            if not trial.ig_set(sheet, eid, k, pubTried=at, at=at):
+                raise RuntimeError("Cubaan terbit tak dapat direkod")
+            pub_tried = True
+
         try:
-            r = publish(acc, path, it.get("cap") or e.get("title") or "", sets.get("grad") or "auto")
-            dur = trial.probe(path)[2]
+            r = publish(acc, path, it.get("cap") or e.get("title") or "", sets.get("grad") or "auto",
+                        progress=lambda: trial.ig_set(sheet, eid, k, at=int(time.time() * 1000)),
+                        before_publish=before_publish)
+            try:
+                dur = trial.probe(path)[2]
+            except Exception:
+                dur = 0   # 3 Dis: dah terbit; jangan jadikan "check" sebab probe gagal
             trial.ig_set(sheet, eid, k, st="posted", media=r["media"], link=r["link"], at=int(time.time() * 1000), acc=acc, dur=round(dur, 1), tries=0, err=None)
             _status(sheet, last={acc: int(time.time() * 1000)}, fails={acc: 0})
             log("posted", eid, k, acc, r["media"])
         except Exception as ex:
+            definite = isinstance(ex, IGError) and ex.code is not None   # 3 Dis: IG jawab dengan kod ralat = memang tak terbit
+            if pub_tried and not definite:
+                trial.ig_set(sheet, eid, k, st="check", err=("Semak di Instagram dahulu: " + str(ex))[:220],
+                             at=int(time.time() * 1000))
+                log("perlu semak post", eid, k, acc, ex)
+                continue
             tries = g.get("tries", 0) + 1
-            trial.ig_set(sheet, eid, k, st="error", err=str(ex)[:220], at=int(time.time() * 1000), acc=acc, tries=tries)
+            trial.ig_set(sheet, eid, k, st="error", err=str(ex)[:220], at=int(time.time() * 1000), acc=acc, tries=tries, pubTried=None)
             fails = ((_dget(sheet, "trauto/status").get("fails") or {}).get(acc) or 0) + 1
             kw = {"fails": {acc: fails}}
             if fails >= 2:     # pagar: IG tolak 2 kali berturut-turut = berhenti untuk akaun ni
@@ -406,9 +434,22 @@ def approved(sheet):
     return {"points": pts[-10:], "hooks": hk[-12:], "avoid": av[-6:]}
 
 
+# 3 Dis: pulihkan status tersangkut walaupun auto-post dimatikan.
+def _expire_posting(sheet, trial, st_all):
+    now = int(time.time() * 1000)
+    for eid, e in st_all.items():
+        for k, g in (e.get("ig") or {}).items():
+            if g.get("st") == "posting" and now - g.get("at", 0) > 30 * 60e3:
+                # pubTried ada = arahan terbit mungkin dah sampai IG: minta Mira semak dulu
+                changes = dict(st="check", err="Tergendala. Semak IG dulu, kemudian Try again", tries=2, at=now) if g.get("pubTried") \
+                    else dict(st="error", err="Tergendala, tekan Try again", tries=2, at=now)
+                trial.ig_set(sheet, eid, k, **changes)
+
+
 def tick(sheet, W):
     import trial
     with _lock:
+        _expire_posting(sheet, trial, trial.load() or {})
         try:
             refresh_all()
         except Exception as ex:
@@ -419,8 +460,7 @@ def tick(sheet, W):
             _run.update(conn=cs, ct=time.time())
         if not cs:
             return
-        st_all = trial.load() or {}
-        post_due(sheet, W, st_all)
+        post_due(sheet, W, trial.load() or {})
         pull_stats(sheet, trial.load() or {})
         try:
             learn(sheet, W)
@@ -450,7 +490,8 @@ def job_ig_retry(inp, sheet, cfg, W):
     import trial
     eid, k, acc = inp.get("id"), inp.get("k"), inp.get("acc")
     if eid and k:
-        trial.ig_set(sheet, eid, k, st=None, err=None, tries=0)
+        # 3 Dis: hanya permintaan manual buang tanda cubaan terbit.
+        trial.ig_set(sheet, eid, k, only_st=("error", "check"), st=None, err=None, tries=0, pubTried=None)
     if acc:
         _status(sheet, stop={acc: None}, fails={acc: 0})
     _run["t"] = 0

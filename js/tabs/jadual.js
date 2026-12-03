@@ -25,13 +25,20 @@ A.tick=async el=>{const [tab,row,kind,idx]=el.dataset.x.split('|');const p=sheet
   if(need.length&&need.every(i=>r.sched[i])&&!rm.settled){save('readymeta',Object.assign({},rm,{settled:true,settledAt:Date.now(),auto:1}));r.sched.forEach((sc,i)=>{if(sc&&!r.posted[i])sheetTick(r.tab,r.row,'posted',i)});toast('Semua platform dah post: Settled, pindah ke Published')}};
 
 /* Tulis satu baris ke Sheet (U:Z / P:U) */
-async function schSet(k,patch,msg){const [tab,row]=k.split('|');const t=SH[tab],raw=sheetRaw[tab];if(!raw||!MCP){toast('Sheet belum bersambung');return}
-  const r=(parseSheet()||[]).flatMap(g=>g.rows).find(x=>x.tab===tab&&x.row===+row);if(!r)return;
-  const v=Object.assign({},schedPlan(parseSheet()).get(k)||{},patch);const vals=[v.date||'',v.time||'',v.acc||'',v.kind||'',v.prod||'',v.status||''];
-  const a=raw[+row-1]=(raw[+row-1]||[]).slice();const old=vals.map((_,i)=>a[t.sc+i]);vals.forEach((x,i)=>a[t.sc+i]=x);schedBusy=true;schedProg={pct:30,txt:'Simpan ke Sheet'};render();
-  const c0=String.fromCharCode(65+t.sc),c1=String.fromCharCode(65+t.sc+5);
-  try{await sheetWrite(`${t.q}!${c0}${row}:${c1}${row}`,[vals]);schedProg={pct:70,txt:'Susun semula slot lain'};schedBusy=false;await autoSched(true);toast(msg||'Disimpan')}
-  catch(e){old.forEach((x,i)=>a[t.sc+i]=x);toast('Tak dapat simpan ke Sheet')}finally{schedBusy=false;schedProg=null;render()}}
+async function schSet(k,patch,msg){const [tab,row]=k.split('|');const t=SH[tab];if(!sheetRaw[tab]||!MCP){toast('Sheet belum bersambung');return}
+  if(schedBusy){toast('Jadual sedang dikemas kini');return}
+  schedBusy=true;schedProg={pct:30,txt:'Simpan ke Sheet'};
+  try{render();await schedRefresh();const plan=schedPlan(parseSheet());if(!plan.has(k))return;
+    const v=Object.assign({},plan.get(k),patch);
+    /* 3 Dis: halang slot akaun sama yang sudah ditempah, termasuk Auto. */
+    if(patch.date&&[...plan].some(([id,x])=>id!==k&&x.date===v.date&&timeLbl(x.time)===timeLbl(v.time)&&x.acc===v.acc)){toast('Slot ini sudah ada video');return}
+    if(patch.date)closeModal();
+    const vals=[v.date||'',v.time||'',v.acc||'',v.kind||'',v.prod||'',v.status||''];
+    const c0=String.fromCharCode(65+t.sc),c1=String.fromCharCode(65+t.sc+5);
+    await sheetWrite(`${t.q}!${c0}${row}:${c1}${row}`,[vals]);
+    const a=sheetRaw[tab][+row-1]||(sheetRaw[tab][+row-1]=[]);vals.forEach((x,i)=>a[t.sc+i]=x);
+    schedProg={pct:70,txt:'Susun semula slot lain'};schedBusy=false;await autoSched(true);toast(msg||'Disimpan')}
+  catch(e){toast('Tak dapat simpan ke Sheet')}finally{schedBusy=false;schedProg=null;render()}}
 A.schExc=el=>{const k=el.dataset.id;const on=el.getAttribute('aria-pressed')!=='true';schSet(k,on?{status:'Excluded',date:'',time:''}:{status:'',date:'',time:''},on?'Excluded: tak dikira kuota':'Masuk semula jadual')};
 A.schEdit=el=>{const k=el.dataset.id;const v=schedPlan(parseSheet()).get(k)||{};const times=[...new Set(schedSlots().map(s=>s.t))].sort();
   modal(`<h2>Ubah slot</h2><p class="meta">${esc(v.prod||'')}</p>
@@ -40,9 +47,7 @@ A.schEdit=el=>{const k=el.dataset.id;const v=schedPlan(parseSheet()).get(k)||{};
    <label class="f"><span>Akaun</span><select class="inp" id="se-a">${SCHED_ACC.map(a=>`<option ${a===v.acc?'selected':''}>${a}</option>`).join('')}</select></label>
    <div class="btns" style="justify-content:space-between"><button class="btn" data-act="schAuto" data-id="${esc(k)}">Biar app pilih</button><div class="btns"><button class="btn" data-act="closeModal">Batal</button><button class="btn solid tab" data-act="schSave" data-id="${esc(k)}">Simpan</button></div></div>`,'#7A4E2D')};
 A.schSave=el=>{const k=el.dataset.id;const date=$('#se-d').value,time=$('#se-t').value,acc=$('#se-a').value;if(!date||!time)return;
-  const clash=(jadualRows()||{list:[]}).list.find(x=>schKey(x.r)!==k&&x.v.date===date&&x.v.time===time&&x.v.acc===acc&&/^(scheduled|tetap)$/i.test(x.v.status));
-  if(clash){toast('Slot tu dah ada video Tetap/Scheduled: '+clash.v.prod);return}
-  closeModal();schSet(k,{date,time,acc,status:'Tetap'},'Slot ditukar')};
+  schSet(k,{date,time,acc,status:'Tetap'},'Slot ditukar')};
 A.schAuto=el=>{closeModal();schSet(el.dataset.id,{date:'',time:'',status:''},'App akan pilih slot')};
 
 /* Pelan produksi (peringkat 3): job akan datang + deadline shoot / edit + berapa video lagi */
@@ -67,6 +72,8 @@ function schedHome(){if(!sheetRaw.PRODUCTS)return '';const groups=parseSheet();i
    ${chips?`<div class="tpchips">${chips}</div>`:''}<button type="button" class="ccmore hpmore" data-act="go" data-id="ready">Open schedule ${IC.next}</button></div>`}
 
 /* Calendar: slot posting 7 hari ke depan (tajuk ada masa + akaun) dan deadline Shoot by / Edit by. noRemind = tiada notifikasi. */
+/* 3 Dis: banding Ref penuh supaya baris 5 dan 50 kekal berasingan. */
+const schedCalRef=note=>(note.match(/^Ref:[ \t]+((?:post|shoot|edit|vo|sb)-\S+)[ \t\r]*$/m)||[])[1];
 let schCalBusy=false,schCalAt=0;
 async function schedCal(){if(schCalBusy||mode!=='live'||calState!=='ok'||!MCP||!sheetRaw.PRODUCTS)return;if(Date.now()-schCalAt<180000)return;schCalAt=Date.now();schCalBusy=true;
   try{const J=jadualRows();if(!J)return;const today=ymd(new Date()),end=addDays(today,7);const want=[];
@@ -79,12 +86,12 @@ async function schedCal(){if(schCalBusy||mode!=='live'||calState!=='ok'||!MCP||!
     kalItems().filter(it=>it.shootDate).forEach(it=>kalPlan(it).forEach(e=>{if(e.d<today||e.k==='sb'||e.k==='post')return;
       const ref={shoot:'shoot',vo:'vo',lulus:'sb',draf:'edit'}[e.k]+'-'+it.id;want.push({ref,date:e.d,title:(e.k==='shoot'?'Shoot: ':e.t+': ')+(it.title||'')})}));
     let n=0;const keep=new Set(want.map(w=>w.ref));
-    for(const w of want){if(n>=15)break;const ex=calEvents.find(e=>e.note.includes('Ref: '+w.ref));if(ex&&ex.date===w.date&&(ex.time||'')===(w.time||'')&&ex.title===w.title)continue;
+    for(const w of want){if(n>=15)break;const ex=calEvents.find(e=>schedCalRef(e.note)===w.ref);if(ex&&ex.date===w.date&&(ex.time||'')===(w.time||'')&&ex.title===w.title)continue;
       const nx=addDays(w.date,1);const st=w.time?w.date+'T'+w.time+':00':w.date+'T00:00:00';const en=w.time?w.date+'T'+(()=>{const [h,m]=w.time.split(':').map(Number);const t=h*60+m+15;return pad(Math.floor(t/60))+':'+pad(t%60)})()+':00':nx+'T00:00:00';
       const p={summary:w.title,description:[w.acc?'Akaun: '+w.acc:'','Ref: '+w.ref,MARK].filter(Boolean).join('\n'),allDay:!w.time,startTime:st,endTime:en,noRemind:true};
       if(ex)await MCP.callTool(GC,'update_event',Object.assign({eventId:ex.id},p));else await MCP.callTool(GC,'create_event',p);n++}
     /* slot / deadline yang dah tiada (Excluded, ditukar, dah lepas) dibuang */
-    for(const e of calEvents){const m=e.note.match(/Ref: ((?:post|shoot|edit|vo|sb)-\S+)/);if(!m||keep.has(m[1])||e.date<today||n>=25)continue;await MCP.callTool(GC,'delete_event',{eventId:e.id});n++}
+    for(const e of calEvents){const ref=schedCalRef(e.note);if(!ref||keep.has(ref)||e.date<today||n>=25)continue;await MCP.callTool(GC,'delete_event',{eventId:e.id});n++}
     if(n)loadCal()}catch(e){}finally{schCalBusy=false}}
 
 /* ---------- 25 Nov 2026 (Mira): rupa baru To Publish ----------

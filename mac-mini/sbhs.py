@@ -505,7 +505,7 @@ B-ROLL CLOSE-UP yang lulus brollpick (id [label shot] panjang s skor):
 {sheet}
 PERATURAN (Mod Hard Sell, Mira 29 Nov):
 - Setiap video 45-60 saat jumlah (hook + body), paling lama 62 s. Body ikut SUSUNAN ASAL ayat (id naik), bukan bercerita.
-- Struktur: hook -> siapa + masalah -> nama produk + kelebihan utama -> 3-6 benefit dengan demo / nombor guna -> komen pembeli di tengah (~35 s) -> promo + desakan + "tekan beg kuning".
+- Struktur: hook -> siapa + masalah -> nama produk + kelebihan utama -> 3-6 benefit dengan demo / nombor guna -> komen pembeli di tengah (~35 s) -> promo + desakan + CTA "link kat bio" / "komen NAK" (JANGAN sebut beg kuning: Mira tiada beg kuning).
 - JANGAN guna ayat bertanda {{harga}}, {{ulang}}, {{filler}}, {{loop}}. TIADA nombor harga, tiada health claim, ikut JANGAN SEBUT.
 - HS1 hook dari ayat a, HS2 hook dari ayat b (kalau tiada a / b: ayat s paling punchy), HS3 hook = ayat s PALING KUAT, HS4 hook + body dari ayat f sahaja.
 - Ayat hook TAK masuk body video tu. 3 pilihan hook setiap video, pilihan PERTAMA setiap video berbeza (tiada dua video buka dengan ayat sama).
@@ -578,7 +578,7 @@ def _claude(W, cfg, prompt, read_dir=None, effort="low", timeout=600):
     if not cli:
         raise RuntimeError("Claude Code tak dijumpai dalam Mac mini.")
     cmd = [cli, "-p", prompt, "--model", cfg.get("sb_model", "claude-sonnet-5-5"), "--effort", effort, "--system-prompt", W.AI_SYSTEM,
-           "--no-session-persistence", "--output-format", "json", "--setting-sources", ""]
+           "--no-session-persistence", "--output-format", "json", "--setting-sources", "", "--strict-mcp-config"]  # 3 Dis: hadkan MCP.
     cmd += (["--tools", "Read", "--allowedTools", "Read", "--add-dir", read_dir] if read_dir else ["--tools", ""])
     with tempfile.TemporaryDirectory(prefix="miracikcit-sbhs-") as tmp:
         r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, cwd=tmp)
@@ -1341,7 +1341,7 @@ def _pickup(plan, skrip, labels):
             continue
         said = " ".join(x["say"] for x in mine).lower()
         if not re.search(r"beg kuning|tekan|link|promo", said):
-            out.append({"k": vl, "why": "Tiada ayat penutup (CTA)", "lines": [str(s.get("cta") or "Tengah promo, tekan beg kuning sekarang.")]})
+            out.append({"k": vl, "why": "Tiada ayat penutup (CTA)", "lines": [str(s.get("cta") or "Tengah promo, link ada kat bio.")]})
     f = next((x for x in skrip.get("scripts") or [] if x.get("kind") == "faceless" and x.get("vo")), None)
     v4 = next((x for x in plan["videos"] if x["kind"] == "faceless"), None)
     if f and v4 and not (v4.get("plan") or {}).get("vo"):

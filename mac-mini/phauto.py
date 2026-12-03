@@ -33,7 +33,7 @@ BENTUK JSON:
 {{"title": "nama pendek", "slides": [{{"k": "cover", "g": [0], "t": ["..", ".."]}}], "points": "2-4 baris isi utama", "caps": {{"th": "..", "ig": "..", "tt": "..", "fb": ".."}}}}"""
 
 HS = """STRUKTUR HARD SELL (sama dengan video Hard Sell): 1 cover = hook + promo (cth "Mak-mak, ni tengah promo"), 2 masalah pembeli,
-3 benefit utama dengan gambar (pair / grid), 4 bukti: komen / review pembeli (text), 5 cta: "Promo murah, tekan beg kuning"."""
+3 benefit utama dengan gambar (pair / grid), 4 bukti: komen / review pembeli (text), 5 cta: "Promo murah, link kat bio" (JANGAN sebut beg kuning: Mira tiada beg kuning)."""
 VO = """STRUKTUR SOFT (produk ni TAK hard sell): 1 cover = situasi / perasaan, 2-3 cerita guna produk dalam rutin, 4 satu kelebihan yang Mira suka,
 5 penutup lembut (tiada "tekan beg kuning", tiada promo, tiada desak)."""
 
@@ -93,7 +93,7 @@ def make(sheet, W, item_id, cfg):
         prompt = PROMPT.format(nota=nota or "(tiada nota)", mode="HARD SELL" if mode == "hs" else "SOFT (tanpa hard sell)",
                                imgs="\n".join("%d. %s" % (i, os.path.basename(f)) for i, f in enumerate(fs)), extra=extra, struktur=HS if mode == "hs" else VO)
         cmd = [cli, "-p", prompt, "--model", cfg.get("claude_model", "sonnet"), "--tools", "", "--system-prompt", W.AI_SYSTEM,
-               "--no-session-persistence", "--output-format", "json", "--setting-sources", ""]
+               "--no-session-persistence", "--output-format", "json", "--setting-sources", "", "--strict-mcp-config"]  # 3 Dis: hadkan MCP.
         r = subprocess.run(cmd, capture_output=True, text=True, timeout=600, cwd=tmp)
     try:
         d = json.loads(r.stdout)

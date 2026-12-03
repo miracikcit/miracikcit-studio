@@ -1,6 +1,6 @@
 /* ---------- Google Sheet CONTENT 2026 ---------- */
 const SHEET_ID='1JryxaXeebnpFbAcZWGW_UkxUS7H7EkMBFgdE_14Y9Kw',GS='Google Sheets',PLAT4=['TT','IG','FB','SV'];
-const SH={PRODUCTS:{range:'PRODUCTS!A1:Z400',q:'PRODUCTS',sched:6,posted:10,acc:14,sc:20},NON:{range:"'NON PRODUCT'!A1:U300",q:"'NON PRODUCT'",sched:3,posted:7,acc:11,sc:15}};
+const SH={PRODUCTS:{range:'PRODUCTS!A1:Z',q:'PRODUCTS',sched:6,posted:10,acc:14,sc:20},NON:{range:"'NON PRODUCT'!A1:U",q:"'NON PRODUCT'",sched:3,posted:7,acc:11,sc:15}};
 /* 24 Nov: lajur jadual posting (PRODUCTS U:Z, NON P:U): Tarikh, Masa, Akaun, Jenis, Produk, Status */
 const schOf=(r,c)=>({date:schDate(r[c]),time:String(r[c+1]||'').trim(),acc:String(r[c+2]||'').trim(),kind:String(r[c+3]||'').trim(),prod:String(r[c+4]||'').trim(),status:String(r[c+5]||'').trim()});
 function schDate(v){v=String(v||'').trim();let m=v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);if(m)return m[1]+'-'+m[2].padStart(2,'0')+'-'+m[3].padStart(2,'0');m=v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);if(m)return m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');return ''}
@@ -15,6 +15,9 @@ function parseSheet(){
     if(g&&String(r[4]||'').trim()!=='')g.rows.push({tab:'PRODUCTS',row:rn,vid:String(r[4]),caption:r[5]||'',sched:[6,7,8,9].map(c=>isT(r[c])),posted:[10,11,12,13].map(c=>isT(r[c])),acc:[String(r[14]||'').trim(),String(r[15]||'').trim()],sub:String(r[16]||''),sch:schOf(r,20),group:g})});
   let nseq=0;(sheetRaw.NON||[]).forEach((r,i)=>{const rn=i+1;if(rn<5)return;r=r||[];const nm=String(r[1]||'').trim();if(!nm)return;nseq++;
     const ng={tab:'NON',name:nm,rows:[],start:rn,no:String(r[0]||'').trim()||String(nseq)};ng.rows.push({tab:'NON',row:rn,vid:'',caption:r[2]||'',sched:[3,4,5,6].map(c=>isT(r[c])),posted:[7,8,9,10].map(c=>isT(r[c])),acc:[String(r[11]||'').trim(),String(r[12]||'').trim()],sub:String(r[13]||''),sch:schOf(r,15),group:ng});groups.push(ng)});
+  /* 3 Dis: rekod lama kekal pada kemunculan pertama; batch seterusnya ada kunci sendiri. */
+  const seen=new Set();groups.forEach(g=>g.rows.forEach(r=>{const key=nrm(g.name)+'-'+(r.vid||'0');
+    r.metaKey=seen.has(key)?(g.no?key+'-b'+nrm(g.no):r.tab+'-'+r.row+'-'+key):key;seen.add(key)}));   /* 3 Dis: ikut nombor batch, bukan baris */
   return groups}
 const isPub=r=>r.sched.some(Boolean)?r.sched.every((sc,i)=>!sc||r.posted[i]):r.posted.every(Boolean);
 function matchFile(name,groups){const t=name.replace(/\.(mp4|mov|m4v)$/i,'').split(/[_-]+/);const t1=nrm(t[0]),t2=nrm(t[1]);
@@ -36,7 +39,7 @@ function sheetView(){
   return {groups,gf,unmatched,ready,pub}}
 function rowStart(r,sv){const fs=sv.gf.get(r.group)||[];const m=fs.find(f=>new RegExp('_'+r.vid+'_').test(f.name));if(m&&m.mtime)return m.mtime;
   const rm=get('readymeta',rmKey(r));if(rm&&rm.start)return rm.start;return fs.length?Math.max(...fs.map(f=>f.mtime||0))||null:null}
-const rmKey=r=>nrm(r.group.name)+'-'+(r.vid||'0');
+const rmKey=r=>r.metaKey;
 const isSettled=r=>!!(get('readymeta',rmKey(r))||{}).settled||isPub(r);   /* 25 Nov petang (Mira): tick TT+IG+FB TIDAK buang kad; hanya Settled */   /* 24 Nov: video dah posted semua platform terus ke Published */
 function sheetErrText(c){return {needs_reauth:'Sambung semula Google Sheets dalam Settings, Connectors.',server_not_connected:'Tambah connector Google Sheets dalam Settings, Connectors.',approval_required:'App perlukan kebenaran kau untuk baca sheet.',not_in_manifest:'Akses Google Sheets ditutup untuk app ni.',selection_required:'Pilih akaun Google Sheets bila diminta.'}[c]||'Tak dapat baca sheet sekarang. Cuba lagi sekejap.'}
 async function initSheet(){
@@ -50,7 +53,10 @@ async function initSheet(){
   MCP.watchTool(GS,'get_values',{spreadsheetId:SHEET_ID,range:JOBS_RANGE},ev=>{if(ev.type==='data'){jobsRaw=(ev.result.payload||{}).values||[];jobsFromSheet()}},{refetchInterval:60000});
   MCP.watchTool(GS,'get_values',{spreadsheetId:SHEET_ID,range:TR_RANGE},ev=>{if(ev.type==='data')trOnData((ev.result.payload||{}).values||[])},{refetchInterval:20000});
   loadCal()}
-async function sheetWrite(range,values){if(!MCP)throw {code:'off'};await MCP.callTool(GS,'update_values',{spreadsheetId:SHEET_ID,range,values});MCP.invalidate(GS,'get_values').catch(()=>{})}
+async function sheetRead(range){if(!MCP)throw {code:'off'};
+  const r=await MCP.callTool(GS,'get_values',{spreadsheetId:SHEET_ID,range},{cache:false});
+  if(!r.payload||!Array.isArray(r.payload.values))throw {code:'tool_error'};return r.payload.values}
+async function sheetWrite(range,values,refresh=true){if(!MCP)throw {code:'off'};await MCP.callTool(GS,'update_values',{spreadsheetId:SHEET_ID,range,values});if(refresh)MCP.invalidate(GS,'get_values').catch(()=>{})}
 async function sheetTick(tab,row,kind,idx){
   const t=SH[tab],raw=sheetRaw[tab];if(!raw)return;const col=String.fromCharCode(65+t[kind]+idx);
   const r=raw[row-1]=(raw[row-1]||[]).slice();const cur=isT(r[t[kind]+idx]);r[t[kind]+idx]=cur?'FALSE':'TRUE';render();

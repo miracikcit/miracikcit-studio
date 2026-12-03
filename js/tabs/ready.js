@@ -21,7 +21,7 @@ V.ready=()=>{const sv=sheetView();const items=appReady(sv);
     ${g.tab==='PRODUCTS'&&!g.shopee?`<div class="btns" style="margin-top:8px;flex-wrap:nowrap"><input class="inp" id="rs-${g.start}" data-lk="${g.start}|s" value="${esc(sug?sug.shopee:'')}" placeholder="Paste link Shopee di sini" inputmode="url"><button class="btn solid shopee" data-act="lkSave" data-id="${g.start}">Simpan</button></div>`:''}
     ${rows.map(({r,d})=>{const rm=get('readymeta',rmKey(r))||{};const done=isPub(r);const k=schKey(r);const v=plan.get(k)||{};const exc=v.status==='Excluded';const cp=capParts(r.caption);
       const late=!exc&&v.date&&v.status!=='Scheduled'&&!r.sched.some(Boolean)&&dayDiff(ymd(new Date()),v.date)<=3;const f=rowFile(r,sv);return `<div class="vid" id="rv-${r.tab}-${r.row}">
-      <div class="rowh" style="align-items:center;gap:6px"><div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0">${tpLine(k,v,late)}${exc?'':tpMoved(r,v)}<i class="tpbr"></i>${exc||!v.acc?'':tpWho(v.acc)}${exc?'':sellChip(r,v)}${chk(exc,'schExc',k,'Excluded')}${f&&!f.drive?dlBtn(f,rm.downloaded,rmKey(r),'dl'):''}</div><div class="tptop">${f?(f.drive?vidBtn(f,rm.downloaded,rmKey(r)):''):`<span class="tpvb off" role="img" aria-label="Video removed">❌</span>`}</div></div>
+      <div class="rowh" style="align-items:center;gap:6px"><div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0">${tpLine(k,v,late)}${exc?'':tpMoved(r,v)}<i class="tpbr"></i>${exc||!v.acc?'':tpWho(v.acc)}${exc?'':sellChip(r,v)}${chk(exc,'schExc',k,'Excluded')}${f&&!f.drive?dlBtn(f,rm.downloaded,rmKey(r),'dl'):''}</div><div class="tptop">${f?(f.drive?vidBtn(f,rm.downloaded,rmKey(r)):''):`<button type="button" class="tpvb off" data-act="rowFileMissing" aria-label="Fail belum ada">❌</button>`}</div></div>
       <div class="tptitle">${r.vid?'VID '+esc(r.vid)+' · ':''}${esc(noEmoji(String(r.caption).split('\n')[0]))}${done?` <span class="pill">Semua dah post</span>`:''}</div>
       <div class="tpcg"><span class="tpgl">Copy</span><div class="tpacts"><button class="tt" data-act="cap" data-x="${r.tab}|${r.row}|tt">${IC.copy}TikTok</button>${plOk(r,1,v.acc)?`<button class="ig" data-act="cap" data-x="${r.tab}|${r.row}|ig">${IC.copy}IG</button><button class="fb" data-act="cap" data-x="${r.tab}|${r.row}|fb">${IC.copy}FB</button>`:`<button class="ig lock" data-act="plLock" data-x="${sellOf(r,v.acc)}">${IC.copy}IG</button><button class="fb lock" data-act="plLock" data-x="${sellOf(r,v.acc)}">${IC.copy}FB</button>`}${cp.tags?`<button data-act="copy" data-x="${esc(cp.tags)}">#Tag</button>`:'<span></span>'}</div>
       <span class="tpgl">Dah post</span>${tpTicks(r,1)}</div></div>`}).join('')}</div>`}).join('')||(items.length?'':`<div class="empty">All videos settled.</div>`)}</div>
@@ -31,7 +31,12 @@ V.ready=()=>{const sv=sheetView();const items=appReady(sv);
 const itemReady=items=>items.length?`<p class="eyebrow" style="margin-top:22px">Dari app, belum dalam sheet · ${items.length}</p><div class="list">${items.map(it=>`<div class="card glass"><div class="rowh"><div><h3>${esc(it.title)}</h3><div class="meta">${esc([it.account,it.note].filter(Boolean).join(' · '))}</div></div>${dlBtn(itemFile(it),it.downloaded,it.id,'dlItem')}</div>${it.sample?sampleBlock(it):trk(deadline((it.stageAt&&it.stageAt.ready)||it.created,7),'Publish dalam 1 minggu')}<div class="btns" style="margin-top:12px"><button class="btn sm solid tab" data-act="itemPub" data-id="${it.id}">${IC.check}Settled</button><button class="btn icon sm bad" data-act="delItem" data-id="${it.id}" aria-label="Padam">${IC.trash}</button></div></div>`).join('')}</div>`:'';
 /* Download: video final dari 00. SIAP POST, disalin ke Drive oleh Mac mini. */
 /* 2 Dis 2026 (Mira: "kenapa video aku masih tak ada?"): nama final baru = Joybos_1.mp4 (tiada _ selepas nombor), dulu cuma _1_ dipadan jadi semua jadi ❌ */
-function rowFile(r,sv){const fs=sv.gf.get(r.group)||[];return fs.find(f=>r.vid&&new RegExp('_'+r.vid+'(_|\\.)','i').test(f.name))||(fs.length===1||r.group.rows.length===1?fs[0]:null)||null}
+/* 3 Dis: padan VID tepat, termasuk nama lama dengan akhiran selepas nombor. */
+const fileVid=name=>/\.(?:mp4|mov|m4v)$/i.test(name)?(name.match(/_(\d+)(?=[_.])/)||[])[1]:undefined;   /* nombor PERTAMA selepas nama (Joybos_2_v2_1080.mp4 = 2) */
+function rowFile(r,sv){const fs=(sv.gf&&sv.gf.get(r.group))||[];
+  if(!r.vid)return fs.length===1&&r.group.rows.length===1?fs[0]:null;
+  return fs.find(f=>fileVid(f.name)===String(r.vid).trim())||null}
+A.rowFileMissing=()=>toast('Fail belum ada');
 function itemFile(it){const files=((S.sync.topost||{}).files)||[];return files.find(f=>(it.files||[]).includes(f.name))||null}
 const dlUrl=id=>'https://drive.usercontent.google.com/download?id='+encodeURIComponent(id)+'&export=download&confirm=t';
 /* iPhone: link Drive tak boleh download dalam app home screen. Jadi app muat video dulu (tunjuk %),
@@ -80,7 +85,7 @@ async function sheetAcc(tab,row,i,val){const t=SH[tab],raw=sheetRaw[tab];if(!raw
 
 /* Kad New Videos (2026-11-23, Mira): nama = ayat hook (baris pertama caption Sheet) supaya setiap video lain-lain,
    dengan status setiap video: tunggu upload / sedang upload ke Drive (bar %) / sedia download / belum dalam Sheet. */
-function fileRow(f,g){if(!g)return null;const vm=f.name.match(/_(\d+)(?:_|\.)/);return g.rows.find(r=>r.vid&&vm&&String(r.vid)===vm[1])||(g.rows.length===1?g.rows[0]:null)}
+function fileRow(f,g){if(!g)return null;return g.rows.find(r=>r.vid&&String(r.vid).trim()===fileVid(f.name))||(g.tab==='NON'&&g.rows.length===1?g.rows[0]:null)}
 function newName(f,g){if(f.hook)return noEmoji(f.hook);const r=fileRow(f,g);const hook=r&&noEmoji(String(r.caption||'').split('\n')[0]).trim();return hook||f.name.replace(/\.(mp4|mov|m4v)$/i,'').replace(/_FINAL$/i,'').replace(/[_-]+/g,' ')}
 function upState(f){const u=S.sync.finalsup||{};const fresh=Date.now()-(u.at||0)<15*60e3;
   if(f.drive)return {t:'Stored in GDrive',c:'var(--ok)'};
@@ -96,22 +101,32 @@ function freshStrip(fr){if(!fr.length)return '';const sv=sheetView();
      return `<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line,rgba(0,0,0,.08))"><div style="min-width:0"><strong>${esc(newName(f,g))}</strong><span class="meta" style="display:block">${esc(g?g.name+(r&&r.vid?' · VID '+r.vid:''):'Belum ada dalam Sheet')} · ${fmtD(f.mtime)}</span>${stat}</div>
        <div class="btns" style="gap:6px;margin-top:8px">${prev}<button class="btn sm solid tab" data-act="toCard" data-x="${card?`rg-${g.tab}-${g.start}`:''}" data-f="${esc(f.name)}">POST NOW</button></div></div>`}).join('')}</div>`}
 /* 24 Nov (Mira): POST NOW tanpa kad (produk lama dah published / tiada dalam Sheet) = batch baru: baris baru dalam Sheet, kemudian lompat ke kad. */
+/* 3 Dis: semak semua lajur dan baca semula baris sasaran sebelum tulis. */
+const batchHasData=r=>(r||[]).some(v=>v!=null&&v!==''&&String(v).toUpperCase()!=='FALSE');   /* baris checkbox kosong (NON 27-40) = kosong */
+async function batchEmptyRow(tab){const q=tab==='PRODUCTS'?"'PRODUCTS'":SH[tab].q;
+  const rows=await sheetRead(q);
+  let row=5;rows.forEach((r,i)=>{if(batchHasData(r))row=Math.max(row,i+2)});
+  while((await sheetRead(q+'!'+row+':'+row)).some(batchHasData))row++;
+  return row}
+let batchBusy=false;
 async function newBatch(fname){const files=((S.sync.topost||{}).files)||[];const f=files.find(x=>x.name===fname);if(!f)return;
-  const groups=parseSheet()||[];const g=matchFile(f.name,groups);const tab=g?g.tab:(/_(FINAL)?\.|^[A-Z][a-z]+_\d/.test(f.name)?'NON':'NON');const raw=sheetRaw[tab]||[];
-  let last=4;raw.forEach((r,i)=>{if(r&&String(r[1]||'').trim())last=i+1});const row=last+1;const nos=groups.filter(x=>x.tab===tab).map(x=>+x.no||0);const no=String(Math.max(0,...nos)+1);
+  if(batchBusy)return;batchBusy=true;
+  const groups=parseSheet()||[];const g=matchFile(f.name,groups);const tab=g?g.tab:'NON';
+  const nos=groups.filter(x=>x.tab===tab).map(x=>+x.no||0);const no=String(Math.max(0,...nos)+1);
   const name=g?g.name:f.name.replace(/\.(mp4|mov|m4v)$/i,'').replace(/_FINAL$/i,'').replace(/[_-]+/g,' ').toUpperCase();const cap=f.hook||'';const F8=Array(8).fill('FALSE');
-  const vals=tab==='PRODUCTS'?[[no,name,g&&g.shopee||'','1','1',cap,...F8]]:[[no,name,cap,...F8]];const end=tab==='PRODUCTS'?'N':'K';
+  const vals=tab==='PRODUCTS'?[[no,name,g&&g.shopee||'','1',fileVid(f.name)||'1',cap,...F8]]:[[no,name,cap,...F8]];const end=tab==='PRODUCTS'?'N':'K';
   toast('Buat baris baru dalam Sheet (batch baru)');
-  try{await sheetWrite(`${SH[tab].q}!A${row}:${end}${row}`,vals);(raw[row-1]=vals[0].slice());raw.length=Math.max(raw.length,row);render(true);
+  try{const row=await batchEmptyRow(tab);await sheetWrite(`${SH[tab].q}!A${row}:${end}${row}`,vals);
+    (sheetRaw[tab]||(sheetRaw[tab]=[]))[row-1]=vals[0].slice();render(true);
     setTimeout(()=>{const c=document.getElementById(`rg-${tab}-${row}`);if(c)c.scrollIntoView({behavior:'smooth',block:'start'});toast('Kad baru dibuat. Tulis caption dan post')},300)}
-  catch(e){toast(e&&e.code==='off'?'Sheet tak bersambung':'Tak dapat tulis ke Sheet')}}
+  catch(e){toast(e&&e.code==='off'?'Sheet tak bersambung':'Tak dapat tulis ke Sheet')}finally{batchBusy=false}}
 A.toCard=el=>{if(!el.dataset.x&&el.dataset.f){confirmBox('Video ni belum ada kad (produk lama dah published). Buat kad + baris baru dalam Sheet untuk batch baru?',()=>newBatch(el.dataset.f),'Ya, buat kad baru');return}
 const c=document.getElementById(el.dataset.x);if(c){c.scrollIntoView({behavior:'smooth',block:'start'});c.animate&&c.animate([{boxShadow:'0 0 0 3px var(--ok) inset'},{boxShadow:'none'}],{duration:1600})}else toast('Video ni dah settled, tengok di tab Published')};
 /* 2 Dis 2026: sekali setiap buka app, video Settled yang masih dalam 00. SIAP POST dihantar ke PERTAMA (Mac abaikan yang dah tiada) */
 function postedSweep(){if(postedSweep.done||!window.studioJob)return;const sv=sheetView();if(!sv||!sv.gf)return;postedSweep.done=1;
   const names=[...new Set((sv.groups||parseSheet()||[]).flatMap(g=>g.rows).filter(r=>isSettled(r)).map(r=>{const f=postedFile(r,sv);return f&&f.name}).filter(Boolean))];
   if(names.length)studioJob('final_posted',{names},120000).catch(()=>{postedSweep.done=0})}
-/* ketat: padan nombor video sahaja (atau kumpulan satu video), supaya video belum post tak terpindah */
-function postedFile(r,sv){const fs=(sv.gf&&sv.gf.get(r.group))||[];return r.vid?fs.find(f=>new RegExp('_'+r.vid+'(_|\\.)','i').test(f.name))||null:(r.group.rows.length===1&&fs.length===1?fs[0]:null)}
+/* 3 Dis: proses Settled guna padanan fail yang sama dengan kad. */
+function postedFile(r,sv){return rowFile(r,sv)}
 /* sapu bila app dibuka (mana-mana tab), cuba setiap 5 s sampai data Sheet sedia */
 {let n=0;const iv=setInterval(()=>{try{postedSweep()}catch(e){}if(postedSweep.done||++n>60)clearInterval(iv)},5000)}

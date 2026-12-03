@@ -1,5 +1,5 @@
 /* Simpan app dalam phone supaya boleh dibuka tanpa internet. Data sendiri disimpan oleh runtime.js. */
-const V = '2026.12.03-2';
+const V = '2026.12.03-3';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-180.png'];
 const SHELL = 'studio-' + V, SC = self.registration.scope, NET_MS = 3000;
 /* Fasa 1B: precache shell Studio + editor. Senarai fail dibaca dari HTML sendiri (index.html guna ?v=<versi>, editor.html guna ?v=<hash isi>),
@@ -219,7 +219,12 @@ function netFirst(e, req, key, o) {
   return new Promise((res, rej) => {
     let done = false;
     const t = setTimeout(() => cached().then(c => { if (c && !done) { done = true; res(c); } }), NET_MS);
-    net.then(r => { clearTimeout(t); if (!done) { done = true; res(r); } },
+    net.then(async r => {
+      // 3 Dis: guna cache jika pelayan gagal.
+      clearTimeout(t); if (done) return;
+      const c = r.status >= 500 && r.status < 600 ? await cached().catch(() => null) : null;
+      if (!done) { done = true; res(c || r); }
+    },
       err => { clearTimeout(t); if (done) return; cached().then(c => { if (done) return; done = true; c ? res(c) : rej(err); }); });
   });
 }

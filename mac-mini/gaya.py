@@ -5,15 +5,19 @@ panjang, BPM, 1 frame sesaat (OCR teks atas skrin sampai 180 s; sheet 12 frame u
 dan jalur effect. Kemudian Claude Opus (effort low) baca sekali dan tulis Resipi Style (Bahasa Melayu) ke koleksi
 `gaya/<id>`: status `scan` (step download / analyse) -> `semak` (siap) atau `error` (step = tempat gagal).
 Mira tekan suka (status `simpan`, like 1) atau tak suka (like -1). Link post teks (Threads dsb.): ambil teks sahaja
-(kind `teks`). Video yang dimuat turun dibuang sebaik scan siap; thumbnail, sheet dan preview kecil sahaja disimpan
-dalam Drive FOOTAGE/GAYA/<id>.
+(kind `teks`). Video rujukan disimpan dalam gaya_cache/<id>/ref.mp4 (bersama frame) untuk sesi bina rupa, dibuang bila
+semua rupa lulus (`gaya.py approve`) atau resipi dibuang; thumbnail, sheet dan preview kecil disimpan dalam Drive FOOTAGE/GAYA/<id>.
+Rupa: bina -> trial (contoh siap, tunggu Mira) -> siap.
 """
 import base64, html, json, sys, logging, os, random, re, shutil, subprocess, tempfile, threading, time, urllib.request
 
 log = logging.getLogger("worker")
 HOME = os.path.dirname(os.path.abspath(__file__))
-FFMPEG = shutil.which("ffmpeg") or "/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg"
-FFPROBE = shutil.which("ffprobe") or "/opt/homebrew/opt/ffmpeg-full/bin/ffprobe"
+# ffmpeg-full dulu: /opt/homebrew/bin/ffmpeg (PATH launchd) tiada drawtext, jadi sheet gagal senyap (26 Nov)
+_FULL = "/opt/homebrew/opt/ffmpeg-full/bin/"
+FFMPEG = _FULL + "ffmpeg" if os.path.exists(_FULL + "ffmpeg") else shutil.which("ffmpeg")
+FFPROBE = _FULL + "ffprobe" if os.path.exists(_FULL + "ffprobe") else shutil.which("ffprobe")
+MOTION_N, MOTION_F = 6, 18   # jalur gerakan kamera: 6 cut, 18 frame (1/30 s) dari cut-0.3 s
 OCR = os.path.join(HOME, "bin", "ocr")
 FONT = "/System/Library/Fonts/Helvetica.ttc"
 _lock = threading.Lock()
@@ -26,6 +30,11 @@ TEXT_HOSTS = ("threads.net", "threads.com")
 
 
 class DownloadError(RuntimeError):
+    pass
+
+
+class FrameError(RuntimeError):
+    """Frame / sheet tak dapat dibina: scan berhenti, jangan teruskan tanpa gambar."""
     pass
 
 PROMPT = """Kau editor video Reels untuk @miracikcit. Tengok video rujukan ni dan tulis RESIPI STYLE dalam Bahasa Melayu
@@ -56,6 +65,7 @@ Balas JSON sahaja:
  "font":"jenis font paling dekat (font percuma)",
  "color":"grading / palet", "transition":"jenis transition dan effect peralihan", "zoom":"punch-in / gerakan kamera",
  "audio":"muzik (mood, BPM dari data), sound effect (bila dan jenis apa), VO atau tidak",
+ "motion":[{{"at":"masa cut (s)","jenis":"punch-in | zoom out | whip | shake | slide | tiada","zoom":"skala mula -> puncak -> akhir dalam % (cth 100 -> 118 -> 112)","bounce":"overshoot / bounce: ada atau tidak, berapa %","ms":tempoh gerakan dalam ms,"ease":"jenis ease (cth back.out, expo.out, linear)","nota":"apa lagi nampak: blur gerak, flash, arah"}}],
  "cta":"cara tutup + CTA", "length":"panjang + cadangan",
  "message":"mesej utama video, satu atau dua ayat",
  "why":"kenapa video ni menarik: 2-4 sebab yang boleh ditiru",
@@ -72,6 +82,7 @@ Balas JSON sahaja:
                        "need":[{{"n":bilangan,"what":"jenis shot yang Mira perlu ada, 2-3 perkataan"}}]}},
  "folder":"nombor folder edit Mira yang paling sesuai untuk gaya ni (cth 21)"}}
 tips: HANYA kalau orang dalam video mengajar / berkongsi tips (isi dari transkrip), paling banyak 8; kalau tiada, [].
+motion: satu entri untuk SETIAP jalur gerakan kamera (bandingkan saiz subjek frame ke frame untuk ukur zoom %, kira frame untuk ms; 1 frame = 33 ms). Kalau shot statik, jenis "tiada".
 looks: hanya rupa teks / transition / effect yang betul-betul tersendiri dan nampak dalam frame, paling banyak 4; kalau biasa sahaja, [].
 template: isi kalau susunan video jelas dan boleh diulang dengan footage lain (3-7 slot ikut masa); video orang bercakap mengajar biasanya null.
 SEMUA kunci wajib ada (termasuk "text"); setiap nilai selain beats / effects / tagsSuggest / match ialah satu string.
@@ -228,7 +239,15 @@ def _fetch(sheet, link, tmp, ytdlp):
             except DownloadError:
                 pass
         raise DownloadError(_why(last) + " Simpan video tu ke phone dan tekan Upload video sebagai ganti. (" + last + ")")
-    return os.path.join(tmp, files[0]), "", None
+    got = os.path.join(tmp, files[0])
+    try:
+        no_video = not _probe(got)["w"]
+    except Exception:
+        no_video = False
+    if no_video:   # 26 Nov: TikTok tak bagi alamat video untuk post bertanda iklan / TikTok Shop tanpa log masuk (audio mp3 sahaja)
+        raise DownloadError("Link ni bagi audio sahaja, tiada gambar video. Biasa untuk video iklan / TikTok Shop atau post slideshow gambar. "
+                            "Simpan video tu ke phone (Share > Save video) dan tekan Upload video sebagai ganti.")
+    return got, "", None
 
 
 # ---------------------------------------------------------------- ukur
@@ -291,19 +310,33 @@ def _frame(src, t, out, width=None):
     return out if os.path.exists(out) else None
 
 
-def _sheet(src, times, out, tmp, tag):
-    """12 frame jadi satu grid 6x2 dengan masa tertulis."""
+def _check_ffmpeg():
+    if not FFMPEG or not os.path.exists(FFMPEG):
+        raise FrameError("frame gagal: ffmpeg tak dijumpai dalam Mac mini")
+    r = _run([FFMPEG, "-hide_banner", "-filters"], 30)
+    if " drawtext " not in r.stdout:
+        raise FrameError(f"frame gagal: {FFMPEG} tiada drawtext (pasang ffmpeg-full: brew install ffmpeg-full)")
+
+
+def _sheet(src, times, out, tmp, tag, tile="6x2", dec=1):
+    """Frame jadi satu grid (lalai 12 frame, 6x2) dengan masa tertulis. Gagal = FrameError (bukan senyap)."""
     ts = ",".join(f"{t:.2f}" for t in times)
     lab = os.path.join(tmp, tag + "_%02d.jpg")
+    err = ""
     for i, t in enumerate(times):
-        mm = f"{int(t // 60)}\\:{t % 60:04.1f}"
-        _run([FFMPEG, "-y", "-loglevel", "error", "-ss", f"{t:.2f}", "-i", src, "-frames:v", "1", "-vf",
-              f"scale=270:480:force_original_aspect_ratio=decrease,pad=270:480:(ow-iw)/2:(oh-ih)/2,"
-              f"drawtext=fontfile={FONT}:text='{mm}':x=8:y=h-34:fontsize=24:fontcolor=white:box=1:boxcolor=black@0.55:boxborderw=5",
-              "-q:v", "3", lab % i], 60)
-    _run([FFMPEG, "-y", "-loglevel", "error", "-framerate", "1", "-i", lab, "-vf", "tile=6x2:padding=4:color=white",
-          "-frames:v", "1", "-q:v", "3", out], 60)
-    return out if os.path.exists(out) else None, ts
+        mm = f"{int(t // 60)}\\:{t % 60:0{3 + dec}.{dec}f}"
+        r = _run([FFMPEG, "-y", "-loglevel", "error", "-ss", f"{t:.3f}", "-i", src, "-frames:v", "1", "-vf",
+                  f"scale=270:480:force_original_aspect_ratio=decrease,pad=270:480:(ow-iw)/2:(oh-ih)/2,"
+                  f"drawtext=fontfile={FONT}:text='{mm}':x=8:y=h-34:fontsize=24:fontcolor=white:box=1:boxcolor=black@0.55:boxborderw=5",
+                  "-q:v", "3", lab % i], 60)
+        err = err or (r.stderr or "").strip()
+    if not os.path.exists(lab % 0):
+        raise FrameError("frame gagal: " + (err[-200:] or tag))
+    r = _run([FFMPEG, "-y", "-loglevel", "error", "-framerate", "1", "-i", lab, "-vf", f"tile={tile}:padding=4:color=white",
+              "-frames:v", "1", "-q:v", "3", out], 60)
+    if not os.path.exists(out):
+        raise FrameError("frame gagal: " + ((r.stderr or "").strip()[-200:] or tag))
+    return out, ts
 
 
 def _ocr(path):
@@ -327,8 +360,21 @@ def _secs(s):
     return (int(m.group(1) or 0) * 60 + float(m.group(2))) if m else None
 
 
+
+def _proxy_mp4(src, tmp, why):
+    """Salinan H.264 720p (video sahaja) untuk fail yang ffmpeg tak dapat ambil frame terus."""
+    out = os.path.join(tmp, "proxy.mp4")
+    r = _run([FFMPEG, "-y", "-loglevel", "error", "-i", src, "-map", "0:v:0", "-an", "-vf", "scale=-2:720",
+              "-c:v", "libx264", "-preset", "veryfast", "-crf", "26", "-pix_fmt", "yuv420p", out], 900)
+    if not os.path.exists(out) or os.path.getsize(out) < 1000:
+        raise FrameError(str(why) + " | salinan MP4 pun gagal: " + (r.stderr or "").strip()[-150:])
+    return out
+
 def analyse(src, tmp, cfg, fx, worker, prog=lambda p, m: None):
+    _check_ffmpeg()
     info = _probe(src)
+    if not info["w"]:
+        raise FrameError("frame gagal: fail ni tiada gambar video (mungkin audio sahaja). Export semula sebagai video MP4 dan upload lagi.")
     dur = info["dur"] or 1
     prog(35, "Analysing: kesan scene cut")
     cuts = _cuts(src)
@@ -350,12 +396,19 @@ def analyse(src, tmp, cfg, fx, worker, prog=lambda p, m: None):
         data["audio"] = "tiada"
     prog(58, "Analysing: 1 frame sesaat")
     times = [round((i + 0.5) * dur / 12, 2) for i in range(12)]
-    scan, _ = _sheet(src, times, os.path.join(tmp, "scan.jpg"), tmp, "s")
+    try:
+        scan, _ = _sheet(src, times, os.path.join(tmp, "scan.jpg"), tmp, "s")
+    except FrameError as e:                     # codec / format pelik: tukar ke MP4 biasa, cuba sekali lagi
+        log.info("Frame gagal (%s), cuba salinan MP4", e)
+        src = _proxy_mp4(src, tmp, e)
+        scan, _ = _sheet(src, times, os.path.join(tmp, "scan.jpg"), tmp, "s")
     thumb = _frame(src, min(1.0, dur / 2), os.path.join(tmp, "thumb.jpg"), 480)
     # 1 frame sesaat: OCR (0 token) sampai OCR_S, sheet 12 frame untuk SHEET_S pertama
     _run([FFMPEG, "-y", "-loglevel", "error", "-t", str(OCR_S), "-i", src, "-vf", "fps=1,scale=720:-2", "-q:v", "4",
           os.path.join(tmp, "sec_%03d.jpg")], 600)
     secs = sorted(f for f in os.listdir(tmp) if f.startswith("sec_"))
+    if not secs:
+        raise FrameError("frame gagal: 1 frame sesaat tak dapat diambil")
     data["frame_sesaat"] = len(secs)
     texts, last, enters = [], None, []
     for i, f in enumerate(secs):
@@ -374,10 +427,17 @@ def analyse(src, tmp, cfg, fx, worker, prog=lambda p, m: None):
     for k in range(0, n, 12):
         tt = [float(t) for t in range(k, min(k + 12, n))]
         path, _ = _sheet(src, tt, os.path.join(tmp, f"sec{k // 12}.jpg"), tmp, f"q{k // 12}")
-        if path:
-            sheets.append({"a": k, "b": k + len(tt) - 1, "img": path})
+        sheets.append({"a": k, "b": k + len(tt) - 1, "img": path})
     h_end = min(3.0, dur)
     hook, _ = _sheet(src, [round(h_end * i / 11, 2) for i in range(12)], os.path.join(tmp, "hook.jpg"), tmp, "h")
+    # jalur gerakan kamera: setiap frame (1/30 s) dari cut-0.3 s, untuk cut paling kuat (maks MOTION_N), ikut masa
+    prog(66, "Analysing: gerakan kamera")
+    mstrips = []
+    for k, (t, sc) in enumerate(sorted(sorted(cuts, key=lambda c: -c[1])[:MOTION_N])):
+        a = max(0.0, t - 0.3)
+        tt = [round(a + j / 30, 3) for j in range(MOTION_F) if a + j / 30 < dur - 0.05]
+        path, _ = _sheet(src, tt, os.path.join(tmp, f"motion{k}.jpg"), tmp, f"m{k}", tile="6x3", dec=2)
+        mstrips.append({"cut": t, "a": round(a, 2), "b": round(tt[-1], 2), "score": sc, "img": path})
     # jalur effect: masa yang Mira tanda; kalau tiada, sekitar cut paling kuat
     ranges = []
     for r in (fx or [])[:3]:
@@ -392,7 +452,11 @@ def analyse(src, tmp, cfg, fx, worker, prog=lambda p, m: None):
     strips = []
     for k, (a, b, mine) in enumerate(ranges):
         tt = [round(a + (b - a) * i / 11, 2) for i in range(12)]
-        path, _ = _sheet(src, tt, os.path.join(tmp, f"fx{k}.jpg"), tmp, f"f{k}")
+        try:
+            path, _ = _sheet(src, tt, os.path.join(tmp, f"fx{k}.jpg"), tmp, f"f{k}")
+        except FrameError as e:
+            log.warning("Jalur effect %s gagal: %s", k, e)
+            continue
         pv = _prev(src, a, b, os.path.join(tmp, f"fx{k}.mp4"))
         if path:
             strips.append({"a": round(a, 2), "b": round(b, 2), "mira": mine, "img": path, "mp4": pv})
@@ -400,10 +464,14 @@ def analyse(src, tmp, cfg, fx, worker, prog=lambda p, m: None):
     tstrips = []
     for k, i in enumerate(enters[:1] + enters[len(enters) // 2:len(enters) // 2 + 1] if len(enters) > 1 else enters[:1]):
         a = max(0.0, i - 1.0)
-        path, _ = _sheet(src, [round(a + 0.1 * j, 2) for j in range(12)], os.path.join(tmp, f"teks{k}.jpg"), tmp, f"x{k}")
+        try:
+            path, _ = _sheet(src, [round(a + 0.1 * j, 2) for j in range(12)], os.path.join(tmp, f"teks{k}.jpg"), tmp, f"x{k}")
+        except FrameError as e:
+            log.warning("Jalur teks %s gagal: %s", k, e)
+            continue
         if path:
             tstrips.append({"a": round(a, 1), "b": round(a + 1.1, 1), "img": path})
-    return info, data, scan, strips, {"thumb": thumb, "sheets": sheets, "hook": hook, "tstrips": tstrips}
+    return info, data, scan, strips, {"thumb": thumb, "sheets": sheets, "hook": hook, "tstrips": tstrips, "motion": mstrips}
 
 
 # ---------------------------------------------------------------- Claude
@@ -443,7 +511,7 @@ def _ask(cfg, worker, tmp, prompt, read=True, model=None, effort=None):
         raise RuntimeError("Claude tak jawab: " + (r.stderr or r.stdout or "")[-300:])
     txt = str(d.get("result") or "")
     if d.get("is_error") or "not logged in" in txt.lower():
-        raise RuntimeError("Claude dalam Mac mini belum login atau had usage penuh: " + txt[:200])
+        raise worker.claude_err(txt)
     m = re.search(r"\{.*\}", txt, re.S)
     if not m:
         raise RuntimeError("Jawapan Claude bukan JSON")
@@ -462,6 +530,8 @@ def _claude(cfg, worker, tmp, scan, strips, data, doc, existing, alltags, extra=
         files.append(f"- 1 frame sesaat, saat {sh['a']}-{sh['b']} (masa tertulis di setiap frame): {sh['img']}")
     for ts in extra.get("tstrips") or []:
         files.append(f"- Jalur teks masuk {ts['a']}-{ts['b']} s (12 frame rapat, tengok animasi dan rupa teks): {ts['img']}")
+    for ms in extra.get("motion") or []:
+        files.append(f"- Jalur gerakan kamera sekitar cut {ms['cut']:.2f} s ({ms['a']:.2f}-{ms['b']:.2f} s, SETIAP frame 1/30 s, masa tertulis): {ms['img']}")
     if scan and (not files or data.get("panjang_s", 0) > SHEET_S):
         files.append(f"- Scan sheet 12 frame sepanjang video: {scan}")
     files += [f"- Jalur effect {s['a']:.1f}-{s['b']:.1f} s ({'Mira tanda' if s['mira'] else 'cut paling kuat'}): {s['img']}"
@@ -527,15 +597,28 @@ def _extras(card, doc):
 CACHE = os.path.join(HOME, "gaya_cache")
 
 
-def _keep(gid, extra, scan):
-    """Simpan sheet kecil dalam Mac mini supaya sesi 'bina rupa' boleh tengok frame asal (dibuang bersama resipi)."""
+def _keep(gid, extra, scan, strips=(), src=None):
+    """Simpan sheet + video rujukan (ref.mp4) dalam Mac mini supaya sesi 'bina rupa' boleh tengok dan ukur dari asal.
+    ref.mp4 dibuang bila semua rupa lulus (gaya.py approve) atau resipi dibuang (job_gaya_del)."""
     d = os.path.join(CACHE, gid)
     shutil.rmtree(d, ignore_errors=True)
     os.makedirs(d, exist_ok=True)
-    for f in [extra.get("hook"), scan] + [x["img"] for x in (extra.get("sheets") or []) + (extra.get("tstrips") or [])]:
+    for f in [extra.get("hook"), scan] + list(strips) + [x["img"] for x in (extra.get("sheets") or []) + (extra.get("tstrips") or [])
+                                                         + (extra.get("motion") or [])]:
         if f and os.path.exists(f):
             shutil.copy(f, d)
+    if src and os.path.exists(src):
+        shutil.move(src, os.path.join(d, "ref.mp4" if src.lower().endswith(".mp4") else "ref" + os.path.splitext(src)[1]))
     return d
+
+
+def _ref(gid):
+    """Laluan video rujukan dalam cache, atau None."""
+    d = os.path.join(CACHE, gid)
+    try:
+        return next((os.path.join(d, f) for f in sorted(os.listdir(d)) if f.startswith("ref.")), None)
+    except OSError:
+        return None
 
 
 def _card(card):
@@ -585,17 +668,13 @@ def _scan(sheet, cfg, up, worker, gid):
                 return
             _merge(sheet, path, {"step": step, "msg": "Analysing", "pct": 30})
             info, data, scan, strips, extra = analyse(src, tmp, cfg, doc.get("fx"), worker, prog)
-            try:
-                os.remove(src)                       # video rujukan tak disimpan
-            except Exception:
-                pass
             if doc.get("upload"):                    # video yang Mira upload dari phone: Drive ke Trash juga
                 try:
                     sheet.call("dtrash", id=doc["upload"])
                 except Exception as e:
                     log.info("Trash upload gagal: %s", e)
             _merge(sheet, path, {"msg": "Analysing: Claude tonton video", "pct": 72})
-            _keep(gid, extra, scan)
+            _keep(gid, extra, scan, [x["img"] for x in strips], src)   # video rujukan disimpan sebagai ref.mp4
             card, usage = _claude(cfg, worker, tmp, scan, strips, data, doc, existing, alltags, extra)
             fid = sheet.call("dpath", base="studio", path=["FOOTAGE", "GAYA", gid], share=True)["id"]
             prog(92, "Analysing: simpan gambar")
@@ -618,6 +697,7 @@ def _scan(sheet, cfg, up, worker, gid):
             tags, sug = sug, []
         _merge(sheet, path, dict(_extras(card, doc), **{"status": "semak", "step": "siap", "msg": "", "pct": 100, "kind": "video", "name": card.get("name") or "Resipi baru", "card": c,
                              "tags": tags, "tagsSuggest": sug, "thumb": thumb_id,
+                             "motion": [m for m in (card.get("motion") or []) if isinstance(m, dict)][:MOTION_N],
                              "match": card.get("match") or None, "effects": fx, "data": {k: v for k, v in data.items() if k != "transkrip"},
                              "info": info, "srcName": name, "folder": fid, "scan": scan_id, "usage": usage,
                              "refs": [{"link": doc["link"], "note": doc.get("note") or "", "scan": scan_id, "at": int(time.time() * 1000)}]}))
@@ -626,7 +706,7 @@ def _scan(sheet, cfg, up, worker, gid):
     except Exception as e:
         log.exception("Gaya %s gagal", gid)
         try:
-            _merge(sheet, path, {"status": "error", "step": step,
+            _merge(sheet, path, {"status": "error", "step": step, "err": "frame gagal" if isinstance(e, FrameError) else str(e)[:200],
                                  "msg": ("Analisis gagal: " if step == "analyse" else "") + str(e)[:280]})
         except Exception:
             pass
@@ -678,7 +758,8 @@ def brief(sheet, no, style):
         c = g.get("card") or {}
         out["template"] = {"nama": g.get("name"), "slots": (g.get("tpl") or {}).get("slots") or c.get("beats"),
                            "perlu": (g.get("tpl") or {}).get("need"), "hook": c.get("hook"), "rentak": c.get("cut"),
-                           "audio": c.get("audio"), "penutup": c.get("cta"), "panjang": c.get("length"), "mesej_asal": c.get("message")}
+                           "audio": c.get("audio"), "penutup": c.get("cta"), "panjang": c.get("length"), "mesej_asal": c.get("message"),
+                           "gerakan_kamera": g.get("motion") or None}
     looks = []
     for ref in (style or {}).get("looks") or []:
         gid, _, i = str(ref).partition(":")
@@ -710,14 +791,25 @@ def job_look_build(inp, sheet, cfg, worker):
     names = ", ".join(looks[i].get("name", "") for i in idx if i < len(looks))
     cache = os.path.join(CACHE, gid)
     me = os.path.join(HOME, "gaya.py")
-    prompt = (f"BINA RUPA dari Studio > Copy Style (bukan edit video). Resipi: python3 ~/MiracikcitTranscribe/studio.py get gaya/{gid}. "
-              f"Bina looks indeks {idx} ({names}) ikut medan recipe setiap satu; frame asal ada dalam {cache} (jalur teks*.jpg, hook.jpg, sec*.jpg). "
-              "Ikut bahagian 'Kali pertama effect dibina' dalam skill edit-reel: bina dalam HyperFrames, simpan kod ke ~/.claude/assets/effects/<slug>/, "
-              "render contoh 2 saat 540x960 dengan watermark atas satu klip neutral dari folder ni (teks contoh sendiri, JANGAN guna ayat / footage / logo asal). "
+    ref = _ref(gid) or "(TIADA: video rujukan dah dibuang; minta Mira scan semula link ni dari Studio sebelum bina)"
+    prompt = (f"BINA RUPA dari Studio > Copy Style (bukan edit video). Resipi: python3 ~/MiracikcitTranscribe/studio.py get gaya/{gid} "
+              f"(looks, motion, card). Bina looks indeks {idx} ({names}) supaya rupanya BETUL-BETUL SAMA dengan video rujukan. "
+              f"Video rujukan asal: {ref} (ukur terus dari sini: saiz teks, posisi, warna, masa animasi frame demi frame). "
+              f"Frame cache dalam {cache}: hook.jpg, sec*.jpg (1 frame sesaat), teks*.jpg (teks masuk), motion*.jpg (gerakan kamera "
+              "setiap 1/30 s sekitar cut), fx*.jpg (effect). Gerakan kamera: tiru dari medan motion resipi (zoom %, bounce / overshoot, "
+              "tempoh ms, ease) dan sahkan dengan motion*.jpg / ref. "
+              "Ikut bahagian 'Kali pertama effect dibina' dalam skill edit-reel: bina dalam HyperFrames, simpan kod ke ~/.claude/assets/effects/<slug>/. "
+              f"CONTOH WAJIB atas klip SEBENAR Mira dari folder ni ({mains[0]}); kalau folder ni tiada klip, cari klip talking head Mira "
+              "dari folder lain dalam CLAUDE EDITS, transkrip dan guna ayat Mira sendiri (JANGAN guna ayat / footage / logo / muzik video rujukan). "
+              "Render contoh 2 saat 540x960 dengan watermark. Kemudian WAJIB render BANDING sebelah-menyebelah (kiri = video rujukan, kanan = contoh, "
+              "saat yang sama, tinggi sama) dan semak sendiri frame demi frame: saiz, posisi, warna, font, masa animasi, gerakan kamera. "
+              "Kalau tak sama, betulkan dan render semula: PALING BANYAK 2 pusingan betulkan, kemudian hantar yang terbaik dan tulis apa yang masih beza. "
+              "Kalau framing footage Mira tak padan framing rujukan (cth rujukan close-up, Mira wide), BERITAHU dalam err / nota rupa, jangan sorok. "
               f"Untuk SETIAP rupa: kemas kini kemajuan dengan python3 {me} look {gid} <indeks> '{{\"pct\":40}}' (kemudian 70), "
-              f"muat naik contoh dengan python3 {me} sample {gid} <indeks> <fail.mp4> '<laluan kod>' (ini tanda siap). "
+              f"muat naik contoh dengan python3 {me} sample {gid} <indeks> <fail.mp4> '<laluan kod>' (status jadi trial: tunggu Mira lulus; "
+              f"lepas Mira lulus, python3 {me} approve {gid} <indeks>). "
               f"Kalau gagal: python3 {me} look {gid} <indeks> '{{\"st\":\"gagal\",\"err\":\"sebab pendek\"}}'. "
-              "JANGAN ubah editor, JANGAN deploy, JANGAN buat page artifact. Buang fail sementara ke Trash dan berhenti bila semua siap.")
+              "JANGAN ubah editor, JANGAN deploy, JANGAN buat page artifact. Buang fail sementara (render banding, draf) ke Trash dan berhenti bila semua siap.")
     worker.open_claude_session(os.path.join(worker.STUDIO_BASE, mains[0]), "Rupa · " + (doc.get("name") or gid), prompt,
                                "rupa-" + gid, cfg)
     return {"ok": True}
@@ -859,8 +951,35 @@ def job_gaya_del(inp, sheet):
     return {"ok": True}
 
 
+def _approve(sheet, gid, i, built=None):
+    """Rupa i lulus: st "siap"; bila semua rupa on dah siap / lulus, ref.mp4 dibuang. Pulang laluan ref yang dibuang atau None."""
+    doc = sheet.call("dget", path="gaya/" + gid).get("doc") or {}
+    looks = doc.get("looks") or []
+    if i >= len(looks):
+        raise RuntimeError("indeks rupa tiada")
+    looks[i].update({"st": "siap", "pct": 100, "err": ""}, **({"built": built} if built else {}))
+    _merge(sheet, "gaya/" + gid, {"looks": looks})
+    if all(l.get("st") in ("siap", "lulus") for l in looks if l.get("on") is not False):
+        ref = _ref(gid)
+        if ref:
+            os.remove(ref)                          # semua rupa lulus: video rujukan tak perlu lagi
+            log.info("Gaya %s: semua rupa lulus, ref dibuang", gid)
+            return ref
+    return None
+
+
+def job_look_ok(inp, sheet):
+    """Butang Lulus dalam Studio › Copy Style: sama macam gaya.py approve (0 token)."""
+    gid = str(inp.get("id") or "")
+    if not re.match(r"^[a-z0-9-]{4,40}$", gid):
+        raise RuntimeError("id gaya tak sah")
+    ref = _approve(sheet, gid, int(inp.get("i") or 0))
+    return {"ok": True, "refDel": bool(ref)}
+
+
 def _cli(argv):
-    """Dipanggil sesi Claude 'bina rupa': gaya.py look <gid> <i> '<json>' | gaya.py sample <gid> <i> <fail.mp4> [laluan kod]"""
+    """Dipanggil sesi Claude 'bina rupa': gaya.py look <gid> <i> '<json>' | gaya.py sample <gid> <i> <fail.mp4> [laluan kod]
+    (st "trial", tunggu Mira) | gaya.py approve <gid> <i> [laluan kod] (st "siap"; ref.mp4 dibuang bila semua rupa on dah siap)"""
     sys.path.insert(0, HOME)
     import worker
     cfg = worker.load_cfg()
@@ -877,9 +996,13 @@ def _cli(argv):
         looks[i].update(json.loads(argv[3]))
     elif argv[0] == "sample":
         fid = doc.get("folder") or sheet.call("dpath", base="studio", path=["FOOTAGE", "GAYA", gid], share=True)["id"]
-        looks[i].update({"sample": worker.drive_upload(sheet, argv[3], fid, name=f"rupa-{i}.mp4"), "st": "semak", "pct": 100,
+        looks[i].update({"sample": worker.drive_upload(sheet, argv[3], fid, name=f"rupa-{i}.mp4"), "st": "trial", "pct": 100,
                          "built": argv[4] if len(argv) > 4 else looks[i].get("built")})
         doc["folder"] = fid
+    elif argv[0] == "approve":
+        print("ref dibuang:", _approve(sheet, gid, i, argv[3] if len(argv) > 3 else None) or "tidak (masih ada rupa belum siap)")
+        print("OK")
+        return
     else:
         sys.exit("arahan tak dikenali")
     _merge(sheet, "gaya/" + gid, {"looks": looks, "folder": doc.get("folder")})

@@ -15,7 +15,7 @@ Worker (setiap ~10 minit, thread sendiri, 0 token):
 
 Hanya fail VIDEO yang disalin / dibuang. Gambar, VO, nota, fail projek dan folder kerja Claude kekal dalam Mac.
 Job `raw_back` salin balik dari PERTAMA (untuk START EDIT pada footage yang dah dibuang dari Mac)."""
-import json, logging, os, re, shutil, threading, time
+import json, logging, os, re, shutil, tempfile, threading, time
 
 log = logging.getLogger("miracikcit")
 HOME = os.path.dirname(os.path.abspath(__file__))
@@ -69,6 +69,21 @@ def _on_disk(key, rel, size):
         return False
 
 
+# 3 Dis: semak saiz sebenar dan isi di kedua-dua hujung; fail kecil dibaca penuh.
+def _same_file(src, dst, size):
+    chunk = 4 << 20
+    with open(src, "rb") as a, open(dst, "rb") as b:
+        if os.fstat(a.fileno()).st_size != size or os.fstat(b.fileno()).st_size != size:
+            return False
+        if size < 2 * chunk:
+            return a.read(2 * chunk) == b.read(2 * chunk)
+        if a.read(chunk) != b.read(chunk):
+            return False
+        a.seek(-chunk, os.SEEK_END)
+        b.seek(-chunk, os.SEEK_END)
+        return a.read(chunk) == b.read(chunk)
+
+
 def _copy(src, dst):
     os.makedirs(os.path.dirname(dst), exist_ok=True)
     tmp = dst + ".part"
@@ -97,11 +112,14 @@ def _save(st):
 def _trash_all(key, files):
     """Pindah video ke satu folder dalam Trash (susunan sama), supaya senang dipulihkan."""
     root = os.path.join(BASE, key)
-    box = os.path.join(TRASH, "Raw footage " + key.split("/")[1] + time.strftime(" %Y-%m-%d %H.%M.%S"))
     gone = []
+    # 3 Dis: semak semua salinan sebelum pindah satu pun ke Trash.
     for rel, size, _ in files:
-        if not _on_disk(key, rel, size):            # semak sekali lagi tepat sebelum buang
-            raise RuntimeError("salinan PERTAMA tak lengkap: " + rel)
+        if not _same_file(os.path.join(root, rel), _dst(key, rel), size):
+            _copy(os.path.join(root, rel), _dst(key, rel))   # 3 Dis: isi lain sama saiz = salin semula sekali
+            if not _same_file(os.path.join(root, rel), _dst(key, rel), size):
+                raise RuntimeError("salinan PERTAMA tak sepadan: " + rel)
+    box = tempfile.mkdtemp(prefix="Raw footage " + key.split("/")[1] + time.strftime(" %Y-%m-%d %H.%M.%S "), dir=TRASH)
     for rel, size, _ in files:
         dst = os.path.join(box, rel)
         os.makedirs(os.path.dirname(dst), exist_ok=True)
@@ -358,7 +376,17 @@ def _back(sheet, key):
                 shutil.copystat(os.path.join(src_root, rel), tmp)
             except OSError:
                 pass
-            os.replace(tmp, os.path.join(dst_root, rel))
+            # 3 Dis: simpan versi Mac dalam Trash dahulu jika nama sudah ada.
+            dst = os.path.join(dst_root, rel)
+            if os.path.lexists(dst):
+                b, e = os.path.splitext(os.path.basename(dst))
+                n = 1
+                saved = os.path.join(TRASH, "%s_raw%d%s" % (b, n, e))
+                while os.path.lexists(saved):
+                    n += 1
+                    saved = os.path.join(TRASH, "%s_raw%d%s" % (b, n, e))
+                shutil.move(dst, saved)
+            os.replace(tmp, dst)
             _prog["done"] = i + 1
             if i % 5 == 4:
                 _put(sheet, (sheet.call("dget", path="sync/rawfoot").get("doc") or {}).get("folders") or {}, True)

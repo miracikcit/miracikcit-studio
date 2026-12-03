@@ -768,19 +768,36 @@ def _hd(inp, sheet, cfg, W, vid, doc):
         outp = os.path.join(tmp, "proxy.mp4")
         args += ["-i", proxy, "-filter_complex", ";".join(fc), "-map", "[v]", "-map", f"{n}:a?", "-c:v", "libx264", "-preset", "veryfast", "-profile:v", "baseline", "-crf", "30",
                  "-g", "12", "-c:a", "copy", "-movflags", "+faststart", "-progress", "pipe:1", "-nostats", outp]
-        pr = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-        last = time.time()
-        for line in pr.stdout:   # peratus untuk editor (8 hingga 70)
-            if line.startswith("out_time_ms=") and time.time() - last > 6:
-                try:
-                    done = int(line.split("=")[1]) / 1e6
-                    last = time.time()
-                    _put(sheet, vid, mode="hd", status="proses", pct=int(8 + 62 * max(0.0, min(1.0, done / max(1.0, t)))))
-                except Exception:
-                    pass
-        err = pr.stderr.read()
-        if pr.wait() != 0 or not os.path.isfile(outp):
-            raise RuntimeError("proxy: " + (err or "")[-200:])
+        # 3 Dis: alirkan stderr ke fail dan hentikan FFmpeg selepas 30 minit.
+        with tempfile.TemporaryFile(dir=tmp) as errors, subprocess.Popen(
+                args, stdout=subprocess.PIPE, stderr=errors, text=True) as pr:
+            timed_out = threading.Event()
+
+            def stop_ffmpeg():
+                if pr.poll() is None:
+                    timed_out.set()
+                    pr.kill()
+
+            timer = threading.Timer(1800, stop_ffmpeg)
+            timer.start()
+            try:
+                last = time.time()
+                for line in pr.stdout:   # peratus untuk editor (8 hingga 70)
+                    if line.startswith("out_time_ms=") and time.time() - last > 6:
+                        try:
+                            done = int(line.split("=")[1]) / 1e6
+                            last = time.time()
+                            _put(sheet, vid, mode="hd", status="proses", pct=int(8 + 62 * max(0.0, min(1.0, done / max(1.0, t)))))
+                        except Exception:
+                            pass
+                rc = pr.wait()
+            finally:
+                timer.cancel()
+            if timed_out.is_set():
+                raise RuntimeError("Pratonton HD melebihi 30 minit. Proxy lama dikekalkan")
+            if rc != 0 or not os.path.isfile(outp):
+                errors.seek(max(0, errors.seek(0, os.SEEK_END) - 200))
+                raise RuntimeError("proxy: " + errors.read().decode(errors="replace"))
         new_d, new_s = _vdur(W, outp), _vsize(W, outp)
         if not new_s or new_s[0] != M.W or abs(new_d - old_d) > 0.09:
             raise RuntimeError("Proxy baru tak sepadan (%.2f lwn %.2f s)" % (new_d, old_d))

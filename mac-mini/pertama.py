@@ -9,7 +9,7 @@ Koleksi Studio `pertama`:
 Job: pt_scan, pt_dups, pt_trash {paths}, pt_plan {kind}, pt_move {kind, ids}, pt_undo {kind}.
 Tiada fail dipadam: "buang" = pindah ke Trash PERTAMA (.Trashes/<uid>, boleh pulih dari Trash Finder).
 Fail asal hanya dipindah bila Mira tekan dalam Studio. Satu salinan setiap kumpulan kembar sentiasa kekal."""
-import hashlib, json, logging, os, re, shutil, subprocess, tempfile, threading, time
+import ctypes, errno, hashlib, json, logging, os, re, shutil, subprocess, tempfile, threading, time
 
 log = logging.getLogger("miracikcit")
 HOME = os.path.dirname(os.path.abspath(__file__))
@@ -248,14 +248,34 @@ def _trash_dir():
     return d
 
 
+# 3 Dis: pindah secara atomik tanpa menimpa nama yang sudah wujud (macOS).
+def _rename_free(src, dst):
+    rename = ctypes.CDLL(None, use_errno=True).renamex_np
+    if rename(os.fsencode(src), os.fsencode(dst), 0x4) == 0:  # RENAME_EXCL
+        return
+    err = ctypes.get_errno()
+    if err in (errno.ENOTSUP, errno.EOPNOTSUPP, errno.EINVAL):
+        # 3 Dis (diuji): exFAT (PERTAMA) tolak RENAME_EXCL ke nama kosong. Semak dulu, baru rename (kerja pindah satu thread).
+        if os.path.lexists(dst):
+            raise FileExistsError(errno.EEXIST, os.strerror(errno.EEXIST), dst)
+        os.rename(src, dst)
+        return
+    raise OSError(err, os.strerror(err), dst)
+
+
 def _to_trash(rel):
     src = os.path.join(DISK, rel)
     d = _trash_dir()
     dst = os.path.join(d, os.path.basename(rel))
-    if os.path.exists(dst):
-        b, e = os.path.splitext(dst)
-        dst = "%s %s%s" % (b, time.strftime("%H.%M.%S"), e)
-    os.rename(src, dst)
+    b, e = os.path.splitext(dst)
+    stamp, n = time.strftime("%H.%M.%S"), 1
+    while True:
+        try:
+            _rename_free(src, dst)
+            return
+        except FileExistsError:
+            dst = "%s %s%s%s" % (b, stamp, " %d" % n if n > 1 else "", e)
+            n += 1
 
 
 def job_pt_trash(inp, sheet, cfg=None, worker=None):
@@ -420,18 +440,23 @@ def _move_groups(sheet, kind, ids):
             if any(src.startswith(L) for L in LOCKED) or not os.path.isfile(s):
                 skipped += 1
                 continue
-            if os.path.exists(d):
-                if os.path.getsize(d) == os.path.getsize(s) and _hash(d, True) == _hash(s, True):
-                    _to_trash(src)                     # salinan sama dah ada di tempat baru
-                    rec.append([src, None])
-                    moved += 1
-                    continue
-                b, e = os.path.splitext(d)
-                d = "%s (dari %s)%s" % (b, kind, e)
-                dst = os.path.relpath(d, DISK)
+            if os.path.isfile(d) and os.path.getsize(d) == os.path.getsize(s) and _hash(d, True) == _hash(s, True):
+                _to_trash(src)                     # salinan sama dah ada di tempat baru
+                rec.append([src, None])
+                moved += 1
+                continue
             os.makedirs(os.path.dirname(d), exist_ok=True)
-            os.rename(s, d)
-            rec.append([src, dst])
+            # 3 Dis: cuba nama bernombor sampai dapat nama kosong.
+            b, e = os.path.splitext(d)
+            n = 1
+            while True:
+                try:
+                    _rename_free(s, d)
+                    break
+                except FileExistsError:
+                    d = "%s (dari %s%s)%s" % (b, kind, " %d" % n if n > 1 else "", e)
+                    n += 1
+            rec.append([src, os.path.relpath(d, DISK)])
             moved += 1
             if k % 40 == 0:
                 _merge(sheet, "plan-" + kind, {"status": "move", "pct": int(k / total * 100), "msg": "Memindah %d / %d" % (k, total)})

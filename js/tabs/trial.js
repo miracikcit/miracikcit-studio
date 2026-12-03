@@ -81,6 +81,8 @@ function trAuto(o){const t=o.t,k=o.k;if(k==='feed90')return null;const g=trIg(t,
   if(g.st==='posted')return {c:'ok',x:'Posted by Mac'};if(trStep(t.id,k).posted)return null;
   if(g.st==='posting')return {c:'warn',x:'Posting to IG',spin:1};
   if(g.st==='error')return {c:'bad',x:'Failed: '+String(g.err||'').slice(0,90),err:1};
+  /* 3 Dis: Mac tak pasti post dah terbit (jawapan IG terputus). Semak IG dulu sebelum Try again. */
+  if(g.st==='check')return {c:'warn',x:'Check IG first, it may already be posted',err:1};
   if(trStep(t.id,k).skip)return {c:'muted',x:'Skipped'};
   const conn=(st.conn||{})[o.acc];if(!set.on||!conn||!conn.ok)return null;
   const b=trBlock(o);if(b)return {c:b==='Held'?'warn':'muted',x:b};
@@ -118,7 +120,7 @@ function trRowHtml(o){const {t,k,acc}=o;const s=trStep(t.id,k);const id=t.id+'|'
   const ttl=k==='zoom'?'Same video, zoomed 1.05x':k==='feed90'?'Normal post (not a trial). Video = the version with more views'
     :`${k==='hookx'?'Second chance, winner-style hook':'New hook'}: <b>${esc(ht||'writing…')}</b> ${posted?'':`<button type="button" class="pill tpnf" data-act="trHook" data-id="${esc(id)}">Change ✎</button>`}`;
   const autoRow=au&&!posted?`<div class="trview"><span class="pill trau ${au.c}">${au.spin?'<i class="spin"></i>':''}${esc(au.x)}</span>${au.err
-      ?`<button type="button" class="btn sm" data-act="trRetry" data-id="${esc(id)}">Try again</button><button type="button" class="btn sm" data-act="trMine" data-id="${esc(id)}">Post myself</button>`
+      ?`<button type="button" class="btn sm" data-act="igTrialRetry" data-id="${esc(id)}">Try again</button><button type="button" class="btn sm" data-act="trMine" data-id="${esc(id)}">Post myself</button>`
       :g.st==='posting'?'':`<button type="button" class="btn sm" data-act="trHold" data-id="${esc(id)}">${s.hold?'Resume':'Hold'}</button><button type="button" class="btn sm" data-act="trSkip" data-id="${esc(id)}">${s.skip?'Undo skip':'Skip'}</button>`}</div>`
     :o.skip?`<div class="trview"><span class="pill">Skipped</span><button type="button" class="btn sm" data-act="trSkip" data-id="${esc(id)}">Undo skip</button></div>`:'';
   const auto=g.st==='posted';
@@ -210,7 +212,8 @@ A.trClear=el=>confirmBox('Clear the trial files for this video? Mac files go to 
 /* Trial Reels Auto: butang */
 A.trHold=el=>{const [id,k]=el.dataset.id.split('|');const h=!trStep(id,k).hold;trSave(id,k,{hold:h});trPlanC.t=0;trPushT=0;toast(h?'Held. Mac will not post this one':'Back on auto')};
 A.trSkip=el=>{const [id,k]=el.dataset.id.split('|');const sk=!trStep(id,k).skip;trSave(id,k,{skip:sk,hold:false});trPlanC.t=0;trPushT=0;toast(sk?'Skipped':'Back in the plan')};
-A.trRetry=async el=>{const [id,k]=el.dataset.id.split('|');if(!window.studioJob){toast('Needs Studio connection');return}toast('Trying again on Mac mini');try{await studioJob('ig_retry',{id,k},60000);toast('Mac will try in the next few minutes')}catch(e){toast('Mac mini did not answer')}};
+/* 3 Dis: tindakan Trial sendiri. */
+A.igTrialRetry=async el=>{const [id,k]=el.dataset.id.split('|');if(!window.studioJob){toast('Needs Studio connection');return}toast('Trying again on Mac mini');try{await studioJob('ig_retry',{id,k},60000);toast('Mac will try in the next few minutes')}catch(e){toast('Mac mini did not answer')}};
 A.trMine=async el=>{const [id,k]=el.dataset.id.split('|');if(!window.studioJob){toast('Needs Studio connection');return}try{await studioJob('ig_manual',{id,k},60000);trPlanC.t=0;toast('Copy the caption and post it in IG, then tick IG trial')}catch(e){toast('Mac mini did not answer')}};
 A.trUnstop=async el=>{if(!window.studioJob){toast('Needs Studio connection');return}try{await studioJob('ig_retry',{acc:el.dataset.id},60000);toast('@'+el.dataset.id+' back on auto')}catch(e){toast('Mac mini did not answer')}};
 A.trAutoOn=el=>{const on=el.dataset.x==='1';const s=trSet();trSetSave(on?{on:true,paused:false,onAt:s.onAt||Date.now()}:{on:false});trPushT=0;toast(on?'Auto post on. Mac posts trials at their times':'Auto post off. You post trials yourself')};

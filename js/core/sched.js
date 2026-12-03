@@ -69,21 +69,29 @@ function schedWarn(plan,groups,now){now=now||new Date();const today=ymd(now),slo
     const n=Object.values(c).reduce((a,b)=>a+b,0);if(n&&SCHED_ACC.some(a=>(c[a]||0)<SCHED_MIN_BATCH))short.push({name:g.name,c})});
   return {days,fullUntil,soon,short}}
 
-/* Tulis ke Sheet: satu blok setiap tab (PRODUCTS U5:Z, NON P5:U), hanya bila berubah */
+/* 3 Dis: baca jadual terkini dan tulis baris yang berubah sahaja. */
 let schedBusy=false,schedAt=0,schedProg=null;
+async function schedRefresh(){
+  const tabs=Object.keys(SH),rows=await Promise.all(tabs.map(tab=>sheetRead(SH[tab].range)));
+  tabs.forEach((tab,i)=>sheetRaw[tab]=rows[i])}
 async function autoSched(force){if(schedBusy||mode!=='live'||!MCP||!sheetRaw.PRODUCTS||!sheetRaw.NON)return;if(!force&&Date.now()-schedAt<120000)return;schedAt=Date.now();
-  const groups=parseSheet();if(!groups)return;const plan=schedPlan(groups);schedBusy=true;let n=0;
-  try{const tabs=Object.keys(SH);for(let ti=0;ti<tabs.length;ti++){const tab=tabs[ti],t=SH[tab],raw=sheetRaw[tab];const last=raw.length;if(last<5)continue;
-      const vals=[];let changed=false;
-      for(let rn=5;rn<=last;rn++){const r=raw[rn-1]||[];const cur=[0,1,2,3,4,5].map(i=>String(r[t.sc+i]==null?'':r[t.sc+i]));const v=plan.get(tab+'|'+rn);
-        const nx=v?[v.date||'',v.time||'',v.acc||'',v.kind||'',v.prod||'',v.status||'']:cur;
-        if(v&&nx.some((x,i)=>x!==(i===0?schDate(cur[0])||cur[0]:cur[i]))){changed=true;n++}vals.push(nx)}
+  schedBusy=true;let n=0;
+  try{await schedRefresh();const groups=parseSheet(),plan=schedPlan(groups);const tabs=Object.keys(SH);
+    for(let ti=0;ti<tabs.length;ti++){const tab=tabs[ti],t=SH[tab],raw=sheetRaw[tab];
+      const c0=String.fromCharCode(65+t.sc),c1=String.fromCharCode(65+t.sc+5);
       schedProg={pct:Math.round(ti/tabs.length*100),txt:'Kemas kini jadual dalam Sheet'};
-      if(changed){const c0=String.fromCharCode(65+t.sc),c1=String.fromCharCode(65+t.sc+5);await sheetWrite(`${t.q}!${c0}5:${c1}${last}`,vals);
-        vals.forEach((nx,i)=>{const a=raw[i+4]=(raw[i+4]||[]).slice();nx.forEach((x,j)=>a[t.sc+j]=x)})}}
+      /* 3 Dis: satu blok setiap tab (laju macam dulu); blok terkini dibaca sejurus sebelum tulis, berubah = batal, cuba pusingan seterusnya */
+      const last=raw.length;if(last<5)continue;const curs=[],vals=[];let ch=0;
+      for(let rn=5;rn<=last;rn++){const r=raw[rn-1]||[],cur=[0,1,2,3,4,5].map(i=>String(r[t.sc+i]??''));const v=plan.get(tab+'|'+rn);
+        const nx=v?[v.date||'',v.time||'',v.acc||'',v.kind||'',v.prod||'',v.status||'']:cur;
+        if(v&&nx.some((x,i)=>x!==(i===0?schDate(cur[0])||cur[0]:cur[i])))ch++;curs.push(cur);vals.push(nx)}
+      if(!ch)continue;const range=`${t.q}!${c0}5:${c1}${last}`;
+      const live=await sheetRead(range);
+      if(curs.some((cur,i)=>cur.some((x,j)=>x!==String(((live[i]||[])[j])??'')))){await schedRefresh();render();return}
+      await sheetWrite(range,vals,false);vals.forEach((nx,i)=>{const a=raw[i+4]=(raw[i+4]||[]).slice();nx.forEach((x,j)=>a[t.sc+j]=x)});n+=ch}
     let mv=0;groups.forEach(g=>g.rows.forEach(r=>{const v=plan.get(schKey(r));if(v&&v.moved&&v.date){const id=rmKey(r);const rm=get('readymeta',id)||{id};if(rm.moved!==v.moved||rm.movedTo!==v.date){save('readymeta',Object.assign({},rm,{moved:v.moved,movedTo:v.date}));mv++}}}));
     if(n){render();toast(mv?mv+' missed video'+(mv>1?'s':'')+' moved to a new date':'Jadual posting dikemas kini: '+n+' video')}}
-  catch(e){toast('Tak dapat tulis jadual ke Sheet')}finally{schedBusy=false;schedProg=null}}
+  catch(e){toast('Tak dapat tulis jadual ke Sheet')}finally{if(n)MCP.invalidate(GS,'get_values').catch(()=>{});schedBusy=false;schedProg=null}}
 
 /* ---------- Pelan produksi (24 Nov, peringkat 3) ----------
    Job akan datang (Shoot / Shot / Edit, belum dalam Sheet): setiap produk perlu 3 video setiap akaun = 6 video,

@@ -85,7 +85,24 @@ def finals():
         if time.time() - os.path.getmtime(full) < 120:
             continue   # masih ditulis
         out[fn] = full
+    try:   # final dah post yang dipindah ke PERTAMA (posted.py): kekal, bukan "gone"
+        import posted
+        for fn, full in posted.archived().items():
+            out.setdefault(fn, full)
+    except Exception:
+        pass
     return out
+
+
+def src_of(fn):
+    p = os.path.join(SRC, fn)
+    if os.path.exists(p):
+        return p
+    try:
+        import posted
+        return posted.archived().get(fn) or p
+    except Exception:
+        return p
 
 
 def probe(path):
@@ -313,9 +330,11 @@ def work(sheet, W=None):
                 st = load()
                 e = st[eid]
                 s = e["steps"].setdefault(k, {"st": "wait"})
-                src = os.path.join(SRC, e["src"])
+                src = src_of(e["src"])
                 if e.get("cleared"):
                     break
+                if s.get("purged") or not os.path.exists(src):
+                    continue
                 if k in LAZY and ("%s|%s" % (eid, k)) not in _planned(sheet) and s.get("st") != "ready":
                     continue
                 if k == "hookx" and not e.get("needC"):
@@ -414,6 +433,10 @@ def quick(sheet, W):
                     if not e.get("cleared"):
                         put(sheet, eid, e)
                 _run["pushed"] = True
+            try:
+                sweep_posted(sheet)
+            except Exception as ex:
+                log("sweep gagal", ex)
             st0 = json.dumps(load(), sort_keys=True)
             work(sheet, W)
             st = load() or {}
@@ -453,14 +476,16 @@ def job_trial_hook(inp, sheet, cfg, W):
     return {"ok": True}
 
 
-def ig_set(sheet, eid, k, **kw):
-    """igpost.py: simpan hasil post IG satu langkah (st posting|posted|error|manual, media, link, stats, win)."""
+def ig_set(sheet, eid, k, only_st=None, **kw):
+    """igpost.py: simpan hasil post IG satu langkah (st posting|posted|error|check|manual, media, link, stats, win)."""
     with _lock:
         st = load() or {}
         e = st.get(eid)
         if not e:
-            return
+            return False
         g = e.setdefault("ig", {}).setdefault(k, {})
+        if only_st is not None and g.get("st") not in only_st:
+            return False
         for a, b in kw.items():
             if b is None:
                 g.pop(a, None)
@@ -470,6 +495,7 @@ def ig_set(sheet, eid, k, **kw):
             e["ig"].pop(k, None)
         save(st)
     put(sheet, eid, e)
+    return True  # 3 Dis: sahkan tanda cubaan terbit sudah disimpan.
 
 
 def check_c(sheet, base):
@@ -492,6 +518,50 @@ def check_c(sheet, base):
     for eid in ch:
         put(sheet, eid, st[eid])
         log("Trial C diperlukan", eid)
+
+
+def purge_step(sheet, eid, k):
+    """Trial dah post (2 Dis 2026, Mira): fail Mac ke Trash + Drive ke tong sampah terus."""
+    with _lock:
+        st = load() or {}
+        e = st.get(eid)
+        s = (e or {}).get("steps", {}).get(k)
+        if not s or s.get("purged") or not (s.get("file") or s.get("drive")):
+            return None
+        if s.get("file"):
+            _trash(os.path.join(OUT, s["file"]))
+        if s.get("drive") and not NOUP:
+            try:
+                sheet.call("dtrash", id=s["drive"])
+            except Exception:
+                pass
+        s.update(purged=True, file="", drive="")
+        save(st)
+    log("dah post, dibuang", eid, k)
+    return e
+
+
+def sweep_posted(sheet):
+    """Setiap 10 minit: langkah yang Mira tanda Posted (trialmeta) atau igpost dah post -> purge_step."""
+    if NOUP or time.time() - _run.get("sw", 0) < 600:
+        return
+    _run["sw"] = time.time()
+    st = load() or {}
+    for eid, e in st.items():
+        live = [k for k, s in (e.get("steps") or {}).items() if not s.get("purged") and (s.get("file") or s.get("drive"))]
+        if not live or e.get("cleared"):
+            continue
+        p = {}
+        try:
+            p = ((sheet.call("dget", path="trialmeta/" + eid).get("doc") or {}).get("p")) or {}
+        except Exception:
+            continue
+        ch = None
+        for k in live:
+            if (p.get(k) or {}).get("posted") or ((e.get("ig") or {}).get(k) or {}).get("st") == "posted":
+                ch = purge_step(sheet, eid, k) or ch
+        if ch:
+            put(sheet, eid, ch)
 
 
 def job_trial_clear(inp, sheet, cfg, W):

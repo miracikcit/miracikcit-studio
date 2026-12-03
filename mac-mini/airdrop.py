@@ -206,22 +206,31 @@ def _candidates(down=None):
 
 
 def _move(files, dest):
+    from rawfoot import _same_file
+
     os.makedirs(dest, exist_ok=True)
     done = []
     for f in files:
         out = os.path.join(dest, f["name"])
-        if os.path.exists(out) and os.path.getsize(out) == f["size"]:
-            # fail sama dihantar dua kali: jangan simpan dua salinan
-            tr = os.path.expanduser("~/.Trash")
-            b, e = os.path.splitext(f["name"])
+        b, e = os.path.splitext(f["name"])
+        # 3 Dis: semak isi sebelum ke Trash; jika gagal, simpan dengan nama lain.
+        if os.path.isfile(out):
             try:
-                shutil.move(f["path"], os.path.join(tr, "%s_dup%d%s" % (b, int(time.time() * 1000) % 10000000, e)))
-            except Exception:
-                os.remove(f["path"])
-            continue
-        if os.path.exists(out):
-            b, e = os.path.splitext(f["name"])
-            out = os.path.join(dest, "%s_%d%s" % (b, int(time.time()) % 100000, e))
+                if _same_file(f["path"], out, f["size"]):
+                    tr = os.path.expanduser("~/.Trash")
+                    n = int(time.time() * 1000) % 10000000
+                    dup = os.path.join(tr, "%s_dup%d%s" % (b, n, e))
+                    while os.path.lexists(dup):
+                        n += 1
+                        dup = os.path.join(tr, "%s_dup%d%s" % (b, n, e))
+                    shutil.move(f["path"], dup)
+                    continue
+            except OSError:
+                pass
+        n = int(time.time()) % 100000
+        while os.path.lexists(out):
+            out = os.path.join(dest, "%s_%d%s" % (b, n, e))
+            n += 1
         shutil.move(f["path"], out)
         done.append(os.path.basename(out))
     return done
