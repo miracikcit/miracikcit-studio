@@ -32,7 +32,7 @@ const TABS_=[
  ['ready','To Publish','#8A6A52'],['published','Published','#6B5548'],['caption','Caption','#B0704F'],['threads','Posting Gambar','#7A5C6E'],['jobs','Jobs','#A8763E'],
  ['editor','Editor','#9C6396'],['footage','Footage library','#9A8C7A'],['inspiration','Gaya','#4E3A2E'],['transcribe','Transcribe','#8C6A4F'],['media-kit','Media Kit','#B0937B'],['design','Design','#B5677A'],['vo','VO','#B5546B'],['insight','Insight','#6E6A9E'],['pertama','PERTAMA & Gambar','#7A6A8C'],['kalendar','Kalendar','#B07A3C'],['lagi','Lagi','#9A8C7A']
 ].map(([k,l,c])=>({k,l,c,ic:IC[k==='vo'?'mic':k.replace('-','')]||IC.plus}));
-const NAV=['home','links','to-shoot','ready','lagi'];   /* 3 Dis 2026 (Mira, lakaran A3): 5 tab; Edit, VO, Editor, Published, Insight dalam Lagi + kad Home */   /* 28 Nov: Insight (data sosmed) dalam menu bawah */   /* 23 Nov: Ideas dalam Lagi, VO antara Shoot dan Edit */
+const NAV=['home','to-shoot','to-edit','ready','lagi'];   /* 3 Dis malam (Mira): Home, Shoot, Edit, To Publish + Lagi; Projects dalam Lagi */   /* 3 Dis 2026 (Mira, lakaran A3): 5 tab; Edit, VO, Editor, Published, Insight dalam Lagi + kad Home */   /* 28 Nov: Insight (data sosmed) dalam menu bawah */   /* 23 Nov: Ideas dalam Lagi, VO antara Shoot dan Edit */
 const navLabel=l=>l.replace('Ready to Publish','Ready').replace('Confirmed Projects','Projects');
 const TAB=Object.fromEntries(TABS_.map(t=>[t.k,t]));
 const STAGE_TAB={ideas:'ideas',toshoot:'to-shoot',shot:'shot',toedit:'to-edit',ready:'ready',published:'published'};

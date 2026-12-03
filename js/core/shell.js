@@ -14,8 +14,8 @@ function render(force){
   const ae=document.activeElement;
   if(!force&&ae&&ae.closest&&ae.closest('#main')&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)&&ae.type!=='checkbox'){renderPending=true;return}
   renderPending=false;const t=TAB[ui.view];
-  const nv=NAV.includes(ui.view)?ui.view:'lagi';
-  $('#nav').innerHTML=NAV.map(k=>TAB[k]).map(v=>`<a href="${v.k==='editor'?EDAPP:'#'+v.k}"${v.k==='editor'?' data-act="edGo"':''} class="${nv===v.k?'on':''}" style="--c:${v.c}"${nv===v.k&&NAV.includes(ui.view)?' aria-current="page"':''}>${v.ic}<span>${navLabel(v.l)}</span></a>`).join('');
+  const nv=NAV.includes(ui.view)?ui.view:ui.view==='shot'?'to-edit':'lagi';
+  $('#nav').innerHTML=NAV.map(k=>TAB[k]).map(v=>`<a href="${v.k==='editor'?EDAPP:'#'+v.k}"${v.k==='editor'?' data-act="edGo"':''} class="${nv===v.k?'on':''}" style="--c:${v.c}"${nv===v.k&&(NAV.includes(ui.view)||ui.view==='shot')?' aria-current="page"':''}>${v.ic}<span>${navLabel(v.l)}</span></a>`).join('');
   const on=$('#nav a.on');if(on&&force)on.scrollIntoView({inline:'center',block:'nearest'});
   const d=new Date();$('#today').textContent=HARI[d.getDay()]+', '+d.getDate()+' '+BULAN[d.getMonth()];
   const m=$('#main');m.style.setProperty('--c',t.c);
