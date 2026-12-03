@@ -2293,6 +2293,12 @@ def studio_jobs(sheet, cfg):
                 outp = brlib.job_disk_now(inp, sheet)
             elif j["type"] == "sorter_start":   # 3 Dis: Footage Sorter dah dibuang
                 raise RuntimeError("Footage Sorter dah dibuang")
+            elif re.match(r"^(pt|gm)_[a-z]+$", j["type"]):   # 3 Dis: PERTAMA (peta, kembar, pindah) + gambar iPhone (0 token)
+                mod = __import__("pertama" if j["type"].startswith("pt_") else "gambar")
+                fn = getattr(mod, "job_" + j["type"], None)
+                if not fn:
+                    raise RuntimeError("job tak dikenali: " + j["type"])
+                outp = fn(inp, sheet, cfg, sys.modules[__name__])
             elif j["type"] in ("car_scan", "car_make", "car_text"):   # carousel gambar 3:4 dari footage (car_text sahaja guna Claude)
                 import carousel
                 outp = getattr(carousel, "job_" + j["type"])(inp, sheet, cfg, sys.modules[__name__])
@@ -2468,6 +2474,12 @@ def main():
             ftapis.quick(sheet, sys.modules[__name__])   # 1 Dis: footage baru dalam folder 02. / 03. ditapis sendiri (0 token)
         except Exception as e:
             log.warning("ftapis gagal: %s", e)
+        try:
+            import pertama, gambar
+            pertama.quick(sheet)                      # 3 Dis: peta PERTAMA sejam sekali (thread sendiri)
+            gambar.quick(sheet, sys.modules[__name__])   # 3 Dis: grid gambar bulan lepas (1 hb), salin auto (7 hb)
+        except Exception as e:
+            log.warning("pertama/gambar gagal: %s", e)
         try:
             import rawfoot
             rawfoot.quick(sheet)        # raw footage projek published: salin ke PERTAMA, buang dari Mac lepas 30 hari (thread sendiri)

@@ -1204,3 +1204,30 @@ button.sellb.on.h:not(.sellg *){border-radius:999px}
 .totop svg{width:22px;height:22px;fill:none;stroke:#7a3b45;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 body.edapp .totop,body:has(#main .edlist) .totop{background:rgba(30,30,40,.9);border-color:rgba(255,255,255,.14)}body.edapp .totop svg,body:has(#main .edlist) .totop svg{stroke:#58c7d6}
 @media (prefers-reduced-motion:reduce){.totop{transition:none}}
+
+/* ---------- PERTAMA & Gambar (3 Dis 2026, pertama.js) ---------- */
+.ptfaces{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:10px;margin-top:10px}
+.ptface{border:2px solid transparent;background:rgba(255,255,255,.55);border-radius:14px;padding:6px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;font:inherit}
+.ptface span{width:64px;height:64px;border-radius:50%;background-repeat:no-repeat;display:block}
+.ptface b{font-size:11px;font-weight:500}
+.ptface.on{border-color:#C46A86;background:rgba(196,106,134,.12)}
+.ptface.on b{color:#C46A86}
+.ptbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0 10px}
+.ptbr{border:1.5px solid var(--tc);color:var(--tc);background:transparent;border-radius:999px;padding:4px 10px;font:inherit;font-size:12px;cursor:pointer;min-height:32px}
+.ptbr.on{background:var(--tc);color:#fff}
+.ptgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:3px;max-height:62vh;overflow-y:auto;border-radius:10px}
+.ptcell{aspect-ratio:1;border:0;border-radius:6px;background-color:#e9e2e4;background-repeat:no-repeat;position:relative;cursor:pointer;padding:0}
+.ptcell em{position:absolute;left:3px;bottom:3px;font-style:normal;font-size:9.5px;font-weight:600;color:#fff;background:var(--tc);border-radius:6px;padding:1px 5px}
+.ptcell.tk{box-shadow:inset 0 0 0 3px #C46A86}.ptcell.tw{box-shadow:inset 0 0 0 3px #5A7FA8}.ptcell.tb{box-shadow:inset 0 0 0 3px #9A8C7A;opacity:.6}.ptcell.ts{opacity:.45}
+.ptv{position:absolute;right:3px;top:3px;font-style:normal;font-size:9px;color:#fff;background:rgba(0,0,0,.55);border-radius:5px;padding:0 4px}
+.ptlist{display:flex;flex-direction:column;gap:2px}
+.ptrow{padding:6px 0 6px calc(var(--d)*16px);border-bottom:1px solid rgba(0,0,0,.06)}
+.ptrh{display:flex;justify-content:space-between;width:100%;border:0;background:none;font:inherit;padding:0;cursor:pointer;text-align:left;gap:10px}
+.ptnm{font-weight:500;overflow-wrap:anywhere}.ptgb{white-space:nowrap;font-variant-numeric:tabular-nums}
+.ptmeter{height:5px;border-radius:3px;background:rgba(0,0,0,.07);margin:4px 0 2px}.ptmeter i{display:block;height:100%;border-radius:3px;background:#7A6A8C}
+.ptdups{display:flex;flex-direction:column;gap:10px;margin:12px 0}
+.ptdup{border:1px solid rgba(0,0,0,.08);border-radius:12px;padding:10px;background:rgba(255,255,255,.5)}.ptdup.off{opacity:.55}
+.ptf{display:flex;gap:8px;align-items:flex-start;font-size:13px;margin-top:6px;overflow-wrap:anywhere}.ptf.keep span{color:var(--ok)}
+.ptplans{display:flex;flex-direction:column;gap:12px}.ptplan.done{opacity:.7}
+.ptstrip{width:100%;border-radius:8px;margin-top:8px;display:block}
+.ptsticky{position:sticky;bottom:calc(env(safe-area-inset-bottom,0px) + 70px);background:rgba(255,255,255,.85);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);padding:10px;border-radius:14px;margin-top:12px}
