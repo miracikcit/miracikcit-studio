@@ -6,6 +6,12 @@ function queue(path,fn){chains[path]=(chains[path]||Promise.resolve()).then(fn).
   else toast('Tak dapat simpan. Cuba lagi')})}
 function localSave(){try{localStorage.setItem('miracikcit-studio-v2',JSON.stringify(S))}catch(e){}}
 function localLoad(){try{const d=JSON.parse(localStorage.getItem('miracikcit-studio-v2')||'null');if(d)Object.assign(S,d)}catch(e){}}
+/* 3 Dis 2026: kerja auto yang MENULIS kad (autoAdvance, autoSheet, autoLinkFolders) hanya jalan selepas tarikan pertama dari Sheet.
+   Sebelum tu S datang dari cache phone (boleh lama berhari-hari) dan save() tulis seluruh doc, jadi perubahan dari peranti lain
+   tertimpa (3 Dis: kad BOYAMIC 2 balik ke Shoot). Semasa tarikan berjalan pun tak tulis (doc masuk satu-satu).
+   Selepas setiap tarikan yang bawa data baru (atau tarikan pertama yang berjaya), kerja auto dijalankan semula. */
+const freshData=()=>!(window.Studio&&Studio.fresh)||Studio.fresh();
+if(window.Studio&&Studio.afterPull)Studio.afterPull(()=>{if(mode!=='live')return;autoAdvance();autoLinkFolders()});
 function save(col,obj,silent){
   if(!obj.id)obj.id=uid();obj.updated=Date.now();if(!obj.created)obj.created=obj.updated;
   const arr=S[col];const i=arr.findIndex(x=>x.id===obj.id);if(i>=0)arr[i]=obj;else arr.push(obj);
@@ -22,9 +28,9 @@ async function initStore(){
   claude.use('sample').then(a=>{SAMPLE=a}).catch(()=>{});
   claude.use('dictation').then(a=>{DICT=a;render()}).catch(()=>{});
   if(!db){clearTimeout(timer);mode='local';localLoad();render();return}
-  DB=db;let got=0;const done=()=>{if(++got>=COLS.length&&mode!=='live'){mode='live';clearTimeout(timer);setTimeout(()=>{jobsFromSheet();autoAdvance();if(typeof jbResume==='function')jbResume()},800)}};
+  DB=db;let got=0;const done=()=>{if(++got>=COLS.length&&mode!=='live'){mode='live';clearTimeout(timer);setTimeout(()=>{jobsFromSheet();autoAdvance();autoLinkFolders();if(typeof jbResume==='function')jbResume()},800)}};
   COLS.forEach(col=>{let first=true;DB.collection(col).onSnapshot(snap=>{S[col]=snap.docs.map(d=>Object.assign({},d.data(),{id:d.id}));if(col==='brlib')S[col]=brMerge(S[col]);if(col==='broll')S[col]=S[col].filter(b=>BR_VO.test(String(b.key||b.project||'').split('/')[0]));if(first){first=false;done()}render()},()=>{clearTimeout(timer);mode='error';render()})});
-  ['folders','topost','toedit','toeditmarks','storage','finalsup','pubfoot','rawfoot','footinv','rawplan','rawhold','sorterrun','airdrop','edextra','sessions','kits','rasa','stickers','kitfonts','kitfav'].forEach(k=>DB.doc('sync/'+k).onSnapshot(snap=>{S.sync[k]=snap.exists?snap.data():null;render();if(k==='topost')autoAdvance()},()=>{}));
+  ['folders','topost','toedit','toeditmarks','storage','finalsup','pubfoot','rawfoot','footinv','rawplan','rawhold','sorterrun','airdrop','edextra','sessions','kits','rasa','stickers','kitfonts','kitfav'].forEach(k=>DB.doc('sync/'+k).onSnapshot(snap=>{S.sync[k]=snap.exists?snap.data():null;render();if(k==='topost')autoAdvance();if(k==='toedit'&&mode==='live')autoLinkFolders()},()=>{}));
   DB.doc('reference/editstyles').onSnapshot(snap=>{S.styles=snap.exists?snap.data():null;render()},()=>{});
   DB.doc('settings/main').onSnapshot(snap=>{S.settings=snap.exists?Object.assign({},snap.data()):null;render()},()=>{});
 }

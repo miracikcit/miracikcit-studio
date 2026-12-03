@@ -4,7 +4,9 @@ const SH={PRODUCTS:{range:'PRODUCTS!A1:Z',q:'PRODUCTS',sched:6,posted:10,acc:14,
 /* 24 Nov: lajur jadual posting (PRODUCTS U:Z, NON P:U): Tarikh, Masa, Akaun, Jenis, Produk, Status */
 const schOf=(r,c)=>({date:schDate(r[c]),time:String(r[c+1]||'').trim(),acc:String(r[c+2]||'').trim(),kind:String(r[c+3]||'').trim(),prod:String(r[c+4]||'').trim(),status:String(r[c+5]||'').trim()});
 function schDate(v){v=String(v||'').trim();let m=v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);if(m)return m[1]+'-'+m[2].padStart(2,'0')+'-'+m[3].padStart(2,'0');m=v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);if(m)return m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');return ''}
-const sheetRaw={PRODUCTS:null,NON:null};let sheetState='off',sheetErr=null,sheetAt=0;
+const sheetRaw={PRODUCTS:null,NON:null};
+/* 3 Dis 2026: data Sheet dari cache phone (storedAt 0) belum segar; autoSheet tulis ikut nombor baris, jadi tunggu data dari internet */
+const sheetLive={};const sheetIsLive=()=>Object.keys(sheetRaw).every(k=>!sheetRaw[k]||sheetLive[k]);let sheetState='off',sheetErr=null,sheetAt=0;
 const isT=v=>v===true||String(v).toUpperCase()==='TRUE';
 function parseSheet(){
   if(!sheetRaw.PRODUCTS&&!sheetRaw.NON)return null;
@@ -47,7 +49,7 @@ async function initSheet(){
   if(!MCP){sheetState='off';render();return}
   sheetState='loading';
   Object.entries(SH).forEach(([k,t])=>MCP.watchTool(GS,'get_values',{spreadsheetId:SHEET_ID,range:t.range},ev=>{
-    if(ev.type==='data'){sheetRaw[k]=(ev.result.payload||{}).values||[];sheetState='ok';sheetAt=(ev.result.cache&&ev.result.cache.storedAt)||Date.now();sheetErr=null;setTimeout(autoSheet,1500)}
+    if(ev.type==='data'){sheetRaw[k]=(ev.result.payload||{}).values||[];sheetLive[k]=!!(ev.result.cache&&ev.result.cache.storedAt);sheetState='ok';sheetAt=(ev.result.cache&&ev.result.cache.storedAt)||Date.now();sheetErr=null;setTimeout(autoSheet,1500)}
     else{sheetErr=ev.error&&ev.error.code;if(['needs_reauth','server_not_connected','blocked_by_policy','approval_required','not_in_manifest','not_granted','capability_disabled','selection_required','consent_required'].includes(sheetErr)){sheetRaw[k]=null;sheetState='err'}}
     render()},{refetchInterval:60000}));
   MCP.watchTool(GS,'get_values',{spreadsheetId:SHEET_ID,range:JOBS_RANGE},ev=>{if(ev.type==='data'){jobsRaw=(ev.result.payload||{}).values||[];jobsFromSheet()}},{refetchInterval:60000});

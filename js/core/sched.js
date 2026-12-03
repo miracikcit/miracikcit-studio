@@ -73,7 +73,7 @@ function schedWarn(plan,groups,now){now=now||new Date();const today=ymd(now),slo
 let schedBusy=false,schedAt=0,schedProg=null;
 async function schedRefresh(){
   const tabs=Object.keys(SH),rows=await Promise.all(tabs.map(tab=>sheetRead(SH[tab].range)));
-  tabs.forEach((tab,i)=>sheetRaw[tab]=rows[i])}
+  tabs.forEach((tab,i)=>{sheetRaw[tab]=rows[i];if(typeof sheetLive==='object')sheetLive[tab]=true})}
 async function autoSched(force){if(schedBusy||mode!=='live'||!MCP||!sheetRaw.PRODUCTS||!sheetRaw.NON)return;if(!force&&Date.now()-schedAt<120000)return;schedAt=Date.now();
   schedBusy=true;let n=0;
   try{await schedRefresh();const groups=parseSheet(),plan=schedPlan(groups);const tabs=Object.keys(SH);

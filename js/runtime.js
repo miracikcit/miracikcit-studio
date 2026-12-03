@@ -63,6 +63,7 @@
 
   let pulling = false, flushing = false, firstPull = null;
   let pullOk = false, pulledRes; const pulled = new Promise(r => { pulledRes = r; });   // editor PWA tunggu tarikan pertama
+  const afterPull = [];   // 3 Dis 2026: kerja auto app (autoAdvance, autoLinkFolders) jalan selepas tarikan siap, bukan di tengah
   async function pull() {
     if (pulling) return; pulling = true;
     try {
@@ -70,7 +71,9 @@
       const j = await call('pull', { since });
       const pending = new Set(outbox.map(w => w.p));
       j.docs.forEach(x => { if (!pending.has(x.p)) apply(x.p, x.d); since = Math.max(since, x.u); });
+      const kick = j.docs.length > 0 || !pullOk;
       persist(); setNet('ok'); pullOk = true;
+      if (kick) setTimeout(() => afterPull.forEach(f => { try { f(); } catch (e) { console.error(e); } }), 0);
     } catch (e) { setNet(e.code === 'unavailable' ? 'offline' : 'err'); }
     finally { pulling = false; }
   }
@@ -271,6 +274,8 @@
   window.Studio = {
     ready: () => gate().then(() => { firstPull = 'started'; pull().then(() => { firstPull = 'done'; pulledRes(pullOk); Object.keys(colSubs).forEach(emitCol); Object.keys(docSubs).forEach(emitDoc); }); }),
     lock() { lsSet('code', ''); location.reload(); },
-    pulled
+    pulled,
+    fresh: () => pullOk && !pulling,   /* 3 Dis 2026: true bila data dah ditarik dari Sheet sesi ni (bukan cache phone) dan tiada tarikan sedang berjalan */
+    afterPull: f => { afterPull.push(f); },
   };
 })();
