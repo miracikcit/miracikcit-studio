@@ -278,8 +278,11 @@ function trHomeChip(){if(!S.trials.length)return '';const set=trSet();const st=t
   return (bad?`<button type="button" class="tpchip w" data-act="trGo">Trial post failed</button>`:'')
     +`<button type="button" class="tpchip trchip" data-act="trPause">${set.paused?'▶ Resume trials':'❚❚ Pause trials'}</button>`}
 /* Kad Trial Reels di Home (3 Dis 2026, Mira): bulat merah bernombor = trial hari ni yang belum post. Hilang bila semua dah post. */
-function trHomeCard(){let n=0;try{n=trDue().length}catch(e){}if(!n)return '';
-  return `<button type="button" class="card glass trhome" data-act="trGo"><span class="trdot big" aria-hidden="true">${n}</span><span class="trtag">Trial Reels</span><strong>${n} belum post hari ni</strong><em>Tekan untuk senarai hari ni</em></button>`}
+function trHomeCard(){if(!S.trials.length)return '';let n=0,done=0,nx=null;
+  try{n=trDue().length;const today=ymd(new Date());const P=trPlan().filter(o=>o.k!=='feed90'&&!o.skip);done=P.filter(o=>o.posted&&o.date===today).length;nx=P.find(o=>!o.posted&&o.date>today)||null}catch(e){}
+  /* 3 Dis malam (Mira: "pastikan ada di home"): kad SENTIASA ada di Home. Bulat merah hanya bila ada yang belum post. */
+  if(n)return `<button type="button" class="card glass trhome" data-act="trGo"><span class="trdot big" aria-hidden="true">${n}</span><span class="trtag">Trial Reels</span><strong>${n} belum post hari ni</strong><em>Tekan untuk senarai hari ni</em></button>`;
+  return `<button type="button" class="card glass trhome ok" data-act="trGo"><span class="trtag">Trial Reels</span><strong>${done?'Semua '+done+' trial hari ni dah post ✓':'Tiada trial hari ni'}</strong><em>${nx?'Seterusnya: '+esc(tpDayLbl(nx.date)):'Tekan untuk tengok kad trial'}</em></button>`}
 A.trGo=()=>{const f=()=>{const c=document.getElementById('trtoday')||document.getElementById('trbox');if(c)c.scrollIntoView({behavior:'smooth',block:'start'})};
   if(location.hash.replace('#','')==='ready')f();else{go('ready');setTimeout(f,450)}};
 /* Post ke IG: salin caption + buka helaian kongsi DALAM ketikan yang sama (tiada await sebelum share) */
