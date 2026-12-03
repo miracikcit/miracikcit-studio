@@ -2066,7 +2066,7 @@ body > .fbpill { position: fixed; right: 10px; top: 10px; z-index: 60; padding: 
 .clashbox { background: rgba(255,90,80,.16); border: 1px solid var(--red); color: var(--fg); border-radius: 12px; padding: 9px 12px; font-size: 14px; margin-bottom: 8px; }
 .tab.clash::after { content: ""; position: absolute; top: 4px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--red); }
 </style>
-<link rel="stylesheet" href="../../ed-capcut.css?v=8ae4408dea">
+<link rel="stylesheet" href="../../ed-capcut.css?v=cca4511fb3">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="i-fback" viewBox="0 0 24 24"><path d="M15 6L7 12l8 6z" fill="currentColor"/><path d="M18 5v14"/></symbol>
@@ -2181,9 +2181,9 @@ body > .fbpill { position: fixed; right: 10px; top: 10px; z-index: 60; padding: 
 <audio id="vo" preload="metadata"></audio>
 <audio id="bgm" loop preload="none"></audio>
 
-<script src="../../../js/config.js?v=8ae4408dea"></script>
-<script src="../../../js/runtime.js?v=8ae4408dea"></script>
-<script src="../../ed-boot.js?v=8ae4408dea"></script>
+<script src="../../../js/config.js?v=cca4511fb3"></script>
+<script src="../../../js/runtime.js?v=cca4511fb3"></script>
+<script src="../../ed-boot.js?v=cca4511fb3"></script>
 <script>
 const T0 = performance.now(), DIAG = { id: Date.now().toString(36), ua: navigator.userAgent.slice(0, 120), w: innerWidth, marks: {}, long: [], taps: [] };
 const mark = n => { DIAG.marks[n] = Math.round(performance.now() - T0); };
@@ -4817,19 +4817,36 @@ function mkLoad() {
   if (!window.MK_BASE) return Promise.reject(new Error("tiada enjin"));
   MK.lib = (async () => {
     const m = await import(MK_BASE + "vision_bundle.mjs"), fs = await m.FilesetResolver.forVisionTasks(MK_BASE + "wasm");
-    return m.FaceLandmarker.createFromOptions(fs, { baseOptions: { modelAssetPath: MK_BASE + "face_landmarker.task", delegate: "CPU" }, runningMode: "IMAGE", numFaces: 1 });
+    return m.FaceLandmarker.createFromOptions(fs, { baseOptions: { modelAssetPath: MK_BASE + "face_landmarker.task", delegate: "CPU" }, runningMode: "IMAGE", numFaces: 1, minFaceDetectionConfidence: .4, minFacePresenceConfidence: .4 });
   })();
   MK.lib.catch(() => { MK.lib = null; });
   return MK.lib;
 }
 function mkQueue() { clearTimeout(MK.tm); if (playing || !window.MK_BASE || !mkOf(S.clips[curIdx])) return; MK.tm = setTimeout(mkScan, 140); }
+/* p81: cari muka pada frame pegun. Seluruh frame dulu; kalau gagal, petak 60% yang dizum 2x (muka kecil / separuh terlindung), petak paling dekat muka terakhir dulu.
+   Berhenti kalau imbasan baru bermula, video main atau sedang seek. Titik dipulangkan dalam koordinat frame penuh (0-1). */
+async function mkFind(lm, cv, W, H, n) {
+  const one = c => { try { const r = lm.detect(c); return (r.faceLandmarks && r.faceLandmarks[0]) || null; } catch (e) { return null; } };
+  const keep = P => { MK.last = [P[4].x, P[4].y]; return P; };
+  let P = one(cv); if (P) return keep(P);
+  const cw = Math.round(W * .6), ch = Math.round(H * .6), L = MK.last || [.5, .4], T = [];
+  for (const y of [0, (H - ch) >> 1, H - ch]) for (const x of [0, (W - cw) >> 1, W - cw]) T.push([x, y, Math.hypot(x + cw / 2 - L[0] * W, y + ch / 2 - L[1] * H)]);
+  T.sort((a, b) => a[2] - b[2]);
+  const z = MK.zc || (MK.zc = document.createElement("canvas")); z.width = cw * 2; z.height = ch * 2; const zx = z.getContext("2d"); if (!zx) return null; zx.imageSmoothingQuality = "high";
+  for (const [x, y] of T) {
+    await new Promise(r => setTimeout(r, 0)); if (n !== MK.n || playing || $("mv").seeking) return null;
+    zx.drawImage(cv, x, y, cw, ch, 0, 0, cw * 2, ch * 2); P = one(z);
+    if (P) return keep(P.map(q => ({ x: (x + q.x * cw) / W, y: (y + q.y * ch) / H, z: q.z })));
+  }
+  return null;
+}
 async function mkScan() {
   const v = $("mv"), n = ++MK.n; if (playing || v.readyState < 2 || v.seeking || !v.videoWidth) return;
   let lm; try { if (!MK.ready && !MK.told) { MK.told = 1; toast("Memuat makeup…"); } lm = await mkLoad(); MK.ready = 1; } catch (e) { if (!MK.bad) { MK.bad = 1; toast("Makeup tak dapat dimuat"); } return; }
   if (n !== MK.n || playing || v.seeking) return;
   const W = Math.min(720, v.videoWidth), H = Math.round(W * v.videoHeight / v.videoWidth), cv = MK.cv || (MK.cv = document.createElement("canvas")); cv.width = W; cv.height = H;
   const cx = cv.getContext("2d", { willReadFrequently: true }), at = v.currentTime, src = v.currentSrc; cx.drawImage(v, 0, 0, W, H);
-  let P = null; try { const r = lm.detect(cv); P = r.faceLandmarks && r.faceLandmarks[0]; } catch (e) {}
+  const P = await mkFind(lm, cv, W, H, n); if (n !== MK.n || playing || v.seeking || v.currentTime !== at) return;
   if (!P) { MK.pts = null; glDirty = 6; if (tab === "Warna" && grSeg === "mk") toast("Tiada muka pada frame ni"); return; }
   const X = i => P[i].x, Y = i => P[i].y, xs = MK_OVAL.map(X), ys = MK_OVAL.map(Y), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
   const fw = Math.max(.01, x1 - x0), pd = fw * .12, pdy = pd * W / H, rx = Math.max(0, x0 - pd), ry = Math.max(0, y0 - pdy), rw = Math.min(1, x1 + pd) - rx, rh = Math.min(1, y1 + pdy) - ry;
