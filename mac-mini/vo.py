@@ -1,7 +1,7 @@
 """Tab VO (Studio): Mira rakam VO terus dari phone, Mac mini bersihkan tanpa token.
 
 job vo_take: ambil rakaman (asset Drive), transkrip (whisper local), pecah ikut ayat, kumpul ayat yang diulang
-             (default simpan yang terakhir), tanda ayat yang Mira tekan "Ulang ayat tadi". Tulis ke vo/<id> status `semak`.
+             (3 Dis 2026: SEMUA ayat disimpan, ulangan / emm ditanda sahaja), tanda ayat yang Mira tekan "Ulang ayat tadi". Tulis ke vo/<id> status `semak`.
 job vo_save: potong ayat yang Mira simpan, buang senyap hujung depan/belakang setiap ayat, sambung ikut gap
              (tiada / sikit / asli), bersihkan bunyi latar + seragam kekuatan. Simpan VO.wav dalam folder projek
              (subfolder VO/), rakaman asal di VO/raw. (29 Nov: folder 41 / 28 dah tiada; VO kekal dalam folder projek.)
@@ -50,9 +50,9 @@ def group_segments(segs, marks):
         out.append({"s": round(s, 2), "e": round(e, 2), "t": t, "g": grp, "keep": True, "why": ""})
     for i, x in enumerate(out):
         if i + 1 < len(out) and out[i + 1]["g"] == x["g"]:
-            x["keep"], x["why"] = False, "ulang"
+            x["why"] = "ulang"   # 3 Dis 2026: VO tak dipotong (Mira 1 Dis); ulangan ditanda sahaja, Mira untick sendiri
         if FILLER.match(x["t"]):
-            x["keep"], x["why"] = False, "emm"
+            x["why"] = "emm"
     for m in marks or []:
         prev = [x for x in out if x["s"] < float(m)]
         if prev:

@@ -1,7 +1,7 @@
 /* ---------- VO (rakam VO terus dari phone) ----------
    Senarai video perlu VO = folder 02 SOFT SELL VO + 03 VLOG & RUMAH (sync/toedit) + doc vo/<id> status perlu (Claude tambah masa storyboard).
    Point penting (bukan skrip), Jangan sebut, sasaran saat. Rakam: butang "Ulang ayat tadi" tanda ayat sebelumnya untuk dibuang.
-   Mac mini (job vo_take) transkrip + kumpul ayat berulang (default simpan yang terakhir). Mira tick ayat, pilih gap,
+   Mac mini (job vo_take) transkrip + tanda ayat berulang (semua disimpan, 3 Dis 2026). Mira tick ayat, pilih gap,
    HANTAR (job vo_save): potong, buang senyap hujung, bersihkan bunyi, VO.wav ke folder projek (29 Nov: tiada pindah folder; shot list B-roll auto). */
 const VO_ST={perlu:['Perlu VO','var(--warn)'],proses:['Mac mini sedang dengar…','var(--c)'],semak:['Semak ayat','#5A8FB5'],simpan:['Sedang simpan…','var(--c)'],siap:['Siap','#4E9B63'],error:['Ralat','var(--bad)']};
 const voId=sub=>'vo-'+String(sub).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60);
@@ -37,7 +37,7 @@ function voReview(d){const segs=d.take.segs||[],gap=d.gap||'tiada';let lastG=-1;
   const rows=segs.map((x,i)=>{const grp=x.n>1&&x.g!==lastG;lastG=x.g;const end=x.n>1&&(i+1>=segs.length||segs[i+1].g!==x.g);
     return `${grp?`<div style="border:1px solid var(--line);border-radius:12px;padding:6px 8px;margin:8px 0"><p class="eyebrow" style="margin:2px 4px">Ulang ×${x.n}</p>`:''}
     <div class="rowh" style="align-items:center;gap:8px;padding:6px 4px"><button class="chip${x.keep?' on':''}" data-act="voTog" data-id="${esc(d.id)}" data-x="${i}" aria-pressed="${x.keep}" style="min-width:44px">${x.keep?'✓':'✗'}</button>
-    <span style="flex:1;${x.keep?'':'text-decoration:line-through;opacity:.5'}">${esc(x.t)}${x.why&&!x.keep?` <small class="meta">(${x.why==='tanda'?'kau tanda':x.why==='emm'?'emm':'ulang'})</small>`:''}</span>
+    <span style="flex:1;min-width:0;overflow-wrap:anywhere;${x.keep?'':'text-decoration:line-through;opacity:.5'}">${esc(x.t)}${x.why?` <small class="meta">(${x.why==='tanda'?'kau tanda':x.why==='emm'?'emm?':'mungkin ulang'})</small>`:''}</span>
     <button class="btn sm" data-act="voPlay" data-id="${esc(d.id)}" data-x="${i}" aria-label="Dengar">▶</button></div>${end?'</div>':''}`}).join('');
   return `<div class="card glass"><div class="rowh"><h3 style="margin:0">Semak ayat</h3><span class="meta">${d.take.dur||0} s → ±${voKeptDur(d).toFixed(1)} s</span></div>
     <p class="meta">Tekan ✓ / ✗ untuk simpan atau buang. Hujung depan dan belakang dipotong sendiri.</p>${rows}
