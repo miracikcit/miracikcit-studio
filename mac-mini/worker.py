@@ -889,7 +889,7 @@ def editor_autosync(sheet, files):
         elif pth.startswith("edpwa/") and d.get("files") and d.get("final") != "siap" and d.get("finStatus") != "proses":
             proj = (re.search(r"CLAUDE EDITS/[^/]+/([^/]+)", str(d.get("dir") or "")) or [None, ""])[1]
             fn = hit(proj, (d.get("created") or 0))
-            if fn and (d.get("finAt") or d.get("draft")):
+            if fn:   # 3 Dis 2026 (Mira): final dari sesi Claude (tanpa finAt/draf PWA) pun keluar dari senarai
                 d = dict(d, final="siap")
                 sheet.call("dset", path=pth, data=d); _edsync["docs"][pth] = d
                 log.info("Tab Editor: %s final (%s)", pth, fn)

@@ -160,7 +160,10 @@ function app(b) {
     case 'file_chunk': {   // video final ke phone, sekeping-sekeping (Google sekat fetch terus dari app)
       const f = DriveApp.getFileById(String(b.id));
       const ps = f.getParents(); let okp = false;
-      while (ps.hasNext()) if (ps.next().getName() === 'TO POST FINAL') { okp = true; break; }
+      // 3 Dis 2026: fail Trial Reels (TO POST FINAL/TRIAL REELS) pun dibenarkan, untuk butang Post ke IG
+      while (ps.hasNext()) { const pf = ps.next(); const pn = pf.getName();
+        if (pn === 'TO POST FINAL') { okp = true; break; }
+        if (pn === 'TRIAL REELS') { const gp = pf.getParents(); while (gp.hasNext()) if (gp.next().getName() === 'TO POST FINAL') okp = true; if (okp) break; } }
       if (!okp) return { ok: false, error: 'fail ni bukan video final' };
       const total = f.getSize(), start = Math.max(0, Number(b.start) || 0);
       const end = Math.min(total, start + Math.min(Number(b.len) || 8000000, 20000000)) - 1;

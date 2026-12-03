@@ -226,7 +226,7 @@ def gen_hooks(e, W, n=1, sheet=None, kind="baru"):
         if ap.get("avoid"):
             tambah += " ELAK corak ni (kalah): " + " | ".join(ap["avoid"][-4:]) + "."
         if kind == "c":
-            tambah += " Video ni kalah dalam 4 trial: tulis hook yang SANGAT berbeza, ikut gaya hook yang menang."
+            tambah += " Video ni kalah dalam trial sebelum ni: tulis hook yang SANGAT berbeza, ikut gaya hook yang menang."
         prompt = (f"Tulis {n} teks hook baru (maks 7 perkataan setiap satu) untuk dipapar di 2 saat pertama reel Instagram @miracikcit. "
                   "Suara Mira: rojak Melayu-English santai, punchy, cerita pengalaman sendiri, tak salesy, tiada emoji, tiada hashtag, "
                   "tiada 'anda' / 'korang pernah tak' / 'jom kita'. Setiap hook MESTI lain sudut dari hook yang dah ada dan dari satu sama lain."
@@ -245,18 +245,40 @@ def gen_hook(e, W, sheet=None):
     return h[0] if h else ""
 
 
-def _planned(sheet, cache={"t": 0, "v": set()}):
-    """Langkah (id|k) yang ada dalam trauto/plan app (7 hari ke depan)."""
+def _planned(sheet, cache={"t": 0, "v": set(), "c": set()}, want="v"):
+    """Langkah (id|k) yang ada dalam trauto/plan app (7 hari ke depan). want="c" = senarai needC app."""
     if sheet is None or NOUP:
         return set()
     if time.time() - cache["t"] > 240:
         try:
             p = sheet.call("dget", path="trauto/plan").get("doc") or {}
             cache["v"] = {"%s|%s" % (i.get("id"), i.get("k")) for i in p.get("items") or []}
+            cache["c"] = {str(x) for x in p.get("needC") or []}
         except Exception:
             pass
         cache["t"] = time.time()
-    return cache["v"]
+    return cache[want]
+
+
+def plan_c(sheet):
+    """3 Dis 2026 (Mira): B2 / B3 hanya untuk video berpotensi. App kira dari views bacaan Ahad (trauto/views):
+    Trial A dan B1 dua-dua bawah separuh biasa = id masuk `trauto/plan.needC` -> terus Trial C (hook gaya menang)."""
+    ids = _planned(sheet, want="c")
+    if not ids:
+        return
+    ch = []
+    with _lock:
+        st = load() or {}
+        for eid in ids:
+            e = st.get(eid)
+            if e and not (e.get("needC") or e.get("cleared") or e.get("gone")):
+                e["needC"] = True
+                ch.append(eid)
+        if ch:
+            save(st)
+    for eid in ch:
+        put(sheet, eid, st[eid])
+        log("Trial C diperlukan (A + B1 lemah)", eid)
 
 
 def doc_of(eid, e):
@@ -437,6 +459,10 @@ def quick(sheet, W):
                 sweep_posted(sheet)
             except Exception as ex:
                 log("sweep gagal", ex)
+            try:
+                plan_c(sheet)
+            except Exception as ex:
+                log("plan_c gagal", ex)
             st0 = json.dumps(load(), sort_keys=True)
             work(sheet, W)
             st = load() or {}
