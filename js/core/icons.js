@@ -29,7 +29,7 @@ IC.insight=P('<path d="M4 20h16"/><rect x="5.5" y="12" width="3" height="6" rx="
 const TABS_=[
  ['home','Home','#9A4F5D'],['ideas','Ideas','#C29A3C'],['links','Confirmed Projects','#5A8FB5'],['to-shoot','Shoot','#CF8A55'],['shot','Shot','#C2666A'],['to-edit','Edit','#8676BE'],
  ['ready','To Publish','#8A6A52'],['published','Published','#6B5548'],['caption','Caption','#B0704F'],['threads','Posting Gambar','#7A5C6E'],['jobs','Jobs','#A8763E'],
- ['editor','Editor','#9C6396'],['footage','Footage library','#9A8C7A'],['broll','B-Roll Picker','#B0704F'],['inspiration','Gaya','#4E3A2E'],['transcribe','Transcribe','#8C6A4F'],['media-kit','Media Kit','#B0937B'],['design','Design','#B5677A'],['vo','VO','#B5546B'],['insight','Insight','#6E6A9E'],['pertama','PERTAMA & Gambar','#7A6A8C'],['kalendar','Kalendar','#B07A3C'],['lagi','Lagi','#9A8C7A']
+ ['editor','Editor','#9C6396'],['footage','Footage library','#9A8C7A'],['inspiration','Gaya','#4E3A2E'],['transcribe','Transcribe','#8C6A4F'],['media-kit','Media Kit','#B0937B'],['design','Design','#B5677A'],['vo','VO','#B5546B'],['insight','Insight','#6E6A9E'],['pertama','PERTAMA & Gambar','#7A6A8C'],['kalendar','Kalendar','#B07A3C'],['lagi','Lagi','#9A8C7A']
 ].map(([k,l,c])=>({k,l,c,ic:IC[k==='vo'?'mic':k.replace('-','')]||IC.plus}));
 const NAV=['home','links','to-shoot','vo','to-edit','editor','ready','published','insight','lagi'];   /* 28 Nov: Insight (data sosmed) dalam menu bawah */   /* 23 Nov: Ideas dalam Lagi, VO antara Shoot dan Edit */
 const navLabel=l=>l.replace('Ready to Publish','Ready').replace('Confirmed Projects','Projects');

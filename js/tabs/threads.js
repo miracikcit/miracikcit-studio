@@ -28,7 +28,7 @@ function thRender(im,max,ratio){const c=thCrop(im.el,ratio||im.ratio);const k=Ma
 /* 27 Nov (Mira): tulisan + outline + doodle atas gambar, enjin dalam thdeco.js (0 token). */
 /* Tulisan setiap gambar berasingan (im.deco.t); null = ikut tulisan am (t.dtxt, atau point). */
 const thDecoText=im=>{const t=thUi();im=im||t.imgs[t.sel];return im&&im.deco.t!=null?im.deco.t:(t.dtxt!=null?t.dtxt:t.points)};
-const thDirty=()=>{if(ui.th){ui.th.keep=null;ui.th.dl=null;peSaveSoon()}};
+const thDirty=()=>{if(ui.th){ui.th.keep=null;ui.th.dl=null;peStoryClear(ui.th);peSaveSoon()}};
 /* Topeng subjek diminta SEKALI untuk gambar penuh (im.mk); medan setiap nisbah dipotong dalam phone, jadi saiz platform lain tak perlukan job baru. */
 function thF(im,key){key=key||im.ratio;if(im.mkS!=='ok'||!im.mk)return null;
   if(!im.F[key]){const c=thCrop(im.el,key),kx=(im.mk.naturalWidth||im.mk.width)/im.el.naturalWidth,ky=(im.mk.naturalHeight||im.mk.height)/im.el.naturalHeight,Hd=Math.round(300*c.sh/c.sw),cv=document.createElement('canvas');
@@ -82,6 +82,7 @@ function peEdit(){const t=thUi();const im=t.imgs[t.sel];if(!im)return peGambar()
   return `<div class="card big glass pe-ed">
     <div class="thstage pe-stage${t.lasso?' las':''}" style="${im.ratio!=='asal'?'aspect-ratio:'+im.ratio.replace(':','/'):''}">${dk.style?`<canvas id="thCv" class="thcv"></canvas>`:`<img id="thPrev" src="${im.url}" style="filter:${thFilter(im.e)};${im.ratio!=='asal'?'object-fit:cover;width:100%;height:100%':''}" alt="">${im.e.w<0?`<i class="thcool" style="opacity:${-im.e.w/100}"></i>`:''}`}${im.mkS==='busy'?`<span class="pill pe-busy" style="--pc:var(--c)"><i class="spin"></i>Cari bentuk <b id="thMkP">0</b>%</span>`:''}${t.lasso?`<span class="pill pe-busy" style="--pc:var(--c)">Lukis keliling benda tu</span>`:''}${dk.style&&im.mkS!=='busy'?`<div class="pe-pick"><button class="btn sm ${t.lasso?'solid tab':''}" data-act="peLasso">${IC.edit}${t.lasso?'Batal':'Pilih benda'}</button>${im.mkU&&!t.lasso?`<button class="btn sm" data-act="peAuto">Auto</button>`:''}</div>`:''}<button class="btn icon sm bad pe-del" data-act="thDelImg" aria-label="Buang gambar ni">${IC.trash}</button></div>
     ${many?`<div class="thrail pe-rail">${t.imgs.map((x,i)=>`<button class="thth ${i===t.sel?'on':''}" data-act="thSel" data-x="${i}" aria-label="Gambar ${i+1}">${plThumb(x)}</button>`).join('')}</div>`:''}
+    ${many&&(t.plU?.length||t.plR?.length)?`<div class="pl-ur pl-rail-undo"><button class="btn sm" data-act="plUndo"${t.plU?.length?'':' disabled'}>Undo</button><button class="btn sm" data-act="plRedo"${t.plR?.length?'':' disabled'}>Redo</button></div>`:''}
     ${plChips(im)}<div class="pe-dood"><button type="button" class="pe-dd ${!dk.style?'on':''}" data-act="thDeco" data-x="" aria-pressed="${!dk.style}"><img src="${im.url}" style="filter:${thFilter(im.e)}" alt=""><span>Tiada</span></button>${Object.entries(TD_STY).map(([k,s])=>`<button type="button" class="pe-dd ${dk.style===k?'on':''}" data-act="thDeco" data-x="${k}" aria-pressed="${dk.style===k}"><img data-pedd="${k}" src="${dd[k]||im.url}" alt=""><span>${s.l}</span></button>`).join('')}</div>
     <textarea class="inp pe-tx" id="thDtx" data-thf="dtxt" rows="1" placeholder="${many?'Tulisan gambar '+(t.sel+1)+'. ':''}Baris pertama = tajuk, baris lain = satu tulisan.">${esc(thDecoText(im))}</textarea>
     <details class="pe-more"${t.more?' open':''}><summary>Lain-lain</summary>
@@ -170,7 +171,7 @@ function pePosting(){const t=thUi();const st=thStyle();const n=t.plats.length;
     ${t.plats.includes('th')?`<div style="margin-top:10px">${chk(t.thread,'thThread','','Threads bersiri (lebih 500 aksara)')}</div>`:''}
     <label class="f" style="margin-top:10px"><span>Untuk produk</span><select class="inp" data-pesel="prod"><option value="">Bukan produk</option>${peProds().map(n=>`<option${t.prod===n?' selected':''}>${esc(n)}</option>`).join('')}${t.prod&&!peProds().includes(t.prod)?`<option selected>${esc(t.prod)}</option>`:''}</select></label>
     <div class="btns" style="margin-top:14px"><button class="btn ${t.points.trim()&&n?'solid tab':''}" data-act="thGen"${t.busy?' disabled':''}>${t.busy?`<i class="spin"></i>Sedang tulis <b id="peGenP">${peGenPct()}</b>%`:IC.ideas+'Tulis untuk '+n+' platform'}</button>${tok(peTok(),'caption setiap platform + tulisan gambar')}</div>
-    ${t.plats.includes('th')?`<div class="btns" style="margin-top:8px"><button class="btn sm" data-act="thMine">${IC.copy}Aku tulis sendiri · Copy & simpan</button>${tok(0)}</div>`:''}</div>`+peRes()+thStyleBox()}
+    ${t.plats.includes('th')?`<div class="btns" style="margin-top:8px"><button class="btn sm" data-act="thMine">${IC.copy}Aku tulis sendiri · Copy & simpan</button>${tok(0)}</div>`:''}</div>`+peStoryBox(t)+peRes()+thStyleBox()}
 function peBox(k,title){const t=thUi(),r=t.res,num=typeof k==='number',base=num?r.versions[k].text:r[k],txt=t.edit[k]??base,parts=num?thParts(txt):[txt],done=t.postIds[k];
   return `<div class="card glass" style="margin-top:12px"><div class="rowh" style="align-items:center"><span class="num">${title}</span>${done?`<span class="pill" style="--pc:var(--ok)">Dicopy</span>`:''}</div>
     <textarea class="inp" id="thOut${k}" data-thedit="${k}" rows="${Math.max(6,Math.ceil(txt.length/34)+2)}" style="margin-top:8px;font-size:15px;line-height:1.5">${esc(txt)}</textarea>
@@ -184,11 +185,12 @@ function peRes(){const t=thUi(),r=t.res;if(!r)return '';const ps=Object.keys(PE_
     `<div class="pe-act"><button class="btn" data-act="thGen" data-x="again"${t.busy?' disabled':''}>${t.busy?`<i class="spin"></i><b id="peGenP">${peGenPct()}</b>%`:IC.ideas+'Tulis semula'}</button><button class="btn solid tab" data-act="peStep" data-x="4">Seterusnya: Post</button></div>`}
 /* 4 · Post: satu baris setiap posting (Copy), gambar ikut saiz platform. */
 function pePost(){const t=thUi(),rows=peRows();
-  if(!rows.length)return `<div class="card big glass"><span class="num">4 · Post</span><div class="pe-act"><button class="btn solid tab" data-act="peStep" data-x="3">Tulis caption dulu</button></div></div>`;
+  if(!rows.length)return peStoryBox(t)+`<div class="card big glass"><span class="num">4 · Post</span><div class="pe-act"><button class="btn solid tab" data-act="peStep" data-x="3">Tulis caption dulu</button></div></div>`;
   const rs={};t.plats.forEach(p=>{const r=PE_PLAT[p].r;(rs[r]=rs[r]||[]).push(PE_PLAT[p].l)});
   return `<div class="card big glass"><div class="rowh" style="align-items:center"><span class="num">4 · Post</span><span class="meta">${rows.filter(r=>t.postIds[r.k]).length}/${rows.length} dicopy</span></div>
     ${rows.map(r=>`<div class="pe-row"><i class="pe-dot ${t.postIds[r.k]?'ok':''}"></i><span class="pe-l">${r.l}</span><button class="btn sm" data-act="peCopy" data-x="${r.k}">${IC.copy}${t.postIds[r.k]?'Copy lagi':'Copy'}</button></div>`).join('')}
-    <div class="pe-act"><button class="btn solid tab" id="peSendB" data-act="peSend"${t.sending?' disabled':''}>${t.sending?'<i class="spin"></i>Hantar 1%':IC.next+'Hantar ke To Publish'}</button></div>
+    ${peStoryBox(t,true)}
+    <div class="pe-act"><button class="btn solid tab" id="peSendB" data-act="peSend"${t.sending||t.story?.busy?' disabled':''}>${t.sending?'<i class="spin"></i>Hantar 1%':IC.next+'Hantar ke To Publish'}</button></div>
     <p class="meta" style="margin:8px 0 0">App pilih hari yang video tak cukup${rows.filter(r=>r.p==='th').length>1?'. Threads versi 2 dan 3 dapat hari berikutnya':''}.${t.prod?' Produk: '+esc(t.prod)+'.':''}</p></div>`+
     (t.imgs.length?`<div class="card glass" style="margin-top:12px"><div class="rowh" style="align-items:center"><span class="num">Gambar ikut saiz</span>${tok(0)}</div>
     ${Object.entries(rs).map(([r,ls])=>`<div class="pe-row"><b class="thno">${r}</b><span class="pe-l">${ls.join(' · ')}</span><button class="btn sm" data-act="peDl" data-x="${r}">${peDlLab(r)}</button></div>`).join('')}</div>`:'')}
@@ -198,13 +200,14 @@ const peProds=()=>{const out=new Set();try{(parseSheet()||[]).filter(g=>g.tab===
 document.addEventListener('change',e=>{const el=e.target;if(el.dataset&&el.dataset.pesel==='prod'&&ui.th){ui.th.prod=el.value;peSaveSoon()}});
 function peKeepRow(k,no){const t=thUi(),txt=peTxt(k);if(!txt)return;const num=typeof k==='number',base=num?t.res.versions[k].text:t.res[k],o=t.postIds[k]&&get('threads',t.postIds[k])||{no,pe:1};
   const p=save('threads',Object.assign({},o,{points:t.points.trim(),tone:t.tone,draft:base,final:txt,edited:txt!==String(base).trim()},num?{day:k+1}:{plat:k}),true);t.postIds[k]=p.id}
-A.peSend=async()=>{const t=thUi(),rows=peRows();if(!rows.length||t.sending)return;t.sending=true;const set=p=>{const b=$('#peSendB');if(b){b.disabled=true;b.innerHTML=`<i class="spin"></i>Hantar ${p}%`}};set(1);
-  try{const imgs={},live=ASSETS&&mode==='live',rs=[...new Set(t.plats.map(p=>PE_PLAT[p].r))],no=thNextNo(),dir='P-'+String(no).padStart(3,'0');
-    if(t.imgs.length&&live){await tdFonts();await peWmReady();const tot=rs.length*t.imgs.length;let n=0;
+A.peSend=async()=>{const t=thUi(),rows=peRows();if(!rows.length||t.sending||t.story?.busy)return;t.sending=true;const set=p=>{const b=$('#peSendB');if(b){b.disabled=true;b.innerHTML=`<i class="spin"></i>Hantar ${p}%`}};set(1);
+  try{const imgs={},live=ASSETS&&mode==='live',rs=[...new Set(t.plats.map(p=>PE_PLAT[p].r))],stories=t.story?.files||[],story=[],no=thNextNo(),dir='P-'+String(no).padStart(3,'0');
+    if(t.imgs.length&&live){await tdFonts();await peWmReady();const tot=rs.length*t.imgs.length+stories.length;let n=0;
       for(const r of rs){imgs[r]=[];for(const im of t.imgs){const b=await new Promise(z=>peWm(thCompose(im,1440,r)).toBlob(z,'image/jpeg',.88));
-        imgs[r].push((await ASSETS.upload(new File([b],dir+'-'+r.replace(':','x')+'-'+(imgs[r].length+1)+'.jpg',{type:'image/jpeg'}),'PHOTO POSTS/'+dir)).id);set(Math.max(1,Math.round(++n/tot*94)))}}}
+        imgs[r].push((await ASSETS.upload(new File([b],dir+'-'+r.replace(':','x')+'-'+(imgs[r].length+1)+'.jpg',{type:'image/jpeg'}),'PHOTO POSTS/'+dir)).id);set(Math.max(1,Math.round(++n/tot*94)))}}
+      for(const file of stories){story.push((await ASSETS.upload(file,'PHOTO POSTS/'+dir)).id);set(Math.round(++n/tot*94))}}
     const mk=r=>({k:String(r.k),p:r.p,v:typeof r.k==='number'?r.k+1:0,text:peTxt(r.k),ok:false,link:''});
-    const units=[{rows:rows.filter(r=>r.p!=='th'||r.k===0).map(mk)}];rows.filter(r=>r.p==='th'&&r.k>0).forEach(r=>units.push({rows:[mk(r)]}));
+    const units=[{rows:rows.filter(r=>r.p!=='th'||r.k===0).map(mk)}];if(story.length)units[0].story=story;rows.filter(r=>r.p==='th'&&r.k>0).forEach(r=>units.push({rows:[mk(r)]}));
     rows.forEach(r=>peKeepRow(r.k,no));
     const th=t.imgs[0]&&t.imgs[0].el.naturalWidth?thCompose(t.imgs[0],160).toDataURL('image/jpeg',.6):'';
     save('photos',{id:'ph'+uid(),no,title:String(thDecoText(t.imgs[0])||t.points).split('\n')[0].trim().slice(0,60),prod:t.prod||'',item:t.itemId||'',created:Date.now(),th,imgs,units:units.filter(u=>u.rows.length).map(u=>Object.assign({date:'',time:'',acc:'',fixed:false},u))},true);
@@ -223,7 +226,7 @@ A.peCarGo=async el=>{const L=ui.peCarSel||[];if(!L.length){toast('Ketik gambar d
   try{for(let i=0;i<L.length;i++){el.innerHTML=`<i class="spin"></i>${Math.round(i/L.length*100)}%`;const r=await fetch('https://lh3.googleusercontent.com/d/'+L[i]+'=w2000',{referrerPolicy:'no-referrer'});if(!r.ok)throw new Error('http');fs.push(new File([await r.blob()],'video-'+(i+1)+'.jpg',{type:'image/jpeg'}))}
     closeModal();thAddImgs(fs)}
   catch(e){el.disabled=false;el.textContent='Masukkan';toast('Tak dapat ambil gambar dari Drive')}};
-A.pePlat=el=>{const t=thUi(),k=el.dataset.x,i=t.plats.indexOf(k);if(i<0)t.plats=Object.keys(PE_PLAT).filter(p=>p===k||t.plats.includes(p));else t.plats.splice(i,1);render(true);peSaveSoon()};
+A.pePlat=el=>{const t=thUi(),k=el.dataset.x,i=t.plats.indexOf(k);if(i<0)t.plats=Object.keys(PE_PLAT).filter(p=>p===k||t.plats.includes(p));else t.plats.splice(i,1);if(t.story?.ratio!==peStoryRatio(t))peStoryClear(t);render(true);peSaveSoon()};
 A.peRp=el=>{thUi().rp=el.dataset.x;render(true)};
 const thCountTxt=parts=>parts.length>1?parts.map((p,i)=>`Post ${i+1}: ${p.length}`).join(' · '):`${(parts[0]||'').length}/${TH_MAX} aksara${(parts[0]||'').length>TH_MAX?' · terlebih, tanda thread bersiri':''}`;
 document.addEventListener('input',e=>{const el=e.target;if(!el.dataset)return;const t=ui.th;if(!t)return;
@@ -271,7 +274,7 @@ function peDrList(){const L=ui.peDr||[];
   if(!L.length)return `<div class="card glass"><p class="meta" style="margin:0 0 12px">Tiada draf.</p><button class="btn solid tab" data-act="peNew">${IC.plus}Posting baru</button></div>`;
   return `<div class="list">${L.map(d=>{const n=(d.imgs||[]).length,ti=String(d.dtxt||d.points||'').split('\n')[0].trim()||'Tanpa tajuk';
     return `<div class="col card glass"><div class="rowh" style="align-items:center;gap:10px">${d.th?`<img class="thlth" src="${d.th}" alt="">`:''}<button type="button" class="pe-drb" data-act="peOpen" data-id="${d.id}"><h3>${esc(ti)}</h3><span class="meta">${fmtD(d.updated)} · ${n} gambar · langkah ${d.step||1}: ${PE_STEP[(d.step||1)-1]}${d.id===thUi().did?' · sedang dibuka':''}</span></button><button class="btn icon sm bad" data-act="peDDel" data-id="${d.id}" aria-label="Buang draf">${IC.trash}</button></div></div>`}).join('')}</div>`}
-const peClear=()=>{const o=ui.th;if(o){clearTimeout(o._sv);o.imgs.forEach(x=>URL.revokeObjectURL(x.url))}ui.th=null;return thUi()};
+const peClear=()=>{const o=ui.th;if(o){clearTimeout(o._sv);peStoryClear(o);o.imgs.forEach(x=>URL.revokeObjectURL(x.url))}ui.th=null;return thUi()};
 A.peNew=async()=>{await peSave();peClear();render(true);window.scrollTo(0,0)};
 A.peOpen=async el=>{await peSave();const d=(ui.peDr||[]).find(x=>x.id===el.dataset.id);if(!d)return;const t=peClear();
   Object.assign(t,{did:d.id,prod:d.prod||'',itemId:d.itemId||'',points:d.points||'',tone:d.tone||'Auto',thread:!!d.thread,plats:d.plats||['th','fb'],rp:d.rp||'th',dtxt:d.dtxt==null?null:d.dtxt,dtxtMine:!!d.dtxtMine,res:d.res||null,edit:d.edit||{},postIds:d.postIds||{},step:d.step||1,sel:d.sel||0});
@@ -398,6 +401,23 @@ A.thShotOld=()=>pickFile('image/*',async fs=>{const t=thUi();if(!ASSETS||!window
 const PE_WM=new Image();let peWmP=null;
 const peWmReady=()=>peWmP||(peWmP=new Promise(z=>{if(PE_WM.complete&&PE_WM.naturalWidth)return z();PE_WM.onload=()=>z();PE_WM.onerror=()=>z();PE_WM.src='icons/watermark-miracikcit.png'}));
 function peWm(cv){if(!PE_WM.naturalWidth)return cv;const s=cv.width/1080,z=514*s;cv.getContext('2d').drawImage(PE_WM,(cv.width-z)/2,cv.height-400*s,z,z);return cv}
+/* Fasa D: Story dibuat pada peranti. Simpan JPEG dan URL pratonton untuk sesi ini. */
+const peStoryRatio=t=>t.plats.some(p=>p==='ig'||p==='fb')?'4:5':t.plats.includes('th')?'3:4':t.plats.includes('tt')?'9:16':'4:5';
+function peStoryClear(t){t.story?.urls?.forEach(u=>URL.revokeObjectURL(u));t.story=null}
+function peStoryBox(t,inline){if(!t.imgs.length)return '';const d=t.story;return `<div class="pe-story${inline?'':' card glass'}"><div class="pe-story-actions"><button class="btn" data-act="peStory"${t.sending||d?.busy?' disabled':''}>${d?.busy?`<i class="spin"></i>Jana <b id="peStoryP">${d.p}%</b>`:'Jadikan story'} <span class="pe-story-token">0 token</span></button>${d?.files?`<button class="btn" data-act="peStoryDl"${d.downloading?' disabled':''}>Muat turun semua</button>`:''}</div>${d?.urls?`<div class="pe-story-rail">${d.urls.map((u,i)=>`<img src="${u}" alt="Story ${i+1}">`).join('')}</div>`:''}</div>`}
+/* 3 Dis (Claude): kecilkan separuh demi separuh dulu. Terus 1440 -> 124 px buat corak halus (jalur, tekstur) jadi jalur besar yang kabur tak hilang. */
+function peShrink(src,w){let c=src;while(c.width/2>=w){const n=document.createElement('canvas');n.width=Math.round(c.width/2);n.height=Math.round(c.height/2);const g=n.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(c,0,0,n.width,n.height);c=n}return c}
+function peStoryBlur(source,x){/* 3 Dis (Claude): latar 27×48 (+ tepi 4 px dibuang), 1 px = 40 px sebenar. Kabur 5 titik RAPAT dua pusingan (±55 px), besarkan dua peringkat. Titik jarang dulu biar jalur halus lolos. */
+  const W=35,H=56,P=4,a=document.createElement('canvas'),b=document.createElement('canvas');a.width=b.width=W;a.height=b.height=H;const ga=a.getContext('2d'),gb=b.getContext('2d'),k=Math.max(W/source.width,H/source.height),w=source.width*k,h=source.height*k;ga.imageSmoothingQuality='high';ga.drawImage(peShrink(source,w),(W-w)/2,(H-h)/2,w,h);
+  const wt=[1,4,6,4,1],pass=(src,dst,dx,dy)=>{dst.clearRect(0,0,W,H);let sum=0;for(let i=0;i<5;i++){sum+=wt[i];dst.globalAlpha=wt[i]/sum;dst.drawImage(src,(i-2)*dx,(i-2)*dy)}dst.globalAlpha=1};for(let r=0;r<2;r++){pass(a,gb,1,0);pass(b,ga,0,1)}
+  const m=document.createElement('canvas');m.width=270;m.height=480;const gm=m.getContext('2d');gm.imageSmoothingQuality='high';gm.drawImage(a,P,P,W-2*P,H-2*P,0,0,270,480);x.imageSmoothingQuality='high';x.drawImage(m,0,0,1080,1920);x.fillStyle='rgba(0,0,0,.22)';x.fillRect(0,0,1080,1920)}
+function peStoryCanvas(im,ratio){const front=thCompose(im,1440,ratio),cv=document.createElement('canvas');cv.width=1080;cv.height=1920;const x=cv.getContext('2d');peStoryBlur(front,x);peWm(front);const k=Math.min(960/front.width,1330/front.height),w=front.width*k,h=front.height*k;x.drawImage(front,(1080-w)/2,250+(1330-h)/2,w,h);return cv}
+A.peStory=async()=>{const t=thUi();if(!t.imgs.length||t.sending||t.story?.busy)return;peStoryClear(t);const d=t.story={busy:true,p:0,ratio:peStoryRatio(t)},slides=t.imgs.slice(),files=[];render(true);
+  try{await tdFonts();await peWmReady();for(const im of slides){if(t.story!==d||ui.th!==t)return;const cv=peStoryCanvas(im,d.ratio),blob=await new Promise(z=>cv.toBlob(z,'image/jpeg',.9));cv.width=cv.height=0;if(!blob)throw new Error('JPEG');files.push(new File([blob],'story_'+String(files.length+1).padStart(2,'0')+'.jpg',{type:'image/jpeg'}));d.p=Math.round(files.length/slides.length*100);const p=$('#peStoryP');if(p)p.textContent=d.p+'%'}
+    if(t.story!==d||ui.th!==t)return;d.files=files;d.urls=files.map(f=>URL.createObjectURL(f));d.busy=false;render(true)}
+  catch(e){if(t.story===d&&ui.th===t){peStoryClear(t);render(true);toast('Tak dapat jana story. Cuba lagi')}}};
+A.peStoryDl=async el=>{const d=thUi().story;if(!d?.files||d.downloading)return;d.downloading=el.disabled=true;try{await peGive(d.files)}finally{d.downloading=el.disabled=false}};
+
 
 /* ---------- Draf auto dari folder GAMBAR (29 Nov 2026, Fasa 3) ----------
    Worker phauto.py (auto lepas AirDrop / upload gambar G1-G5 untuk folder 01 / 02, atau job ph_auto): gambar ke Drive PHOTO DRAF/<produk>,

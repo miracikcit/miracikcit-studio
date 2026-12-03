@@ -127,7 +127,23 @@ function plPickCell(i){const t=thUi(),im=t.imgs[t.sel];pickFile('image/*',f=>{co
 A.plAddText=()=>{const t=thUi();if(t.imgs.length>=10)return toast('Maksimum 10 slide');const c=document.createElement('canvas');c.width=1080;c.height=1350;const x=c.getContext('2d');x.fillStyle=plGaya().bg;x.fillRect(0,0,1080,1350);
   c.toBlob(b=>{thAddImgs([new File([b],'slide-teks.png',{type:'image/png'})]);const im=t.imgs[t.imgs.length-1];if(!im)return;im.pre='asli';im.e=Object.assign({},TH_PRE.asli);im.ratio='4:5';im.deco.t='';
     im.deco.L=plDef('text',im);im.deco.L.blank=1;t.sel=t.imgs.length-1;t.step=2;thDirty();render(true)},'image/png')};
-A.plMove=el=>{const t=thUi(),i=t.sel,j=i+(+el.dataset.x);if(j<0||j>=t.imgs.length)return;[t.imgs[i],t.imgs[j]]=[t.imgs[j],t.imgs[i]];t.sel=j;thDirty();render(true)};
+function plReorder(t,i,j){if(i===j||i<0||j<0||j>=t.imgs.length)return;const u=t.plU=t.plU||[];u.push(plSnapAll());if(u.length>40)u.shift();t.plR=[];t.imgs.splice(j,0,t.imgs.splice(i,1)[0]);t.sel=j;t.lasso=false;t.plSel=null;t.plCrop=null;t.plEdit=null;thDirty();render(true)}
+A.plMove=el=>{const t=thUi();plReorder(t,t.sel,t.sel+(+el.dataset.x))};
+
+let plRailDrag=null,plRailClick=false;
+function plRailDown(e){if(plRailDrag&&e.pointerType==='touch'&&!e.isPrimary){plRailEnd();return}if(!e.isPrimary||e.button!==0)return;plRailClick=false;const btn=e.target.closest('.pe-rail .thth[data-act="thSel"]');if(!btn||!ui.th||ui.th.imgs.length<2)return;const t=ui.th,i=+btn.dataset.x,d=plRailDrag={btn,rail:btn.parentElement,t,im:t.imgs[i],i,j:i,id:e.pointerId,x:e.clientX,y:e.clientY};d.timer=setTimeout(()=>{if(plRailDrag!==d||!btn.isConnected)return;const r=btn.getBoundingClientRect();d.ghost=btn.cloneNode(true);d.ghost.removeAttribute('data-act');d.ghost.setAttribute('aria-hidden','true');d.ghost.tabIndex=-1;d.ghost.classList.add('pl-lift');d.ghost.style.cssText='width:'+r.width+'px;height:'+r.height+'px';document.body.append(d.ghost);window.plHold=true;btn.setPointerCapture(d.id);d.rail.classList.add('pl-dragging');btn.classList.add('pl-drag-src');plRailFrame(d)},450)}
+function plRailFrame(d){if(!d.btn.isConnected){plRailEnd();return}d.ghost.style.left=d.x+'px';d.ghost.style.top=d.y+'px';const r=d.rail.getBoundingClientRect();if(d.x<r.left+24)d.rail.scrollLeft-=6;else if(d.x>r.right-24)d.rail.scrollLeft+=6;plRailFrameTarget(d,d.x);d.rail.querySelectorAll('[data-act="thSel"]').forEach(b=>b.classList.toggle('pl-drop',d.i!==d.j&&+b.dataset.x===d.j));d.frame=requestAnimationFrame(()=>plRailFrame(d))}
+function plRailMove(e){const d=plRailDrag;if(!d||d.id!==e.pointerId)return;if(!d.ghost&&Math.hypot(e.clientX-d.x,e.clientY-d.y)>8){plRailEnd();return}if(d.ghost){d.x=e.clientX;d.y=e.clientY;if(e.cancelable)e.preventDefault()}}
+function plRailEnd(e){const d=plRailDrag;if(!d||(e&&e.pointerId!==d.id))return;plRailDrag=null;clearTimeout(d.timer);if(!d.ghost)return;plRailClick=true;window.plHold=false;cancelAnimationFrame(d.frame);d.ghost.remove();d.rail.classList.remove('pl-dragging');d.btn.classList.remove('pl-drag-src');d.rail.querySelector('.pl-drop')?.classList.remove('pl-drop');if(d.btn.hasPointerCapture(d.id))d.btn.releasePointerCapture(d.id);if(e?.type==='pointerup'&&ui.th===d.t&&d.t.imgs[d.i]===d.im){plRailFrameTarget(d,e.clientX);if(d.i!==d.j){plReorder(d.t,d.i,d.j);return}}if(renderPending)render(true)}
+function plRailFrameTarget(d,x){let dist=Infinity;d.rail.querySelectorAll('[data-act="thSel"]').forEach(b=>{const r=b.getBoundingClientRect(),dx=Math.abs(x-r.left-r.width/2);if(dx<dist){dist=dx;d.j=+b.dataset.x}})}
+document.addEventListener('pointerdown',plRailDown);
+document.addEventListener('pointermove',plRailMove,{passive:false});
+['pointerup','pointercancel','lostpointercapture'].forEach(k=>document.addEventListener(k,plRailEnd));
+document.addEventListener('touchmove',e=>{if(plRailDrag?.ghost&&e.cancelable)e.preventDefault()},{capture:true,passive:false});
+document.addEventListener('contextmenu',e=>{if(plRailDrag&&e.target.closest('.pe-rail'))e.preventDefault()});
+document.addEventListener('dragstart',e=>{if(plRailDrag&&e.target.closest('.pe-rail'))e.preventDefault()});
+document.addEventListener('click',e=>{if(plRailClick&&e.detail){plRailClick=false;e.preventDefault();e.stopImmediatePropagation()}},true);
+
 
 /* ---------- skrin Edit (mod layout) ---------- */
 function plChips(im){const k=plOn(im)?im.deco.L.k:'';return `<div class="pl-chips" role="group" aria-label="Layout slide"><button type="button" class="pl-chip ${!k?'on':''}" data-act="plLay" data-x="">Doodle</button>${Object.entries(PL_LAY).map(([x,l])=>`<button type="button" class="pl-chip ${k===x?'on':''}" data-act="plLay" data-x="${x}">${l}</button>`).join('')}</div>`}

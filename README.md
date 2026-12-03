@@ -15,7 +15,7 @@ Tiada rahsia dalam repo ni. Kunci worker dan kod rahsia Studio disimpan dalam Sc
 
 Satu hala: **Rujukan** (dump apa yang Mira suka) → **Design** (edit gambar ikut templat, 0 token) → **Posting Gambar** (tulis ayat untuk Threads, IG, FB, TikTok). Caption (video produk) kekal tab sendiri.
 
-- `js/tabs/rujukan.js` : tab Rujukan (dulu Copy Style + Inspiration). Dump gambar (board) / video / link (Resipi reel, aliran `gaya.js`). Segmen Templat: pilih rujukan + nota > "Minta jadi templat" (job `tpl_req`, doc `kitreq/<id>`).
+- `js/tabs/rujukan.js` : tab Rujukan (dulu Copy Style + Inspiration). Dump gambar (board) / video / link (Resipi reel, aliran `gaya.js`). Segmen Templat: templat Design yang dah ada + upload sticker PNG ("Minta jadi templat" dibuang 3 Dis 2026; gaya teks baru = segmen Set › Jadikan Set).
 - `js/tabs/design.js` : tab Design (koleksi `design`, doc `design/<id>`; berasingan dari carousel footage dalam Published yang guna `carousel/<id>`) (format Carousel / Single / Cover reel / Warna, templat Kit Gaya atau Kolaj rawak, tulisan pilihan, kunci slide, Shuffle, versi lama, Hantar ke Posting Gambar: gambar masuk Photo Editor terus ke langkah 3 Posting; juga butang Dari Design di langkah 1). Senarai kit dari doc `sync/kits`.
 - `js/tabs/threads.js` : tab Posting Gambar (dulu Threads). Tiada edit gambar; terima gambar dari Design; pilih platform; belajar gaya ayat kekal.
 - `mac-mini/design.py` : job `design` (jana), `ed_cover`, `ref_tag`, `stk_save`, `kit_fonts` dan `tpl_req` (muat turun rujukan ke `kit-requests/<id>/`, buka sesi Claude Code yang tambah kit baru).

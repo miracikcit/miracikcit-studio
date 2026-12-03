@@ -356,7 +356,7 @@ def quick(sheet):
     def run():
         _busy.set()
         try:
-            for f in (refresh_broll, publish_library, storage, disk_run):
+            for f in (storage, disk_run):   # 3 Dis 2026: refresh_broll / publish_library (Picker) dibuang
                 try:
                     f(sheet)
                 except Exception:

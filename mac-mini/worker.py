@@ -2315,12 +2315,11 @@ def studio_jobs(sheet, cfg):
                 outp = run_ocr(inp.get("file", ""), sheet)
             elif j["type"] == "subjek":
                 outp = run_subjek(inp.get("file", ""), sheet)
-            elif j["type"] in ("broll_done", "best_done", "broll_start"):
+            elif j["type"] == "best_done":   # klip terbaik TO HARD DRIVE (bukan Picker), kekal
                 import footage
-                outp = getattr(footage, "job_" + j["type"])(inp, sheet, drive_upload)
-            elif j["type"] == "brtag":
-                import brlib
-                outp = brlib.job_brtag(inp, sheet)
+                outp = footage.job_best_done(inp, sheet, drive_upload)
+            elif j["type"] in ("broll_done", "broll_start", "brtag"):
+                raise RuntimeError("B-Roll Picker dah dibuang (3 Dis 2026). Guna Tapis footage dalam app Editor.")
             elif j["type"] == "disk_now":
                 import brlib
                 outp = brlib.job_disk_now(inp, sheet)
@@ -2420,9 +2419,8 @@ def studio_jobs(sheet, cfg):
             elif j["type"] == "gset_make":  # Studio > Gaya > Jadikan Set: Claude baca satu screenshot, warna dari piksel
                 import gset
                 outp = gset.run_gset_make(inp, sheet, cfg, sys.modules[__name__])
-            elif j["type"] == "tpl_req":    # Studio > Rujukan > Minta jadi templat (sesi Claude Code)
-                import design
-                outp = design.run_tpl_req(inp, sheet, cfg, sys.modules[__name__])
+            elif j["type"] == "tpl_req":    # 3 Dis 2026: "Minta jadi templat" dibuang dari Studio (Mira); job lama tak buka sesi Claude
+                raise RuntimeError("Minta jadi templat dah dibuang (3 Dis 2026). Gaya teks baru: Studio > Gaya > Set > Jadikan Set.")
             elif j["type"] in ("ig_retry", "ig_manual", "ig_learn"):   # Trial Reels Auto: Cuba lagi / Post sendiri / laporan sekarang
                 import igpost
                 outp = getattr(igpost, "job_" + j["type"])(inp, sheet, cfg, sys.modules[__name__])

@@ -68,7 +68,6 @@ function busyList(){const L=[],now=Date.now();const add=(name,pct,go,sub)=>L.pus
     if(g.status==='scan'&&(g.step!=='upload'||u))add('Copy Style · '+(g.name||g.srcName||'video'),u?u.pct:g.pct,'inspiration',u?'Upload':g.step==='analyse'?'Analisis':'Download');
     (g.looks||[]).forEach(l=>{if(l.st==='bina')add('Rupa · '+(l.name||''),l.pct,'inspiration','Bina contoh')});
     if(g.fix&&g.fix.st==='proses'&&now-(g.fix.at||0)<10*60000)add('Copy Style · '+(g.name||''),null,'inspiration','Betulkan')});
-  S.broll.forEach(b=>{const e=b.exp||{};if(b.status==='precut')add('B-roll · '+b.name,b.progress||0,'to-edit','Pre-cut');else if(b.status==='backup')add('B-roll · '+b.name,null,'to-edit','Simpan');else if(e.running)add('B-roll · '+b.name,e.total?e.done/e.total*100:0,'to-edit','Final')});
   (S.carousel||[]).forEach(c=>{if((c.status==='scan'||c.status==='make')&&now-(c.updated||0)<20*60000)add('Carousel · '+(c.title||''),c.pct,'published',c.status==='make'?'Susun':'Kumpul')});
   (S.edpwa||[]).forEach(d=>{if(d.finStatus==='proses'&&now-(d.updated||0)<30*60000)add('Render · '+String(d.title||'').replace(/^Edit\s+/,''),d.finPct,'editor','Render')});
   const fu=S.sync.finalsup||{};if(fu.name&&(fu.pct||0)<100&&now-(fu.at||0)<15*60000)add('Final ke Drive · '+fu.name,fu.pct,'ready','Upload');
@@ -113,28 +112,15 @@ V.home=()=>{
   ${storeWarnHome()}
   ${airHome()}
   ${busyHome()}
-  ${brHome()}
+  ${bestHome()}
   ${calHTML()}
   ${storeHome()}
   ${insHome()}`};
-/* Kad B-roll (bawah Footage perlu semak), design sama macam kad Home lain: swipe terus dari sini. */
-function brHome(){
-  /* 23 Nov: satu kad sahaja untuk B-roll (dulu ada kad 🔔 Footage perlu semak yang sama). Swipe / edit / Final dalam Picker. */
-  const brs=S.broll.filter(b=>brPending(b)||b.status==='error').sort((a,b)=>(b.updated||0)-(a.updated||0));
-  const best=S.footage.filter(f=>f.status==='semak'||f.status==='backup');if(!brs.length&&!best.length)return '';
-  const pb='class="pill" style="--pc:%s;cursor:pointer;border:0;font-family:inherit;color:inherit;text-decoration:none"';
-  const row=b=>{const tot=b.moments||0,left=brLeft(b);
-    let line,act,col,pct;
-    if(b.status==='precut'){pct=Math.min(100,Math.round(b.progress||0));line='Mac mini sedang potong';act=ldr('Pre-cut',pct);col='var(--c)'}
-    else if(b.status==='backup'){line='Sedang simpan ke B-ROLL LIBRARY';act=ldr('Simpan');col='var(--c)';pct=100}
-    else if(b.status==='error'){line=String(b.msg||'Ralat').slice(0,60);act=`<button ${pb.replace('%s','var(--bad)')} data-act="brStart" data-id="${esc(b.key)}">Cuba lagi</button>`;col='var(--bad)';pct=0}
-    else{const [t,cl,p,run]=brState(b);line=t;col=cl;pct=run?Math.round(p):tot?Math.round((tot-left)/tot*100):0;
-      act=run?ldr('Final',p):`<a ${pb.replace('%s',cl)} href="${esc(brPick(b))}" target="_blank" rel="noopener">${left?'▶ Swipe':'✓ Final'}</a>`}
-    return `<div class="ccr" style="--sc:${col}"><div class="rowh"><span class="ccn">${esc(b.name)}</span>${act}</div><div class="bar"><i style="width:${pct}%"></i></div><div class="meta" style="font-size:11px;margin-top:3px">${esc(line)}</div></div>`};
-  return `<div class="rbox glass cc" style="--c:${TAB['to-edit'].c};cursor:default"><div class="rowh" style="align-items:center"><div style="min-width:0"><h2>B-roll perlu semak</h2><div class="meta">Swipe, edit dan ✓ Final dalam Picker (Wi-Fi rumah) · ${tok(0)}</div></div><b class="rn">${brs.length+best.length}</b></div>
-   ${brs.slice(0,4).map(row).join('')}${brs.length>4?`<p class="meta" style="margin:6px 0 0">+${brs.length-4} lagi</p>`:''}
-   ${best.length?ccRow(best.length+' set klip terbaik lepas final','pilih simpan / buang','var(--warn)',0):''}
-   <div class="ccmore" role="button" tabindex="0" data-act="teSeg" data-x="broll" style="cursor:pointer">Semua B-roll ${IC.next}</div></div>`}
+/* Kad klip terbaik lepas final (3 Dis 2026: kad B-roll Picker dibuang; tinggal klip terbaik untuk Mira pilih simpan / buang) */
+function bestHome(){const n=ftBest().length;if(!n)return '';
+  return `<div class="rbox glass cc" role="button" tabindex="0" data-act="teSeg" data-x="best" style="--c:${TAB['to-edit'].c};cursor:pointer"><div class="rowh" style="align-items:center"><div style="min-width:0"><h2>Klip terbaik perlu semak</h2><div class="meta">Cadangan Claude lepas final · ${tok(0)}</div></div><b class="rn">${n}</b></div>
+   ${ccRow(n+' set klip terbaik lepas final','pilih simpan / buang','var(--warn)',0)}
+   <div class="ccmore">Semak sekarang ${IC.next}</div></div>`}
 /* Baris kad Projects di Home: sample guna slider aliran, paid guna slider job */
 const edShort=st=>({'Storyboard':'SB','Sesi dibuka':'Sesi','Tunggu semakan':'Semak','Sedia render':'Render'})[st||'']||(st||'Draf');
 /* Ringkasan minggu (Isnin): sample perlu shoot, video tunggu edit, link belum submit, job hampir deadline */

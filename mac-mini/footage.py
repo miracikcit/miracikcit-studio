@@ -140,11 +140,8 @@ def tick(sheet, up):
     with _lock:
         st = _st()
         try:
-            _auto_precut(sheet, st)
-            _adopt_manual(sheet, st)
-            _write_targets(sheet, st)
-            _refresh_broll(sheet, up, st)
-            _scan_best(sheet, up, st)
+            # 3 Dis 2026 (Mira): B-Roll Picker dibuang. _auto_precut / _adopt_manual / _write_targets / _refresh_broll tak dipanggil lagi.
+            _scan_best(sheet, up, st)   # klip terbaik TO HARD DRIVE (bukan Picker), kekal
         except Exception:
             log.exception("Footage tick gagal")
         _save_st(st)

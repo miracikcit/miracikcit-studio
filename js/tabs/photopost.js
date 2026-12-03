@@ -34,6 +34,7 @@ const ppSave=p=>{ppC=null;return save('photos',p)};
 function ppCard(o){const p=o.p,u=o.u,n=(p.units||[]).length,all=ppDone(u),has=p.imgs&&Object.keys(p.imgs).length;
   const sub=[p.prod,o.date?timeLbl(o.time)+' · @'+o.acc:'',o.st==='auto'?'auto slot':''].filter(Boolean).map(esc).join(' · ');
   return `<div class="pp-card glass${all?' all':''}" id="pp-${p.id}-${o.i}"><div class="pp-h">${p.th?`<img src="${p.th}" alt="">`:''}<span class="pp-t"><b>${ppNo(p)}${n>1?' · day '+(o.i+1)+'/'+n:''}</b><i>${esc(p.title||'Photo post')}</i>${sub?`<small>${sub}</small>`:''}</span><button type="button" class="pp-x" data-act="ppDel" data-id="${p.id}" aria-label="Remove photo post">${IC.x}</button></div>
+    ${u.story?.length?`<div class="pp-r pp-story"><button type="button" class="pp-b" data-act="ppPhotos" data-x="${p.id}|${o.i}" data-story="1">${IC.dl}Story · ${u.story.length}</button></div>`:''}
     ${u.rows.map((r,k)=>{const key=p.id+'|'+o.i+'|'+k;return `<div class="pp-r"><span class="pp-l" style="--pc:var(--${r.p==='th'?'tt':r.p})">${PP_L[r.p]}${r.v?' v'+r.v:''}</span><button type="button" class="pp-b" data-act="ppCopy" data-x="${key}">${IC.copy}Copy</button>${has?`<button type="button" class="pp-b" data-act="ppPhotos" data-x="${key}">${IC.dl}Photos</button>`:''}<button type="button" class="pp-ok" data-act="ppTick" data-x="${key}" aria-pressed="${!!r.ok}">${r.ok?'Scheduled ✓':'Scheduled'}</button></div>`}).join('')}</div>`}
 const ppDay=L=>L.length?`<p class="pp-sec">Photo posts</p><div class="pp-list">${L.map(ppCard).join('')}</div>`:'';
 function ppWait(PH){const L=PH.filter(o=>o.st==='wait');return L.length?`<div class="tpday" id="pp-wait">Photo posts · waiting for a free day</div><p class="meta" style="margin:0 0 8px">Every day in the next 2 weeks is full of videos. These move in when a slot is empty.</p><div class="pp-list">${L.map(ppCard).join('')}</div>`:''}
@@ -53,18 +54,18 @@ A.ppTick=el=>{const f=ppFind(el.dataset.x);if(!f.r)return;const o=ppPlanC().find
   if(!f.u.rows.some(r=>r.ok))Object.assign(f.u,{fixed:false,date:'',time:'',acc:''});
   ppSave(f.p);render(true)};
 /* Gambar ikut saiz platform: ambil dari Drive, kemudian helaian Simpan di phone (Save Image = Photos) atau muat turun di komputer. Peratus pada butang. */
-A.ppPhotos=async el=>{const f=ppFind(el.dataset.x);if(!f.r||el.dataset.busy)return;const im=f.p.imgs||{},ids=im[PP_R[f.r.p]]||im[Object.keys(im)[0]]||[];if(!ids.length){toast('No photos saved for this post');return}
+A.ppPhotos=async el=>{const f=ppFind(el.dataset.x);const story=el.dataset.story==='1';if((story?!f.u:!f.r)||el.dataset.busy)return;const im=f.p.imgs||{},ids=story?(f.u.story||[]):(im[PP_R[f.r.p]]||im[Object.keys(im)[0]]||[]);if(!ids.length){toast('No photos saved for this post');return}
   if(el._files){ppGive(el._files,el);return}
   el.dataset.busy='1';const old=el.innerHTML,fs=[];
   try{for(let i=0;i<ids.length;i++){el.innerHTML=`<i class="spin"></i>${Math.round(i/ids.length*100)}%`;const r=await fetch('https://lh3.googleusercontent.com/d/'+String(ids[i]).split('~')[0],{referrerPolicy:'no-referrer'});if(!r.ok)throw new Error('http');
-      fs.push(new File([await r.blob()],ppNo(f.p)+'-'+PP_L[f.r.p].toLowerCase()+'-'+(i+1)+'.jpg',{type:'image/jpeg'}))}
+      fs.push(new File([await r.blob()],story?'story_'+String(i+1).padStart(2,'0')+'.jpg':ppNo(f.p)+'-'+PP_L[f.r.p].toLowerCase()+'-'+(i+1)+'.jpg',{type:'image/jpeg'}))}
     el.innerHTML=old;delete el.dataset.busy;await ppGive(fs,el)}
   catch(e){el.innerHTML=old;delete el.dataset.busy;toast('Could not get photos from Drive. Opening Drive instead');window.open('https://drive.google.com/uc?export=download&id='+String(ids[0]).split('~')[0],'_blank','noopener')}};
-async function ppGive(fs,el){const d={files:fs};
-  if(navigator.maxTouchPoints>1&&navigator.canShare&&navigator.canShare(d)){try{await navigator.share(d);el._files=null;el.innerHTML=IC.dl+'Photos'}catch(e){if(e.name==='AbortError'){el._files=null;el.innerHTML=IC.dl+'Photos'}else{el._files=fs;el.innerHTML=IC.dl+'Save '+fs.length;toast('Tap Save to put them in Photos')}}}
+async function ppGive(fs,el){const d={files:fs},label=IC.dl+(el.dataset.story==='1'?'Story · '+fs.length:'Photos');
+  if(navigator.maxTouchPoints>1&&navigator.canShare&&navigator.canShare(d)){try{await navigator.share(d);el._files=null;el.innerHTML=label}catch(e){if(e.name==='AbortError'){el._files=null;el.innerHTML=label}else{el._files=fs;el.innerHTML=IC.dl+'Save '+fs.length;toast('Tap Save to put them in Photos')}}}
   else{for(const f of fs){DL_save(f);await new Promise(r=>setTimeout(r,350))}toast(fs.length+' photo'+(fs.length>1?'s':'')+' downloaded')}}
 A.ppDel=el=>confirmBox('Buang posting gambar ni? Gambarnya dalam Drive dibuang sekali. Caption kekal dalam Senarai Posting Gambar.',()=>{const p=get('photos',el.dataset.id);if(!p)return;
-  Object.values(p.imgs||{}).flat().forEach(id=>{if(ASSETS)ASSETS.delete(id).catch(()=>{})});ppC=null;del('photos',p.id);toast('Dibuang')},'Ya, buang');
+  Object.values(p.imgs||{}).flat().concat((p.units||[]).flatMap(u=>u.story||[])).forEach(id=>{if(ASSETS)ASSETS.delete(id).catch(()=>{})});ppC=null;del('photos',p.id);toast('Dibuang')},'Ya, buang');
 A.ppJump=()=>{const o=ppOpen()[0];const c=o&&document.getElementById(o.date?'pp-'+o.p.id+'-'+o.i:'pp-wait');if(c)tpFlash(c)};
 /* Published: senarai posting gambar di bawah senarai video */
 (()=>{const base=V.published;V.published=()=>{const h=base();return ui.carOpen&&get('carousel',ui.carOpen)?h:h+ppPublished()}})();

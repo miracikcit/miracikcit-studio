@@ -1,15 +1,11 @@
 /* ---------- FOOTAGE (B-roll + klip terbaik, semua lalu kelulusan Mira) ----------
-   Semak: B-roll yang Mac mini dah pre-cut (swipe dalam B-Roll Picker, kemudian Dah semak) dan klip terbaik lepas final
-   (tanda simpan / buang, kemudian Dah semak). Stok klip: semua klip yang diluluskan, gambar kecil + preview dalam Drive.
+   Semak: klip terbaik lepas final (tanda simpan / buang, kemudian Dah semak). B-Roll Picker dibuang 3 Dis 2026. Stok klip: semua klip yang diluluskan, gambar kecil + preview dalam Drive.
    Hard disk: set yang belum pindah ke TOSHIBA. Salinan penuh setiap klip yang diluluskan dibackup ke Drive FOOTAGE/BACKUP. */
-const BR_HOME='http://Miras-Mac-Mini.local:8787';
-const brCfg=()=>Object.assign({home:BR_HOME,away:''},((S.settings||{}).broll)||{});
 const dThumb=id=>id?`https://drive.google.com/thumbnail?id=${encodeURIComponent(id)}&sz=w320`:'';
 const dView=id=>'https://drive.google.com/file/d/'+encodeURIComponent(id)+'/view';
 const gb=b=>b?(b/1073741824>=1?(b/1073741824).toFixed(1)+' GB':Math.round(b/1048576)+' MB'):'';
-/* 1 Dis 2026: B-roll projek yang videonya dah siap (final / published) tak lagi minta swipe */
-const brGone=b=>{const k=String(b.project||b.key||'');if(!k||(typeof multiKey==='function'&&multiKey(k)))return false;return !!(edAllFin(k)||edFinal(k)||(typeof isPublishedName==='function'&&isPublishedName(k.split('/').pop())))};
-const brPending=b=>b&&['precut','ready','backup'].includes(b.status)&&!brGone(b);
+/* Klip terbaik lepas final yang tunggu Mira semak (Home + Edit › Klip terbaik) */
+const ftBest=()=>S.footage.filter(f=>f.status==='semak'||f.status==='backup');
 function thumbImg(id,extra){return id?`<img src="${esc(dThumb(id))}" alt="" loading="lazy" referrerpolicy="no-referrer"${extra||''}>`:'<span class="noth"></span>'}
 V.footage=()=>{const seg=['stok','disk'].includes(ui.ftSeg)?ui.ftSeg:'all';   /* 28 Nov: Semua footage jadi utama */
   const segs=[['all','Semua footage'],['disk','B-roll & ruang'],['stok','Stok klip']];
@@ -62,21 +58,18 @@ function ftAllView(){const I=S.sync.footinv;if(!I)return `<div class="card glass
     <div class="seg" style="margin:14px 0 4px;max-width:100%;overflow-x:auto">${fb('semua','Semua · '+rows.length)}${fb('mac','Mac sahaja')}${fb('both','Mac + PERTAMA')}${fb('hd','PERTAMA sahaja')}</div>
     <div class="card glass">${pick.map(row).join('')||'<p class="meta" style="margin:0">Tiada folder dalam senarai ni.</p>'}</div>`}
 A.ftAll=el=>{ui.ftAll=el.dataset.x;render(true)};
-function ftSemakView(){const c=brCfg();
-  const brs=S.broll.filter(b=>brPending(b)||b.status==='error').sort((a,b)=>(b.updated||0)-(a.updated||0));
-  const best=S.footage.filter(f=>f.status==='semak'||f.status==='backup').sort((a,b)=>(b.updated||0)-(a.updated||0));
-  const todo=toEditFolders().filter(f=>!brsFor(f.key).length&&f.clips&&BR_VO.test(f.stage));
+function ftBestView(){const best=ftBest().sort((a,b)=>(b.updated||0)-(a.updated||0));
   const bestCard=f=>{const drop=(ui.ftDrop&&ui.ftDrop[f.id])||new Set(f.drop||[]);const busy=f.status==='backup'||(ui.ftBusy&&ui.ftBusy[f.id]);
     return `<div class="card glass"><div class="rowh" style="align-items:flex-start"><div style="flex:1;min-width:0"><h3>${esc(f.name)}</h3><div class="meta"><span class="kchip paid">KLIP TERBAIK</span> ${esc(f.folder||'')}</div></div><span class="pill" style="--pc:var(--warn)">${(f.files||[]).length} klip</span></div>
      <p class="meta" style="margin:8px 0 0">Cadangan Claude lepas final. Tekan gambar untuk buang / simpan, ▶ untuk tengok preview.</p>
      <div class="fthumbs big">${(f.files||[]).map(x=>`<span class="fth${drop.has(x.name)?' off':''}"><button type="button" data-act="ftTog" data-id="${esc(f.id)}" data-x="${esc(x.name)}" aria-pressed="${!drop.has(x.name)}" aria-label="${esc(x.name)}">${thumbImg(x.thumb)}<i>${drop.has(x.name)?'✕':'✓'}</i></button>${x.prev?`<a href="${esc(dView(x.prev))}" target="_blank" rel="noopener" class="fplay" aria-label="Preview">▶</a>`:''}<em>${esc(x.kind||'')}</em></span>`).join('')}</div>
      ${f.msg?`<p class="meta" style="margin:8px 0 0">${esc(f.msg)}</p>`:''}
      <div class="btns" style="margin-top:10px;justify-content:flex-end"><button class="btn sm solid tab" data-act="bestDone" data-id="${esc(f.id)}"${busy?' disabled':''}>${busy?'<i class="spin"></i>Simpan…':IC.check+'Dah semak · simpan '+((f.files||[]).length-drop.size)}</button></div></div>`};
-  return `<div class="banner glass" style="margin-bottom:12px">B-roll untuk folder 02 SOFT SELL VO dan 03 VLOG &amp; RUMAH</div>`+brProjectsView()+(best.length?`<p class="eyebrow" style="margin:18px 0 8px">Klip terbaik lepas final · ${best.length}</p><div class="list">${best.map(bestCard).join('')}</div>`:'')+`
-   <details class="col card glass" style="margin-top:20px"><summary><div class="rowh" style="align-items:center"><div><p class="eyebrow" style="margin:0">Alamat B-Roll Picker</p><span class="meta">Swipe perlu Wi-Fi rumah, atau Tailscale masa travel</span></div><span class="ic chev">${IC.chev}</span></div></summary>
-    <label class="f" style="margin-top:12px"><span>Di rumah</span><input class="inp" id="brHome" value="${esc(c.home)}" inputmode="url" autocapitalize="off"></label>
-    <label class="f"><span>Masa travel (Tailscale, pilihan)</span><input class="inp" id="brAway" value="${esc(c.away)}" placeholder="http://miras-mac-mini:8787" inputmode="url" autocapitalize="off"></label>
-    <button class="btn solid tab" data-act="brSave">Simpan</button></details>`}
+  return best.length?`<div class="list">${best.map(bestCard).join('')}</div>`:'<div class="card glass"><p class="meta" style="margin:0">Tiada klip terbaik untuk disemak.</p></div>'}
+/* Segmen Edit: Folder edit | Klip terbaik (keluar hanya bila ada klip terbaik untuk disemak) */
+function teSegs(){const n=ftBest().length;if(!n&&ui.teSeg!=='best')return '';const seg=ui.teSeg==='best'?'best':'folder';
+  return `<div class="seg" style="margin-bottom:14px">${[['folder','Folder edit'],['best','Klip terbaik'+(n?' · '+n:'')]].map(([k,l])=>`<button type="button" class="${seg===k?'on':''}" data-act="teSeg" data-x="${k}">${l}</button>`).join('')}</div>`}
+A.teSeg=el=>{ui.teSeg=el.dataset.x;if(ui.view!=='to-edit')go('to-edit');else render(true);window.scrollTo(0,0)};
 /* Stok klip: semua yang diluluskan (B-roll + klip terbaik) */
 function ftClips(){const out=[];const seen=new Set();
   (S.brlib||[]).forEach(d=>(d.clips||[]).forEach(x=>{seen.add(x.f);out.push({set:d.place,src:'B-roll Final',tags:(x.tag||[]).map(t=>String(t).toLowerCase()),thumb:x.drive,prev:x.drive,name:x.f,len:x.len,date:Date.parse(x.final||'')||0,lib:d.id,k:x.k,raw:x.tag||[],x})}));
@@ -144,16 +137,12 @@ A.ftTagSave=async()=>{const e=ui.ftEd;e.busy=true;ftClipDraw();
   try{await studioJob('brtag',{k:e.k,tag:e.tag},2*60000);toast('Tag disimpan. Sheet B-ROLL INDEX ikut dalam seminit');closeModal()}
   catch(err){e.busy=false;ftClipDraw();toast('Tak berjaya: '+String((err&&err.message)||'semak Mac mini hidup').slice(0,80))}};
 A.ftTog=el=>{const f=get('footage',el.dataset.id);ui.ftDrop=ui.ftDrop||{};const s=ui.ftDrop[f.id]||(ui.ftDrop[f.id]=new Set(f.drop||[]));const k=el.dataset.x;s.has(k)?s.delete(k):s.add(k);render(true)};
-A.bestDone=el=>{const f=get('footage',el.dataset.id);const drop=[...((ui.ftDrop&&ui.ftDrop[f.id])||new Set())];const name=String(f.folder||'').split('/').pop();
+A.bestDone=el=>{const f=get('footage',el.dataset.id);const drop=[...((ui.ftDrop&&ui.ftDrop[f.id])||new Set(f.drop||[]))];   /* 3 Dis (Codex jumpa): sama dengan paparan kad */const name=String(f.folder||'').split('/').pop();
   const go2=async()=>{ui.ftBusy=Object.assign({},ui.ftBusy,{[f.id]:1});render();
     try{const r=await studioJob('best_done',{name,drop},5*60000);toast((r.trashed?r.trashed+' klip ke Trash. ':'')+'Klip disimpan, sedang backup ke Drive')}
     catch(e){toast('Tak berjaya: '+String((e&&e.message)||'semak Mac mini hidup').slice(0,80))}
     finally{const b=Object.assign({},ui.ftBusy);delete b[f.id];ui.ftBusy=b;render()}};
   if(drop.length)confirmBox('Buang '+drop.length+' klip ke Trash Mac dan simpan '+((f.files||[]).length-drop.length)+'?',go2,'Ya, teruskan');else go2()};
-A.brStart=el=>{const key=el.dataset.id;ui.ftBusy=Object.assign({},ui.ftBusy,{[key]:1});render();
-  studioJob('broll_start',{key},3*60000).then(()=>toast('Pre-cut dimulakan. Siap dalam beberapa minit')).catch(e=>toast('Tak dapat pre-cut: '+String((e&&e.message)||'').slice(0,80)))
-   .finally(()=>{const x=Object.assign({},ui.ftBusy);delete x[key];ui.ftBusy=x;render()})};
-A.brSave=()=>{const h=$('#brHome').value.trim()||BR_HOME,a=$('#brAway').value.trim();if(!/^https?:\/\//i.test(h)||(a&&!/^https?:\/\//i.test(a))){toast('Alamat mesti mula dengan http://');return}saveSettings({broll:{home:h,away:a}});render(true);toast('Disimpan')};
 
 A.diskNow=async()=>{ui.diskBusy=1;render();try{await studioJob('disk_now',{},2*60000);toast('Sedang salin ke PERTAMA. Bar % keluar di atas')}
   catch(e){toast(String((e&&e.message)||'Mac mini tak jawab').slice(0,90))}finally{ui.diskBusy=0;render()}};
