@@ -58,8 +58,7 @@ A.evSave=async el=>{const t=$('#evT').value.trim(),d=$('#evD').value,tm=$('#evM'
   const id=el.dataset.id;closeModal();toast('Sedang simpan ke Google Calendar');
   try{if(id)await MCP.callTool(GC,'update_event',Object.assign({eventId:id},p));else await MCP.callTool(GC,'create_event',p);toast('Disimpan dalam Google Calendar');loadCal()}catch(e){toast('Tak dapat simpan ke Google Calendar')}};
 A.evDel=el=>{const id=el.dataset.id;confirmBox('Padam posting ni dari Google Calendar?',async()=>{try{await MCP.callTool(GC,'delete_event',{eventId:id});toast('Dipadam');loadCal()}catch(e){toast('Tak dapat padam')}})};
-/* Footage Sorter (Mac mini): nombor sahaja, dari tab SORTER yang Mac hantar. Gambar kekal dalam Mac. */
-let sorterRaw=null;
+
 /* Ongoing projects (WORK SORTER): status dari Mac (koleksi workprojects). Gambar kekal dalam Mac; butang buka page sorter untuk edit. */
 /* 26 Nov (Mira): kotak kecil "Sedang berjalan" supaya tak lupa apa yang tengah loading dalam Studio.
    Setiap baris: bulat kecil dengan % (tiada % = bulat berpusing). Tekan baris = buka tab tu. Kosong = kotak tak keluar. */
@@ -153,17 +152,17 @@ const hpPill=(t,c)=>`<span class="pill" style="--pc:${c}">${esc(t)}</span>`;
 function projHp(o){const d=o.kind==='sample'?(o.it.sample||{}).postBy:(jobNext(o.j)||{}).date;const left=d?daysTo(d):null;const col=left===null?'var(--muted)':left>7?'var(--ok)':left>=3?'var(--warn)':'var(--bad)';
   return hpRow(left===null?'·':left<0?'Lewat '+(-left)+'h':left===0?'Hari ni':left+' hari',o.name,o.kind==='sample'?'Sample':'Paid job',hpPill(o.kind==='sample'?(JSTEPS[o.step+1]||'Siap'):((jobNext(o.j)||{}).label||'Job'),col),{'data-act':'go','data-id':'links'})}
 /* Storan: tunjuk hanya bila hampir penuh (lebih 85%) */
-/* 27 Nov (Mira): tracker storan di bawah sekali Home: Mac mini, iCloud, Google Drive, PERTAMA. Data sync/storage (Mac mini) + tab SORTER (iCloud). 0 token. */
-function storeHome(){const st=S.sync.storage||{},v=sorterRaw||[],num=(r,c)=>+String(((v[r]||[])[c])??'').trim()||0,G=1073741824,d=st.disk||null;
+/* 27 Nov (Mira): tracker storan di bawah sekali Home: Mac mini, iCloud, Google Drive, PERTAMA. Data sync/storage (Mac mini, iCloud dari brctl sejak 3 Dis). 0 token. */
+function storeHome(){const st=S.sync.storage||{},G=1073741824,d=st.disk||null;
   const sz=b=>{const g=b/G;return g>=1000?(g/1000).toFixed(2)+' TB':g>=10?Math.round(g)+' GB':g.toFixed(1)+' GB'};
-  const rows=[['Mac mini',st.mac],['iCloud',num(4,3)?{used:num(4,2)*G,total:num(4,3)*G}:null],['Google Drive',st.drive],['PERTAMA',d,d&&!d.mounted?'tak disambung':'']];
+  const rows=[['Mac mini',st.mac],['iCloud',st.icloud],['Google Drive',st.drive],['PERTAMA',d,d&&!d.mounted?'tak disambung':'']];
   const bar=([n,o,note])=>{if(!o||!o.total)return `<div class="hstor"><div class="hstt"><b>${n}</b><span>${note||'belum ada bacaan'}</span></div><div class="hstb"></div></div>`;
     const pct=Math.round(o.pct!=null?o.pct:o.used/o.total*100),col=pct>85?'var(--bad)':pct>70?'var(--warn)':'var(--ok)';
     return `<div class="hstor" style="--sc:${col}"><div class="hstt"><b>${n}${note?' · '+note:''}</b><span>${pct}% · ${sz(o.used)} / ${sz(o.total)}</span></div><div class="hstb"><i style="width:${Math.max(2,Math.min(100,pct))}%"></i></div></div>`};
   return `<div class="card glass hpc"><p class="eyebrow" style="margin:0">Storan</p>${rows.map(bar).join('')}</div>`}
-function storeWarnHome(){if(!sorterRaw||!sorterRaw.length)return '';const v=sorterRaw,cell=(r,c)=>String(((v[r]||[])[c])??'').trim();
-  const L=[[cell(3,1)||'Hard disk',+cell(3,2)||0,+cell(3,3)||0],['iCloud',+cell(4,2)||0,+cell(4,3)||0]].filter(x=>x[2]&&x[1]/x[2]>.85);if(!L.length)return '';
-  return `<div class="banner glass" style="margin-top:14px">${L.map(x=>`<b>${esc(x[0])}</b> ${Math.round(x[1]/x[2]*100)}% penuh (${x[1]} / ${x[2]>=1000?(x[2]/1000).toFixed(1)+' TB':x[2]+' GB'})`).join(' · ')}. Kosongkan sikit, atau Sort gambar peribadi dalam Lagi.</div>`}
+function storeWarnHome(){const st=S.sync.storage||{},G=1073741824;
+  const L=[['PERTAMA',st.disk],['iCloud',st.icloud]].filter(x=>x[1]&&x[1].total&&x[1].used/x[1].total>.85);if(!L.length)return '';
+  return `<div class="banner glass" style="margin-top:14px">${L.map(x=>`<b>${esc(x[0])}</b> ${Math.round(x[1].used/x[1].total*100)}% penuh (${Math.round(x[1].used/G)} / ${Math.round(x[1].total/G)} GB)`).join(' · ')}. Kosongkan sikit.</div>`}
 function shootHome(){const key=it=>it.sample?it.sample.postBy:String(it.shootDate||'9');const L=byStage('toshoot').sort((a,b)=>key(a).localeCompare(key(b)));
   const row=it=>{const d=it.sample?it.sample.postBy:it.shootDate,left=/^\d{4}-\d\d-\d\d$/.test(String(d||''))?daysTo(d):null;
     const col=left===null?'var(--muted)':left>7?'var(--ok)':left>=3?'var(--warn)':'var(--bad)';
@@ -200,16 +199,6 @@ function autoSheet(){if(mode!=='live'||!sheetRaw.PRODUCTS||Date.now()-autoSheetA
 
 /* Lagi: semua alat dan rekod yang jarang guna */
 V.lagi=()=>{const sv=sheetView();const t=(k,num,lab,icon)=>{const c=TAB[k].c;return `<button class="hbox glass mini" style="--c:${c}" data-act="go" data-id="${k}">${icon?`<b style="display:flex;color:${c}">${IC[icon].replace('<svg ','<svg style="width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round" ')}</b>`:`<b>${num}</b>`}<span class="l">${lab}</span></button>`};
-  return head('Alat dan rekod')+`<div class="mgrid">${t('inspiration',S.inspo.length+S.gaya.length,'Rujukan')}${t('media-kit',3,'Media Kit')}${t('footage',S.footage.length,'Footage')}${t('caption',0,'Caption','caption')}${t('threads',0,'Posting Gambar + Kit','threads')}${t('transcribe',0,'Transcribe','transcribe')}${t('ideas',byStage('ideas').length,'Ideas')}${t('kalendar',kalItems().filter(it=>it.shootDate&&it.shootDate>=ymd(new Date())).length,'Kalendar shoot','kalendar')}</div>
-  ${(()=>{const v=sorterRaw||[],cell=(r,c)=>String(((v[r]||[])[c])??'').trim();return `<div class="card glass tp hpc" style="--c:#8676BE"><div class="hphd" style="cursor:default"><b class="tpn hpn zero">${IC.footage}</b><span><strong>Sort gambar peribadi</strong><em>Footage Sorter di Mac mini · iCloud ke PERTAMA</em></span></div>${sorterPersonal(+cell(4,2)||0,+cell(4,3)||0)}</div>`})()}`};
+  return head('Alat dan rekod')+`<div class="mgrid">${t('inspiration',S.inspo.length+S.gaya.length,'Rujukan')}${t('media-kit',3,'Media Kit')}${t('footage',S.footage.length,'Footage')}${t('caption',0,'Caption','caption')}${t('threads',0,'Posting Gambar + Kit','threads')}${t('transcribe',0,'Transcribe','transcribe')}${t('ideas',byStage('ideas').length,'Ideas')}${t('kalendar',kalItems().filter(it=>it.shootDate&&it.shootDate>=ymd(new Date())).length,'Kalendar shoot','kalendar')}</div>`};
 
-/* 2026-11-25 (Mira): gambar peribadi. Kad beritahu bila patut sort (iCloud 80% ke atas, atau 30 hari sejak Start sort terakhir)
-   dan butang Start sort: Mac mini buka semula app Footage Sorter dengan -autoStart (sumber ikut tetapan app: iCloud Photos,
-   langkau 30 hari terakhir; hasil ke PERTAMA › PHOTOS). 0 token. Mira yang tekan, app tak mula sendiri. */
-function sorterPersonal(used,total){const run=(S.sync.sorterrun||{}).at||0,days=run?Math.floor((Date.now()-run)/DAY):null,pct=total?Math.round(used/total*100):0;
-  const why=[pct>=80?'iCloud '+pct+'% penuh':'',days===null?'belum pernah Start sort dari sini':days>=30?days+' hari sejak sort terakhir':''].filter(Boolean);const due=why.length>0;const busy=ui.sorterBusy;
-  return `<div class="srp"><div class="rowh" style="align-items:center"><div style="min-width:0"><b>Gambar peribadi</b><span class="meta" style="display:block">${due?esc(why.join(' · ')):'Sort terakhir '+(days===0?'hari ni':days+' hari lepas')}</span></div>${due?`<span class="pill" style="--pc:var(--bad)">Masa untuk sort</span>`:''}</div>
-    <div class="btns" style="margin-top:8px;align-items:center"><button class="btn sm${due?' solid tab':''}" data-act="sorterStart"${busy?' disabled':''}>${busy?'<i class="spin"></i>Buka Footage Sorter':'Start sort'}</button>${tok(0)}</div></div>`}
-A.sorterStart=()=>confirmBox('Mula sort gambar sekarang? Mac mini buka semula app Footage Sorter dan mula susun ke PERTAMA. Pastikan PERTAMA disambung.',async()=>{ui.sorterBusy=1;render();
-  try{await studioJob('sorter_start',{},2*60000);const d={at:Date.now()};S.sync.sorterrun=d;saveDoc('sync/sorterrun',d);toast('Footage Sorter mula sort di Mac mini. Yang tak pasti masuk Check Me')}
-  catch(e){toast(String((e&&(e.message||e.code))||'Mac mini tak jawab').slice(0,90))}finally{ui.sorterBusy=0;render()}},'Ya, mula');
+/* 3 Dis 2026: Footage Sorter dibuang (kad Sort gambar peribadi + Start sort dibuang). */
