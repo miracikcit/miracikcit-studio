@@ -396,3 +396,4 @@ body.edapp input,body.edapp textarea,body.edapp select{font-size:16px!important}
 .an-def{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;font-size:13px;color:var(--muted)}
 .an-def input{width:20px;height:20px;accent-color:#d9b48a}
 .an-sbw{display:grid;gap:10px}
+.an-step.stop{color:var(--ink)}.an-step.stop b{font-weight:800}.an-step.stop .dot{border:3px solid var(--el-bad)}

@@ -116,8 +116,8 @@
     if (!force && ae && root.contains(ae) && /^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName)) { pending = true; return; }
     pending = false;
     /* 29 Nov (Fasa 4): storyboard dalam app Editor, #sb/<id>[/<video>] (ed-sb.js) */
-    if (window.EdAnim && EdAnim.route()) { const y0 = scrollY; root.innerHTML = EdAnim.view(); scrollTo(0, y0); return; }   /* 3 Dis: footage tak cukup, pilih gaya animasi (ed-anim.js) */
-    if (window.EdSb && EdSb.route()) { const y0 = scrollY; root.innerHTML = EdSb.view(); scrollTo(0, y0); return; }
+    if (window.EdAnim && EdAnim.route()) { const y0 = scrollY; root.innerHTML = EdAnim.view(); EdAnim.after(root); scrollTo(0, y0); return; }   /* 3 Dis: footage tak cukup, pilih gaya animasi (ed-anim.js) */
+    if (window.EdSb && EdSb.route()) { const y0 = scrollY; root.innerHTML = EdSb.view(); if (window.EdAnim) EdAnim.after(root); scrollTo(0, y0); return; }
     if (window.EdFt && EdFt.route()) { const y0 = scrollY; root.innerHTML = EdFt.view(); scrollTo(0, y0); return; }   /* 1 Dis: tapis footage (ed-ft.js) */
     const all = items(), sets = { all, own: all.filter(it => it.own), claude: all.filter(it => !it.own) }, F = T.F, q = T.q.trim();
     const cont = F === 'all' && !q ? all.find(ready) : null, list = (sets[F] || []).filter(it => it !== cont);
@@ -136,7 +136,7 @@
       ${cont && list.length ? '<p class="el-eye">Semua video</p>' : ''}${list.length ? `<div class="el-grid">${list.map(card).join('')}</div>` : (cont ? '' : `<div class="el-empty">${!T.loaded ? 'Memuatkan video…' : q ? 'Tiada video sepadan dengan carian.' : 'Tiada video lagi. Ketik New Video untuk mula.'}</div>`)}`}
       <p class="el-foot el-meta">App Editor berasingan dari Studio. Tukar antara dua app dengan app switcher.</p>
       ${T.nw ? sheetNew() : T.menu ? sheetMenu() : window.EdAnim && T.view !== 'sb' && T.view !== 'ft' ? EdAnim.sheet() : ''}</div>`;
-    scrollTo(0, y);
+    scrollTo(0, y); if (window.EdAnim) EdAnim.after(root);
     root.querySelectorAll('[data-edp]').forEach(el => { const id = el.dataset.edp; if (id && EDP.url[id] === undefined) { EDP.url[id] = null; EDP.q.push(id); } }); pump();
   }
 

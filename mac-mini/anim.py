@@ -142,13 +142,21 @@ def job_anim_go(inp, sheet, cfg, w):
     _merge(sheet, "anim/" + vid, {"status": "proses", "pct": 3, "step": "Buka sesi Claude", "msg": "", "reset": "", "t0": _now(), "style": style,
                                   "doodle": doodle, "lukis": [0, 0 if doodle else sum(1 for r in rows if mode[str(r["i"])] == "anim" and style not in (r.get("bank") or []))],
                                   "gerak": [0, n], "chat": ""})
-    logf = w.open_claude_session(main, f"Animasi · {doc.get('title', vid)}"[:60], prompt, "anim-" + vid, cfg)
+    try:
+        logf = w.open_claude_session(main, f"Animasi · {doc.get('title', vid)}"[:60], prompt, "anim-" + vid, cfg)
+    except Exception as e:   # sesi tak terbuka: kad terus tunjuk Cuba lagi, bukan tunggu 45 minit
+        _merge(sheet, "anim/" + vid, {"status": "error", "msg": ("Sesi Claude tak terbuka: " + str(e))[:200]})
+        raise
 
     def put(f):
         f = {"chat": f["chat"]} if f.get("chat") else ({"step": f["status"]} if str(f.get("status", "")).startswith("Perlu") else {})
         if f:
-            try:
-                _merge(sheet, "anim/" + vid, f)
+            try:   # jangan tulis atas status siap / limit / error yang sesi dah lapor
+                cur = _get(sheet, "anim/" + vid)
+                if cur.get("status") == "proses":
+                    cur.update(f)
+                    cur["updated"] = _now()
+                    sheet.call("dset", path="anim/" + vid, data=cur)
             except Exception:
                 pass
     threading.Thread(target=w._watch_session, args=(sheet, vid, logf), kwargs={"put": put}, daemon=True).start()
