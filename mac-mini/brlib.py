@@ -8,7 +8,7 @@
 4. Hard disk: salin klip Final + klip terbaik ke PERTAMA sendiri bila disambung; selepas 30 hari, salinan Mac ke Trash
    (hanya bila salinan hard disk saiz sama DAN salinan Drive ada). index.json ikut lokasi baru.
 """
-import json, logging, os, re, shutil, sys, threading, time
+import json, logging, os, re, shutil, subprocess, sys, threading, time
 
 log = logging.getLogger("transcribe")
 PICKER = os.path.expanduser("~/Desktop/WORK 2026/CLAUDE EDITS/.claude/broll-picker")
@@ -210,6 +210,12 @@ def storage(sheet, force=False):
         doc["drive"] = {"used": q["used"], "total": q["limit"], "pct": round(q["used"] / q["limit"] * 100) if q.get("limit") else None}
     except Exception:
         doc["drive"] = {"used": None, "total": None, "pct": None, "note": "Apps Script belum ada dquota"}
+    try:   # 3 Dis: iCloud dari brctl (dulu dari app Footage Sorter, dah dibuang). Pelan 200 GB.
+        out = subprocess.run(["/usr/bin/brctl", "quota"], capture_output=True, text=True, timeout=20).stdout
+        left, tot = int(re.search(r"(\d+) bytes", out).group(1)), 200 * 1024 ** 3
+        doc["icloud"] = {"used": tot - left, "total": tot, "pct": round((tot - left) / tot * 100)}
+    except Exception:
+        pass
     doc["drive"]["path"] = "Miracikcit Studio Files / B-ROLL LIBRARY"
     doc["drive"]["lib"] = sum((c.get("sig") or [0])[0] for c in LS.load()["clips"] if c.get("drive"))
     _put(sheet, "sync/storage", doc)
