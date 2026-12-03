@@ -2066,7 +2066,7 @@ body > .fbpill { position: fixed; right: 10px; top: 10px; z-index: 60; padding: 
 .clashbox { background: rgba(255,90,80,.16); border: 1px solid var(--red); color: var(--fg); border-radius: 12px; padding: 9px 12px; font-size: 14px; margin-bottom: 8px; }
 .tab.clash::after { content: ""; position: absolute; top: 4px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--red); }
 </style>
-<link rel="stylesheet" href="../../ed-capcut.css?v=416a2006be">
+<link rel="stylesheet" href="../../ed-capcut.css?v=a97b30d241">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="i-fback" viewBox="0 0 24 24"><path d="M15 6L7 12l8 6z" fill="currentColor"/><path d="M18 5v14"/></symbol>
@@ -2181,9 +2181,9 @@ body > .fbpill { position: fixed; right: 10px; top: 10px; z-index: 60; padding: 
 <audio id="vo" preload="metadata"></audio>
 <audio id="bgm" loop preload="none"></audio>
 
-<script src="../../../js/config.js?v=416a2006be"></script>
-<script src="../../../js/runtime.js?v=416a2006be"></script>
-<script src="../../ed-boot.js?v=416a2006be"></script>
+<script src="../../../js/config.js?v=a97b30d241"></script>
+<script src="../../../js/runtime.js?v=a97b30d241"></script>
+<script src="../../ed-boot.js?v=a97b30d241"></script>
 <script>
 const T0 = performance.now(), DIAG = { id: Date.now().toString(36), ua: navigator.userAgent.slice(0, 120), w: innerWidth, marks: {}, long: [], taps: [] };
 const mark = n => { DIAG.marks[n] = Math.round(performance.now() - T0); };
@@ -2373,6 +2373,8 @@ const FX_KINDS = [
 const FX_CATS = ["Latar", "HUD", "Cutout", "Text", "Photos", "USP", "End Card", "Labels", "Cards", "Paper Labels", "Big Text", "Zoom"];
 let fxCat = "Text", fxListOpen = false;
 /* p30 (26 Nov 2026, Mira): 6 kumpulan besar di baris atas, kategori lama di baris kedua; "Baru guna" dan "Templat saya" (simpanan dalam device ni). */
+const DEL78 = ["e-arrow", "e-badges", "e-bigaes", "e-bigblur", "e-bigcute", "e-bigmark", "e-bigmix", "e-bigout", "e-bigserif", "e-bigsolid", "e-chap", "e-check", "e-chip", "e-dboil", "e-emboss", "e-endc4", "e-fan", "e-gtype", "e-illus", "e-meter", "e-note", "e-polt", "e-save", "e-stack", "e-stamp", "e-strike", "e-strip", "e-torn", "e-uspb", "e-uspb4", "e-uspc", "e-uspd", "e-uspm", "e-vfind", "t-blob", "t-cta", "t-glass", "t-hl", "t-hlm", "t-hls", "t-note", "t-pill", "t-stick"], DELBG78 = ["r1", "r3"];   /* p78: effect yang Mira ✕ (3 Dis) */
+FX_KINDS.forEach(g => { g[1] = g[1].filter(it => !DEL78.includes(it[0])); });
 const FX_GROUPS = [["Latar", ["Latar"]], ["Teks", ["Text", "Big Text", "Paper Labels"]], ["Kamera", ["Zoom"]], ["Cutout", ["Cutout"]], ["Kad", ["Cards", "Labels"]], ["Gambar", ["Photos", "USP", "End Card"]], ["HUD", ["HUD"]]];
 const fxGrpOf = c => (FX_GROUPS.find(g => g[1].includes(c)) || [c])[0];
 const lsGet = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } }, lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
@@ -3142,9 +3144,9 @@ async function remoteNewer() {
 function applyRemote(d, lost) {
   const p0 = pos, mine = lost ? histNow() : "";   /* 3 Dis (Codex): edit tempatan yang belum disimpan jadi satu langkah Undo, bukan hilang terus */
   freshState(); applyDoc(d); lastAt = d.at;
-  undoStack = mine ? [mine] : []; redoStack = []; histLast = ""; setTimeout(histInit, 0); clearPick(); segsMemo = null; clipSig = null; lastGrade = ""; WT = null; capSig = ""; if (isTalk()) syncStickers(); HOOK_END = calcHookEnd(); hlMigrate(); hlRematch();
+  undoStack = mine ? [mine] : []; redoStack = []; histLast = ""; setTimeout(histInit, 0); clearPick(); segsMemo = null; clipSig = null; lastGrade = ""; WT = null; capSig = ""; if (isTalk()) syncStickers(); HOOK_END = calcHookEnd(); const mv78 = hlMigrate() | hlRematch();   /* p78: hasil tukar / buang disimpan */
   if (sel >= S.clips.length) sel = 0; draw(); seek(Math.min(p0, endT() - .05));
-  setSaved("Semua perubahan disimpan"); toast(lost ? "Edit dari device lain lebih baru, jadi itu yang dimuat. Tekan Undo untuk pulihkan edit kau." : "Dikemas kini dengan edit dari device lain");
+  if (mv78) setTimeout(touched, 0); else setSaved("Semua perubahan disimpan"); toast(lost ? "Edit dari device lain lebih baru, jadi itu yang dimuat. Tekan Undo untuk pulihkan edit kau." : "Dikemas kini dengan edit dari device lain");
 }
 const uiBusy = () => playing || dr || scrubOn || !!(window.ED_CLIPMOVE && window.ED_CLIPMOVE.on);   /* 3 Dis (Codex 2): tekan lama susun klip pun dikira sibuk */
 setInterval(async () => { if (!loaded || dirty || saving || uiBusy() || document.visibilityState !== "visible") return; const d = await remoteNewer(); if (d && !dirty && !saving && !uiBusy()) applyRemote(d, false); }, 5000);   /* 3 Dis (Codex): dr / scrubOn = jari sedang menarik pemegang (indeks klip lama) */
@@ -4071,24 +4073,27 @@ function hlSet(f, v) {   // a look button: every highlight, or only the picked o
 /* first time a video opens in v3: Claude's big words (t-hl stickers) become purple words, with their text, spot, look and timing kept */
 const GONE73 = ["e-neon", "e-scram"], BIG73 = x => /^e-big/.test(x.k) && x.k !== "e-bigblur";   /* p73 */
 function hlMigrate() {
-  const fresh = S.hlMode !== "manual"; if (!fresh && !S.stickers.some(x => GONE73.includes(x.k))) return false;
+  const bg78 = !!(S.cut && S.cut.k === "img" && DELBG78.includes(S.cut.img)); if (bg78) S.cut = { ...S.cut, k: "cosy" };   /* p78 */
+  const fresh = S.hlMode !== "manual"; if (!fresh && !bg78 && !S.stickers.some(x => GONE73.includes(x.k) || DEL78.includes(x.k))) return false;
+  const n0 = S.stickers.length, h0 = S.words.filter(w => w.hl === 1).length;
   S.hlx = S.hlx || {}; if (fresh) S.words.forEach(w => { if (w.hl === 0) delete w.hl; });
   const L = wordTimes(), kindOf = { "t-hl": "script", "t-hls": "serif", "t-hlm": "marker" }, norm = t => clean(t).toLowerCase().replace(/[^a-z0-9]/g, ""), keep = [];
   S.stickers.forEach(x => {
-    const old = fresh && !!kindOf[x.k], gone = GONE73.includes(x.k), big = fresh && BIG73(x);   /* p73: old = t-hl lama (bawa rupa), big / gone = jadi highlight gaya tajuk */
+    const old = fresh && !!kindOf[x.k], big = !old && (/^e-big/.test(x.k) || !!kindOf[x.k] || (fresh && BIG73(x))), gone = !old && !big && (GONE73.includes(x.k) || DEL78.includes(x.k));   /* p78: setiap kali dibuka */   /* p73: old = t-hl lama (bawa rupa), big / gone = jadi highlight gaya tajuk */
     if (!old && !gone && !big) return keep.push(x);
     const toks = (x.text || "").split(/\s+/).map(norm).filter(Boolean), cand = L.filter(q => q.es >= x.t - 2.5 && q.es < x.t + Math.max(x.d, 1.2) + 1.5);
     const like = (p, q) => p === q || (p.length > 3 && q.length > 3 && p.slice(0, 3) === q.slice(0, 3) && Math.abs(p.length - q.length) <= 1), hit = q => { const w = norm(S.words[q.i].t); return !!w && toks.some(t => like(w, t)); };   // "resepi" on the sticker, "resipi" in the transcript
     let best = null; cand.forEach((_, a) => { let n = 0; while (a + n < cand.length && n < toks.length + 2 && hit(cand[a + n])) n++; if (n && (!best || n > best.n || (n === best.n && Math.abs(cand[a].es - x.t) < Math.abs(cand[best.a].es - x.t)))) best = { a, n }; });
     let ids = best ? cand.slice(best.a, best.a + best.n).map(q => q.i) : [];
-    if (!old) { if (!ids.length) { if (!gone) keep.push(x); return; } if (!ids.some(i => isKey(S.words[i]))) { ids.forEach(i => { S.words[i].hl = 1; }); const f0 = L.find(q => q.i === ids[0]); S.hlx[ids[0]] = { ...(S.hlx[ids[0]] || {}), dt: +Math.max(-1, Math.min(1, x.t - f0.es)).toFixed(3), d: +Math.min(4, Math.max(1.2, x.d || 1.6)).toFixed(2), ...(x.bh ? { bh: 1 } : {}) }; } return; }   /* dah highlight = effect berganda dibuang */
-    if (!ids.length) { const near = L.reduce((b, q) => !b || Math.abs(q.es - x.t) < Math.abs(b.es - x.t) ? q : b, null); if (near && Math.abs(near.es - x.t) < 1.5) ids = [near.i]; }
-    if (!ids.length || ids.some(i => S.words[i].hl === 1 && S.hlx[i])) return keep.push(x);   // nothing is said there: it stays a plain text effect
+    if (!old) { if (!ids.length || gone) { if (!gone && !DEL78.includes(x.k)) keep.push(x); return; } if (!ids.some(i => isKey(S.words[i]))) { ids.forEach(i => { S.words[i].hl = 1; }); const f0 = L.find(q => q.i === ids[0]); S.hlx[ids[0]] = { ...(S.hlx[ids[0]] || {}), dt: +Math.max(-1, Math.min(1, x.t - f0.es)).toFixed(3), d: +Math.min(4, Math.max(1.2, x.d || 1.6)).toFixed(2), ...(x.bh ? { bh: 1 } : {}) }; } return; }   /* dah highlight = effect berganda dibuang */
+    if (!ids.length && !DEL78.includes(x.k)) { const near = L.reduce((b, q) => !b || Math.abs(q.es - x.t) < Math.abs(b.es - x.t) ? q : b, null); if (near && Math.abs(near.es - x.t) < 1.5) ids = [near.i]; }
+    if (!ids.length || ids.some(i => S.words[i].hl === 1 && S.hlx[i])) { if (!DEL78.includes(x.k)) keep.push(x); return; }   // nothing is said there: it stays a plain text effect
     const first = L.find(q => q.i === ids[0]);
     ids.forEach(i => { S.words[i].hl = 1; });
     S.hlx[ids[0]] = { text: (x.text || "").replace(/&amp;/g, "&"), x: x.x, y: x.y, kind: kindOf[x.k], size: +((x.s || .19) / .19).toFixed(3), dt: +(x.t - first.es).toFixed(3), d: x.d, ...(x.c === "key" ? { color: "key" } : {}) };
   });
   S.stickers = keep; if (fresh) { S.hlMode = "manual"; S.hlFix = 1; } WT = null;
+  { const h1 = S.words.filter(w => w.hl === 1).length - h0, gone = n0 - keep.length; if (gone || bg78) setTimeout(() => toast(`Effect lama dibuang: ${gone}${h1 > 0 ? `, ${h1} perkataan jadi highlight` : ""}${bg78 ? ", latar ditukar ke Bilik asal" : ""}`), 900); }   /* p78 */
   return true;
 }
 /* one-time repair (13 Nov): a first version of the conversion matched "resepi" (sticker) against "resipi" (transcript) badly and put the
@@ -5263,8 +5268,8 @@ function bPanel(only) {
     <button class="chip" id="styleReset">Back to Miracikcit style</button></div>`;
 }
 function popupRows() {
-  const P = D.popups || []; if (!P.length) return "";
-  const segs = voSegs(), st = S.popDone, pend = P.map((p, i) => ({ ...p, i })).filter(p => !st[p.i]);
+  const P = D.popups || []; if (!P.length) return "";   /* p78: cadangan effect yang dah dibuang tak ditunjuk */
+  const segs = voSegs(), st = S.popDone, pend = P.map((p, i) => ({ ...p, i })).filter(p => !st[p.i] && fxDef(p.k));
   const nA = Object.values(st).filter(v => v === "a").length, nS = Object.values(st).filter(v => v === "s").length;
   const rows = pend.map(p => { const w = S.words[p.w], gone = !w || w.cut || !inSegs((w.s + w.e) / 2, segs), t = w ? voToEdit(w.s, segs) : 0, label = [p.a, p.b, p.text, (p.items || []).join(", ")].filter(Boolean).join(" "); return `<div><span><b>${fmt(t)}</b> "${esc(w ? clean(w.t) : "")}" → ${esc(fxDef(p.k)[1])}: ${esc(label)}<br><span class="legend">${gone ? "Perkataan ni dah dipotong" : esc(p.why || "")}</span></span><span style="display:flex;gap:4px;flex:none"><button class="chip" data-popadd="${p.i}" ${gone ? "disabled" : ""}>Add</button><button class="chip" data-popskip="${p.i}">Skip</button></span></div>`; }).join("");
   return `<div class="row"><span class="lab">Suggested pop-ups (${pend.length})</span><span class="legend">Claude baca transkrip dan cadangkan ni. Tiada apa masuk video sampai kau tekan Add.</span>
@@ -5272,7 +5277,7 @@ function popupRows() {
     ${nS ? `<button class="chip" id="popBack">Show skipped (${nS})</button>` : ""}</div>`;
 }
 function addPopup(i) {
-  const p = D.popups[i], w = S.words[p.w], segs = voSegs();
+  const p = D.popups[i], w = S.words[p.w], segs = voSegs(); if (!p || !fxDef(p.k)) return false;   /* p78 */
   if (!w || w.cut || !inSegs((w.s + w.e) / 2, segs)) return false;
   const o = fxDef(p.k)[3], y = { k: p.k, t: +voToEdit(w.s, segs).toFixed(2), d: p.d || 2.2, x: p.x ?? .5, y: p.y ?? .32, s: p.s || .19 };
   ["text", "a", "b"].forEach(f => { if (o[f] !== undefined) y[f] = p[f] ?? o[f]; });
@@ -5324,7 +5329,7 @@ function checksHTML() {
   const c = runChecks(), warn = c.filter(x => !x.ok).length;
   return `<div class="row"><span class="lab">Checks ${warn ? `(${warn} perlu dilihat)` : "(semua okay)"}</span><div class="pool">${c.map(x => `<div><span style="color:${x.ok ? (x.info ? "var(--muted)" : "var(--green)") : "var(--red)"}">${x.ok ? (x.info ? "•" : "✓") : "!"} <span style="color:var(--fg)">${esc(x.text)}</span></span>${x.go !== undefined && !x.ok ? `<button class="chip" data-go="${x.go.toFixed(2)}"${x.to && x.to.tab ? ` data-gtab="${x.to.tab}"` : ""}${x.to && x.to.st !== undefined ? ` data-gst="${x.to.st}"` : ""}${x.to && x.to.w !== undefined ? ` data-gw="${x.to.w}"` : ""}>Go</button>` : ""}</div>`).join("")}</div></div>`;
 }
-const FX_FAMILY = [
+const FX_FAMILY0 = [
   ["Review", ["e-stars", "e-ring", "e-poll", "e-save", "e-tag", "e-stamp"]],
   ["Trend", ["e-wheel", "e-receipt", "e-ticket", "e-pin", "e-slam"]],
   ["Text", ["e-gtype", "e-bigmix", "e-bigblur", "e-bigserif", "e-bigmark", "e-bigout", "e-bigsolid", "e-bigcute", "e-bigaes", "e-hwall", "e-pcut", "e-chip", "e-strip", "e-strike", "e-arrow"]],
@@ -5336,6 +5341,7 @@ const FX_FAMILY = [
   ["USP scene", ["e-uspa", "e-uspg", "e-usph", "e-uspm", "e-uspb4"]],
   ["End card", ["e-endc", "e-endc2", "e-endc3", "e-endc4"]]
 ];
+const FX_FAMILY = FX_FAMILY0.map(([n, ks]) => [n, ks.filter(k => !DEL78.includes(k))]);   /* p78 */
 /* Switch an effect to another style and carry its words across. */
 function convertFx(y, k) {
   const o = fxDef(k)[3], words = y.text || (y.items || []).join(" ") || [y.a, y.b].filter(Boolean).join(" ");
@@ -5828,7 +5834,7 @@ function origSrc(o) {
 }
 function origMissing() {
   const have = new Set(S.stickers.map(fxKey));
-  return (D.stickers || []).map((o, i) => ({ o, i })).filter(({ o }) => !/^t-hl/.test(o.k) && !have.has(fxKey(o))).map(({ o, i }) => {
+  return (D.stickers || []).map((o, i) => ({ o, i })).filter(({ o }) => !/^t-hl/.test(o.k) && !DEL78.includes(o.k) && !have.has(fxKey(o))).map(({ o, i }) => {
     const def = o.k.startsWith("e-") || o.k.startsWith("t-") ? fxDef(o.k) : null, lib = libOf(o.k);
     const what = def ? def[1] : lib ? "Sticker " + lib.n : o.k, txt = o.text || (o.items || []).join(", ");
     return { i, label: `${fmt(o.t)} asal · ${what}${txt ? ": " + txt : ""}` };
@@ -6656,7 +6662,8 @@ async function boot() {
    Mira (di atas video), #cfg = badan Mira sahaja (di atas sticker .bh). Draf dan final dilukis kemas oleh cutout.py render.
    Formula cutAlpha / cutLights MESTI sama dengan near_mask / lights_layer dalam cutout.py. S.cut disimpan dengan edits (render baca E["cut"]). */
 const CUT = { st: "", pct: 0, msg: "", meta: null, img: {}, key: "", live: false, bg: {}, pt: 0 };
-const CUT_BGS = [["m12", "Moden krim"], ["m13", "Gerbang"], ["m14", "Ruang luas"], ["m15", "Minimal kelabu"], ["m16", "Rak LED"], ["m17", "Sofa lengkung"], ["r1", "Ruang tamu"], ["r3", "Sudut baca"], ["r6", "Ruang kayu"]];
+const CUT_BGS0 = [["m12", "Moden krim"], ["m13", "Gerbang"], ["m14", "Ruang luas"], ["m15", "Minimal kelabu"], ["m16", "Rak LED"], ["m17", "Sofa lengkung"], ["r1", "Ruang tamu"], ["r3", "Sudut baca"], ["r6", "Ruang kayu"]];
+const CUT_BGS = CUT_BGS0.filter(b => !DELBG78.includes(b[0]));   /* p78 */
 const CUT_DEF = { on: 0, k: "cosy", img: "", blur: 55, br: 50, warm: 65, lights: 50, lsz: 35, dist: 60, solo: 0, match: 1, col: "#4b5d47", cy: 54 };   /* p37: col / cy = Potong latar */
 const CUT_CROPC = ["#4b5d47", "#efe6d8", "#14141a", "#ffffff", "#f4c6d0", "#2f4a6d", "#d9c27a", "#7a4b3a"];
 const cutApi = () => window.ED_CUT || null;
