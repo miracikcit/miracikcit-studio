@@ -135,10 +135,14 @@ function trvPaint(key){const q=TRV[key]||{};document.querySelectorAll('[data-trv
 const trvOf=(key,s)=>{const q=TRV[key];if(q&&q.drive&&q.drive!==s.drive&&!q.busy){delete TRV[key];return {}}return q||{}};
 async function trvGet(key,s){if(trvOf(key,s).file)return;const q=TRV[key]=TRV[key]||{};if(q.busy)return;q.busy=1;q.err=0;q.pct=0;q.drive=s.drive;
   try{const c=window.caches?await caches.open('trial-vid'):null;const u='/trv/'+encodeURIComponent(s.drive);let r=c&&await c.match(u);
-    if(!r){const parts=[];let start=0,total=1;
-      while(start<total){const j=await studioChunk(s.drive,start,6000000);total=+j.total||0;const bin=atob(j.b64||'');if(!bin.length)break;
-        const a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);parts.push(a);start+=a.length;q.pct=total?Math.min(99,Math.round(start/total*100)):0;trvPaint(key)}
-      if(!total||start<total)throw new Error('short');
+    if(!r){/* 3 Dis: kepingan 10 MB, 4 serentak (satu keping ~8 s melalui Apps Script; berturut-turut = 3 minit untuk 134 MB) */
+      const LEN=10000000;const dec=j=>{const bin=atob(j.b64||'');const a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return a};
+      const one=async st=>{for(let n=0;;n++){try{return await studioChunk(s.drive,st,LEN)}catch(e){if(n>=2)throw e;await new Promise(r=>setTimeout(r,1500))}}};
+      const j0=await one(0);const total=+j0.total||0;if(!total)throw new Error('empty');const parts=[dec(j0)];let got=parts[0].length;
+      const offs=[];for(let st=LEN;st<total;st+=LEN)offs.push(st);let nx=0;
+      const tick=()=>{q.pct=Math.min(99,Math.round(got/total*100));trvPaint(key)};tick();
+      await Promise.all([0,1,2,3].map(async()=>{while(nx<offs.length){const i=nx++;const a=dec(await one(offs[i]));parts[i+1]=a;got+=a.length;tick()}}));
+      if(got!==total)throw new Error('short');
       const blob=new Blob(parts,{type:'video/mp4'});
       if(c){try{await c.put(u,new Response(blob,{headers:{'Content-Type':'video/mp4'}}));r=await c.match(u)}catch(e){r=null}}
       q.file=new File([r?await r.blob():blob],s.file||'trial.mp4',{type:'video/mp4'})}
