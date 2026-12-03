@@ -1279,7 +1279,7 @@ body.edapp .totop,body:has(#main .edlist) .totop{background:rgba(30,30,40,.9);bo
 /* ---------- Trial Reels satu ketik (3 Dis 2026, trial.js): bulat merah = trial hari ni belum post; ungu = trial sahaja ---------- */
 .trdot{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:#E5352B;color:#fff;font:700 12px/1 var(--f,inherit);font-variant-numeric:tabular-nums;vertical-align:2px;letter-spacing:0}
 .trdot.big{min-width:26px;height:26px;font-size:14px;position:absolute;top:-8px;right:-6px;box-shadow:0 2px 6px rgba(229,53,43,.35)}
-.trhome{position:relative;display:grid;gap:3px;justify-items:start;text-align:left;width:100%;margin:0 0 12px;padding:14px 16px;cursor:pointer;box-shadow:0 0 0 1.5px rgba(91,63,196,.3) inset;overflow:visible}
+.trhome{position:relative;display:grid;gap:3px;justify-items:start;text-align:left;width:100%;margin:12px 0;padding:14px 16px;cursor:pointer;box-shadow:0 0 0 1.5px rgba(91,63,196,.3) inset;overflow:visible}
 .trhome strong{font-size:16px}.trhome em{font-style:normal;font-size:12px;color:var(--muted)}
 .trhome:focus-visible{outline:2px solid #7B5EC4;outline-offset:3px}
 .trpb{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}

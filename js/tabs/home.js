@@ -96,13 +96,13 @@ V.home=()=>{
      Susunan kad: To Publish, Posting Schedule, VO, Projects, Editor, Perlu shoot, kemudian yang lain. Semua kad guna rupa Posting Schedule (hpCard). */
   return `<div class="head"><div><p class="eyebrow">${hr<12?'Selamat pagi':hr<18?'Selamat petang':'Selamat malam'}, Mira</p><h1>Home</h1></div></div>
   ${sheetNote()}
-  ${typeof trHomeCard==='function'?trHomeCard():''}
   <div class="hgrid hgx">
    ${box('links',projCount(),'Projects')}${box('to-shoot')}${tall('vo',voPending().length,'VO')}
    <button class="hbox big2 edbox glass" style="--c:${ed.c}" data-act="go" data-id="editor"><span class="edn"><b>${n.editor}</b><span class="l">Editor</span></span><span class="edl">${eds.slice(0,6).map(e=>`<span class="edr"><span>${esc(shortName(e.name))}</span><i style="--pc:${/draf|sedia|semak/i.test(e.status||'')?'var(--warn)':'var(--c)'}">${esc(edMulti(e)?edFinN(e)+'/'+edTot(e):edShort(e.status))}</i></span>`).join('')||'<span>Tiada projek berjalan</span>'}${eds.length>6?`<span class="edmore">+${eds.length-6} lagi</span>`:''}</span></button>
    ${box('to-edit',n.shot+n['to-edit'])}${box('ready')}${box('published')}
   </div>
   ${peHome()}
+  ${typeof trHomeCard==='function'?trHomeCard():''}
   <p class="hsec">Alat Studio</p>
   <p class="hsub">Idea &amp; Gaya</p><div class="mgrid m3">${['ideas','inspiration','caption'].map(mini).join('')}</div>
   <p class="hsub">Fail &amp; Media</p><div class="mgrid m3">${['footage','transcribe','media-kit'].map(mini).join('')}</div>
