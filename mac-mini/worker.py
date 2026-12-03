@@ -2398,6 +2398,9 @@ def studio_jobs(sheet, cfg):
                 outp = getattr(sbhs, "job_" + j["type"])(inp, sheet, cfg, sys.modules[__name__])
             elif j["type"] == "edit_now":
                 outp = run_edit_now(inp, sheet, cfg)
+            elif j["type"] == "anim_go":   # 3 Dis: footage tak cukup, Mira pilih gaya animasi dalam app Editor (anim.py; buka sesi Claude Opus M)
+                import anim
+                outp = anim.job_anim_go(inp, sheet, cfg, sys.modules[__name__])
             elif j["type"] == "foot_in":   # UPLOAD FOOTAGE dari kad Shoot (0 token)
                 import footin
                 outp = footin.run(inp, sheet, sys.modules[__name__])

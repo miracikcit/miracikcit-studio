@@ -116,6 +116,7 @@
     if (!force && ae && root.contains(ae) && /^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName)) { pending = true; return; }
     pending = false;
     /* 29 Nov (Fasa 4): storyboard dalam app Editor, #sb/<id>[/<video>] (ed-sb.js) */
+    if (window.EdAnim && EdAnim.route()) { const y0 = scrollY; root.innerHTML = EdAnim.view(); scrollTo(0, y0); return; }   /* 3 Dis: footage tak cukup, pilih gaya animasi (ed-anim.js) */
     if (window.EdSb && EdSb.route()) { const y0 = scrollY; root.innerHTML = EdSb.view(); scrollTo(0, y0); return; }
     if (window.EdFt && EdFt.route()) { const y0 = scrollY; root.innerHTML = EdFt.view(); scrollTo(0, y0); return; }   /* 1 Dis: tapis footage (ed-ft.js) */
     const all = items(), sets = { all, own: all.filter(it => it.own), claude: all.filter(it => !it.own) }, F = T.F, q = T.q.trim();
@@ -127,14 +128,14 @@
       ${T.qOpen || q ? `<div class="el-search">${IC.search}<input class="inp" id="elQ" value="${esc(T.q)}" placeholder="Cari video" autocomplete="off"></div>` : ''}
       ${dueBox()}
       <div class="el-tabs2 t3" role="tablist" aria-label="Senarai"><button role="tab" data-act="view" data-v="vid" aria-selected="${T.view !== 'sb' && T.view !== 'ft'}">Video<i>${all.length}</i></button><button role="tab" data-act="view" data-v="sb" aria-selected="${T.view === 'sb'}">Storyboard<i>${window.EdSb ? EdSb.count() : 0}</i></button><button role="tab" data-act="view" data-v="ft" aria-selected="${T.view === 'ft'}">Footage<i>${window.EdFt ? EdFt.count() : 0}</i></button></div>
-      ${T.view === 'ft' ? `${window.EdFt ? EdFt.section() : ''}` : T.view === 'sb' ? `${window.EdSb ? EdSb.section() : ''}` : `${runBox()}
+      ${T.view === 'ft' ? `${window.EdFt ? EdFt.section() : ''}` : T.view === 'sb' ? `${window.EdSb ? EdSb.section() : ''}` : `${runBox()}${window.EdAnim ? EdAnim.listBox() : ''}
       <button class="el-new" data-act="nwOpen"><span class="p">${IC.plus}</span><span><b>New Video</b><span>Tambah video dari phone, atau pilih folder di Mac mini</span></span></button>
       <div class="el-chips">${chip('all', 'Semua', all.length)}${chip('own', 'Edit sendiri', sets.own.length)}${chip('claude', 'Dari Claude', sets.claude.length)}</div>
       ${cont ? `<p class="el-eye">Sambung edit</p><div class="el-cont">${thumb(cont)}</span><div class="inf"><h3>${esc(cont.name)}</h3><span class="el-meta">${esc([cont.e && cont.e.style, cont.at ? 'diedit ' + ago(cont.at) : ''].filter(Boolean).join(' · '))}</span>
         <div class="el-btns"><a class="el-btn go" href="./?v=${encodeURIComponent(cont.pw.id)}">${IC.cut}Buka editor</a>${draftUrl(cont) ? `<a class="el-btn" href="${draftUrl(cont)}" target="_blank" rel="noopener">${IC.play}Draf</a>` : ''}<button class="el-btn" data-act="menu" data-k="${esc(cont.k)}" aria-label="Lagi">${IC.dots}</button></div></div></div>${xtra(cont)}` : ''}
       ${cont && list.length ? '<p class="el-eye">Semua video</p>' : ''}${list.length ? `<div class="el-grid">${list.map(card).join('')}</div>` : (cont ? '' : `<div class="el-empty">${!T.loaded ? 'Memuatkan video…' : q ? 'Tiada video sepadan dengan carian.' : 'Tiada video lagi. Ketik New Video untuk mula.'}</div>`)}`}
       <p class="el-foot el-meta">App Editor berasingan dari Studio. Tukar antara dua app dengan app switcher.</p>
-      ${T.nw ? sheetNew() : T.menu ? sheetMenu() : ''}</div>`;
+      ${T.nw ? sheetNew() : T.menu ? sheetMenu() : window.EdAnim && T.view !== 'sb' && T.view !== 'ft' ? EdAnim.sheet() : ''}</div>`;
     scrollTo(0, y);
     root.querySelectorAll('[data-edp]').forEach(el => { const id = el.dataset.edp; if (id && EDP.url[id] === undefined) { EDP.url[id] = null; EDP.q.push(id); } }); pump();
   }
@@ -185,7 +186,7 @@
     catch (e) { ids.forEach(x => studioCall('file_delete', { id: x.id }).catch(() => {})); n.up = null; toast('Muat naik tak jadi: ' + String((e && e.message) || 'semak internet').slice(0, 70)); render(true); } };
 
   window.EdList = { T, A, render,
-    async start(box) { root = box; document.body.classList.add('edapp'); if (window.EdSb) EdSb.init({ T, A, render, toast }); if (window.EdFt) EdFt.init({ T, A, render, toast }); render(true);
+    async start(box) { root = box; document.body.classList.add('edapp'); if (window.EdSb) EdSb.init({ T, A, render, toast }); if (window.EdAnim) EdAnim.init({ T, A, render, toast }); if (window.EdFt) EdFt.init({ T, A, render, toast }); render(true);
       root.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (!el || el.disabled) return; const f = A[el.dataset.act]; if (f) f(el); });
       root.addEventListener('input', e => { if (e.target.id === 'elQ') { T.q = e.target.value; pending = true; } if (e.target.id === 'enF' && T.nw) T.nw.f = e.target.value; });
       root.addEventListener('change', e => { if (e.target.id === 'enF' && T.nw) T.nw.f = e.target.value; });
@@ -193,7 +194,8 @@
       root.addEventListener('keydown', e => { if (e.target.id === 'elQ' && e.key === 'Enter') e.target.blur(); });
       await Studio.ready(); const db = await claude.use('db');
       const col = (name, key) => db.collection(name).onSnapshot(snap => { T[key] = snap.docs.map(d => Object.assign({}, d.data(), { id: d.id })); if (name === 'edpwa') T.loaded = true; render(); });
-      col('edpwa', 'edpwa'); col('editor', 'tracker'); col('sb', 'sb'); col('sbsel', 'sbsel'); col('items', 'items'); col('ftap', 'ftap'); col('ftsel', 'ftsel');
+      col('edpwa', 'edpwa'); col('editor', 'tracker'); col('sb', 'sb'); col('sbsel', 'sbsel'); col('items', 'items'); col('ftap', 'ftap'); col('ftsel', 'ftsel'); col('anim', 'anim'); col('animsel', 'animsel');
+      db.doc('settings/animgaya').onSnapshot(s => { T.animgaya = s.exists ? s.data() : {}; render(); });
       db.doc('sync/edextra').onSnapshot(s => { T.extra = s.exists ? s.data() : null; render(); });
       setInterval(() => { if (Object.values((T.extra || {}).items || {}).some(e => e && e.status === 'proses') && document.visibilityState === 'visible' && !T.nw && !T.menu) render(); }, 5000);
       db.doc('sync/toedit').onSnapshot(s => { T.toedit = s.exists ? s.data() : null; if ((T.nw && T.nw.src === 'mac') || T.view === 'ft') render(); });

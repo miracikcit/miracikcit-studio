@@ -605,3 +605,11 @@ html.pwa.edtab-Caption #panel > .cccap #ccHl { font-size: 12px; padding: 8px 9px
 html.pwa #vrow .clip.edmv-src { opacity: .35; }
 .edmv-bar { position: absolute; top: 0; bottom: 0; width: 4px; border-radius: 2px; background: #58c7d6; box-shadow: 0 0 10px #58c7d6; z-index: 8; pointer-events: none; }
 .edmv-bar[hidden] { display: none; }
+
+/* 3 Dis 2026: loader footage (ed-boot footWatch). Pil kaca atas pratonton, hilang sendiri bila 100%.
+   Tulisan di atas, bar di bawah: muat walaupun pratonton sempit (tab Caption / Highlight di phone ~140 px); amaran boleh jadi 2 hingga 3 baris. */
+.stage .ccft { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); z-index: 7; display: flex; flex-direction: column; align-items: stretch; gap: 5px; width: max-content; max-width: calc(100% - 12px); box-sizing: border-box; padding: 6px 10px 7px; border-radius: 12px; background: rgba(16,16,20,.74); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,.16); color: #fff; font: 600 12px/1.25 system-ui, -apple-system, sans-serif; text-align: center; pointer-events: none; }
+.stage .ccft span { display: block; overflow-wrap: anywhere; }
+.stage .ccft i { display: block; min-width: 64px; height: 4px; border-radius: 2px; background: rgba(255,255,255,.22); overflow: hidden; }
+.stage .ccft i b { display: block; width: 0; height: 100%; border-radius: 2px; background: #fff; transition: width .35s; }
+.stage .ccft.bad { background: rgba(150,38,38,.92); border-color: rgba(255,255,255,.3); font-size: 11px; }

@@ -16,7 +16,7 @@ sb_hs {key, stage, name, item?, product?}   (badge Sonnet L, ~25k token)
      + doc Studio sb/<id tracker> (id = editor/ed-f-..., sama dengan tracker EDIT NOW).
 sb_hook {id, k}        Claude Sonnet low (Rendah): 3 hook baru untuk satu video.
 sb_redo {id, k, note}  Claude Sonnet low (Sederhana): susun semula satu video ikut nota Mira.
-sb_ok   {id, ks, hooks}  0 token: setiap video -> approval.json -> sb_to_project.py -> make_page.py -> edpwa.py -> render draf 540x960.
+sb_ok   {id, ks, hooks}  0 token: setiap video -> approval.json -> sb_to_project.py -> make_page.py -> edpwa.py -> render draf 720x1280.
 Pilihan hook Mira dalam app (0 token) juga disimpan dalam doc sbsel/<id> {k: index hook}.
 Video Cerita (Cerita 1 / 2 / 3) TIDAK dibuat di sini: kekal sesi EDIT NOW (Mod Cerita perlukan effect berat)."""
 import json
@@ -1692,7 +1692,7 @@ def _ok_run(ctx, plan, folder, ks, hooks, sel):
                 sys.path.insert(0, HOME)
                 import edpwa
                 vid = edpwa.vid_of(page)
-                ctx.vid(k, pct=72, step="Render draf 540x960", vid=vid, dt0=_now())
+                ctx.vid(k, pct=72, step="Render draf 720x1280", vid=vid, dt0=_now())
                 doc = sheet.call("dget", path="edpwa/" + vid).get("doc") or {}
                 doc["draft"] = {"status": "proses", "at": _now()}
                 sheet.call("dset", path="edpwa/" + vid, data=doc)

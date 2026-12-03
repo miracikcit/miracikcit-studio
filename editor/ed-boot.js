@@ -106,13 +106,14 @@
       const sig = [o.kick || 0, o.rl || 0, pl.length && pl[pl.length - 1][0], o.smp[o.smp.length - 1][0], fl.n].join('|'); if (sig === dgSig) return; dgSig = sig; dgAt = now;
       /* p67: au = bunyi [jenis sesi, keadaan sesi, kali app disorok, konteks dibina semula, kali diganggu, globalMute, origVol, klip di-mute, kadar konteks, kadar buffer];
          ld = masa muat ms [Studio sedia, tarik data, manifest, service worker | parts, data.json, db, doc suntingan, editor terbuka];
+         ft = footage [aliran hidup, ms ke gambar pertama, ms ke 100%, mula sejuk, sandaran, diulang sebab lambat, cuba lagi, gagal] (lihat footWatch);
          hist = ringkasan 3 sesi sebelum ni (supaya rekod sesi yang bermasalah tak hilang bila editor dibuka semula). */
       const mk = o.marks || {}, ld = [LT.rdy || 0, LT.pull || 0, LT.man || 0, LT.sw || 0, mk.parts || 0, mk.data || 0, mk.db || 0, mk.doc || 0, mk.shown || 0];
       let hist = []; try { hist = JSON.parse(localStorage.getItem('edDiagH') || '[]'); } catch (e) {}
-      const me = { id: o.id, at: new Date().toISOString(), vid: VID, wa: o.wa || [], au: o.au || [], wk: (o.wk || []).slice(-8), pl: pl.slice(-6), ld };
+      const me = { id: o.id, at: new Date().toISOString(), vid: VID, wa: o.wa || [], au: o.au || [], wk: (o.wk || []).slice(-8), pl: pl.slice(-6), ld, ft: ftArr() };
       hist = hist.filter(h => h && h.id !== o.id).slice(-3);
       try { localStorage.setItem('edDiagH', JSON.stringify(hist.concat([me]))); } catch (e) {}
-      base.doc('eddiag/' + dev).set({ at: new Date().toISOString(), vid: VID, ver: BOOT_V, au: o.au || [], ld, hist, ua: String(o.ua || '').slice(0, 110), w: o.w || 0, sa: !!(navigator.standalone || matchMedia('(display-mode: standalone)').matches),
+      base.doc('eddiag/' + dev).set({ at: new Date().toISOString(), vid: VID, ver: BOOT_V, au: o.au || [], ld, ft: ftArr(), hist, ua: String(o.ua || '').slice(0, 110), w: o.w || 0, sa: !!(navigator.standalone || matchMedia('(display-mode: standalone)').matches),
         kick: o.kick || 0, rl: o.rl || 0, ss: o.ss || 0, lat: o.lat || 0, ev: o.ev || {}, pl: pl.slice(-14), wa: o.wa || [], cutb: o.cutb || [], sw: (o.sw || []).slice(-14), swc: o.swc || {}, lf: (o.lf || []).slice(-20), vg: (o.vg || []).slice(-20), wk: (o.wk || []).slice(-24), slow: (o.slow || []).slice(-16), smp: o.smp.slice(-16), err: (o.err || []).slice(-5), fl });
     } catch (e) {}
   }
@@ -162,6 +163,7 @@
     if (man.title) document.title = man.title + ' · Editor';
     await toSW(man); lt('sw');
     edTidy(man);
+    footWatch(man).catch(() => {});
   });
   /* Fasa 1B: minta phone jangan buang storan editor, dan suruh service worker buang media projek yang dah final / published / tiada lagi.
      Hanya selepas tarikan pertama berjaya (senarai edpwa terkini); projek yang sedang dibuka sentiasa dikekalkan. */
@@ -198,6 +200,71 @@
       const sw = navigator.serviceWorker.controller;
       if (sw && keep.size) sw.postMessage({ t: 'edclean', keep: [...keep], vids });
     });
+  }
+  /* ---- 3 Dis 2026 (Mira: "footage masuk editor lambat, dah play lama tapi gambar tak keluar"): loader footage + rekod.
+     Service worker ('edstat') beritahu berapa bait proxy.mp4 dah ada dalam phone. Pil "Footage N%" atas pratonton hanya keluar kalau video
+     belum lengkap selepas 1.2 s (video yang dah ada dalam phone = tiada pil). Tiada kemajuan 25 s = pil merah "Footage tersangkut" + cuba lagi.
+     footKick: minta 2 bait pertama supaya service worker mula muat turun SEMUA footage sebaik editor dibuka, walaupun iPhone belum minta video.
+     eddiag.ft = [aliran hidup, ms ke gambar pertama, ms ke 100%, mula sejuk, sandaran dipakai, panggilan diulang sebab lambat, cuba lagi, gagal] (ms dari mula page).
+     Sandaran (footGuard): service worker dah alirkan bait pertama video lebih 12 s lalu tapi video masih tiada metadata = aliran tak serasi di device ni;
+     tukar ke cara lama ('edmode' stream 0, kekal dalam phone tu) dan muat semula video. ---- */
+  const FT = window.__edFt = { mode: 1, first: 0, full: 0, cold: 0, fb: 0, pct: 0, h: 0, r: 0, f: 0 };
+  const ftArr = () => [FT.mode, FT.first, FT.full, FT.cold, FT.fb, FT.h, FT.r, FT.f];
+  function swAsk(m, ms) {
+    return new Promise(res => {
+      const sw = navigator.serviceWorker && navigator.serviceWorker.controller; if (!sw) return res(null);
+      const ch = new MessageChannel(), t = setTimeout(() => res(null), ms || 2500);
+      ch.port1.onmessage = e => { clearTimeout(t); res(e.data); };
+      try { sw.postMessage(m, [ch.port2]); } catch (e) { clearTimeout(t); res(null); }
+    });
+  }
+  const footKick = () => { try { fetch(new URL('proxy.mp4', location.href).href, { headers: { Range: 'bytes=0-1' } }).then(r => r.arrayBuffer()).catch(() => {}); } catch (e) {} };
+  let ftG = 0, ftW0 = 0;
+  async function footGuard(v) {
+    if (FT.fb || !FT.mode || !v || v.readyState > 0 || !v.currentSrc || Date.now() - ftG < 4000) return; ftG = Date.now();
+    const g = await swAsk({ t: 'edlog' }); if (!g || !g.log) return;
+    const age = performance.now() - ftW0;   // hanya rekod video NI dari sesi page NI (bukan projek lain, bukan bukaan sebelum ni)
+    const hit = g.log.some(r => r[6] === VID && /proxy\.mp4$/.test(r[1]) && r[4] === 's' && r[2] === 0 && r[3] > 1000 && r[5] >= 0 && g.up - r[0] < age && g.up - (r[0] + r[5]) > 12000);
+    if (!hit || v.readyState > 0) return;
+    FT.fb = 1; await swAsk({ t: 'edmode', stream: false });
+    ['mv', 'mvb'].forEach(id => { try { const x = document.getElementById(id); if (x && x.readyState === 0) x.load(); } catch (e) {} });
+  }
+  async function footWatch(man) {
+    if (!man || !man.files || !man.files['proxy.mp4']) return;
+    const now = () => Math.round(performance.now()) - LT.t0, w0 = now(); let el = null, last = -1, lastAt = w0, miss = 0, n = 0, cold = false;
+    ftW0 = performance.now();
+    const seen = () => { const v = document.getElementById('mv'); if (v && !FT.first && v.readyState >= 2) FT.first = now(); return v; };
+    const paint = (pct, bad) => {
+      if (!el) { const st = document.getElementById('stage'); if (!st) return; st.insertAdjacentHTML('beforeend', '<div class="ccft" id="ccFt" role="status"><span></span><i><b></b></i></div>'); el = document.getElementById('ccFt'); }
+      el.classList.toggle('bad', !!bad); el.firstChild.textContent = bad === 2 ? 'Storan phone penuh. Footage tak dapat disimpan' : bad ? 'Footage tersangkut ' + pct + '%. Semak internet' : 'Footage ' + pct + '%'; el.querySelector('b').style.width = pct + '%';
+    };
+    footKick();
+    for (;;) {
+      await new Promise(r => setTimeout(r, n++ ? 700 : 250));
+      const v = seen();
+      if (document.hidden) { lastAt = now(); continue; }
+      const s = await swAsk({ t: 'edstat', vid: VID, names: ['proxy.mp4'] }), f = s && s.files && s.files['proxy.mp4'];
+      if (!f) { if (++miss > 25) break; continue; }   // service worker lama (tiada edstat): diam
+      FT.mode = s.mode; FT.h = s.hedge; FT.r = s.retry; FT.f = s.fail;
+      if (f.old) break;   // format paling lama: seluruh fail dah ada
+      const pct = f.size ? Math.min(100, Math.floor(f.have / f.size * 100)) : 0; FT.pct = pct;
+      if (f.size && f.have >= f.size) { FT.full = now(); if (el) { paint(100); const x = el; setTimeout(() => x.remove(), 900); } break; }
+      FT.cold = 1; cold = true;
+      if (s.noput && !s.run && !s.q) { paint(pct, 2); const x = el; setTimeout(() => x && x.remove(), 6000); break; }   // storan penuh: video tetap main (dimuat ikut permintaan), beritahu sekali
+      if (pct !== last) { last = pct; lastAt = now(); }
+      const stuck = now() - lastAt > 25000;
+      if (stuck && now() - lastAt > 25000 + 20000 * (FT.kick || 0)) { FT.kick = (FT.kick || 0) + 1; footKick(); }
+      if (now() - w0 > 1200) paint(pct, stuck);
+      footGuard(v).catch(() => {});
+    }
+    /* selepas footage lengkap: kalau video masih tiada metadata (aliran tak serasi, atau aliran pertama gagal sebelum bait pertama), jaga 30 s lagi dan muat semula sekali */
+    let k = 0, re = false;
+    const t = setInterval(() => {
+      const v = seen(); if (FT.first || ++k > 60) return clearInterval(t);
+      if (!cold || !v || v.readyState > 0 || !v.currentSrc) return;
+      footGuard(v).catch(() => {});
+      if (!re && k > 8 && (v.error || v.networkState === 3)) { re = true; ['mv', 'mvb'].forEach(id => { try { const x = document.getElementById(id); if (x && x.readyState === 0) x.load(); } catch (e) {} }); }
+    }, 500);
   }
   /* 23 Nov: footage dari folder lain (job ed_foot di Mac mini, 0 token) */
   window.ED_FOOT = {
@@ -288,7 +355,7 @@
       if (draft) {
         const t0 = Date.now();
         await studioCall('job_add', { type: 'ed_draft', input: { vid: VID } }); DRB = Date.now(); finDraw();
-        upMsg('Mac mini sedang render draf 540×960 (2–6 minit). Kau boleh tutup page ni; draf juga keluar dalam tab Editor Studio.');
+        upMsg('Mac mini sedang render draf 720×1280 (2–6 minit). Kau boleh tutup page ni; draf juga keluar dalam tab Editor Studio.');
         watchDraft(upMsg, t0);
         return;
       }

@@ -2066,7 +2066,7 @@ body > .fbpill { position: fixed; right: 10px; top: 10px; z-index: 60; padding: 
 .clashbox { background: rgba(255,90,80,.16); border: 1px solid var(--red); color: var(--fg); border-radius: 12px; padding: 9px 12px; font-size: 14px; margin-bottom: 8px; }
 .tab.clash::after { content: ""; position: absolute; top: 4px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--red); }
 </style>
-<link rel="stylesheet" href="../../ed-capcut.css?v=3514078abf">
+<link rel="stylesheet" href="../../ed-capcut.css?v=d16a21cf91">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="i-fback" viewBox="0 0 24 24"><path d="M15 6L7 12l8 6z" fill="currentColor"/><path d="M18 5v14"/></symbol>
@@ -2181,9 +2181,9 @@ body > .fbpill { position: fixed; right: 10px; top: 10px; z-index: 60; padding: 
 <audio id="vo" preload="metadata"></audio>
 <audio id="bgm" loop preload="none"></audio>
 
-<script src="../../../js/config.js?v=3514078abf"></script>
-<script src="../../../js/runtime.js?v=3514078abf"></script>
-<script src="../../ed-boot.js?v=3514078abf"></script>
+<script src="../../../js/config.js?v=d16a21cf91"></script>
+<script src="../../../js/runtime.js?v=d16a21cf91"></script>
+<script src="../../ed-boot.js?v=d16a21cf91"></script>
 <script>
 const T0 = performance.now(), DIAG = { id: Date.now().toString(36), ua: navigator.userAgent.slice(0, 120), w: innerWidth, marks: {}, long: [], taps: [] };
 const mark = n => { DIAG.marks[n] = Math.round(performance.now() - T0); };
@@ -5477,8 +5477,8 @@ function drawPanel() {
     h = `<dl class="kv"><dt>Panjang</dt><dd>${fmt(endT())}</dd><dt>Klip</dt><dd>${S.clips.length}</dd><dt>Suara asal</dt><dd>${S.globalMute ? "Mute" : "Hidup"}</dd><dt>Bunyi</dt><dd>${S.sfx.length}</dd><dt>Effects</dt><dd>${S.stickers.filter(inFx).length}</dd><dt>Sticker</dt><dd>${S.stickers.filter(y => !inFx(y)).length}</dd>${hasVO() ? `<dt>VO</dt><dd>${S.vo.length} bahagian</dd><dt>Dibetulkan</dt><dd>${fx} perkataan</dd><dt>Dipotong</dt><dd>${n} perkataan</dd><dt>Caption</dt><dd>${S.capMode}, ${Math.round(S.capSize * 100)}%, ${S.capPos}</dd>` : ""}<dt>Gaya</dt><dd>${optOf("pal", st.pal).n}, ${optOf("font", st.font).n}, ${optOf("capStyle", st.capStyle).n}, ${optOf("trans", st.trans).n}, title ${FX[st.titleFx].n}, caption ${FX[st.capFx].n}${st.punch ? ", zoom punch" : ""}</dd></dl>
       ${checksHTML()}
       ${isLastPart() || window.ED_SEND ? "" : `<div class="note"><b>Butang RENDER ALL ada di editor Part ${esc(String(SER().total))} (video terakhir).</b> Di sini kau cuma ubah video ni; perubahan disimpan sendiri. Bila semua part siap, tekan RENDER ALL sekali di editor terakhir dan semua part dirender.</div>`}
-      ${isLastPart() ? `${window.ED_SEND ? "" : `<div class="row"><span class="lab">Render</span><div class="chips">${chip("Draft 540×960", S.final.render === "draft", 'data-fp="render" data-v="draft"')}${chip("Final 1080×1920", S.final.render !== "draft", 'data-fp="render" data-v="final"')}</div></div>
-      <div class="note">${S.final.render === "draft" ? (window.ED_SEND ? "Draf: Mac mini render video kecil 540×960 terus (tanpa Claude). Link draf keluar di sini dan dalam tab Editor Studio. Sheet dan fail asal tak diusik." : "Draf: video kecil 540×960 untuk semak potongan. Claude hantar link page supaya kau boleh tengok di phone. Sheet dan fail asal tak diusik.") : (SER() ? `RENDER ALL render <b>final 1080×1920</b> untuk kesemua ${esc(String(SER().total))} part (dari edit yang disimpan dalam setiap editor) dan simpan ke 00. SIAP POST. Sheet dan Studio dikemaskini sekali selepas semua siap.` : "UPLOAD terus render <b>final 1080×1920</b> dan simpan ke 00. SIAP POST. Semak video dalam editor dulu.")}</div>`}
+      ${isLastPart() ? `${window.ED_SEND ? "" : `<div class="row"><span class="lab">Render</span><div class="chips">${chip("Draft 720×1280", S.final.render === "draft", 'data-fp="render" data-v="draft"')}${chip("Final 1080×1920", S.final.render !== "draft", 'data-fp="render" data-v="final"')}</div></div>
+      <div class="note">${S.final.render === "draft" ? (window.ED_SEND ? "Draf: Mac mini render video kecil 720×1280 terus (tanpa Claude). Link draf keluar di sini dan dalam tab Editor Studio. Sheet dan fail asal tak diusik." : "Draf: video kecil 720×1280 untuk semak potongan. Claude hantar link page supaya kau boleh tengok di phone. Sheet dan fail asal tak diusik.") : (SER() ? `RENDER ALL render <b>final 1080×1920</b> untuk kesemua ${esc(String(SER().total))} part (dari edit yang disimpan dalam setiap editor) dan simpan ke 00. SIAP POST. Sheet dan Studio dikemaskini sekali selepas semua siap.` : "UPLOAD terus render <b>final 1080×1920</b> dan simpan ke 00. SIAP POST. Semak video dalam editor dulu.")}</div>`}
       <div id="renderStatus">${lastStatus}</div>
       ${window.ED_SEND && window.ED_KIND && window.ED_KIND() ? "" : `<div class="row"><span class="lab">Jenis video</span><div class="chips">${chip("Jobs", S.final.tab === "product", 'data-fp="tab" data-v="product"')}${chip("Creative", S.final.tab === "non", 'data-fp="tab" data-v="non"')}</div><span class="legend">Jobs masuk Sheet PRODUCTS, Creative masuk NON PRODUCT. Kedua-dua keluar di To Publish dan Published.${window.ED_KIND && window.ED_KIND() ? " <b>Dipilih ikut Shoot list (" + (window.ED_KIND() === "product" ? "Jobs" : "Creative") + ").</b>" : ""}</span>
       ${S.final.tab === "product" ? `<label class="lab" for="prodName">Nama produk (perkataan pertama ikut nama video)</label><input id="prodName" type="text" value="${esc(S.final.product || "")}" placeholder="${esc(D.title.replace(/^Edit\s+/, "").toUpperCase())}">` : ""}</div>`}
@@ -5499,7 +5499,7 @@ function drawPanel() {
 /* p23 (2026-11-23, Mira): senarai ringkas apa butang render buat */
 function renderInfo() {
   const f = S.final, dr = f.render === "draft", n = SER() ? SER().total : 1;
-  const L = dr ? ["Mac mini render draf kecil 540×960, terus tanpa Claude (0 token)", "Link draf keluar di sini dan dalam tab Editor Studio", "Sheet dan fail asal tak diusik"]
+  const L = dr ? ["Mac mini render draf kecil 720×1280, terus tanpa Claude (0 token)", "Link draf keluar di sini dan dalam tab Editor Studio", "Sheet dan fail asal tak diusik"]
     : [`Render ${n > 1 ? "kesemua " + n + " video" : "video ni"} 1080×1920 dari edit yang kau simpan`, "Simpan ke 00. SIAP POST", `Tambah baris + caption dalam Sheet (${f.tab === "product" ? "PRODUCTS" : f.tab === "non" ? "NON PRODUCT" : "pilih tab di atas"})`, "Tanda siap dalam Studio",
       f.src === "buang" ? "Fail asal ke Trash Mac (boleh pulih)" : /^pindah/.test(f.src || "") ? `Fail asal dipindah ke folder ${esc(((/^(\d+)/.exec(f.srcTo || "") || [0, "?"])[1]))}` : "Fail asal disimpan", f.list === "buang" ? "Fail product listing ke Trash" : "Fail product listing disimpan", "Buang fail sementara"];
   return `<ul class="rinfo">${L.map(x => `<li>${x}</li>`).join("")}</ul>`;
@@ -5954,7 +5954,7 @@ function upload(btn) {
   const draft = f.render === "draft";
   if (!f.tab && !draft) { upMsg("Pilih jenis video dulu: Jobs atau Creative."); return; }
   if (!draft && /^pindah/.test(f.src || "") && !f.srcTo) { upMsg("Pilih no. folder untuk pindah fail asal dulu."); return; }
-  const text = draft ? `UPLOAD ${D.title}: render draf 540×960, hantar link page. Jangan sentuh Sheet atau fail asal.` : `UPLOAD ${D.title}: render final, fail asal ${f.src}, product listing ${f.list}, sheet ${f.tab === "product" ? "PRODUCTS" : "NON PRODUCT"}${f.tab === "product" && f.product ? `, produk ${f.product}` : ""}.`;
+  const text = draft ? `UPLOAD ${D.title}: render draf 720×1280, hantar link page. Jangan sentuh Sheet atau fail asal.` : `UPLOAD ${D.title}: render final, fail asal ${f.src}, product listing ${f.list}, sheet ${f.tab === "product" ? "PRODUCTS" : "NON PRODUCT"}${f.tab === "product" && f.product ? `, produk ${f.product}` : ""}.`;
   const ser = SER();
   if (ser) {   // one press renders every part of the product (each part's own saved edits)
     const all = { label: `RENDER ALL ${D.title.replace(/\s*\d+\s*·.*$/, "")} (${ser.total} video)`, action: "render-all", total: +ser.total, editors: ser.editors || [], combined: !!ser.combined, docs: ser.combined ? PARTS.parts.map((p, i) => "edits/p" + (i + 1)) : [], render: draft ? "draft" : "final", failAsal: f.src, srcTo: f.srcTo || "", productListing: f.list, sheet: f.tab, product: f.product || "" };
