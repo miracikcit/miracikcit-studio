@@ -1,0 +1,61 @@
+/* ---------- TO DO HARI NI (4 Dis 2026, Mira) ----------
+   Kad paling atas Home. Tertutup = nombor tugasan belum settle sahaja. Tekan = senarai gaya notepad, kerja HARI INI sahaja:
+   posting reels hari ni (platform yang belum), Trial Reels IG, posting gambar, shoot bertarikh hari ni, deadline sample / paid job.
+   Tick datang sendiri bila kerja dibuat dalam kad asal (tiada tick manual). Setiap baris belum siap ada butang DO NOW ke kad projek.
+   Bukan notifikasi luar: hanya dalam Studio. 0 token. */
+function todoList(){const td=ymd(new Date()),L=[];
+  const add=o=>L.push(Object.assign({t:'',sub:'',done:false},o));
+  /* 1. Reels dalam jadual posting hari ni (kad posting To Publish) */
+  try{const groups=parseSheet();if(groups){const plan=schedPlan(groups);groups.forEach(g=>g.rows.forEach(r=>{const v=plan.get(schKey(r));
+    if(!v||v.date!==td||v.status==='Excluded')return;const done=v.status==='Posted'||tpDone(r);
+    const left=TP_PL.filter(p=>plOk(r,p[1],v.acc)&&!tpOn(r,p[1])).map(p=>p[0]);
+    add({k:'reel',t:v.time||'',title:'Post '+r.group.name+(r.vid?' · VID '+r.vid:''),sub:[v.acc?'@'+v.acc:'',done?'semua platform':left.join(' + ')].filter(Boolean).join(' · '),done,
+      go:'ready',ids:['rv-'+r.tab+'-'+r.row,'tpd-'+td]})}))}}catch(e){}
+  /* 2. Trial Reels IG: yang jatuh hari ni + tertunggak belum post; yang dah post hari ni ditanda */
+  try{if(S.trials.length){const due=new Set(trDue().map(o=>o.t.id+'|'+o.k));trPlan().filter(o=>o.k!=='feed90'&&!o.skip&&(o.date===td||(o.date<td&&!o.posted))).forEach(o=>{
+    if(!o.posted&&!due.has(o.t.id+'|'+o.k))return;
+    add({k:'trial',t:o.time||'',title:'Trial Reels · '+trTitle2(o.t),sub:TR_TAG[o.k]+' · IG'+(o.date<td?' · tertunggak':''),done:!!o.posted,
+      go:'ready',ids:['trt-'+o.t.id+'-'+o.k,'trv-'+o.t.id+'-'+o.k,'trtoday','trbox']})})}}catch(e){}
+  /* 3. Posting gambar (Photo Editor) hari ni */
+  try{if(typeof ppPlanC==='function')ppPlanC().filter(o=>o.date===td||(o.date&&o.date<td&&o.st!=='done')).forEach(o=>{const rows=(o.u&&o.u.rows)||[];const done=ppDone(o.u||{});
+    add({k:'photo',t:o.time||'',title:'Post gambar '+ppNo(o.p)+' · '+(o.p.title||'Posting gambar'),sub:done?'semua platform':[...new Set(rows.filter(r=>!r.ok).map(r=>PP_L[r.p]))].join(' + '),done,
+      go:'ready',ids:['pp-'+o.p.id+'-'+o.i]})})}catch(e){}
+  /* 4. Shoot bertarikh hari ni (kad Shoot) */
+  /* dah dipindah keluar dari Shoot hari ni = ditanda siap */
+  try{S.items.filter(it=>it.shootDate===td&&it.stage!=='ideas').forEach(it=>add({k:'shoot',title:'Shoot '+(it.title||'video'),sub:isJob(it)?'Job':'Creative',done:it.stage!=='toshoot',
+    go:'to-shoot',tab:isJob(it)?'job':'creative',ids:['tsc-'+it.id]}))}catch(e){}
+  /* 5. Deadline hari ni / lewat: akhir post sample, tarikh paid job (kad Projects) */
+  try{activeSamples().filter(it=>it.sample.postBy&&it.sample.postBy<=td).forEach(it=>{const late=it.sample.postBy<td;
+    add({k:'proj',title:'Post sample · '+(it.title||''),sub:late?'Lewat '+(-daysTo(it.sample.postBy))+' hari':'Deadline hari ni',late,go:'links',ids:['pc-'+it.id]})})}catch(e){}
+  /* langkah job dikira siap ikut status (Draf dihantar = Draf siap, Siap post = Posting / Submission siap) */
+  const JSTEP={draftDate:2,postDate:3,submitDate:3,deadline:5};
+  try{S.jobs.filter(j=>j.paid!==false).forEach(j=>JDATES.forEach(([k,l])=>{if(j[k]!==td)return;const done=jobDone(j)||jobStep(j)>=(JSTEP[k]||5);
+    add({k:'proj',title:l+' · '+(j.brand||j.no||'Paid job'),sub:'Paid job · hari ni',done,go:'links',ids:['pc-'+j.id]})}))}catch(e){}
+  /* susunan: posting hari ni ikut masa dulu (Mira: "publish video hari ni"), kemudian shoot / deadline (lewat dulu), yang siap di bawah */
+  const ord=o=>(o.done?'2':/reel|trial|photo/.test(o.k)?'0':'1')+(o.late?'0':'1')+(o.t||'99:99');
+  return L.sort((a,b)=>ord(a).localeCompare(ord(b)))}
+const TODO_IC={reel:'Reels',trial:'Trial IG',photo:'Gambar',shoot:'Shoot',proj:'Deadline'};
+function todoOpen(){if(ui.todoOpen==null){try{ui.todoOpen=localStorage.getItem('ms:todoOpen')==='1'}catch(e){ui.todoOpen=false}}return ui.todoOpen}
+function todoHome(){let L=[];try{L=todoList()}catch(e){}const n=L.filter(o=>!o.done).length,open=todoOpen(),D=new Date();
+  const hd=`<button type="button" class="tdhd" data-act="todoTog" aria-expanded="${open}" aria-controls="tdpad"><b class="tdn${n?'':' zero'}">${n}</b>
+    <span class="tdtt"><strong>To Do</strong><em>${n?n+' task perlu settle hari ni':L.length?'Semua settle hari ni':'Tiada task hari ni'}</em></span><i class="tdch" aria-hidden="true">${IC.next}</i></button>`;
+  if(!open)return `<div class="card glass tdc">${hd}</div>`;
+  /* Bilah TODO_IC sengaja teks (bukan ikon): Mira baca jenis kerja sekali imbas */
+  const row=(o,i)=>`<li class="tdl${o.done?' done':''}${o.late?' late':''}"><span class="tdbox" aria-hidden="true">${o.done?IC.check:''}</span>
+    <span class="tdtx"><span class="tdk">${TODO_IC[o.k]||''}${o.t?' · '+timeLbl(o.t):''}</span><b>${esc(o.title)}</b>${o.sub?`<i>${esc(o.sub)}</i>`:''}</span>
+    ${o.done?'<span class="tdok">Siap</span>':`<button type="button" class="tddo" data-act="todoGo" data-id="${i}" aria-label="Do now: ${esc(o.title)}">DO NOW</button>`}</li>`;
+  ui.todoL=L;
+  return `<div class="card glass tdc on">${hd}<div class="tdpad" id="tdpad"><p class="tddate">${esc(HARI[D.getDay()])}, ${D.getDate()} ${BULAN[D.getMonth()]}</p>
+    ${L.length?`<ol class="tdlist">${L.map(row).join('')}</ol>`:'<p class="tdnone">Tiada kerja bertarikh hari ni. Rehat sikit ♡</p>'}</div></div>`}
+A.todoTog=()=>{ui.todoOpen=!todoOpen();try{localStorage.setItem('ms:todoOpen',ui.todoOpen?'1':'0')}catch(e){}render(true)};
+/* DO NOW: buka tab kad tu, cari kad pertama yang wujud, tatal ke tengah dan kelip (sama macam tpFlash) */
+A.todoGo=el=>{const o=(ui.todoL||[])[+el.dataset.id];if(!o)return;
+  /* buka segmen yang betul dan kosongkan carian / penapis supaya kad tak tersorok */
+  if(o.go==='links'){ui.prMain='job';ui.prSeg='all';if(ui.q)ui.q.pr='';try{localStorage.setItem('ms:prMain','job')}catch(e){}}
+  if(o.go==='to-shoot'){ui.shootTab=o.tab||'job';ui.creF='all';try{localStorage.setItem('ms:shootTab',ui.shootTab)}catch(e){}}
+  const find=()=>{for(const id of o.ids){const c=document.getElementById(id);if(c)return c}return null};
+  /* tab To Publish melukis semula selepas data sampai (kad beralih / tatal lancar terhenti): semak 5 kali, tatal semula kalau kad belum di skrin */
+  const keep=n=>setTimeout(()=>{const c=find();if(!c)return;const r=c.getBoundingClientRect();
+    if(r.top<60||r.bottom>innerHeight-90)c.scrollIntoView({block:'center'});if(n<4)keep(n+1)},700);
+  const f=(n)=>{const c=find();if(c){tpFlash(c);keep(0);return}if(n<8)setTimeout(()=>f(n+1),250);else toast('Kad tak jumpa. Cuba tatal dalam tab ni')};
+  if(location.hash.replace('#','')===o.go)f(0);else{go(o.go);setTimeout(()=>f(0),450)}};
