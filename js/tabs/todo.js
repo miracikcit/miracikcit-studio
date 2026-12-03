@@ -14,7 +14,7 @@ function todoList(){const td=ymd(new Date()),L=[];
   /* 2. Trial Reels IG: yang jatuh hari ni + tertunggak belum post; yang dah post hari ni ditanda */
   try{if(S.trials.length){const due=new Set(trDue().map(o=>o.t.id+'|'+o.k));trPlan().filter(o=>o.k!=='feed90'&&!o.skip&&(o.date===td||(o.date<td&&!o.posted))).forEach(o=>{
     if(!o.posted&&!due.has(o.t.id+'|'+o.k))return;
-    add({k:'trial',t:o.time||'',title:'Trial Reels · '+trTitle2(o.t),sub:TR_TAG[o.k]+' · IG'+(o.date<td?' · tertunggak':''),done:!!o.posted,
+    add({k:'trial',t:o.time||'',title:trTitle2(o.t),sub:TR_TAG[o.k]+' · IG'+(o.date<td?' · tertunggak':''),done:!!o.posted,
       go:'ready',ids:['trt-'+o.t.id+'-'+o.k,'trv-'+o.t.id+'-'+o.k,'trtoday','trbox']})})}}catch(e){}
   /* 3. Posting gambar (Photo Editor) hari ni */
   try{if(typeof ppPlanC==='function')ppPlanC().filter(o=>o.date===td||(o.date&&o.date<td&&o.st!=='done')).forEach(o=>{const rows=(o.u&&o.u.rows)||[];const done=ppDone(o.u||{});
@@ -25,8 +25,9 @@ function todoList(){const td=ymd(new Date()),L=[];
   try{S.items.filter(it=>it.shootDate===td&&it.stage!=='ideas').forEach(it=>add({k:'shoot',title:'Shoot '+(it.title||'video'),sub:isJob(it)?'Job':'Creative',done:it.stage!=='toshoot',
     go:'to-shoot',tab:isJob(it)?'job':'creative',ids:['tsc-'+it.id]}))}catch(e){}
   /* 5. Deadline hari ni / lewat: akhir post sample, tarikh paid job (kad Projects) */
-  try{activeSamples().filter(it=>it.sample.postBy&&it.sample.postBy<=td).forEach(it=>{const late=it.sample.postBy<td;
-    add({k:'proj',title:'Post sample · '+(it.title||''),sub:late?'Lewat '+(-daysTo(it.sample.postBy))+' hari':'Deadline hari ni',late,go:'links',ids:['pc-'+it.id]})})}catch(e){}
+  /* satu video produk dah post = deadline selesai, tak masuk (smpMet, sample.js) */
+  try{S.items.filter(it=>it.sample&&it.sample.postBy&&it.sample.postBy<=td&&!smpMet(it)).sort((a,b)=>a.sample.postBy.localeCompare(b.sample.postBy)).forEach(it=>{const late=it.sample.postBy<td;
+    add({k:'proj',title:it.title||'Sample',sub:'Akhir post sample · '+(late?'lewat '+(-daysTo(it.sample.postBy))+' hari':'hari ni'),late,go:'links',ids:['pc-'+it.id]})})}catch(e){}
   /* langkah job dikira siap ikut status (Draf dihantar = Draf siap, Siap post = Posting / Submission siap) */
   const JSTEP={draftDate:2,postDate:3,submitDate:3,deadline:5};
   try{S.jobs.filter(j=>j.paid!==false).forEach(j=>JDATES.forEach(([k,l])=>{if(j[k]!==td)return;const done=jobDone(j)||jobStep(j)>=(JSTEP[k]||5);

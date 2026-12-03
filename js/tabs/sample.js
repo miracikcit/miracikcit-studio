@@ -17,7 +17,15 @@ function samplePlan(it){const s=it.sample;const left=daysTo(s.postBy);const gone
   return {left,col,label,verb}}
 const smpPlat=p=>p==='shopee'?'Shopee':p==='whatsapp'?'WhatsApp':'TikTok';
 /* Lencana: nombor besar + label, tarikh akhir post di bawah (tekan untuk ubah) */
-function smpBadge(it){const p=samplePlan(it);return `<div class="smpb" style="--pc:${p.col}"><span class="pill smpp"><b>${Math.max(p.left,0)}</b>${esc(p.label.replace(/^\d+ /,''))}</span><button class="smpd" data-act="smpEdit" data-id="${it.id}">Akhir post ${dmy(it.sample.postBy)}</button></div>`}
+/* 4 Dis 2026 (Mira): deadline sample dikira SELESAI bila sekurang-kurangnya SATU video produk tu dah post (mana-mana platform) atau Settled.
+   Video lain dalam batch ikut jadual biasa, tak masuk To Do / senarai lewat. sampleDone (semua video post) TAK diubah: penjadual dan simpan footage guna itu. */
+function smpMet(it){const s=it.sample;if(!s)return true;if(s.done)return true;const sv=sheetView();if(!sv)return it.stage==='published';
+  /* semua kumpulan PRODUCTS yang sepadan; hanya baris video yang ditambah SELEPAS sample masuk (r.row > sheetRowAtAdd) */
+  const add=s.sheetRowAtAdd||0;const rows=sv.groups.filter(x=>x.tab==='PRODUCTS'&&itMatch(it,x.name)).flatMap(g=>g.rows).filter(r=>r.row>add);
+  if(rows.some(r=>r.posted.some(Boolean)||isSettled(r)))return true;
+  /* stage 'published' (autoSheet pindah bila video muncul dalam Sheet, belum tentu post): selesai hanya kalau tiada baris Sheet untuk disemak */
+  return it.stage==='published'&&!rows.length}
+function smpBadge(it){if(smpMet(it))return `<div class="smpb" style="--pc:var(--ok)"><span class="pill smpp">✓ Deadline selesai</span><span class="smpd" style="cursor:default;text-decoration:none">Satu video dah post</span></div>`;const p=samplePlan(it);return `<div class="smpb" style="--pc:${p.col}"><span class="pill smpp"><b>${Math.max(p.left,0)}</b>${esc(p.label.replace(/^\d+ /,''))}</span><button class="smpd" data-act="smpEdit" data-id="${it.id}">Akhir post ${dmy(it.sample.postBy)}</button></div>`}
 /* Baris gambar listing: thumbnail kecil + butang tambah (auto simpan ke R1. PRODUCT LISTING) */
 function smpListing(it){const l=it.listing||{};const busy=ui.lsUp&&ui.lsUp[it.id];const lk=it.shopee||it.tiktok;const air=lsAirOn(it.id);
   if(l.due&&!air)setTimeout(()=>lsDue(it.id),0);
