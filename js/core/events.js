@@ -11,3 +11,6 @@ document.addEventListener('input',e=>{const el=e.target;if(!el.dataset)return;
   else if(el.dataset.trlink)ui.trLink=el.value;
   else if(el.dataset.q){const k=el.dataset.q;ui.q[k]=el.value;clearTimeout(el._t);el._t=setTimeout(()=>{render(true);const n=$('#q-'+k);if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}},350)}});
 
+
+/* 3 Dis 2026: kad div role=button (cth kotak Photo Editor Home) boleh dibuka dengan Enter / Space */
+document.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const t=e.target;if(t&&t.matches&&t.matches('[role="button"][data-act]')){e.preventDefault();t.click()}});

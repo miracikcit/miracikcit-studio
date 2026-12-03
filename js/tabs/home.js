@@ -98,10 +98,13 @@ V.home=()=>{
   ${sheetNote()}
   <div class="hgrid hgx">
    ${box('links',projCount(),'Projects')}${box('to-shoot')}${tall('vo',voPending().length,'VO')}
-   <button class="hbox big2 edbox glass" style="--c:${ed.c}" data-act="go" data-id="editor"><span class="edn"><b>${n.editor}</b><span class="l">Editor</span></span><span class="edl">${eds.slice(0,6).map(e=>`<span class="edr"><span>${esc(shortName(e.name))}</span><i style="--pc:${/draf|sedia|semak/i.test(e.status||'')?'var(--warn)':'var(--c)'}">${esc(edMulti(e)?edFinN(e)+'/'+edTot(e):edShort(e.status))}</i></span>`).join('')||'<span>Tiada projek berjalan</span>'}${eds.length>6?`<span>+${eds.length-6} lagi</span>`:''}</span></button>
+   <button class="hbox big2 edbox glass" style="--c:${ed.c}" data-act="go" data-id="editor"><span class="edn"><b>${n.editor}</b><span class="l">Editor</span></span><span class="edl">${eds.slice(0,6).map(e=>`<span class="edr"><span>${esc(shortName(e.name))}</span><i style="--pc:${/draf|sedia|semak/i.test(e.status||'')?'var(--warn)':'var(--c)'}">${esc(edMulti(e)?edFinN(e)+'/'+edTot(e):edShort(e.status))}</i></span>`).join('')||'<span>Tiada projek berjalan</span>'}${eds.length>6?`<span class="edmore">+${eds.length-6} lagi</span>`:''}</span></button>
    ${box('to-edit',n.shot+n['to-edit'])}${box('ready')}${box('published')}
   </div>
-  <div class="mgrid">${(u=>['ideas','design','threads','inspiration','media-kit','footage','caption','transcribe'].map((k,i)=>[k,u[k]||0,i]).sort((a,b)=>b[1]-a[1]||a[2]-b[2]).map(x=>mini(x[0])).join(''))(tabUse())}</div>
+  ${peHome()}
+  <p class="hsec">Alat Studio</p>
+  <p class="hsub">Idea &amp; Gaya</p><div class="mgrid m3">${['ideas','inspiration','caption'].map(mini).join('')}</div>
+  <p class="hsub">Fail &amp; Media</p><div class="mgrid m3">${['footage','transcribe','media-kit'].map(mini).join('')}</div>
   ${homePub()}
   ${schedHome()}
   ${imbangHome()}
@@ -116,6 +119,12 @@ V.home=()=>{
   ${calHTML()}
   ${storeHome()}
   ${insHome()}`};
+/* 3 Dis 2026 (Mira, lakaran A3): kotak besar Photo Editor (tab threads) + baris Kit Design. 3 petak pastel = rupa carousel. */
+function peHome(){const c=TAB.threads.c;
+  return `<div class="hbox glass pebox" role="button" tabindex="0" style="--c:${c}" data-act="go" data-id="threads" aria-label="Buka Photo Editor">
+   <span class="pel"><span class="pet"><i class="peic">${IC.threads}</i><span><span class="l">Photo Editor</span><span class="pes">Carousel &amp; posting gambar</span></span></span>
+   <button type="button" class="pekit" data-act="go" data-id="design">Kit Design ${IC.next}</button></span>
+   <span class="pethumb" aria-hidden="true"><u></u><u></u><u></u></span></div>`}
 /* Kad klip terbaik lepas final (3 Dis 2026: kad B-roll Picker dibuang; tinggal klip terbaik untuk Mira pilih simpan / buang) */
 function bestHome(){const n=ftBest().length;if(!n)return '';
   return `<div class="rbox glass cc" role="button" tabindex="0" data-act="teSeg" data-x="best" style="--c:${TAB['to-edit'].c};cursor:pointer"><div class="rowh" style="align-items:center"><div style="min-width:0"><h2>Klip terbaik perlu semak</h2><div class="meta">Cadangan Claude lepas final · ${tok(0)}</div></div><b class="rn">${n}</b></div>
@@ -185,6 +194,11 @@ function autoSheet(){if(mode!=='live'||!freshData()||!sheetRaw.PRODUCTS||!sheetI
 
 /* Lagi: semua alat dan rekod yang jarang guna */
 V.lagi=()=>{const sv=sheetView();const t=(k,num,lab,icon)=>{const c=TAB[k].c;return `<button class="hbox glass mini" style="--c:${c}" data-act="go" data-id="${k}">${icon?`<b style="display:flex;color:${c}">${IC[icon].replace('<svg ','<svg style="width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round" ')}</b>`:`<b>${num}</b>`}<span class="l">${lab}</span></button>`};
-  return head('Alat dan rekod')+`<div class="mgrid">${t('inspiration',S.inspo.length+S.gaya.length,'Rujukan')}${t('media-kit',3,'Media Kit')}${t('footage',S.footage.length,'Footage')}${t('caption',0,'Caption','caption')}${t('threads',0,'Posting Gambar + Kit','threads')}${t('transcribe',0,'Transcribe','transcribe')}${t('pertama',0,'PERTAMA & Gambar','pertama')}${t('ideas',byStage('ideas').length,'Ideas')}${t('kalendar',kalItems().filter(it=>it.shootDate&&it.shootDate>=ymd(new Date())).length,'Kalendar shoot','kalendar')}</div>`};
+  /* 3 Dis 2026 (lakaran A3): menu bawah tinggal 5 tab, jadi Edit / VO / Editor / Published / Insight ada di sini. Editor guna edGo (JANGAN href terus). */
+  const te=toEditFolders();const edN=S.editor.filter(e=>!edDone(e)).length;
+  const edb=`<button class="hbox glass mini" style="--c:${TAB.editor.c}" data-act="edGo"><b>${edN}</b><span class="l">Editor</span></button>`;
+  return head('Alat dan rekod')+`<p class="hsub lgsec">Kerja video</p><div class="mgrid m3">${t('to-edit',byStage('shot').length+te.length+edSplit(te).loose.length,'Edit')}${t('vo',voPending().length,'VO')}${edb}${t('published',0,'Published','published')}${t('insight',0,'Insight','insight')}${t('kalendar',kalItems().filter(it=>it.shootDate&&it.shootDate>=ymd(new Date())).length,'Kalendar shoot','kalendar')}</div>
+  <p class="hsub lgsec">Gambar</p><div class="mgrid m3">${t('threads',0,'Photo Editor','threads')}${t('design',0,'Kit Design','design')}${t('pertama',0,'PERTAMA','pertama')}</div>
+  <p class="hsub lgsec">Alat</p><div class="mgrid m3">${t('ideas',byStage('ideas').length,'Ideas')}${t('inspiration',S.inspo.length+S.gaya.length,'Gaya')}${t('caption',0,'Caption','caption')}${t('footage',S.footage.length,'Footage')}${t('transcribe',0,'Transcribe','transcribe')}${t('media-kit',3,'Media Kit')}</div>`};
 
 /* 3 Dis 2026: Footage Sorter dibuang (kad Sort gambar peribadi + Start sort dibuang). */
