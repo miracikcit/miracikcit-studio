@@ -2066,7 +2066,7 @@ body > .fbpill { position: fixed; right: 10px; top: 10px; z-index: 60; padding: 
 .clashbox { background: rgba(255,90,80,.16); border: 1px solid var(--red); color: var(--fg); border-radius: 12px; padding: 9px 12px; font-size: 14px; margin-bottom: 8px; }
 .tab.clash::after { content: ""; position: absolute; top: 4px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--red); }
 </style>
-<link rel="stylesheet" href="../../ed-capcut.css?v=f48a41234b">
+<link rel="stylesheet" href="../../ed-capcut.css?v=8ae4408dea">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="i-fback" viewBox="0 0 24 24"><path d="M15 6L7 12l8 6z" fill="currentColor"/><path d="M18 5v14"/></symbol>
@@ -2181,9 +2181,9 @@ body > .fbpill { position: fixed; right: 10px; top: 10px; z-index: 60; padding: 
 <audio id="vo" preload="metadata"></audio>
 <audio id="bgm" loop preload="none"></audio>
 
-<script src="../../../js/config.js?v=f48a41234b"></script>
-<script src="../../../js/runtime.js?v=f48a41234b"></script>
-<script src="../../ed-boot.js?v=f48a41234b"></script>
+<script src="../../../js/config.js?v=8ae4408dea"></script>
+<script src="../../../js/runtime.js?v=8ae4408dea"></script>
+<script src="../../ed-boot.js?v=8ae4408dea"></script>
 <script>
 const T0 = performance.now(), DIAG = { id: Date.now().toString(36), ua: navigator.userAgent.slice(0, 120), w: innerWidth, marks: {}, long: [], taps: [] };
 const mark = n => { DIAG.marks[n] = Math.round(performance.now() - T0); };
@@ -2547,7 +2547,7 @@ function keyName(key) {
 const CATN = { gset: "Set gaya", fx: "Effects", hook: "Gaya tajuk", pal: "Palette", font: "Fonts", capStyle: "Gaya caption", trans: "Transitions", titleFx: "Animasi tajuk", capFx: "Animasi caption", preset: "Preset warna", zoom: "Zoom", look: "Looks", efek: "Zoom" };
 const lk = key => `<span class="lk"><button class="lkb y" data-like="${esc(key)}" aria-pressed="${liked(key)}" aria-label="Suka gaya ni" title="Aku suka gaya ni">✅</button><button class="lkb n" data-nope="${esc(key)}" aria-label="Tak suka, buang dari editor" title="Tak suka: buang dari editor">❌</button></span>`;
 const vis = g => OPTS[g].filter(o => (ok(g + ":" + o.id) && !o.gs) || S.style[g] === o.id);   /* p42: entri set gaya (gs) tak keluar dalam senarai */
-function prefsNeed() { const out = []; ["pal", "font", "capStyle", "trans"].forEach(g => { const n = OPTS[g].filter(o => ok(g + ":" + o.id)).length; if (n < 6) out.push(`${CATN[g]}: tinggal ${n}, perlu ${6 - n} design baru`); }); const np = GRADE_PRESETS.filter(p => p[0] !== "none" && ok("preset:" + p[0])).length; if (np < 6) out.push(`Preset warna: tinggal ${np}, perlu ${6 - np} design baru`); const nz = ZOOMS.filter(z => ok("zoom:" + z[0])).length; if (nz < 6) out.push(`Zoom: tinggal ${nz}, perlu ${6 - nz} design baru`); return out; }
+function prefsNeed() { const out = []; ["pal", "font", "capStyle", "trans"].forEach(g => { const n = OPTS[g].filter(o => ok(g + ":" + o.id)).length; if (n < 6) out.push(`${CATN[g]}: tinggal ${n}, perlu ${6 - n} design baru`); }); const np = GRADE_PRESETS.filter(p => p[0] !== "none" && ok("preset:" + p[0])).length; if (np < 3) out.push(`Preset warna: tinggal ${np}, perlu ${3 - np} design baru`); const nz = ZOOMS.filter(z => ok("zoom:" + z[0])).length; if (nz < 6) out.push(`Zoom: tinggal ${nz}, perlu ${6 - nz} design baru`); return out; }
 const isFxS = x => x.k.startsWith("e-");
 const isTxt = x => x.k.startsWith("t-");
 const inFx = x => isFxS(x) || isTxt(x);   // text highlights are edited in Effects (stickers are pictures only, user 2026-11-12)
@@ -4589,7 +4589,7 @@ function drawHead() {
 }
 function setVideoMute() { const c = S.clips[curIdx]; { const r = (c && c.sp) || 1, v = $("mv"); if (v.playbackRate !== r) v.playbackRate = r; } $("mv").muted = S.globalMute || !!(c && c.muted) || (WA.live && waClip(c)); $("mv").volume = Math.max(0, Math.min(1, S.origVol ?? 1)); if (WA.g) WA.g.gain.value = Math.max(0, Math.min(1, S.origVol ?? 1)); applyGrade(c); }
 /* Adjust (macam CapCut). Same maths in render_draft.py grade_filter() so the final matches this preview. */
-const GRADE_SMART = [["br", "Brightness", "Terang atau gelap"], ["ct", "Contrast", "Beza terang dan gelap"], ["sa", "Saturation", "Warna lebih pekat atau pudar"], ["bl", "Brilliance", "Angkat bahagian gelap tanpa putihkan yang terang"], ["sh", "Sharpen", "Lebih tajam (0 hingga 100)"]];
+const GRADE_SMART = [["br", "Brightness", "Terang atau gelap"], ["ct", "Contrast", "Beza terang dan gelap"], ["sa", "Saturation", "Warna lebih naik: warna pudar dulu, kulit dijaga"], ["bl", "Brilliance", "Angkat bahagian gelap tanpa putihkan yang terang"], ["sh", "Sharpen", "Lebih tajam (0 hingga 100)"]];
 const GRADE_CUSTOM = [["b", "Blacks", "Gelapkan atau angkat bahagian hitam"], ["t", "Temp", "Kiri sejuk (biru), kanan panas (kuning)"], ["h", "Hue", "Anjak semua warna"]];
 const GRADE_KEYS = GRADE_SMART.concat(GRADE_CUSTOM), GK = GRADE_KEYS.map(x => x[0]);
 function gradeOf(c) { const g = (c && c.grade) || {}, o = {}; GK.forEach(k => o[k] = +g[k] || 0); return o; }
@@ -4610,19 +4610,30 @@ function gradeCurveAt(g, x) {
 }
 function blackCurve(g) { return Array.from({ length: 65 }, (_, i) => gradeCurveAt(g, i / 64)); }
 let lastGrade = "", GL = null, glOn = false, glG = null;
-/* Preview colour is drawn with WebGL (works on iPhone Safari, where SVG filters on <video> do nothing). Same maths as gradeMatrix/gradeCurveAt. */
+/* Preview colour is drawn with WebGL (works on iPhone Safari, where SVG filters on <video> do nothing). p80 Warna v2: g() dalam shader MESTI sama dengan grade_px dalam render_draft.py.
+   gradeMatrix / gradeCurveAt (formula lama) tinggal untuk laluan sandaran SVG bila WebGL tiada: anggaran sahaja. */
 function glInit() {
   if (GL !== null) return GL;
   const cv = $("gc"), gl = cv.getContext("webgl", { premultipliedAlpha: false, preserveDrawingBuffer: false });
   if (!gl) return (GL = false);
   const sh = (t, src) => { const o = gl.createShader(t); gl.shaderSource(o, src); gl.compileShader(o); return o; };
   const vs = sh(gl.VERTEX_SHADER, "attribute vec2 p;varying vec2 uv;uniform vec4 cr;void main(){uv=cr.xy+vec2(p.x*.5+.5,.5-p.y*.5)*cr.zw;gl_Position=vec4(p,0.,1.);}");
-  const fs = sh(gl.FRAGMENT_SHADER, `precision highp float;varying vec2 uv;uniform sampler2D tx;uniform mat3 M;uniform vec4 C;uniform float SH;uniform vec2 px;
+  const fs = sh(gl.FRAGMENT_SHADER, `precision highp float;varying vec2 uv;uniform sampler2D tx;uniform mat3 M;uniform vec4 C;uniform vec2 SV;uniform float SH;uniform vec2 px;
 uniform sampler2D mkT;uniform vec4 mkR;uniform float mkA;uniform float mkSg;uniform vec2 mkD;uniform vec3 mkRef;uniform vec4 mkL;uniform float mkLY;uniform vec4 mkJ[10];uniform float mkJw;uniform float mkJR;uniform float mkAsp;
 uniform sampler2D mkT2;uniform float mkOn;uniform vec4 mkB;uniform vec2 mkBC[2];uniform vec2 mkBA[2];uniform vec2 mkBR;uniform vec2 mkBV;uniform vec4 mkH;uniform vec4 mkHB;uniform vec4 mkX;uniform vec4 mkW;uniform vec4 mkE;uniform vec4 mkI[2];uniform float mkS;uniform float mkLN;
 float cl(float v){return clamp(v,0.,1.);}
-float cur(float x){x=cl(x+C.x*.15);x=cl((x-.5)*(1.+C.y*.5)+.5);float k=C.z;x=cl(x+k*(.5*x*(1.-x)*(1.-x)-.25*x*x*(1.-x)));return cl(x+C.w*.12*pow(1.-x,4.));}
-vec3 g(vec2 q){vec3 c=clamp(M*texture2D(tx,q).rgb,0.,1.);return vec3(cur(c.r),cur(c.g),cur(c.b));}
+vec3 g(vec2 q){vec3 c=max(M*texture2D(tx,q).rgb,0.);const vec3 Lw=vec3(.2126,.7152,.0722);
+if(SV.y!=0.){float k=SV.y*.15,y0=dot(c,Lw);c*=vec3(1.+k,1.,1.-k);c*=y0/max(dot(c,Lw),.00001);}
+float Y=dot(c,Lw),e=pow(2.,C.x*.55),y=min(1.,Y*e/(1.+Y*(e-1.))),cc=pow(2.,C.y*.9);
+y=y<.45?.45*pow(y/.45,cc):1.-.55*pow(max(1.-y,0.)/.55,cc);
+y+=C.z*(.5*y*(1.-y)*(1.-y)-.25*y*y*(1.-y));y=cl(y+C.w*.12*pow(1.-y,4.));
+c=mix(c+(y-Y),c*(y/max(Y,.00001)),smoothstep(0.,.08,Y));
+float s=SV.x;if(s!=0.){float mx=max(c.r,max(c.g,c.b)),mn=min(c.r,min(c.g,c.b)),sat=(mx-mn)/max(mx,.00001),amt=s;
+if(s>0.){float sk=0.;if(sat>.001){float dh=mod(degrees(atan(1.7320508*(c.g-c.b),2.*c.r-c.g-c.b+.000001))-25.+180.,360.)-180.;sk=exp(-(dh/22.)*(dh/22.))*min(1.,sat*3.);}amt=s*1.3*pow(max(0.,1.-sat),1.2)*(1.-.6*sk);}
+c=y+(c-y)*(1.+amt);}
+float m1=max(c.r,max(c.g,c.b));if(m1>1.)c=y+(c-y)*((1.-y)/max(m1-y,.00001));
+float m0=min(c.r,min(c.g,c.b));if(m0<0.)c=y+(c-y)*(y/max(y-m0,.00001));
+return clamp(c,0.,1.);}
 void main(){vec2 p=uv;
 if(mkJw>0.){vec2 q0=vec2(uv.x,uv.y*mkAsp),D=vec2(0.);float ws=0.;for(int i=0;i<10;i++){vec4 J=mkJ[i];vec2 e=q0-J.xy;float w=clamp(1.-dot(e,e)/(mkJR*mkJR),0.,1.);w*=w;D+=J.zw*w;ws+=w;}
 D*=mkJw/max(1.,ws);p=uv-vec2(D.x,D.y/mkAsp);}
@@ -4664,7 +4675,7 @@ gl_FragColor=vec4(c,1.);}`);
   [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach(([k, v]) => gl.texParameteri(gl.TEXTURE_2D, k, v));
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
   gl.activeTexture(gl.TEXTURE0); gl.uniform1i(U("tx"), 0); gl.uniform1i(U("mkT"), 1); gl.uniform1i(U("mkT2"), 2);
-  return (GL = { gl, cv, M: U("M"), C: U("C"), SH: U("SH"), px: U("px"), cr: U("cr"), mkTex, mkR: U("mkR"), mkA: U("mkA"), mkSg: U("mkSg"), mkD: U("mkD"), mkRef: U("mkRef"), mkL: U("mkL"), mkLY: U("mkLY"), mkJ: U("mkJ"), mkJw: U("mkJw"), mkJR: U("mkJR"), mkAsp: U("mkAsp"), mkTex2, mkOn: U("mkOn"), mkB: U("mkB"), mkBC: U("mkBC"), mkBA: U("mkBA"), mkBV: U("mkBV"), mkBR: U("mkBR"), mkH: U("mkH"), mkHB: U("mkHB"), mkX: U("mkX"), mkW: U("mkW"), mkE: U("mkE"), mkI: U("mkI"), mkS: U("mkS"), mkLN: U("mkLN") });
+  return (GL = { gl, cv, M: U("M"), C: U("C"), SV: U("SV"), SH: U("SH"), px: U("px"), cr: U("cr"), mkTex, mkR: U("mkR"), mkA: U("mkA"), mkSg: U("mkSg"), mkD: U("mkD"), mkRef: U("mkRef"), mkL: U("mkL"), mkLY: U("mkLY"), mkJ: U("mkJ"), mkJw: U("mkJw"), mkJR: U("mkJR"), mkAsp: U("mkAsp"), mkTex2, mkOn: U("mkOn"), mkB: U("mkB"), mkBC: U("mkBC"), mkBA: U("mkBA"), mkBV: U("mkBV"), mkBR: U("mkBR"), mkH: U("mkH"), mkHB: U("mkHB"), mkX: U("mkX"), mkW: U("mkW"), mkE: U("mkE"), mkI: U("mkI"), mkS: U("mkS"), mkLN: U("mkLN") });
 }
 let glDirty = 6, glGood = 0, glVf = -1, glW = 0;
 /* p47 (30 Nov 2026): frame video baru. Video 24 fps, skrin 60 fps: dulu kanvas warna (WebGL) dan kanvas cutout dilukis semula 60 kali sesaat walaupun gambar video belum bertukar.
@@ -4690,10 +4701,10 @@ function glDraw() {
   { const t1 = performance.now(); try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, v); } catch (e) { return glFail(); } slowLog("gl", t1); }
   const va = v.videoWidth / v.videoHeight, ca = W / H; let cr = [0, 0, 1, 1];
   if (va > ca) { const w = ca / va; cr = [(1 - w) / 2, 0, w, 1]; } else { const h = va / ca; cr = [0, (1 - h) / 2, 1, h]; }
-  const g = glG, M = gradeMatrix(g);
+  const g = glG, M = gradeMatrix({ ...g, t: 0, sa: 0 });   /* p80: M = rona (Hue) sahaja; Temp dan Saturation dikira dalam shader */
   gl.uniform4f(G.cr, cr[0], cr[1], cr[2], cr[3]);
   gl.uniformMatrix3fv(G.M, false, [M[0][0], M[1][0], M[2][0], M[0][1], M[1][1], M[2][1], M[0][2], M[1][2], M[2][2]]);
-  gl.uniform4f(G.C, g.br / 100, g.ct / 100, g.bl / 100, g.b / 100);
+  gl.uniform4f(G.C, g.br / 100, g.ct / 100, g.bl / 100, g.b / 100); gl.uniform2f(G.SV, g.sa / 100, g.t / 100);
   gl.uniform1f(G.SH, g.sh / 100 * .6);
   gl.uniform2f(G.px, 1 / v.videoWidth, 1 / v.videoHeight);
   let on = 0, jw = 0; const mm = mkOf(S.clips[curIdx]);   /* makeup: hanya frame pegun yang titik mukanya dah dicari (mkScan) */
@@ -4725,9 +4736,9 @@ function glDraw() {
    even when the exact frame is not ready yet (iPhone before the first Play shows only the poster). */
 function cssGrade(g) {
   const f = [];
-  if (g.br || g.bl) f.push(`brightness(${(1 + g.br / 100 * .3 + g.bl / 100 * .1).toFixed(3)})`);
+  if (g.br || g.bl) f.push(`brightness(${(1 + g.br / 100 * .2 + g.bl / 100 * .1).toFixed(3)})`);
   if (g.ct || g.b) f.push(`contrast(${(1 + g.ct / 100 * .5 - g.b / 100 * .12).toFixed(3)})`);
-  if (g.sa) f.push(`saturate(${Math.max(0, 1 + g.sa / 100).toFixed(3)})`);
+  if (g.sa) f.push(`saturate(${Math.max(0, 1 + g.sa / 100 * (g.sa > 0 ? .5 : 1)).toFixed(3)})`);
   if (g.h) f.push(`hue-rotate(${(g.h / 100 * 45).toFixed(1)}deg)`);
   if (g.t > 0) f.push(`sepia(${(g.t / 100 * .3).toFixed(3)})`);
   if (g.t < 0) f.push(`hue-rotate(${(g.t / 100 * 8).toFixed(1)}deg) saturate(${(1 + g.t / 100 * .1).toFixed(3)})`);
@@ -4740,11 +4751,8 @@ function gradeKick() {
   const was = v.muted; v.muted = true; const p = v.play();
   if (p && p.then) p.then(() => { if (!playing) { v.pause(); setVideoMute(); glDirty = 6; } }).catch(() => { v.muted = was; });
 }
-const GRADE_PRESETS = [["none", "Asal", {}], /* 24 Nov 2026 (Mira): preset "enhance" supaya warna lebih naik. Data sahaja: render_draft.grade_filter guna parameter yang sama, jadi final ikut pratonton. */
-  ["pop", "Pop", { br: 5, ct: 18, sa: 38, bl: 14, sh: 18 }], ["glow", "Glow", { br: 12, ct: 8, sa: 18, bl: 24, sh: 10, t: 6 }], ["punch", "Punch", { br: 2, ct: 30, sa: 30, bl: 4, sh: 28, b: -12 }],
-  ["fresh", "Fresh", { br: 8, ct: 14, sa: 24, bl: 16, sh: 16, t: -8 }], ["golden", "Golden", { br: 6, ct: 14, sa: 26, bl: 12, sh: 12, t: 18 }], ["sedap", "Sedap", { br: 6, ct: 16, sa: 34, bl: 10, sh: 30, t: 10 }],
-  ["clean", "Clean", { br: 6, ct: 6, sa: -4, bl: 14, sh: 12, t: -4 }], ["vibrant", "Vibrant", { br: 4, ct: 14, sa: 26, bl: 10, sh: 10 }], ["sharpen", "Sharpen", { ct: 6, sh: 55 }], ["crisp", "Crisp", { br: 3, ct: 20, sa: 6, bl: 6, sh: 40, b: -10 }], ["highlight", "Highlight", { br: 14, ct: 4, sa: 4, bl: 32, sh: 8 }],
-  ["warm", "Warm", { br: 4, ct: 6, sa: 10, bl: 8, t: 30 }], ["cool", "Cool", { br: 3, ct: 8, sa: 4, bl: 6, t: -28 }], ["creamy", "Creamy", { br: 8, ct: -12, sa: -10, bl: 20, b: 18, t: 12 }], ["moody", "Moody", { br: -8, ct: 22, sa: -14, b: -22, t: -6 }], ["film", "Film", { br: 2, ct: 10, sa: -18, sh: 6, b: 16, t: 10 }]];
+/* p80 (4 Dis 2026, Mira): 3 preset sahaja, warna tak lari dari asal, cuma lebih naik. Data sahaja: render_draft.grade_px guna parameter yang sama. */
+const GRADE_PRESETS = [["none", "Asal", {}], ["k-crisp", "Crisp", { ct: 14, sa: 12, bl: 10, sh: 35, b: -6 }], ["k-pop", "Pop", { br: 4, ct: 14, sa: 48, bl: 12, sh: 18 }], ["k-sharp", "Sharp", { ct: 6, sa: 6, sh: 60 }]];
 /* 24 Nov 2026 (Mira lulus): slider "Kekuatan preset" 20–150%. Preset pada kekuatan lain = parameter didarab, jadi render ikut tanpa diubah.
    presetK cari preset + kekuatan yang sepadan dengan grade klip (100% dulu), supaya kad preset kekal bertanda. */
 const GP_KS = [100, ...Array.from({ length: 27 }, (_, i) => 20 + i * 5).filter(v => v !== 100)];
