@@ -66,7 +66,7 @@
   function card(it) { const s = stat(it), ok = ready(it), tag = ok ? 'a' : 'div', href = ok ? ` href="./?v=${encodeURIComponent(it.pw.id)}"` : '';
     return `<div class="el-card"><${tag} class="lk"${href}>${thumb(it)}<span class="el-pill" style="${s.c ? `--pc:${s.c}` : ''}">${esc(s.t)}</span></span><div class="bd"><h4>${esc(it.name)}</h4>${s.pct ? `<div class="el-bar"><i style="width:${Math.min(100, s.pct)}%"></i></div>` : ''}<span class="el-meta">${esc(s.sub || (it.at ? ago(it.at) : ''))}</span></div></${tag}>${xtra(it)}${it.k[0] === 'w' ? '' : `<button class="el-dots" data-act="menu" data-k="${esc(it.k)}" aria-label="Lagi untuk ${esc(it.name)}">${IC.dots}</button>`}</div>`; }
   function sheetNew() { const n = T.nw, up = n.up, mb = f => f.size >= 1048576 ? Math.round(f.size / 1048576) + ' MB' : Math.max(1, Math.round(f.size / 1024)) + ' KB';
-    const st = ((T.toedit || {}).stages) || [], opts = n.src === 'mac' ? st.flatMap(s => (s.items || []).filter(i => i.clips > 0).map(i => `<option value="${esc(s.name + '|' + i.name)}">${esc(s.name.replace(/^\d+\.\s*/, ''))} / ${esc(i.name)} (${i.clips} klip)</option>`)).join('') : '';
+    const st = ((T.toedit || {}).stages) || [], opts = n.src === 'mac' ? st.flatMap(s => (s.items || []).filter(i => i.clips > 0).map(i => `<option value="${esc(s.name + '|' + i.name)}"${n.f === s.name + '|' + i.name ? ' selected' : ''}>${esc(s.name.replace(/^\d+\.\s*/, ''))} / ${esc(i.name)} (${i.clips} klip)</option>`)).join('') : '';
     const body = n.src === 'phone' ? (n.files.length ? `<div class="el-picks">${n.files.map((f, i) => `<div class="el-pk"><video src="${n.urls[i]}#t=0.1" muted playsinline preload="metadata"></video><span class="sz">${mb(f)}</span>${up ? '' : `<button class="rm" data-act="nwRm" data-i="${i}" aria-label="Buang ${esc(f.name)}">${IC.x}</button>`}</div>`).join('')}${up ? '' : `<button class="el-add" data-act="nwPick" aria-label="Tambah video lagi">${IC.plus}</button>`}</div>`
         : `<button class="el-add wide" data-act="nwPick">${IC.plus}<span>Pilih video dari Photos</span></button>`)
       : (opts ? `<label class="el-fld"><span>Folder footage</span><select class="inp" id="enF">${opts}</select></label>` : `<div class="el-note">Tiada folder footage. Tekan Sync dalam tab Edit di Studio dulu.</div>`);
@@ -140,7 +140,7 @@
   }
 
   /* ---- tindakan ---- */
-  const keep = () => { if (T.nw && $('#enN')) T.nw.name = $('#enN').value; };
+  const keep = () => { if (T.nw && $('#enN')) T.nw.name = $('#enN').value; if (T.nw && $('#enF')) T.nw.f = $('#enF').value; };   /* 3 Dis (Codex): folder Mac mini yang dipilih kekal bila borang dilukis semula */
   const free = () => { if (T.nw) (T.nw.urls || []).forEach(u => { try { URL.revokeObjectURL(u); } catch (e) {} }); };
   A.filt = el => { T.F = el.dataset.f; render(true); };
   A.view = el => { T.view = ({ sb: 'sb', ft: 'ft' })[el.dataset.v] || 'vid'; try { localStorage.setItem('edView', T.view); } catch (e) {} render(true); };
@@ -187,7 +187,8 @@
   window.EdList = { T, A, render,
     async start(box) { root = box; document.body.classList.add('edapp'); if (window.EdSb) EdSb.init({ T, A, render, toast }); if (window.EdFt) EdFt.init({ T, A, render, toast }); render(true);
       root.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (!el || el.disabled) return; const f = A[el.dataset.act]; if (f) f(el); });
-      root.addEventListener('input', e => { if (e.target.id === 'elQ') { T.q = e.target.value; pending = true; } });
+      root.addEventListener('input', e => { if (e.target.id === 'elQ') { T.q = e.target.value; pending = true; } if (e.target.id === 'enF' && T.nw) T.nw.f = e.target.value; });
+      root.addEventListener('change', e => { if (e.target.id === 'enF' && T.nw) T.nw.f = e.target.value; });
       root.addEventListener('focusout', () => setTimeout(() => { const ae = document.activeElement; if (pending && !(ae && root.contains(ae) && /^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName))) render(); }, 250));
       root.addEventListener('keydown', e => { if (e.target.id === 'elQ' && e.key === 'Enter') e.target.blur(); });
       await Studio.ready(); const db = await claude.use('db');

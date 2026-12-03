@@ -29,7 +29,7 @@
   const ownTxt = (d, v) => String((selOf(d.id).txt || {})[v.k] || '').trim();
   const hkTxt = (d, v, h) => ownTxt(d, v) || (h && h.text) || '';
   async function selSave(d, patch) { const p = U.pend[d.id] = Object.assign({}, U.pend[d.id]); Object.keys(patch).forEach(k => { p[k] = patch[k] && typeof patch[k] === 'object' ? Object.assign({}, p[k], patch[k]) : patch[k]; }); E.render(true);
-    try { const db = await claude.use('db'); const s = selOf(d.id); s.at = now(); delete s.id; await db.doc('sbsel/' + d.id).set(s); return true; } catch (e) { E.toast('Disimpan dalam phone ni sahaja'); return false; } }
+    try { const db = await claude.use('db'); const s = selOf(d.id); s.at = now(); delete s.id; const w = db.doc('sbsel/' + d.id).set(s); delete U.pend[d.id]; await w; return true; } catch (e) { E.toast('Disimpan dalam phone ni sahaja'); return false; } }   /* 3 Dis (Codex): U.pend dibuang sebaik ditulis (set() terus masuk cache), kalau tak pilihan lama menimpa perubahan dari phone lain */
   /* storyboard lama yang dibuat dengan Claude (artifact): tracker editor/<id> masih Storyboard / Lulus dan tiada storyboard auto */
   const isUrl = u => /^https?:\/\//i.test(String(u || '').trim());
   const olds = () => (E.T.tracker || []).filter(e => e && !e.final && isUrl(e.url) && !/\/editor\/\?/.test(e.url) && (/storyboard|lulus/i.test(e.status || '') || (e.parts || []).some(p => p && !p.final && /storyboard|lulus/i.test(p.status || ''))) && !docOf(e.id) && !(e.parts || []).some(p => p && /\/editor\/\?/.test(p.url || '')));
@@ -50,7 +50,7 @@
     (async () => { try { const ca = await caches.open('ed-posters'); let r = await ca.match('/sbs/' + sp.id);
         if (!r) { const j = await studioCall('ed_chunk', { id: sp.id, start: 0, len: 2500000 }); const bin = atob(j.b64 || ''); if (!bin.length) throw 0; const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
           r = new Response(new Blob([u], { type: 'image/jpeg' })); await ca.put('/sbs/' + sp.id, r.clone()); }
-        U.spr[sp.id] = URL.createObjectURL(await r.blob()); E.render(true); } catch (e) { U.spr[sp.id] = ''; } })();
+        U.spr[sp.id] = URL.createObjectURL(await r.blob()); E.render(); } catch (e) { U.spr[sp.id] = ''; } })();   /* 3 Dis (Codex): bukan render(true), supaya kotak hook yang sedang ditaip tak dilukis semula */
     return null; }
   function frame(d, i, cls) { const sp = d.sprite || {}, u = sprite(d); if (!u || i == null || i < 0) return `<span class="${cls} sb-ph"></span>`;
     const cols = sp.cols || 20, rows = sp.rows || Math.ceil((sp.n || cols) / cols), c = i % cols, r = Math.floor(i / cols);
@@ -170,7 +170,7 @@
       ${busy ? loader('Claude cari hook baru', est(v.bt0, 45)) : `<button class="el-btn" data-act="sbHookNew" data-k="${esc(v.k)}">${IC.redo}Minta 3 hook baru ${tk('sbhook')}</button>`}</div>`; }
   function ownSheet(d, v) { if (!v) return ''; const h = (v.hooks || [])[hookI(d, v)] || {}, own = ownTxt(d, v);
     return `<div class="el-dim" data-act="sbShut"></div><div class="el-sheet" role="dialog" aria-modal="true" aria-label="Tulis hook ${esc(v.k)}"><div class="hd"><b>Tulis hook sendiri · ${esc(v.k)}</b><button class="el-ib" data-act="sbShut" aria-label="Tutup">${IC.x}</button></div>
-      <label class="el-fld"><span>Teks hook atas video</span><textarea class="inp" id="sbOwnT" rows="2" maxlength="80" placeholder="Contoh: Tong toilet korang busuk? Cuba ni.">${esc(own || h.text || '')}</textarea></label>
+      <label class="el-fld"><span>Teks hook atas video</span><textarea class="inp" id="sbOwnT" rows="2" maxlength="80" placeholder="Contoh: Tong toilet korang busuk? Cuba ni.">${esc(U.ownD && U.ownD.k === v.k ? U.ownD.t : (own || h.text || ''))}</textarea></label>
       <span class="el-note">Ini teks yang keluar atas video. Ayat pembuka yang kau cakap kekal: “${esc(String(h.say || '').slice(0, 70))}”. Nak tukar ayat pembuka, pilih hook lain.</span>
       <button class="sb-cta" data-act="sbOwnSave" data-k="${esc(v.k)}"><span>Guna hook ni</span>${tk(0)}</button>${own ? `<button class="el-btn" data-act="sbOwnClr" data-k="${esc(v.k)}">Buang, guna pilihan asal</button>` : ''}</div>`; }
   function redoSheet(v) { const busy = v.busy === 'redo' && !stale(v.bt0, 6);
@@ -193,13 +193,14 @@
     A.sbBack = () => { U.hk = U.redo = null; location.hash = ''; };
     A.sbUp = () => { const r = route(); U.hk = U.redo = null; location.hash = r ? '#sb/' + r.id : ''; };
     A.sbOpen = el => { const r = route(); if (r) location.hash = '#sb/' + r.id + '/' + encodeURIComponent(el.dataset.k); };
-    A.sbShut = () => { U.hk = U.redo = U.own = null; E.render(true); };
+    A.sbShut = () => { U.hk = U.redo = U.own = U.ownD = null; E.render(true); };
+    document.addEventListener('input', e => { if (e.target && e.target.id === 'sbOwnT' && U.own) U.ownD = { k: U.own, t: e.target.value }; });   /* 3 Dis: draf hook kekal kalau borang dilukis semula */
     A.sbHook = el => { U.hk = el.dataset.k; U.redo = null; E.render(true); };
     A.sbRedo = el => { U.redo = el.dataset.k; U.hk = null; E.render(true); setTimeout(() => { const t = document.getElementById('sbNote'); if (t) t.focus(); }, 60); };
     A.sbPick = async el => { const d = cur(); if (!d) return; const k = el.dataset.k, i = +el.dataset.i; if (await selSave(d, { [k]: i, txt: { [k]: '' } })) E.toast('Hook ' + (i + 1) + ' dipilih'); };
-    A.sbOwn = el => { U.own = el.dataset.k; U.hk = U.redo = null; E.render(true); setTimeout(() => { const t = document.getElementById('sbOwnT'); if (t) { t.focus(); t.select(); } }, 60); };
-    A.sbOwnSave = async el => { const d = cur(), t = document.getElementById('sbOwnT'), v = t ? t.value.replace(/\s+/g, ' ').trim().slice(0, 80) : ''; if (!d) return; if (!v) { E.toast('Tulis hook dulu'); return; } U.own = null; if (await selSave(d, { txt: { [el.dataset.k]: v } })) E.toast('Hook kau disimpan'); };
-    A.sbOwnClr = async el => { const d = cur(); if (!d) return; U.own = null; if (await selSave(d, { txt: { [el.dataset.k]: '' } })) E.toast('Balik ke pilihan asal'); };
+    A.sbOwn = el => { U.own = el.dataset.k; U.hk = U.redo = U.ownD = null; E.render(true); setTimeout(() => { const t = document.getElementById('sbOwnT'); if (t) { t.focus(); t.select(); } }, 60); };
+    A.sbOwnSave = async el => { const d = cur(), t = document.getElementById('sbOwnT'), v = t ? t.value.replace(/\s+/g, ' ').trim().slice(0, 80) : ''; if (!d) return; if (!v) { E.toast('Tulis hook dulu'); return; } U.own = U.ownD = null; if (await selSave(d, { txt: { [el.dataset.k]: v } })) E.toast('Hook kau disimpan'); };
+    A.sbOwnClr = async el => { const d = cur(); if (!d) return; U.own = U.ownD = null; if (await selSave(d, { txt: { [el.dataset.k]: '' } })) E.toast('Balik ke pilihan asal'); };
     A.sbLabOpen = el => { U.lab = U.lab === el.dataset.f ? null : el.dataset.f; E.render(true); };
     A.sbLab = async el => { const d = cur(); if (!d) return; U.lab = null; if (await selSave(d, { lab: { [el.dataset.f]: el.dataset.l } })) E.toast('Label ditukar. Tekan Buat storyboard semula untuk guna'); };
     A.sbOldOk = async el => { const e = oldOf(el.dataset.id); if (!e) return; const [stage, ...rest] = String(e.folder || '').split('/'), name = rest.join('/') || e.name;
@@ -216,7 +217,7 @@
     A.sbCerita = async () => { const d = cur(); if (!d) return;
       if (await job('edit_now', { stage: d.stage, name: d.name, key: d.key, style: { tpl: '', looks: [] }, round: 0, jenis: '', product: d.product || '',
         nota: 'Buat video CERITA SAHAJA (Cerita 1, Cerita 2, ikut skrip). Video Hard Sell HS1-HS4 dah dibina oleh Mac mini dari storyboard dalam app Editor, jangan buat semula.' }, d.id + 'cer')) E.toast('Sesi Claude dibuka di Mac mini. Link chat muncul di sini sekejap lagi'); };
-    window.addEventListener('hashchange', () => { U.hk = U.redo = U.own = U.lab = null; E.render(true); scrollTo(0, 0); });
+    window.addEventListener('hashchange', () => { U.hk = U.redo = U.own = U.lab = U.ownD = null; E.render(true); scrollTo(0, 0); });
     setInterval(() => { if (document.visibilityState === 'visible' && route() && !U.hk && !U.redo && !U.own) { const d = cur(), r = route(); if ((d && (d.status === 'proses' || (d.vids || []).some(v => v.st === 'build' || v.busy))) || (!d && r && U.old[r.id] && now() - U.old[r.id] < 5 * 60000)) E.render(); } }, 4000);
     const q = new URLSearchParams(location.search).get('sb'); if (q && !route()) location.hash = '#sb/' + q.replace(/[^a-z0-9-]/g, '');
   }

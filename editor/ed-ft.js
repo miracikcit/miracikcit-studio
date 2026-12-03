@@ -68,7 +68,7 @@
       <p class="el-note">Tekan satu bahagian: hijau elok, merah buang. Kuning = Mac mini ragu, kau putuskan. ${sel.gaya === 'laju' ? 'Gaya Laju guna semua yang hijau, dicepatkan ikut panjang ayat VO.' : 'Gaya Potong klip guna bahagian berbintang, 2 hingga 3 saat.'}</p>
       ${(d.files || []).map(file).join('')}
       <div class="ft-acts">${sens}<button class="el-btn" data-act="ftScan" data-k="${esc(d.key)}">${IC.redo}Tapis semula ${tk(0)}</button></div>
-      <p class="el-note sb-c" id="ftSave">${U.saveT[d.id] ? 'Menyimpan…' : 'Disimpan sendiri. Claude hanya guna bahagian hijau.'}</p>
+      <p class="el-note sb-c" id="ftSave">${stTxt(d.id)}</p>
       ${bar(d, sel, t)}</div>`; }
   /* 2 Dis 2026 (Mira: "mana button approve?"): bar Lulus melekat di bawah skrin. Kuning yang tinggal = tekan dua kali (tanya dulu), sebab kuning mungkin sensitif.
      Lulus = ftsel.ok (masa). Dikira lulus selagi tiada kuning dan tiada footage baru selepas masa tu. */
@@ -79,9 +79,24 @@
 
   async function job(type, input, k) { if (k) { U.err[k] = 'send'; E.render(true); }
     try { await studioCall('job_add', { type, input }); return true; } catch (e) { E.toast('Tak dapat hantar ke Mac mini. Cuba lagi'); return false; } finally { if (k) { delete U.err[k]; E.render(true); } } }
-  async function save(d, patch, wait) { const p = U.pend[d.id] = Object.assign({}, U.pend[d.id]); if (patch.dec) p.dec = Object.assign({}, p.dec, patch.dec); if (patch.gaya) p.gaya = patch.gaya; if (patch.ok) p.ok = patch.ok; E.render(true);
-    clearTimeout(U.saveT[d.id]); U.saveT[d.id] = setTimeout(async () => { try { const db = await claude.use('db'); const s = selOf(d.id); Object.keys(s.dec).forEach(k => { if (!s.dec[k]) delete s.dec[k]; }); s.at = now(); await db.doc('ftsel/' + d.id).set(s); await studioCall('job_add', { type: 'ft_save', input: { id: d.id } }); }
-      catch (e) { E.toast('Tak dapat simpan. Cuba lagi'); } U.saveT[d.id] = 0; const el = document.getElementById('ftSave'); if (el) el.textContent = 'Disimpan sendiri. Claude hanya guna bahagian hijau.'; }, wait === undefined ? 2500 : wait); }
+  /* 3 Dis 2026 (Codex): keputusan petak terus masuk simpanan phone (ftsel, outbox segerak), dulu hanya dalam memori 2.5 s dan hilang bila app ditutup.
+     U.pend dibuang sebaik ditulis (dulu kekal, lalu menimpa perubahan dari phone lain). Kerja ft_save ke Mac mini kekal ditangguh 2.5 s; gagal = status jujur + cuba lagi. */
+  const stTxt = id => U.err['v' + id] ? 'Disimpan dalam phone. Mac mini belum dapat tahu, cuba lagi sendiri.' : U.saveT[id] ? 'Menyimpan…' : 'Disimpan sendiri. Claude hanya guna bahagian hijau.';
+  const stSet = id => { const r = route(); if (!r || r.id !== id) return; const el = document.getElementById('ftSave'); if (el) el.textContent = stTxt(id); };   /* 3 Dis (Codex 2): status projek lain tak tulis atas projek yang dibuka */
+  /* 3 Dis (Codex 2): ft_save hanya dihantar SELEPAS pilihan (ftsel) sampai ke Sheet, kalau tak Mac mini baca pilihan lama. Giliran disimpan dalam phone (edft:q), app ditutup = sambung bila dibuka semula. */
+  const Q = { get() { try { return JSON.parse(localStorage.getItem('edft:q') || '[]'); } catch (e) { return []; } }, set(a) { try { localStorage.setItem('edft:q', JSON.stringify(a)); } catch (e) {} } };
+  const qAdd = id => { const a = Q.get(); if (!a.includes(id)) { a.push(id); Q.set(a); } }, qDel = id => Q.set(Q.get().filter(x => x !== id));
+  async function ftJob(id, n, w) { clearTimeout(U.saveT[id]); U.saveT[id] = 0; n = n || 0; w = w || 0;
+    try { const db = await claude.use('db'), dc = db.doc('ftsel/' + id); if (dc.pending && dc.pending() && w < 80) { U.saveT[id] = setTimeout(() => ftJob(id, n, w + 1), 1500); stSet(id); return; } } catch (e) {}
+    try { await studioCall('job_add', { type: 'ft_save', input: { id } }); U.err['v' + id] = 0; qDel(id); }
+    catch (e) { if (!U.err['v' + id]) E.toast('Mac mini belum dapat tahu. Cuba lagi sendiri'); U.err['v' + id] = 1; if (n < 3) U.saveT[id] = setTimeout(() => ftJob(id, n + 1), 20000); }
+    stSet(id); }
+  async function save(d, patch, wait) { const p = U.pend[d.id] = Object.assign({}, U.pend[d.id]); if (patch.dec) p.dec = Object.assign({}, p.dec, patch.dec); if (patch.gaya) p.gaya = patch.gaya; if (patch.ok) p.ok = patch.ok;
+    clearTimeout(U.saveT[d.id]); U.saveT[d.id] = setTimeout(() => ftJob(d.id), wait === undefined ? 2500 : wait); qAdd(d.id); E.render(true);
+    try { const db = await claude.use('db'); const s = selOf(d.id); Object.keys(s.dec).forEach(k => { if (!s.dec[k]) delete s.dec[k]; }); s.at = now(); delete s.id;
+      const w = db.doc('ftsel/' + d.id).set(s); delete U.pend[d.id]; if (w && w.catch) w.catch(() => {}); }
+    catch (e) { E.toast('Tak dapat simpan. Cuba lagi'); }
+    stSet(d.id); }
   const cur = () => { const r = route(); return r ? docOf(r.id) : null; };
   function init(api) { E = api; const A = E.A;
     A.ftBack = () => { location.hash = ''; };
@@ -98,6 +113,10 @@
     A.ftScan = async el => { const k = el.dataset.k; if (await job('ft_scan', { key: k }, 'n' + k)) { const d = docs().find(x => x.key === k); if (d) Object.assign(d, { status: 'proses', pct: 1, step: 'Menunggu Mac mini', updated: now() }); E.toast('Mac mini tapis footage. Tiada token'); E.render(true); } };
     A.ftSens = async () => { const d = cur(); if (!d) return; if (await job('ft_sens', { id: d.id }, 's' + d.id)) { U.sens[d.id] = now(); d.sens = { status: 'proses', pct: 3, at: now(), t0: now() }; E.toast('Claude semak gambar setiap bahagian'); E.render(true); } };
     setInterval(() => { if (document.visibilityState !== 'visible') return; const d = cur(); if (d && (d.status === 'proses' || (d.sens || {}).status === 'proses')) E.render(); }, 4000);
+    /* 3 Dis: app disorok / ditutup = hantar ft_save yang masih menunggu (keputusan dah dalam simpanan phone) */
+    const out = () => Object.keys(U.saveT).forEach(id => { if (U.saveT[id] && !U.err['v' + id]) ftJob(id); });
+    addEventListener('pagehide', out); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') out(); });
+    Q.get().forEach(id => { if (!U.saveT[id]) U.saveT[id] = setTimeout(() => ftJob(id), 4000); });   /* sambung giliran dari sesi lepas */
     const q = new URLSearchParams(location.search).get('ft'); if (q && !route() && !location.hash) location.hash = '#ft/' + q.replace(/[^A-Za-z0-9_-]/g, '');
   }
   window.EdFt = { init, view, section, route, count, U };

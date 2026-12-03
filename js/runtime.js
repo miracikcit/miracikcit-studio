@@ -96,15 +96,16 @@
   const db = {
     collection(col) {
       return {
-        onSnapshot(cb) { (colSubs[col] = colSubs[col] || []).push(cb); if (Object.keys(cache).length || firstPull === 'done') emitColSoon(col); return () => {}; },
+        onSnapshot(cb) { (colSubs[col] = colSubs[col] || []).push(cb); if (Object.keys(cache).length || firstPull === 'done') emitColSoon(col); return () => { colSubs[col] = (colSubs[col] || []).filter(f => f !== cb); }; },
         doc(id) { return db.doc(col + '/' + id); }
       };
     },
     doc(p) {
       return {
-        onSnapshot(cb) { (docSubs[p] = docSubs[p] || []).push(cb); if (Object.keys(cache).length || firstPull === 'done') setTimeout(() => emitDoc(p), 0); return () => {}; },
+        onSnapshot(cb) { (docSubs[p] = docSubs[p] || []).push(cb); if (Object.keys(cache).length || firstPull === 'done') setTimeout(() => emitDoc(p), 0); return () => { docSubs[p] = (docSubs[p] || []).filter(f => f !== cb); }; },   /* 3 Dis: batal langganan sebenar (editor baca doc setiap 5 s; dulu langganan bertimbun) */
         set(d) { return write(p, d); },
-        delete() { return write(p, null); }
+        delete() { return write(p, null); },
+        pending() { return outbox.some(w => w.p === p); }   /* 3 Dis: tulisan doc ni belum sampai ke Sheet (Tapis tunggu ini sebelum suruh Mac mini baca) */
       };
     }
   };

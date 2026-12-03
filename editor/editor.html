@@ -1334,6 +1334,8 @@ button:focus-visible, [contenteditable]:focus-visible, input:focus-visible, text
 .stk svg.mv-swing { animation: mvSwing .8s ease-in-out infinite alternate; transform-origin: 50% 10%; }
 .stk svg.mv-bob { animation: mvBob .9s ease-in-out infinite alternate; }
 @media (prefers-reduced-motion: reduce) { .stk svg[class^="mv-"] { animation: none; } }
+/* 3 Dis 2026 (Codex): doodle bergerak berhenti bila video berhenti dan kedudukannya ikut masa video (--p = saat sejak doodle muncul), jadi senang dialih / dipilih */
+.stage:not(.anim) .stk svg[class^="mv-"] { animation-play-state: paused; }
 .t-stick { background: #fff; color: #d6336c; font: 900 4.44cqw/1.1 "Montserrat", sans-serif; padding: 1cqw 2.6cqw; border-radius: 2cqw; transform: rotate(-6deg); white-space: nowrap; }
 .t-note { background: #fff7c2; color: #2a2430; font: 700 5cqw/1.05 "Caveat", cursive; padding: 2cqw 3cqw; transform: rotate(3deg); box-shadow: 0 .6cqw 2cqw rgba(0,0,0,.35); white-space: nowrap; }
 .t-blob { background: #fff6e4; color: #3a2a26; font: 400 6.2cqw/1.15 "League Gothic", sans-serif; letter-spacing: .1cqw; text-transform: uppercase; padding: 1cqw 2.4cqw; border-radius: 1.7cqw; border: .37cqw solid #3a2a26; box-shadow: .55cqw .55cqw 0 #e98fa8; transform: rotate(-4deg); white-space: nowrap; }
@@ -2064,7 +2066,7 @@ body > .fbpill { position: fixed; right: 10px; top: 10px; z-index: 60; padding: 
 .clashbox { background: rgba(255,90,80,.16); border: 1px solid var(--red); color: var(--fg); border-radius: 12px; padding: 9px 12px; font-size: 14px; margin-bottom: 8px; }
 .tab.clash::after { content: ""; position: absolute; top: 4px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--red); }
 </style>
-<link rel="stylesheet" href="../../ed-capcut.css?v=2b4ebe5e6f">
+<link rel="stylesheet" href="../../ed-capcut.css?v=162d00b19d">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="i-fback" viewBox="0 0 24 24"><path d="M15 6L7 12l8 6z" fill="currentColor"/><path d="M18 5v14"/></symbol>
@@ -2179,9 +2181,9 @@ body > .fbpill { position: fixed; right: 10px; top: 10px; z-index: 60; padding: 
 <audio id="vo" preload="metadata"></audio>
 <audio id="bgm" loop preload="none"></audio>
 
-<script src="../../../js/config.js?v=2b4ebe5e6f"></script>
-<script src="../../../js/runtime.js?v=2b4ebe5e6f"></script>
-<script src="../../ed-boot.js?v=2b4ebe5e6f"></script>
+<script src="../../../js/config.js?v=162d00b19d"></script>
+<script src="../../../js/runtime.js?v=162d00b19d"></script>
+<script src="../../ed-boot.js?v=162d00b19d"></script>
 <script>
 const T0 = performance.now(), DIAG = { id: Date.now().toString(36), ua: navigator.userAgent.slice(0, 120), w: innerWidth, marks: {}, long: [], taps: [] };
 const mark = n => { DIAG.marks[n] = Math.round(performance.now() - T0); };
@@ -2693,7 +2695,7 @@ function gsApply(id) {
   }
   gsLines(hx, g, 1);
   S.stickers.forEach(y => { if (y.hl && /^e-hook/.test(y.k)) gsLines(y, g, 0); });
-  S.stickers.forEach(y => { if (gsFxOk(y) && (y.gs || y.text || y.a || y.b)) y.gs = g.fxf; });
+  S.stickers.forEach(y => { if (gsFxOk(y) && y.gs !== false && (y.gs || y.text || y.a || y.b || (y.items || []).some(t => String(t || "").trim()))) y.gs = g.fxf; });   /* 3 Dis (Codex): gs false = Mira matikan Ikut set */
   touched(); refreshGroups(); drawStickers(); drawTimeline(); drawPanel(); drawStageStatic(); toast(`Set "${g.n}" dipakai`);
   return hookDemo();
 }
@@ -2855,14 +2857,16 @@ function capShareIn() {
   const F = CF.doc.fixes || {}; let n = 0;
   Object.keys(F).forEach(k => { const i = +k, f = F[k], w = S.words[i], o = D.words[i]; if (!w || !o || !f || typeof f.t !== "string" || !f.t) return;
     const seen = CF.seen[i] != null ? CF.seen[i] : (w.t !== o.t ? CF.base : 0);
+    if (w._ed && f.at <= w._ed) return;   /* 3 Dis (Codex): Mira baru taip perkataan ni (belum dihantar); entri lama dari video lain tak boleh timpa */
     if (f.at > seen) { CF.seen[i] = f.at; if (w.t !== f.t) { if (!n) snapshot(); w.t = f.t; w.fixed = f.t !== o.t; delete w._ed; n++; } } });
   if (n) { touched(); refreshGroups(); draw(); toast(`${n} perkataan caption dibetulkan ikut video lain yang sama footage (Undo untuk batal)`); }
 }
 function capShareOut() {
-  if (!loaded || !CF.key || !CF.doc || !window.ED_CAPFIX) return;
+  if (!loaded || !CF.key || !CF.doc || !window.ED_CAPFIX || CF.pend) return;   /* 3 Dis (Codex 2): pembetulan masuk belum dibaca = jangan hantar dulu (boleh timpa yang lebih baru) */
   const F = { ...(CF.doc.fixes || {}) }, now = Date.now(); let ch = 0;
-  S.words.forEach((w, i) => { const o = D.words[i]; if (!o || w.t === o.t || !w.t) return; const f = F[i];
+  S.words.forEach((w, i) => { const o = D.words[i]; if (!o || !w.t || (w.t === o.t && !w._ed)) return; const f = F[i];
     if (f && f.t === w.t) { if (CF.seen[i] == null) CF.seen[i] = f.at; delete w._ed; return; }
+    if (w.t === o.t && !f) { delete w._ed; return; }   /* 3 Dis (Codex): taip balik ejaan asal = hantar asal (supaya video lain pun pulih), tapi tiada entri baru kalau memang tiada pembetulan */
     let at = 0;
     if (w._ed) at = Math.max(w._ed, f ? f.at + 1 : 0); else if (CF.seen[i] == null && (!f || CF.base > f.at)) at = CF.base || now;
     if (!at) return;
@@ -2978,7 +2982,7 @@ function csYes(i, txt) {
   snapshot(); const p = (it.t.match(/[.,?!]+$/) || [""])[0]; it.t = txt + p; it.fixed = true; it._ed = Date.now();
   const w = document.querySelector(`#words .w[data-w="${i}"]`); if (w) { w.textContent = it.t; w.classList.remove("unsure", "sg", "sgm"); w.classList.add("fixed"); }
   { const l = $("left"); if (l) l.textContent = leftText(); }
-  refreshGroups(); drawCaption(); touched();
+  refreshGroups(); drawStickers(); drawCaption(); touched();   /* 3 Dis (Codex): drawStickers -> drawHL -> hlTtSync, tulisan besar ikut ejaan baru */
   { const b = $("fixSug"); if (b) b.innerHTML = fixSugHTML(i); }
   csPaint(); toast("Dibetulkan. Video lain yang sama footage ikut sekali");
 }
@@ -3035,7 +3039,7 @@ function cutShareIn() {
       if (!n && !did) snapshot();
       if (a <= c.in + .08) c.in = +b.toFixed(3);
       else if (b >= c.out - .08) c.out = +a.toFixed(3);
-      else { const k = S.clips.indexOf(c), nb = { ...c, tr: undefined, trd: undefined, id: c.id + "-" + (++nameN), in: +b.toFixed(3), name: c.name + "b" }; c.out = +a.toFixed(3); c.name += "a"; S.clips.splice(k + 1, 0, nb); }
+      else { const k = S.clips.indexOf(c), nb = { ...c, tr: undefined, trd: undefined, id: newClipId(c.id), in: +b.toFixed(3), name: c.name + "b" }; c.out = +a.toFixed(3); c.name += "a"; S.clips.splice(k + 1, 0, nb); }
       did++; secs += b - a; });
     XC.seen[h.k] = 1; if (did) { took.push(h); n++; } });
   if (!n) return;
@@ -3065,7 +3069,7 @@ function setSaved(txt, cls) { const s = $("saved"); s.textContent = txt; s.class
 function docBody() {
   const fixes = {}, cuts = [], hl = {};
   const hid = hlHid(), hidT = {}; S.words.forEach((w, i) => { if (hid.has(i)) { fixes[i] = ""; hidT[i] = w.t; } else if (w.t !== D.words[i].t) fixes[i] = w.t; if (w.cut) cuts.push(i); if (w.hl === 0 || w.hl === 1) hl[i] = w.hl; });
-  return { v: 1, clips: S.clips, bin: S.bin, hook: S.hook, fixes, hidT, cuts, globalMute: S.globalMute, origVol: S.origVol ?? 1, sfx: S.sfx, zooms: S.zooms, music: S.music, vo: S.vo, stickers: S.stickers, capMode: S.capMode, capSize: S.capSize, capGap: S.capGap, capPos: S.capPos, capChest: S.capPos === "dada", capAuto: S.capPos === "auto" ? CAPPLAN : null, hl, hlStyle: "color", hlFont: "", hlColor: S.hlColor, hlMode: S.hlMode || "", hlFix: S.hlFix || 0, hlKind: S.hlKind, hlLook: S.hlLook, hlFx: S.hlFx, hlSize: S.hlSize, hlx: S.hlx || {}, hlPlace: S.hlPlace || "big", hlv: 2, hlY: S.hlY ?? null, hlCap: S.hlPlace === "big" ? null : capHlMap(), hlItems: (S.hlPlace === "big" ? HLS : []).filter(h => !h.tt).map(h => ({ t: h.t, d: h.d, x: +h.x.toFixed(4), y: +h.y.toFixed(4), text: h.text, css: h.css, fs: h.fs, fx: h.fx })), overlay: S.overlay, hookEnd: HOOK_END, style: S.style, final: S.final, brandKit: S.brandKit || null, popDone: S.popDone, cut: S.cut || null, capSeen: CF.seen, cutSeen: Object.keys(XC.seen), at: new Date().toISOString() };
+  return { v: 1, clips: S.clips, bin: S.bin, hook: S.hook, fixes, hidT, cuts, globalMute: S.globalMute, origVol: S.origVol ?? 1, sfx: S.sfx, zooms: S.zooms, music: S.music, vo: S.vo, stickers: S.stickers, capMode: S.capMode, capSize: S.capSize, capGap: S.capGap, capPos: S.capPos, capChest: S.capPos === "dada", capAuto: S.capPos === "auto" ? CAPPLAN : null, hl, hlStyle: "color", hlFont: "", hlColor: S.hlColor, hlMode: S.hlMode || "", hlFix: S.hlFix || 0, hlKind: S.hlKind, hlLook: S.hlLook, hlFx: S.hlFx, hlSize: S.hlSize, hlx: S.hlx || {}, hlPlace: S.hlPlace || "big", hlHideCap: S.hlHideCap !== false, hlv: 2, hlY: S.hlY ?? null, hlCap: S.hlPlace === "big" ? null : capHlMap(), hlItems: (S.hlPlace === "big" ? HLS : []).filter(h => !h.tt).map(h => ({ t: h.t, d: h.d, x: +h.x.toFixed(4), y: +h.y.toFixed(4), text: h.text, css: h.css, fs: h.fs, fx: h.fx })), overlay: S.overlay, hookEnd: HOOK_END, style: S.style, final: S.final, brandKit: S.brandKit || null, popDone: S.popDone, cut: S.cut || null, capSeen: CF.seen, cutSeen: Object.keys(XC.seen), at: new Date().toISOString() };
 }
 /* talking-head: each sticker/effect remembers the spot in her speech (s.src = offsets[file] + source second).
    When clips change, it moves with that spot; when only stickers change, src follows the new place. */
@@ -3129,25 +3133,28 @@ function touched() {
 /* p22c (2026-11-23, Mira: klip yang dia tukar bertukar balik sendiri): editor terbuka di dua device (Mac + phone) saling tindih
    dengan keadaan lama. Sekarang: sebelum simpan, dan setiap 5 s, semak doc. Kalau device lain dah simpan lebih baru, muat yang itu. */
 let lastAt = "";
+const seenAt = a => { if (a && (!lastAt || a > lastAt)) lastAt = a; };   /* 3 Dis (Codex): dua simpanan serentak (flush + flushNow) boleh selesai bersilang; lastAt hanya naik, kalau tak simpanan sendiri disangka "device lain lebih baru" */
 async function remoteNewer() {
   if (!dbDoc || !lastAt) return null;
   try { const sn = await dbDoc.get(); if (sn.at !== undefined && !(sn.at > lastAt)) return null;   /* p48 */
     const d = sn.exists ? sn.data() : null; return d && d.at && d.at > lastAt ? d : null; } catch (e) { return null; }
 }
 function applyRemote(d, lost) {
-  const p0 = pos; freshState(); applyDoc(d); lastAt = d.at;
-  undoStack = []; redoStack = []; histLast = ""; setTimeout(histInit, 0); clearPick(); segsMemo = null; clipSig = null; lastGrade = ""; WT = null; capSig = ""; if (isTalk()) syncStickers(); HOOK_END = calcHookEnd(); hlMigrate(); hlRematch();
+  const p0 = pos, mine = lost ? histNow() : "";   /* 3 Dis (Codex): edit tempatan yang belum disimpan jadi satu langkah Undo, bukan hilang terus */
+  freshState(); applyDoc(d); lastAt = d.at;
+  undoStack = mine ? [mine] : []; redoStack = []; histLast = ""; setTimeout(histInit, 0); clearPick(); segsMemo = null; clipSig = null; lastGrade = ""; WT = null; capSig = ""; if (isTalk()) syncStickers(); HOOK_END = calcHookEnd(); hlMigrate(); hlRematch();
   if (sel >= S.clips.length) sel = 0; draw(); seek(Math.min(p0, endT() - .05));
-  setSaved("Semua perubahan disimpan"); toast(lost ? "Edit dari device lain lebih baru, jadi itu yang dimuat. Buat semula perubahan terakhir kau." : "Dikemas kini dengan edit dari device lain");
+  setSaved("Semua perubahan disimpan"); toast(lost ? "Edit dari device lain lebih baru, jadi itu yang dimuat. Tekan Undo untuk pulihkan edit kau." : "Dikemas kini dengan edit dari device lain");
 }
-setInterval(async () => { if (!loaded || dirty || saving || playing || document.visibilityState !== "visible") return; const d = await remoteNewer(); if (d && !dirty && !saving) applyRemote(d, false); }, 5000);
+const uiBusy = () => playing || dr || scrubOn || !!(window.ED_CLIPMOVE && window.ED_CLIPMOVE.on);   /* 3 Dis (Codex 2): tekan lama susun klip pun dikira sibuk */
+setInterval(async () => { if (!loaded || dirty || saving || uiBusy() || document.visibilityState !== "visible") return; const d = await remoteNewer(); if (d && !dirty && !saving && !uiBusy()) applyRemote(d, false); }, 5000);   /* 3 Dis (Codex): dr / scrubOn = jari sedang menarik pemegang (indeks klip lama) */
 async function flush() {
   if (!loaded) return;
   if (!dbDoc) { setSaved("Tak boleh simpan di sini. Guna Salin pilihan dalam tab Siap.", "err"); return; }
   if (saving) { saveTimer = setTimeout(flush, 500); return; }
   saving = true; dirty = false;
   try { const rm = await remoteNewer(); if (rm) { saving = false; return applyRemote(rm, true); }
-    const body = docBody(); await dbDoc.set(body); lastAt = body.at; if (!dirty) setSaved("Semua perubahan disimpan"); try { capShareOut(); } catch (e) {} try { cutShareOut(); } catch (e) {} }
+    const body = docBody(); await dbDoc.set(body); seenAt(body.at); if (!dirty) setSaved("Semua perubahan disimpan"); try { capShareOut(); } catch (e) {} try { cutShareOut(); } catch (e) {} }
   catch (e) { dirty = true; setSaved("Gagal simpan. Perubahan belum selamat.", "err"); }
   saving = false;
 }
@@ -3372,7 +3379,7 @@ function applyDoc(saved) {
   if (d.stickers) S.stickers = d.stickers;
   S.capMode = d.capMode || "frasa"; S.capSize = d.capSize || 1; S.capPos = d.capPos || (d.capChest ? "dada" : "bawah");
   S.capGap = d.capGap ?? 1; S.hlStyle = "color"; S.hlFont = ""; S.hlColor = d.hlColor || ""; S.overlay = d.overlay || {}; S.cut = d.cut || null;
-  S.hlMode = d.hlMode || ""; S.hlFix = d.hlFix || 0; S.hlKind = d.hlKind || "ikut"; S.hlPlace = d.hlv === 2 ? (d.hlPlace || "big") : "big"; S.hlY = d.hlY ?? null;   /* p19 */ S.hlLook = d.hlLook || "none"; S.hlFx = d.hlFx || "pop"; S.hlSize = d.hlSize || 1; S.hlx = d.hlx || {};
+  S.hlMode = d.hlMode || ""; S.hlFix = d.hlFix || 0; S.hlKind = d.hlKind || "ikut"; S.hlPlace = d.hlv === 2 ? (d.hlPlace || "big") : "big"; S.hlY = d.hlY ?? null;   /* p19 */ S.hlLook = d.hlLook || "none"; S.hlFx = d.hlFx || "pop"; S.hlSize = d.hlSize || 1; S.hlx = d.hlx || {}; S.hlHideCap = d.hlHideCap !== false;
   Object.entries(d.hl || {}).forEach(([i, v]) => { if (S.words[i]) S.words[i].hl = v; });
   S.style = { ...DEF_STYLE, ...(d.style || {}) };
   if (d.final) S.final = { ...S.final, ...d.final, render: d.final.render === "draft" ? "draft" : "final" };
@@ -4142,6 +4149,13 @@ function hlTtSync() {   // sticker ikut masa perkataan; buang bila perkataan tak
       if (x.hsrc != null ? nm(x.hsrc) !== all : (cur !== all && !!cur && h.ids.length > 1 && (" " + all + " ").includes(" " + cur + " "))) { Object.assign(x, ttSplit(h.text)); delete x.hw; ch = 1; }
       x.hsrc = h.text; }
     return true; });
+  /* 3 Dis (Codex 2): tulisan highlight tamat sebelum highlight seterusnya mula (Pecah, tambah perkataan baru). Tempoh asal disimpan (dh) dan dipulihkan bila sempadan hilang (Gabung).
+     Mira ubah tempoh sendiri selepas dipendekkan = ikut dia. */
+  const hs = S.stickers.filter(x => x.hl).sort((a, b) => a.t - b.t);
+  hs.forEach((x, i) => { if (x.dh != null && Math.abs(x.d - (x.dc != null ? x.dc : -1)) > .001) { delete x.dh; delete x.dc; }
+    const want = x.dh != null ? x.dh : x.d, nx = hs[i + 1], cap = nx ? Math.max(.1, nx.t - x.t - .02) : Infinity;
+    if (want > cap + .001) { const d = +cap.toFixed(2); if (x.dh == null) x.dh = want; if (x.d !== d) { x.d = d; ch = 1; } x.dc = d; }
+    else if (x.dh != null) { x.d = x.dh; delete x.dh; delete x.dc; ch = 1; } });
   if (ch && typeof drawStickers === "function") setTimeout(drawStickers, 0);
 }
 function ttStrip(h) {
@@ -4303,7 +4317,10 @@ function ttShow(x) { if (playing || !x) return; const full = x.t + Math.min(x.d 
 function ttAuto() {
   if (!D || !hasCap() || !HLS.length) return false; const vis = ttVisible(); if (!vis.length) return false;
   const n = vis.some(q => String(q[0]) === String(S.ttLast)) ? S.ttLast : vis[0][0]; let ch = false; S.hlx = S.hlx || {};
-  HLS.forEach(h => { if (h.tt || ttOf(h.id)) return; S.stickers.push({ k: "e-hook" + n, hl: "w" + h.id, t: h.t, d: +Math.max(1.6, h.d).toFixed(2), x: .5, y: .5, s: .19, ...ttSplit(h.text), hsrc: h.text, items: [""], ty: 0, fx: "pop", hz: {}, tn: "hlw", ...((S.hlx[h.id] || {}).bh ? { bh: 1, ty: -260 } : {}) }); S.hlx[h.id] = { ...(S.hlx[h.id] || {}), tt: 1 }; ch = true; });
+  const gA = GSETS.find(g => g.ff && gsOn(g)), lim = endT() - endcLen();   /* 3 Dis (Codex): Set Gaya sendiri yang dipakai = highlight baru pun ikut fon / saiz baris set tu */
+  HLS.forEach(h => { if (h.tt || ttOf(h.id)) return; let d = Math.max(1.6, h.d); d = Math.min(d, Math.max(.3, lim - h.t));   /* 3 Dis (Codex): had highlight seterusnya dikira dalam hlTtSync (boleh pulih bila Gabung) */
+    const y = { k: "e-hook" + n, hl: "w" + h.id, t: h.t, d: +d.toFixed(2), x: .5, y: .5, s: .19, ...ttSplit(h.text), hsrc: h.text, items: [""], ty: 0, fx: "pop", hz: {}, tn: "hlw", ...((S.hlx[h.id] || {}).bh ? { bh: 1, ty: -260 } : {}) };
+    if (gA) gsLines(y, gA, 0); S.stickers.push(y); S.hlx[h.id] = { ...(S.hlx[h.id] || {}), tt: 1 }; ch = true; });
   return ch;
 }
 let ttRefT = 0;
@@ -4372,6 +4389,7 @@ function hlCss() { const st = (HL_STYLES.find(x => x[0] === S.hlStyle) || [])[2]
 function stLone() { if (playing || stSel < 0) return false; const x = S.stickers[stSel]; if (!x) return false; if (pos >= x.t && pos < x.t + x.d) return true; if (tab === "Caption") return false; return !S.stickers.some((q, i) => i !== stSel && pos >= q.t && pos < q.t + q.d); }
 function showStickers() { document.querySelectorAll("#stlayer .stk").forEach(el => { const i = +el.dataset.st, x = S.stickers[i]; if (!x) return; const was = el.hidden; el.hidden = !((i === stSel && stLone()) || (pos >= x.t && pos < x.t + x.d));
   if (!el.hidden && /^e-(usp|hook|orbit)/.test(x.k) && (!playing || was)) el.style.setProperty("--p", Math.max(0, pos - x.t).toFixed(2) + "s");
+  if (!el.hidden && (x.mv || MVDEF[x.k]) && (!playing || was)) { const ms = Math.max(0, pos - x.t) * 1000; el.querySelectorAll('svg[class^="mv-"]').forEach(s => { try { (s.getAnimations ? s.getAnimations() : []).forEach(a => { a.currentTime = ms; }); } catch (e) {} }); }   /* 3 Dis (Codex): doodle bergerak ikut masa video, berhenti bila video berhenti */
   const v = el.querySelector("video.bgp"); if (v) { const want = Math.max(0, pos - x.t) + (x.k === "e-cut" ? (+x.vs || 0) : 0);   // the close-up plays with the edit and follows scrubbing (p58: vs = bahagian klip B-roll yang dipakai)
     brvSync(v, el, x, want, x.k === "e-cut" ? (+x.vs || 0) : 0); } }); }   /* p62 */
 /* Zoom points (track Zoom). Same curves in render_draft.py. punch snaps in and eases out; push eases in, holds, eases out; pull starts close and
@@ -4831,8 +4849,9 @@ function scrubSet(on) {
   on = !!on; if (scrubOn === on) return; scrubOn = on; parkW = null;   /* p57 */
   if (on) { scDir = 0; scRev = 0; const b = $("mvb");   /* iPhone: video yang tak pernah main tiada frame; mulakan sekejap (senyap) supaya ia boleh tunggu di klip sebelah */
     if (b && !b.dataset.pr && b.readyState < 2) { b.dataset.pr = "1"; b.muted = true; const q = b.play(); if (q && q.then) q.then(() => { if (!playing) b.pause(); }, () => {}); } }
-  else { vsWant = null; seek(pos); drawStickers(); }
+  else { vsWant = null; seek(pos); drawStickers(); shareRetry(); }
 }
+function shareRetry() { if (CF.pend) setTimeout(() => { try { capShareIn(); capShareOut(); } catch (e) {} }, 400); if (XC.pend) setTimeout(() => { try { cutShareIn(); cutShareOut(); } catch (e) {} }, 450); }   /* 3 Dis (Codex): dulu hanya stop() cuba semula */
 /* Seret merentas klip (25 Nov 2026): klip sebelah biasanya jauh dalam proxy, jadi seek pertama ke situ lambat (video "tersangkut" di sambungan).
    Video kedua (tersembunyi) tunggu di hujung klip yang sedang dihampiri; bila jari melintas, dua video bertukar terus dan seek seterusnya dekat sahaja. */
 let scDir = 0, scRev = 0;
@@ -5098,7 +5117,7 @@ function swapTo(i, want) {
 function swLog(r) { if (DIAG.sw.length >= 24) DIAG.sw.shift(); DIAG.sw.push(r); DIAG.swc = DIAG.swc || {}; DIAG.swc[r[2]] = (DIAG.swc[r[2]] || 0) + 1; }
 /* p48: kerja yang makan lebih 12 ms (lukis video ke kanvas warna / cutout): [ms, tag, tempoh] */
 function slowLog(tag, t1) { const d = performance.now() - t1; if (d > 12) { DIAG.slow = DIAG.slow || []; if (DIAG.slow.length >= 16) DIAG.slow.shift(); DIAG.slow.push([Math.round(t1 - T0), tag, Math.round(d)]); } }
-function stop() { $("stage").classList.remove("anim"); playing = false; goAt = 0; waKill(); WA.pend = false; try { if (CUT.live) setTimeout(() => { if (!playing) cutDraw(); }, 90); } catch (e) {} $("mv").pause(); $("vo").pause(); { const bg = $("bgm"); if (bg) bg.pause(); } { const bv = $("mvb"); if (bv) bv.pause(); } preI = -1; parkW = null; parkNext(); if (CF.pend) setTimeout(() => { try { capShareIn(); } catch (e) {} }, 400); if (XC.pend) setTimeout(() => { try { cutShareIn(); cutShareOut(); } catch (e) {} }, 450); setPlayBtn(); if (typeof sendDiag === "function" && DIAG.sw && DIAG.sw.length) { clearTimeout(diagT); diagT = setTimeout(sendDiag, 800); } }
+function stop() { $("stage").classList.remove("anim"); playing = false; goAt = 0; waKill(); WA.pend = false; try { if (CUT.live) setTimeout(() => { if (!playing) cutDraw(); }, 90); } catch (e) {} $("mv").pause(); $("vo").pause(); { const bg = $("bgm"); if (bg) bg.pause(); } { const bv = $("mvb"); if (bv) bv.pause(); } preI = -1; parkW = null; parkNext(); if (CF.pend) setTimeout(() => { try { capShareIn(); capShareOut(); } catch (e) {} }, 400); if (XC.pend) setTimeout(() => { try { cutShareIn(); cutShareOut(); } catch (e) {} }, 450); setPlayBtn(); if (typeof sendDiag === "function" && DIAG.sw && DIAG.sw.length) { clearTimeout(diagT); diagT = setTimeout(sendDiag, 800); } }
 
 /* ---------- panels ---------- */
 const lastVideo = () => !PARTS || PARTS.parts.length < 2 || PART === PARTS.parts.length - 1;
@@ -5716,6 +5735,7 @@ function sfxFlow() {
   if (gone.size) { [S.sfx, S.zooms, S.stickers].forEach(L => { for (let i = L.length - 1; i >= 0; i--) if (gone.has(L[i])) L.splice(i, 1); }); sfxSel = zmSel = stSel = -1; GONE += gone.size; }
 }
 let nameN = 0;
+function newClipId(base) { let id; do id = base + "-" + (++nameN); while (S.clips.some(c => c.id === id) || (S.bin || []).some(c => c.id === id)); return id; }   /* 3 Dis (Codex): id unik walaupun nameN mula semula selepas buka projek */
 function split() {
   if (playing) stop();
   if (voSel >= 0) return splitVo();
@@ -5726,7 +5746,7 @@ function split() {
   const c = S.clips[l.i];
   if (l.t - c.in < 1 / 30 - .001 || c.out - l.t < 1 / 30 - .001) return say("Garis hitam di hujung klip. Undur atau maju 1 frame dulu");
   snapshot();
-  const b = { ...c, tr: undefined, trd: undefined, id: c.id + "-" + (++nameN), in: l.t, name: c.name + "b" };
+  const b = { ...c, tr: undefined, trd: undefined, id: newClipId(c.id), in: l.t, name: c.name + "b" };
   c.out = l.t; c.name += "a";
   S.clips.splice(l.i + 1, 0, b); sel = l.i + 1; touched(); draw(); toast(`Klip dibelah pada ${fmt(pos)}`);
 }
@@ -5737,11 +5757,12 @@ function talkCut(i) {
   const c = S.clips[k], o = (D.offsets || {})[c.file] || 0, pv = W[i - 1], nx = W[i + 1];
   const cs = (pv && w.s - pv.e < .6 ? (pv.e + w.s) / 2 : w.s - .04) - o, ce = (nx && nx.s - w.e < .6 ? (w.e + nx.s) / 2 : w.e + .04) - o;
   if (playing) stop();
-  snapshot();
+  snapshot(); const pk = S.clips[sel];
   if (cs <= c.in + .08) c.in = +Math.min(ce, c.out - .1).toFixed(3);
   else if (ce >= c.out - .08) c.out = +Math.max(cs, c.in + .1).toFixed(3);
-  else { const b = { ...c, tr: undefined, trd: undefined, id: c.id + "-" + (++nameN), in: +ce.toFixed(3), name: c.name + "b" }; c.out = +cs.toFixed(3); c.name += "a"; S.clips.splice(k + 1, 0, b); }
+  else { const b = { ...c, tr: undefined, trd: undefined, id: newClipId(c.id), in: +ce.toFixed(3), name: c.name + "b" }; c.out = +cs.toFixed(3); c.name += "a"; S.clips.splice(k + 1, 0, b); }
   if (c.out - c.in < .15) S.clips.splice(S.clips.indexOf(c), 1);
+  { const j = S.clips.indexOf(pk); sel = j >= 0 ? j : Math.max(0, Math.min(sel, S.clips.length - 1)); }   /* 3 Dis (Codex): dulu indeks kekal, jadi Delete dalam Cut boleh buang klip sebelah */
   touched(); draw(); toast(`"${w.t}" dipotong`);
 }
 /* Claude's original effects and stickers (data.json "stickers"). Each one's spot in her speech comes from the original clip layout,
@@ -5785,7 +5806,7 @@ function talkCutRaw(i) {   // same rule as talkCut, without the redraw
   const cs = (pv && w.s - pv.e < .6 ? (pv.e + w.s) / 2 : w.s - .04) - o, ce = (nx && nx.s - w.e < .6 ? (w.e + nx.s) / 2 : w.e + .04) - o;
   if (cs <= c.in + .08) c.in = +Math.min(ce, c.out - .1).toFixed(3);
   else if (ce >= c.out - .08) c.out = +Math.max(cs, c.in + .1).toFixed(3);
-  else { const b = { ...c, tr: undefined, trd: undefined, id: c.id + "-" + (++nameN), in: +ce.toFixed(3), name: c.name + "b" }; c.out = +cs.toFixed(3); c.name += "a"; S.clips.splice(k + 1, 0, b); }
+  else { const b = { ...c, tr: undefined, trd: undefined, id: newClipId(c.id), in: +ce.toFixed(3), name: c.name + "b" }; c.out = +cs.toFixed(3); c.name += "a"; S.clips.splice(k + 1, 0, b); }
   if (c.out - c.in < .15) S.clips.splice(S.clips.indexOf(c), 1);
   return true;
 }
@@ -5805,7 +5826,7 @@ function pauseList() {
 function cutPauses() {
   const L = pauseList(); if (!L.length) return toast("Tiada jeda panjang");
   if (playing) stop(); snapshot(); let saved = 0;
-  L.slice().reverse().forEach(p => { const c = S.clips[p.k]; if (!c || p.a <= c.in + .1 || p.b >= c.out - .1) return; const nb = { ...c, tr: undefined, trd: undefined, id: c.id + "-" + (++nameN), in: +p.b.toFixed(3), name: c.name + "b" }; c.out = +p.a.toFixed(3); c.name += "a"; S.clips.splice(p.k + 1, 0, nb); saved += p.b - p.a; });
+  L.slice().reverse().forEach(p => { const c = S.clips[p.k]; if (!c || p.a <= c.in + .1 || p.b >= c.out - .1) return; const nb = { ...c, tr: undefined, trd: undefined, id: newClipId(c.id), in: +p.b.toFixed(3), name: c.name + "b" }; c.out = +p.a.toFixed(3); c.name += "a"; S.clips.splice(p.k + 1, 0, nb); saved += p.b - p.a; });
   touched(); draw(); seek(Math.min(pos, total())); toast(`${L.length} jeda dipotong, video pendek ${saved.toFixed(1)} s. Undo untuk pulihkan`);
 }
 function pickWord(i) { wSel = i; document.querySelectorAll("#words .w.pick").forEach(x => x.classList.remove("pick")); const el = document.querySelector(`#words [data-w="${i}"]`); if (el) el.classList.add("pick"); }
@@ -6077,7 +6098,7 @@ document.addEventListener("pointermove", e => {
   drawLen(); const ph = $("ph"); if (ph) ph.style.transform = `translateX(${pos * pps}px)`;
   const cu = $("cUse"); if (cu) cu.textContent = cLen(c).toFixed(1) + " s";
 });
-function endDrag() { if (dr) { const k = dr.k, m = dr.moved; dr = null; if (k !== "ph" && m) { touched(); draw(); seek(pos); } } }
+function endDrag() { if (dr) { const k = dr.k, m = dr.moved; dr = null; if (k !== "ph" && m) { touched(); draw(); seek(pos); } shareRetry(); } }
 document.addEventListener("pointerup", endDrag);
 document.addEventListener("pointercancel", endDrag);
 
@@ -6238,7 +6259,9 @@ document.addEventListener("click", e => {
     snapshot(); S.hlx = S.hlx || {};
     if (d.ttsplit !== undefined) S.hlx[+d.ttsplit] = { ...(S.hlx[+d.ttsplit] || {}), brk: 1 };
     else { const h = HLS.find(q => q.id === +d.ttmerge), nx = h && HLS[HLS.indexOf(h) + 1]; if (!nx) return; S.stickers = S.stickers.filter(x => x.hl !== "w" + nx.id); delete S.hlx[nx.id]; }
-    ttOpen = ""; touched(); drawHL(); planCaps(); grKey = ""; drawCaption(); drawStickers(); drawTimeline(); return drawPanel(); }
+    ttOpen = ""; touched(); drawHL();
+    touched();   /* 3 Dis (Codex): Pecah / Gabung = tempoh tulisan dilaras dalam hlTtSync (drawHL), simpan keadaan akhir */
+    planCaps(); grKey = ""; drawCaption(); drawStickers(); drawTimeline(); return drawPanel(); }
   if (d.ttk !== undefined) return ttApply(d.ttk, +d.hlid);   /* p22 */
   if (d.ttoff !== undefined) return ttOff(+d.ttoff);
   if (d.ttline) { ttLine = d.ttline; return drawPanel(); }
@@ -6294,7 +6317,7 @@ document.addEventListener("click", e => {
   if (d.gset) return gsApply(d.gset);   /* p41 */
   if (d.gstog) { gsOpen = !gsOpen; return drawPanel(); }
   if (d.gssave) return gsSave();   /* p43 */
-  if (d.gsfx) { const x = S.stickers[stSel]; if (!x) return; snapshot(); if (x.gs) delete x.gs; else x.gs = (GSETS.find(gsOn) || GSETS[0]).fxf; touched(); drawStickers(); return drawPanel(); }
+  if (d.gsfx) { const x = S.stickers[stSel]; if (!x) return; snapshot(); if (x.gs) x.gs = false; else x.gs = (GSETS.find(gsOn) || GSETS[0]).fxf; touched(); drawStickers(); return drawPanel(); }
   if (d.hks) { const hx = hookFx(); if (hx) { snapshot(); const v = vSkin(d.hks); hx.k = "e-hook" + vBase(d.hks); if (v.sk) hx.sk = v.sk; else delete hx.sk; if (v.tn) hx.tn = v.tn; else delete hx.tn; { const z = ttTn(hx); if (z) hx.tn = z; } touched(); drawPanel(); return hookDemo(); } }
   if (d.readd !== undefined) { snapshot(); const list = d.readd === "all" ? origMissing().map(m => m.i) : [+d.readd]; list.forEach(readdOrig); clearPick(); touched(); draw(); return toast(list.length > 1 ? `${list.length} effects ditambah balik` : "Effect ditambah balik"); }
   if (d.fp) { if (d.v === "buang" && (d.fp === "src" || d.fp === "list") && !canDeleteSrc()) return toast("Hanya masa render final video terakhir"); S.final[d.fp] = d.v; if (d.fp === "render" && !canDeleteSrc()) { S.final.src = "simpan"; S.final.list = "simpan"; } touched(); return drawPanel(); }
@@ -6406,7 +6429,7 @@ document.addEventListener("input", e => {
   if (w && w.isContentEditable) {
     const it = S.words[+w.dataset.w]; { const t0 = it.t; it.t = w.textContent.trim() || it.t; if (it.t !== t0) it._ed = Date.now(); } it.fixed = true;
     w.classList.remove("unsure"); w.classList.add("fixed");
-    $("left").textContent = leftText(); refreshGroups(); drawCaption(); touched();
+    $("left").textContent = leftText(); refreshGroups(); drawStickers(); drawCaption(); touched();
   }
 });
 document.addEventListener("focusout", e => {
@@ -6451,13 +6474,17 @@ document.addEventListener("click", afterTap);
 /* 24 Nov 2026 (Fasa 1A): simpan terus bila app disorok / ditutup. iPhone jarang jalankan beforeunload, dan flush() tunggu 0.8 s + semakan
    device lain, jadi edit terakhir boleh hilang bila tukar app. flushNow() panggil set() serta-merta (dalam PWA ia masuk outbox phone secara segerak). */
 function flushNow() {
-  if (!loaded || !dbDoc || !dirty || saving) return;
+  /* 3 Dis 2026 (Codex): dulu keluar bila flush() masih menghantar (saving), jadi edit yang dibuat semasa simpanan lama berjalan hilang bila Mira terus tekan Back / tutup app.
+     set() masuk outbox phone serta-merta (segerak); runtime hantar selepas yang lama. Bendera saving milik flush() kalau ia sedang berjalan. */
+  if (!loaded || !dbDoc || !dirty) return;
   clearTimeout(saveTimer);
+  const was = saving;
   try {
     const body = docBody(); dirty = false; saving = true;
-    Promise.resolve(dbDoc.set(body)).then(() => { lastAt = body.at; saving = false; if (!dirty) setSaved("Semua perubahan disimpan"); },
-      () => { saving = false; dirty = true; setSaved("Gagal simpan. Perubahan belum selamat.", "err"); });
-  } catch (e) { saving = false; dirty = true; }
+    Promise.resolve(dbDoc.set(body)).then(() => { seenAt(body.at); if (!was) saving = false; if (!dirty) setSaved("Semua perubahan disimpan"); },
+      () => { if (!was) saving = false; dirty = true; setSaved("Gagal simpan. Perubahan belum selamat.", "err"); });
+    try { capShareOut(); } catch (e) {} try { cutShareOut(); } catch (e) {}   /* 3 Dis (Codex 2): keluar sebelum simpan biasa = pembetulan caption / potongan tetap dikongsi */
+  } catch (e) { if (!was) saving = false; dirty = true; }
 }
 window.addEventListener("beforeunload", flushNow);
 window.addEventListener("pagehide", flushNow);

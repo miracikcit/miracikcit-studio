@@ -15,7 +15,7 @@
   const key = p => 'edx/' + VID + '~' + String(p).replace(/\//g, '~');
   let base = null, pullOk = false;
 
-  const once = path => new Promise(res => { let done = false; base.doc(path).onSnapshot(s => { if (done) return; done = true; res(s.exists ? s.data() : null); }); });
+  const once = path => new Promise(res => { let done = false, off = null; off = base.doc(path).onSnapshot(s => { if (done) return; done = true; res(s.exists ? s.data() : null); if (off) off(); else setTimeout(() => off && off(), 0); }); });   /* 3 Dis: langganan dibuang lepas bacaan (dulu bertambah setiap semakan 5 s) */
   const RC = new Map();
   async function readDoc(path, tries) {
     const d = await once(path);
@@ -477,7 +477,7 @@
         tg.addEventListener('touchend', end, { passive: true }); tg.addEventListener('touchcancel', end, { passive: true }); }, { passive: true });
       sc.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') { finger = true; const up = () => { finger = false; removeEventListener('pointerup', up, true); if (scrubbing) arm(); }; addEventListener('pointerup', up, true); } }, { passive: true });
       sc.addEventListener('scroll', () => {
-        if (sc !== touchSc || G('dr')) return;
+        if (sc !== touchSc || G('dr') || (window.ED_CLIPMOVE && window.ED_CLIPMOVE.on)) return;   /* 3 Dis (Codex 2): skrol tepi semasa susun klip bukan scrub */
         if (!scrubbing) { if (!finger && Date.now() - wheelAt > 250) return; scrubStart(); }   // scroll oleh program, bukan jari
         const x = SL.get.call(sc), other = sc === tsc ? rsc : tsc; if (Math.abs(SL.get.call(other) - x) > 0.5) setSL(other, x);
         const pps = G('pps'); if (!pps) return;   /* seret timeline = scrub video; playhead tetap di tengah, video ikut jari tepat (tak melekat di hujung klip) */
@@ -841,32 +841,37 @@
   function slotAt(x) { const cs = clips(); let j = 0; cs.forEach((c, i) => { const r = c.getBoundingClientRect(); if (x > r.left + r.width / 2) j = i + (i >= D.i ? 0 : 1); }); return Math.max(0, Math.min(cs.length - 1, j)); }
   function mark() { const cs = clips(), j = D.j; cs.forEach(c => c.classList.remove('edmv-l', 'edmv-r')); if (j === D.i) { D.bar.hidden = true; return; } const t = cs[j], r = t.getBoundingClientRect(), ir = $('rinner').getBoundingClientRect();
     D.bar.hidden = false; D.bar.style.left = ((j > D.i ? r.right : r.left) - ir.left - 2) + 'px'; }
-  function begin(el, x, y) {
+  function begin(el, x, y, tid) {
     const i = +el.dataset.c; try { if (G('playing')) G('stop()'); } catch (e) {}
     const r = el.getBoundingClientRect(), gh = el.cloneNode(true); gh.className = 'clip edmv-ghost'; gh.style.width = Math.min(r.width, 120) + 'px'; gh.style.height = r.height + 'px';
     gh.style.left = (x - Math.min(r.width, 120) / 2) + 'px'; gh.style.top = (r.top - 8) + 'px'; document.body.appendChild(gh);
     const bar = document.createElement('i'); bar.className = 'edmv-bar'; bar.hidden = true; $('rinner').appendChild(bar);
-    el.classList.add('edmv-src'); D = { i, j: i, el, gh, bar, x, w: Math.min(r.width, 120), raf: 0 };
+    el.classList.add('edmv-src'); let cid = ''; try { cid = G(`(S.clips[${i}] || {}).id || ''`); } catch (e) {} D = { i, j: i, el, gh, bar, x, w: Math.min(r.width, 120), raf: 0, id: tid, cid };
     if (navigator.vibrate) try { navigator.vibrate(12); } catch (e) {}
-    const sc = $('rscroll'); const edge = () => { if (!D) return; const sr = sc.getBoundingClientRect(), z = 44; let v = 0; if (D.x < sr.left + z) v = -Math.ceil((sr.left + z - D.x) / 4); else if (D.x > sr.right - z) v = Math.ceil((D.x - sr.right + z) / 4);
-      if (v) { sc.scrollLeft += v; D.j = slotAt(D.x); mark(); } D.raf = requestAnimationFrame(edge); }; D.raf = requestAnimationFrame(edge);
+    /* 3 Dis (Codex): klip duduk dalam #tscroll (bukan #rscroll), dan setter scrollLeft dikunci oleh timeline(); jadi skrol tepi dulu tak bergerak langsung. Tulis terus melalui setter asal, pembaris ikut sekali. */
+    const SLd = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollLeft'), sc = $('tscroll'), rs = $('rscroll');
+    const edge = () => { if (!D) return; const sr = sc.getBoundingClientRect(), z = 44; let v = 0; if (D.x < sr.left + z) v = -Math.ceil((sr.left + z - D.x) / 4); else if (D.x > sr.right - z) v = Math.ceil((D.x - sr.right + z) / 4);
+      if (v) { const cur = SLd.get.call(sc), nx = Math.max(0, Math.min(sc.scrollWidth - sc.clientWidth, cur + v)); if (nx !== cur) { SLd.set.call(sc, nx); if (rs) SLd.set.call(rs, nx); } D.j = slotAt(D.x); mark(); } D.raf = requestAnimationFrame(edge); }; D.raf = requestAnimationFrame(edge);
   }
   function finish(ok) {
     const d = D; D = null; if (!d) return; cancelAnimationFrame(d.raf); d.gh.remove(); d.bar.remove(); d.el.classList.remove('edmv-src'); clips().forEach(c => c.classList.remove('edmv-l', 'edmv-r'));
     if (!ok || d.j === d.i) return;
-    try { G(`(() => { snapshot(); const c = S.clips.splice(${d.i}, 1)[0]; S.clips.splice(${d.j}, 0, c); sel = ${d.j}; clearPick(); seek(startOf(sel)); touched(); draw(); toast("Klip dipindah"); })()`); } catch (e) {}
+    /* 3 Dis (Codex 2): cari semula klip ikut id (susunan mungkin berubah semasa jari ditahan); klip dah tiada = batal */
+    try { G(`(() => { const i = ${d.cid ? `S.clips.findIndex(c => c.id === ${JSON.stringify(d.cid)})` : d.i}; if (i < 0 || i >= S.clips.length) return toast("Klip dah berubah, cuba lagi"); const j = Math.max(0, Math.min(S.clips.length - 1, ${d.j})); if (i === j) return; snapshot(); const c = S.clips.splice(i, 1)[0]; S.clips.splice(j, 0, c); sel = j; clearPick(); seek(startOf(sel)); touched(); draw(); toast("Klip dipindah"); })()`); } catch (e) {}
   }
   document.addEventListener('touchstart', e => {
     if (e.touches.length !== 1 || D) { cancel(); return; }
     const el = e.target.closest && e.target.closest('#vrow .clip[data-c]'); if (!el || e.target.closest('.handle, .jn')) return;
     const t = e.touches[0], x0 = t.clientX, y0 = t.clientY; cancel();
-    hold = setTimeout(() => { hold = 0; begin(el, x0, y0); }, 350);
+    hold = setTimeout(() => { hold = 0; begin(el, x0, y0, t.identifier); }, 350);
     const mv = ev => { const p = ev.touches[0]; if (!p) return; if (hold && Math.hypot(p.clientX - x0, p.clientY - y0) > 8) cancel(); };
     const up = () => { cancel(); removeEventListener('touchmove', mv, true); removeEventListener('touchend', up, true); removeEventListener('touchcancel', up, true); };
     addEventListener('touchmove', mv, true); addEventListener('touchend', up, true); addEventListener('touchcancel', up, true);
   }, { passive: true, capture: true });
-  addEventListener('touchmove', e => { if (!D) return; e.preventDefault(); e.stopPropagation(); const p = e.touches[0]; D.x = p.clientX; D.gh.style.left = (p.clientX - D.w / 2) + 'px'; D.j = slotAt(p.clientX); mark(); }, { passive: false, capture: true });
-  addEventListener('touchend', e => { if (!D) return; e.preventDefault(); e.stopPropagation(); finish(true); }, { passive: false, capture: true });
+  const mine = L => [...L].find(q => q.identifier === D.id);
+  addEventListener('touchmove', e => { if (!D) return; e.preventDefault(); e.stopPropagation(); const p = mine(e.touches) || e.touches[0]; if (!p) return; D.x = p.clientX; D.gh.style.left = (p.clientX - D.w / 2) + 'px'; D.j = slotAt(p.clientX); mark(); }, { passive: false, capture: true });
+  addEventListener('touchend', e => { if (!D) return; if (D.id != null && !mine(e.changedTouches) && e.touches.length) return;   /* 3 Dis (Codex): jari kedua diangkat = belum lepas klip; tiada jari lagi di skrin = sentiasa lepas (jangan tersangkut) */
+    e.preventDefault(); e.stopPropagation(); finish(true); }, { passive: false, capture: true });
   addEventListener('touchcancel', () => finish(false), true);
   /* tetikus / desktop: tekan lama juga */
   document.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') return; const el = e.target.closest && e.target.closest('#vrow .clip[data-c]'); if (!el || e.target.closest('.handle, .jn')) return;
