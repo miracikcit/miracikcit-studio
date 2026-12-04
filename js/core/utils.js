@@ -54,7 +54,7 @@ function ldr(txt,pct){return `<span class="pill" style="--pc:var(--c)"><i class=
    (tutup / buka app pun % sambung). Setiap 4 s tanya job_get: 'queued' = "Menunggu giliran · N kerja beratur" (status.queued), 'running' = %
    ikut masa biasa kerja tu (JOB_EST saat) sejak Mac mini MULA buat, maks 95. Siap = JB_DONE[type](key,output). Gagal / senyap 40 min = ui.jbErr[key]
    (kotak merah + Cuba lagi, jbFail). Paparan: jbBtn (butang kecil dengan %), jbWait (baris status), jbPct / jbTxt. */
-const JOB_EST={nota:160,skrip:85,skripvo:60,rasa:45,skfix:35};
+const JOB_EST={nota:160,skrip:85,skripvo:60,rasa:45,skfix:35,plan_make:240,plan_fix:40};
 const JB_DONE={};
 let JBS=null;
 function jbAll(){if(!JBS){try{JBS=JSON.parse(localStorage.getItem('jbRun')||'{}')||{}}catch(e){JBS={}}}return JBS}

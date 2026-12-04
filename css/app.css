@@ -1363,3 +1363,40 @@ body.edapp .totop,body:has(#main .edlist) .totop{background:rgba(30,30,40,.9);bo
 .gssel{margin-top:8px}
 .gsrk{max-height:230px;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:2px}
 .gsrl button:focus-visible,.gsrp:focus-visible{outline:2px solid var(--c);outline-offset:2px}
+
+/* Pelan Bulan Creative */
+.pl2-surface{--c:var(--rose);min-width:0;overflow-wrap:anywhere}
+.pl2-box{padding:14px;margin-bottom:12px;display:grid;gap:6px}
+.pl2-screen,.pl2-week{display:grid;gap:10px}
+.pl2-screen{margin-bottom:16px}
+.pl2-screen h1,.pl2-nav h2,.pl2-week p,.pl2-screen .meta{margin:0}
+.pl2-nav,.pl2-actions,.pl2-tags{display:flex;align-items:center;gap:8px}
+.pl2-nav{justify-content:space-between;text-align:center}
+.pl2-nav h2{font-size:18px}
+.pl2-actions,.pl2-tags{flex-wrap:wrap}
+.pl2-surface .btn,.pl2-seg button,.pl2-home,.pl2-surface .inp{min-height:44px}
+.pl2-surface .btn,.pl2-seg button{min-width:44px;white-space:normal}
+.pl2-surface .inp{box-sizing:border-box;min-width:0;max-width:100%;width:100%;font-size:16px}
+.pl2-surface input[type=date].inp{min-height:44px}
+.pl2-screen .f{margin:0;min-width:0}
+.pl2-nav .btn{font-size:20px}
+.pl2-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pl2-stats .card{text-align:center;padding:8px 4px}
+.pl2-stats b,.pl2-stats span{display:block}
+.pl2-stats b{font-size:20px}
+.pl2-stats span,.pl2-row small{font-size:12px;color:var(--muted)}
+.pl2-dates,.pl2-note{padding:12px}
+.pl2-dates ul{margin:6px 0 0;padding-left:18px}
+.pl2-note p{margin:6px 0;white-space:pre-wrap}
+.pl2-row,.pl2-removed{width:100%;display:flex;align-items:center;gap:8px;padding:10px;min-height:56px;text-align:left;color:var(--ink);font:inherit}
+.pl2-row{cursor:pointer}
+.pl2-rowtext,.pl2-removed>span{flex:1;min-width:0}
+.pl2-row small,.pl2-rowtext b{display:block}
+.pl2-status{flex:none;border-radius:999px;background:var(--rose);color:white;padding:4px 7px;font-size:11px}
+.pl2-status.pl2-ok{background:#7a4e2d}
+.pl2-removed{margin-top:6px}
+.pl2-insight{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.pl2-insight .insgo{flex:1 1 210px;margin:0;min-height:44px;min-width:0}
+.pl2-home{justify-content:flex-start}
+.pl2-dot{width:7px;height:7px;border-radius:50%;background:var(--bad);flex:none}
+.pl2-token{color:var(--warn);white-space:nowrap;letter-spacing:1px;font-size:9px}

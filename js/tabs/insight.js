@@ -31,11 +31,11 @@ A.insPhoto=async el=>{const it=get('items',el.dataset.id);if(!it)return;if(typeo
 A.insGoCre=()=>{ui.shootTab='creative';try{localStorage.setItem('ms:shootTab','creative')}catch(e){}go('to-shoot')};
 
 V.insight=()=>{const d=insDoc();
-  if(!d)return head('Data sosmed')+`<div class="empty">Belum ada data. Minta Claude "kemaskini Insight".</div>`;
+  if(!d)return head('Data sosmed')+pl2InsightControl()+`<div class="empty">Belum ada data. Minta Claude "kemaskini Insight".</div>`;
   const sg=ui.insSeg||'akaun';const c=insProg();
   const seg=`<div class="seg insseg">${[['akaun','Akaun'],['formula','Formula'],['minta','Permintaan'],['best','Best post']].map(([k,l])=>`<button type="button" class="${sg===k?'on':''}" data-act="insSeg" data-id="${k}">${l}</button>`).join('')}</div>`;
   const plan=c.N?`<button type="button" class="card glass insplan insgo" data-act="insGoCre"><div class="rowh"><b>Pelan Insight</b><span class="meta">${c.siap} / ${c.N} siap · buka Creative</span></div>${insBar(c)}</button>`:'';
-  return head('Data '+dmy(d.date)+' · '+(d.period||'90 hari'),`<button class="btn sm" data-act="insUpd">Kemaskini</button>`)+plan+seg+
+  return head('Data '+dmy(d.date)+' · '+(d.period||'90 hari'),`<button class="btn sm" data-act="insUpd">Kemaskini</button>`)+`<div class="pl2-insight">${plan}${pl2InsightControl()}</div>`+seg+
     (sg==='formula'?insFormula(d):sg==='minta'?insDemand(d):sg==='best'?insBest(d):insAcc(d))+
     (d.report?`<p class="meta" style="margin-top:16px">Report penuh dengan carta: <a href="${esc(d.report)}" target="_blank" rel="noopener">buka report</a></p>`:'')};
 A.insSeg=el=>{ui.insSeg=el.dataset.id;render(true)};
@@ -77,9 +77,9 @@ A.insUpd=()=>{const msg='Kemaskini Insight. Fail export dah ada dalam INSIGHT IN
 A.insCopy=async()=>{const t=($('#insMsg')||{}).textContent||'';try{await navigator.clipboard.writeText(t);toast('Dicopy')}catch(e){const r=document.createRange();r.selectNodeContents($('#insMsg'));const s=getSelection();s.removeAllRanges();s.addRange(r);toast('Tekan Copy pada menu')}};
 
 /* Kad di bawah sekali Home (Mira, 28 Nov). */
-function insHome(){const d=insDoc();const c=insProg();if(!d&&!c.N)return '';
+function insHome(){const d=insDoc();const c=insProg();const monthly=pl2Home();if(!d&&!c.N&&!monthly)return '';
   const L=insItems().filter(it=>it.stage==='ideas'||it.stage==='toshoot').sort((a,b)=>(a.stage==='toshoot'?0:1)-(b.stage==='toshoot'?0:1)||(a.ins.rank||99)-(b.ins.rank||99)).slice(0,3);
   const row=it=>hpRow(it.ins.rank?String(it.ins.rank):'·',it.title,[it.media==='gambar'?'Gambar':'Video',it.stage==='toshoot'?'Nak shoot':'Idea'].join(' · '),hpPill(it.ins.prio==='p1'?'Shoot dulu':it.ins.prio==='p3'?'Uji':'Seterusnya',it.ins.prio==='p1'?'var(--bad)':it.ins.prio==='p3'?'#999':'var(--warn)'),{'data-act':'insGoCre'});
   const top=d&&d.headline?`<div class="inshl">${d.headline.map(h=>`<span><b>${esc(h.v)}</b><small>${esc(h.l)}</small></span>`).join('')}</div>`:'';
   const age=insAge(d),due=age>=28?`<button type="button" class="hprow hpx insdue" data-act="insUpd"><span class="tm">!</span><span class="nm"><b>Masa kemaskini data</b><i>Data dah ${age} hari. Download export, kemudian beritahu Claude.</i></span>${hpPill('Kemaskini','var(--bad)')}</button>`:'';
-  return hpCard('insight',c.N-c.siap,'Insight',(d?'data '+dmy(d.date)+' · ':'')+c.siap+' / '+c.N+' siap',due+top+(c.N?insBar(c):'')+L.map(row).join(''),'Buka Insight')}
+  return hpCard('insight',c.N-c.siap,'Insight',(d?'data '+dmy(d.date)+' · ':'')+c.siap+' / '+c.N+' siap',monthly+due+top+(c.N?insBar(c):'')+L.map(row).join(''),'Buka Insight')}

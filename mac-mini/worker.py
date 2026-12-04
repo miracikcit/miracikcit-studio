@@ -2331,6 +2331,9 @@ def studio_jobs(sheet, cfg):
                 if not fn:
                     raise RuntimeError("job tak dikenali: " + j["type"])
                 outp = fn(inp, sheet, cfg, sys.modules[__name__])
+            elif j["type"] in ("plan_make", "plan_fix"):   # 4 Dis: Pelan Bulan Creative (Opus medium sebulan sekali / Sonnet low satu idea)
+                import plan
+                outp = getattr(plan, "job_" + j["type"])(inp, sheet, cfg, sys.modules[__name__])
             elif j["type"] in ("car_scan", "car_make", "car_text"):   # carousel gambar 3:4 dari footage (car_text sahaja guna Claude)
                 import carousel
                 outp = getattr(carousel, "job_" + j["type"])(inp, sheet, cfg, sys.modules[__name__])

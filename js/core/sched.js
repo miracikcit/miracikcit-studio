@@ -107,7 +107,7 @@ function prodPlan(now){now=now||new Date();const today=ymd(now);const groups=par
   const due=it=>it.sample&&it.sample.postBy||it.postDate||'';
   const up=S.items.filter(it=>['toshoot','shot','toedit'].includes(it.stage));
   const jobs=up.filter(isJob).sort((a,b)=>(due(a)||'9').localeCompare(due(b)||'9')||(a.created||0)-(b.created||0));
-  const cres=up.filter(it=>!isJob(it)).sort((a,b)=>(a.created||0)-(b.created||0));
+  const cres=up.filter(it=>!isJob(it)).sort((a,b)=>(a.postDate||'9').localeCompare(b.postDate||'9')||(a.created||0)-(b.created||0));
   const res={},need=SCHED_MIN_BATCH*SCHED_ACC.length;
   const lead=it=>it.stage==='toshoot'?(isVO(it)?PROD_SHOOT_VO:PROD_SHOOT):PROD_EDIT;
   const fits=date=>[0,2,4].every(o=>{const x=addDays(date,o);return cap[x]&&SCHED_ACC.every(a=>cap[x][a]>0)});
@@ -117,7 +117,7 @@ function prodPlan(now){now=now||new Date();const today=ymd(now);const groups=par
     const back=D?dayDiff(today,D):0,tight=D&&back<L;
     const sh=D?(tight?today:addDays(D,-(isVO(it)?PROD_SHOOT_VO:PROD_SHOOT))):'',ed=D?(tight?addDays(D,-1):addDays(D,-PROD_EDIT)):'';
     res[it.id]={kind:'Jualan',need,post:D||'',postEnd:D?addDays(D,4):'',shootBy:it.stage==='toshoot'?sh:'',editBy:ed,due:du,late:!!(D&&du&&D>du),urgent:!!(D&&(it.stage==='toshoot'?sh:ed)<=today)}});
-  cres.forEach(it=>{let D=null;for(let d=lead(it);d<70;d++){const date=addDays(today,d);if(cre[date]>0){D=date;cre[date]--;break}}
+  cres.forEach(it=>{const start=it.postDate?Math.max(lead(it),dayDiff(today,it.postDate)):lead(it);let D=null;for(let d=start;d<70;d++){const date=addDays(today,d);if(cre[date]>0){D=date;cre[date]--;break}}
     res[it.id]={kind:'Creative',need:1,post:D||'',shootBy:D&&it.stage==='toshoot'?addDays(D,-PROD_SHOOT):'',editBy:D?addDays(D,-PROD_EDIT):'',urgent:!!(D&&addDays(D,-(it.stage==='toshoot'?PROD_SHOOT:PROD_EDIT))<=today)}});
   /* baki kekosongan 14 hari selepas job akan datang */
   let gapJ=0,gapC=0;for(let d=0;d<PROD_DAYS;d++){const date=addDays(today,d);gapJ+=SCHED_ACC.reduce((n,a)=>n+Math.max(0,cap[date][a]),0);gapC+=Math.max(0,cre[date])}
