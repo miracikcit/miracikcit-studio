@@ -154,14 +154,17 @@
         <button class="el-btn sb-rb" data-act="sbOk" data-k="${esc(v.k)}">${IC.redo}Bina semula dari storyboard ${tk(0)}</button>` :
       v.vo ? `<p class="el-meta">Faceless: suara dari VO kau, gambar aksi tangan berganti. Nak tukar ayat: rakam VO semula dalam tab VO Studio.</p>
        <button class="sb-cta" data-act="sbOk" data-k="${esc(v.k)}"><span>Lulus video ni</span>${tk(0)}</button>` :
-      `<div class="sb-btns2"><button class="el-btn" data-act="sbHook" data-k="${esc(v.k)}">${IC.swap}<span>Tukar hook</span>${tk('sbhook', 'hanya bila minta hook baru')}</button><button class="el-btn" data-act="sbRedo" data-k="${esc(v.k)}">${IC.redo}<span>Buat semula</span>${tk('sbredo')}</button></div>
+      /* 4 Dis 2026 (Mira: "aku tak nampak pun 3 hook tu"): semua hook terus atas page, tekan = pilih (0 token); tulis sendiri; minta baru = token */
+      `<p class="el-eye">Pilih hook · tekan satu (0 token)</p><div class="sb-hks">${(v.hooks || []).map((x, i) => { const on = i === hookI(d, v) && !ownTxt(d, v); return `<button class="sb-hk" data-act="sbPick" data-k="${esc(v.k)}" data-i="${i}" aria-pressed="${on}">${frame(d, x.i, 'sb-hth')}<span><b>${i + 1}. ${esc(x.text || '')}</b><small>Kau cakap: “${esc(x.say || '')}”</small></span>${on ? IC.ok : ''}</button>`; }).join('')}
+       <button class="sb-hk" data-act="sbOwn" data-k="${esc(v.k)}" aria-pressed="${!!ownTxt(d, v)}"><span><b>${IC.pen} ${ownTxt(d, v) ? esc(ownTxt(d, v)) : 'Tulis teks hook sendiri'}</b><small>Tukar tulisan atas video sahaja</small></span>${ownTxt(d, v) ? IC.ok : ''}</button></div>
+       <div class="sb-btns2"><button class="el-btn" data-act="sbHookNew" data-k="${esc(v.k)}">${IC.swap}<span>Minta 3 hook baru</span>${tk('sbhook')}</button><button class="el-btn" data-act="sbRedo" data-k="${esc(v.k)}">${IC.redo}<span>Buat semula</span>${tk('sbredo')}</button></div>
        <button class="sb-cta" data-act="sbOk" data-k="${esc(v.k)}"><span>Lulus video ni</span>${tk(0)}</button>`;
     return `<div class="edlist sbv">${head}<div class="sb-vtop">${prev}<div class="sb-vinf"><b>${pill(v)}${esc(v.title || v.k)}</b><span class="el-meta">${accTxt(Object.assign({}, v, { dur }))}</span>
       <div class="sb-hook"><span class="el-eye">Hook ${hi + 1}/${(v.hooks || []).length}${h.type ? ' · ' + esc(h.type) : ''}</span><b>“${esc(h.say || '')}”</b><small>${esc(h.lab || '')} · teks: ${esc(hkTxt(d, v, h))}${ownTxt(d, v) ? ' (tulis sendiri)' : ''}</small></div>
       ${(v.kw || []).length ? `<div class="sb-kw">${v.kw.map(k => `<span>${esc(k)}</span>`).join('')}</div>` : ''}</div></div>
       ${track}${window.EdAnim ? EdAnim.sbBox(d.id, v.k) : ''}${err}${acts}${v.old && !built && !building ? '<p class="el-note">Storyboard dibuat semula: Lulus sekali lagi untuk bina draf baru.</p>' : ''}
       <p class="el-eye">Babak</p><div class="sb-scs">${sc}</div>${v.note ? `<p class="el-note">${esc(v.note)}</p>` : ''}
-      ${U.hk === v.k ? hookSheet(d, v) : U.redo === v.k ? redoSheet(v) : ''}</div>`;
+      ${U.hk === v.k ? hookSheet(d, v) : U.redo === v.k ? redoSheet(v) : U.own === v.k ? ownSheet(d, v) : ''}</div>`;
   }
   function hookSheet(d, v) { const hi = hookI(d, v), busy = v.busy === 'hook' && !stale(v.bt0, 6);
     return `<div class="el-dim" data-act="sbShut"></div><div class="el-sheet" role="dialog" aria-modal="true" aria-label="Tukar hook ${esc(v.k)}"><div class="hd"><b>Tukar hook · ${esc(v.k)}</b><button class="el-ib" data-act="sbShut" aria-label="Tutup">${IC.x}</button></div>
