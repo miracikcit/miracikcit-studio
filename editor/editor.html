@@ -1749,6 +1749,19 @@ input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; }
 .preset i.mkth::after { content: ""; position: absolute; left: 31%; right: 31%; bottom: 14%; height: 20%; border-radius: 50% 50% 60% 60% / 45% 45% 75% 75%; background: var(--l); }
 .mkcmp { position: absolute; left: 8px; top: 8px; z-index: 40; width: 40px; height: 40px; padding: 0; border-radius: 50%; border: 1px solid rgba(255,255,255,.28); background: rgba(10,10,14,.55); color: #fff; display: grid; place-items: center; cursor: pointer; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; }
 .mkcmp[hidden] { display: none; }
+.mkcmp.mkzb { left: auto; right: 8px; }   /* p83: zum ke muka */
+.mkbox { inset: 0; pointer-events: none; z-index: 39; transform-origin: 50% 45%; }
+.mkbox[hidden] { display: none; }
+.mkbox b { position: absolute; display: block; opacity: .3; }
+.mkbox.on b { animation: mkbx 2.2s ease-out forwards; }
+@keyframes mkbx { 0% { opacity: 0; transform: scale(1.06); } 12% { opacity: 1; transform: none; } 70% { opacity: 1; } 100% { opacity: .3; } }
+.mkbox i { position: absolute; width: 16%; height: 13%; border: 0 solid #fff; filter: drop-shadow(0 0 2px rgba(0,0,0,.65)); }
+.mkbox i:nth-child(1) { left: 0; top: 0; border-left-width: 2px; border-top-width: 2px; }
+.mkbox i:nth-child(2) { right: 0; top: 0; border-right-width: 2px; border-top-width: 2px; }
+.mkbox i:nth-child(3) { left: 0; bottom: 0; border-left-width: 2px; border-bottom-width: 2px; }
+.mkbox i:nth-child(4) { right: 0; bottom: 0; border-right-width: 2px; border-bottom-width: 2px; }
+.stage.mkz > :not(#mv):not(#mvb):not(#gc):not(#mkCmp):not(#mkZoom):not(#mkBox) { visibility: hidden !important; }
+@media (prefers-reduced-motion: reduce) { .mkbox.on b { animation: none; opacity: .6; } }
 .mkcmp[aria-pressed="true"] { background: #58c7d6; border-color: #58c7d6; color: #06262b; }
 .pwrap .preset, .pwrap .zcard { width: 100%; }
 /* confirm box + undo bar */
@@ -2067,7 +2080,7 @@ body > .fbpill { position: fixed; right: 10px; top: 10px; z-index: 60; padding: 
 .clashbox { background: rgba(255,90,80,.16); border: 1px solid var(--red); color: var(--fg); border-radius: 12px; padding: 9px 12px; font-size: 14px; margin-bottom: 8px; }
 .tab.clash::after { content: ""; position: absolute; top: 4px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--red); }
 </style>
-<link rel="stylesheet" href="../../ed-capcut.css?v=5c744a0488">
+<link rel="stylesheet" href="../../ed-capcut.css?v=9bf24811ae">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="i-fback" viewBox="0 0 24 24"><path d="M15 6L7 12l8 6z" fill="currentColor"/><path d="M18 5v14"/></symbol>
@@ -2076,6 +2089,7 @@ body > .fbpill { position: fixed; right: 10px; top: 10px; z-index: 60; padding: 
   <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
   <symbol id="i-preset" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></symbol>
   <symbol id="i-face" viewBox="0 0 24 24"><path d="M5 10a7 7 0 0 1 14 0v2c0 5-3 9-7 9s-7-4-7-9z"/><path d="M9 11h.01M15 11h.01M9.5 15.5c1.5 1.2 3.5 1.2 5 0"/></symbol>
+  <symbol id="i-zoomf" viewBox="0 0 24 24"><path d="M4 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M20 15v3a2 2 0 0 1-2 2h-3M9 20H6a2 2 0 0 1-2-2v-3"/><circle cx="12" cy="11" r="3"/><path d="M8.5 16.5c1-1.5 6-1.5 7 0"/></symbol>
   <symbol id="i-cmp" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M12 3v18"/><path d="M15 9.5 17.5 12 15 14.5"/></symbol>
   <symbol id="i-speed" viewBox="0 0 24 24"><path d="M4 17a8 8 0 1 1 16 0M12 17l4-7"/></symbol>
   <symbol id="i-trans" viewBox="0 0 24 24"><path d="M4 6v12l8-6zM20 6v12l-8-6z"/></symbol>
@@ -2123,7 +2137,9 @@ body > .fbpill { position: fixed; right: 10px; top: 10px; z-index: 60; padding: 
           <canvas id="gc" class="gc" hidden></canvas>
           <canvas id="cbg" class="cutc" hidden aria-hidden="true"></canvas>
           <canvas id="cfg" class="cutc" hidden aria-hidden="true"></canvas>
+          <div id="mkBox" class="mkbox" hidden><b><i></i><i></i><i></i><i></i></b></div>
           <button id="mkCmp" class="mkcmp" aria-label="Tekan lama: tengok tanpa makeup" aria-pressed="false" hidden><svg class="ic"><use href="#i-cmp"/></svg></button>
+          <button id="mkZoom" class="mkcmp mkzb" aria-label="Zum ke muka" aria-pressed="true" hidden><svg class="ic"><use href="#i-zoomf"/></svg></button>
           <div id="ovl"></div>
           <div class="safe t" hidden></div><div class="safe b" hidden></div><div class="safe l" hidden></div><div class="safe r" hidden></div>
           <div class="stlayer" id="stlayer"></div>
@@ -2182,9 +2198,9 @@ body > .fbpill { position: fixed; right: 10px; top: 10px; z-index: 60; padding: 
 <audio id="vo" preload="metadata"></audio>
 <audio id="bgm" loop preload="none"></audio>
 
-<script src="../../../js/config.js?v=5c744a0488"></script>
-<script src="../../../js/runtime.js?v=5c744a0488"></script>
-<script src="../../ed-boot.js?v=5c744a0488"></script>
+<script src="../../../js/config.js?v=9bf24811ae"></script>
+<script src="../../../js/runtime.js?v=9bf24811ae"></script>
+<script src="../../ed-boot.js?v=9bf24811ae"></script>
 <script>
 const T0 = performance.now(), DIAG = { id: Date.now().toString(36), ua: navigator.userAgent.slice(0, 120), w: innerWidth, marks: {}, long: [], taps: [] };
 const mark = n => { DIAG.marks[n] = Math.round(performance.now() - T0); };
@@ -4671,8 +4687,8 @@ function glDraw(once) {
   if (!glOn) return;
   if (once !== true) requestAnimationFrame(glDraw);
   const v = $("mv"), G = GL, gl = G.gl, cv = G.cv; if (v.readyState < 2 || !v.videoWidth) return;
-  if (!playing && !dr && glDirty <= 0 && cv.style.transform === v.style.transform) return;
-  if (playing && !dr && glDirty <= 0 && vfLive() && glVf === VF.n && cv.style.transform === v.style.transform && cv.style.transformOrigin === v.style.transformOrigin) return;   /* p47: tiada frame video baru, zoom tak berubah */
+  if (!playing && !dr && glDirty <= 0 && cv.style.transform === (MK.zm ? "none" : v.style.transform)) return;
+  if (playing && !dr && glDirty <= 0 && vfLive() && glVf === VF.n && cv.style.transform === (MK.zm ? "none" : v.style.transform) && cv.style.transformOrigin === v.style.transformOrigin) return;   /* p47: tiada frame video baru, zoom tak berubah */
   glVf = VF.n;
   if (glDirty > 0 || !glW) glW = Math.round(cv.clientWidth * Math.min(2, devicePixelRatio || 1)) || 240;   /* p47: saiz kanvas diukur bila ada perubahan sahaja (clientWidth setiap frame = layout paksa) */
   if (glDirty > 0) glDirty--;
@@ -4683,7 +4699,9 @@ function glDraw(once) {
   const va = v.videoWidth / v.videoHeight, ca = W / H; let cr = [0, 0, 1, 1];
   if (va > ca) { const w = ca / va; cr = [(1 - w) / 2, 0, w, 1]; } else { const h = va / ca; cr = [0, (1 - h) / 2, 1, h]; }
   const g = glG, M = gradeMatrix({ ...g, t: 0, sa: 0 });   /* p80: M = rona (Hue) sahaja; Temp dan Saturation dikira dalam shader */
-  gl.uniform4f(G.cr, cr[0], cr[1], cr[2], cr[3]); G.crLast = cr;
+  G.crLast = cr; let zm = false;   /* p83: zum ke muka (panel Makeup, video dijeda, muka dah dijumpai pada frame ni) */
+  if (MK.zoom && MK.tabOn && MK.roi2 && !MK.snap && !playing && !dr && MK.src === v.currentSrc && Math.abs(v.currentTime - MK.at) < .03) { const r = MK.roi2, zs = Math.min(1, Math.max(.25, r[3] / cr[3] * 1.5)), zx = Math.min(1 - zs, Math.max(0, (r[0] + r[2] / 2 - cr[0]) / cr[2] - zs / 2)), zy = Math.min(1 - zs, Math.max(0, (r[1] + r[3] / 2 - cr[1]) / cr[3] - zs / 2)); if (zs < .98) { cr = [cr[0] + zx * cr[2], cr[1] + zy * cr[3], cr[2] * zs, cr[3] * zs]; zm = true; } }   /* muka dah penuh skrin: tiada zum, lapisan lain kekal */
+  gl.uniform4f(G.cr, cr[0], cr[1], cr[2], cr[3]);
   gl.uniformMatrix3fv(G.M, false, [M[0][0], M[1][0], M[2][0], M[0][1], M[1][1], M[2][1], M[0][2], M[1][2], M[2][2]]);
   gl.uniform4f(G.C, g.br / 100, g.ct / 100, g.bl / 100, g.b / 100); gl.uniform2f(G.SV, g.sa / 100, g.t / 100);
   gl.uniform1f(G.SH, g.sh / 100 * .6);
@@ -4696,7 +4714,19 @@ function glDraw(once) {
   }
   gl.uniform1f(G.mkOn, on); gl.uniform1f(G.mkJw, 0);
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-  cv.style.transform = v.style.transform; cv.style.transformOrigin = v.style.transformOrigin; glGood = performance.now();
+  cv.style.transform = zm ? "none" : v.style.transform; cv.style.transformOrigin = v.style.transformOrigin; glGood = performance.now();
+  if (!MK.snap) mkView(v, cr, zm);
+}
+function mkViewOff() { MK.zm = false; MK.bxKey = ""; const st = $("stage"), bx = $("mkBox"); if (st) st.classList.remove("mkz"); if (bx) bx.hidden = true; }   /* WebGL dimatikan: zum dan kotak mesti hilang sekali */
+function mkView(v, cr, zm) {   /* p83: masa zum, lapisan lain atas video disorok; kotak penjuru dilukis sekeliling muka */
+  if (MK.zm !== zm) { MK.zm = zm; $("stage").classList.toggle("mkz", zm); }
+  const bx = $("mkBox"); if (!bx) return;
+  const show = MK.tabOn && !!MK.roi2 && !playing && MK.src === v.currentSrc && Math.abs(v.currentTime - MK.at) < .03, key = show ? cr.join() + "|" + MK.roi2.join() + "|" + MK.at + "|" + (zm ? "z" : v.style.transform) : "";
+  if (key === MK.bxKey) return; MK.bxKey = key; bx.hidden = !show; if (!show) return;
+  const r = MK.roi2, b = bx.firstElementChild, c01 = x => Math.min(1, Math.max(0, x)), x0 = c01((r[0] - cr[0]) / cr[2]), y0 = c01((r[1] - cr[1]) / cr[3]), x1 = c01((r[0] + r[2] - cr[0]) / cr[2]), y1 = c01((r[1] + r[3] - cr[1]) / cr[3]);   /* kotak dihadkan dalam bingkai */
+  b.style.left = x0 * 100 + "%"; b.style.top = y0 * 100 + "%"; b.style.width = (x1 - x0) * 100 + "%"; b.style.height = (y1 - y0) * 100 + "%";
+  bx.style.transform = zm ? "none" : v.style.transform; bx.style.transformOrigin = v.style.transformOrigin;
+  const k2 = MK.at + "|" + MK.src; if (MK.bxAt !== k2) { MK.bxAt = k2; bx.classList.remove("on"); void bx.offsetWidth; bx.classList.add("on"); }
 }
 /* Close match with plain CSS filters. It sits on the video itself, under the WebGL frame, so the picture changes the instant a slider moves
    even when the exact frame is not ready yet (iPhone before the first Play shows only the poster). */
@@ -4730,13 +4760,13 @@ function presetK(g) {
 }
 const presetOf = g => presetK(g)[0];
 function drawPresetState() { const c = S.clips[sel], id = presetOf(gradeOf(c)); document.querySelectorAll("#panel .preset").forEach(b => b.setAttribute("aria-pressed", b.dataset.gp === id)); }
-function glFail() { glOn = false; GL = false; $("gc").hidden = true; lastGrade = ""; applyGrade(S.clips[curIdx]); }
+function glFail() { glOn = false; GL = false; $("gc").hidden = true; mkViewOff(); lastGrade = ""; applyGrade(S.clips[curIdx]); }
 function applyGrade(c) {
-  const g = gradeOf(c), mk = mkOf(c), key = GK.map(k => g[k]).join("|") + (mk ? "|" + mk.l + mk.k : ""); if (key === lastGrade) return; lastGrade = key;
+  const g = gradeOf(c), mk = mkOf(c), key = GK.map(k => g[k]).join("|") + (mk ? "|" + mk.l + mk.k : "") + (MK.tabOn ? "|z" : ""); if (key === lastGrade) return; lastGrade = key;
   const v = $("mv"), cv = $("gc");
   glDirty = 6;
-  if (mk) mkQueue();
-  if (!gradeOn(g) && !(mk && window.MK_BASE && glInit())) { v.style.filter = ""; glOn = false; cv.hidden = true; return; }
+  if (mk || MK.tabOn) mkQueue();
+  if (!gradeOn(g) && !((mk || MK.tabOn) && window.MK_BASE && glInit())) { v.style.filter = ""; glOn = false; cv.hidden = true; mkViewOff(); return; }
   if (glInit()) { glG = g; v.style.filter = cssGrade(g); cv.hidden = false; if (!glOn) { glOn = true; requestAnimationFrame(glDraw); } return; }
   const M = gradeMatrix(g); $("grM").setAttribute("values", M.map(r => r.map(x => x.toFixed(4)).join(" ") + " 0 0").join(" ") + " 0 0 0 1 0");
   const curve = g.br || g.ct || g.bl || g.b, tv = curve ? blackCurve(g).map(x => x.toFixed(4)).join(" ") : "";
@@ -5012,7 +5042,7 @@ const MK_HOLES = [[[263, 249, 390, 373, 374, 380, 381, 382, 362, 398, 384, 385, 
 const MK_CHEEKS = [50, 280, 205, 425, 118, 347, 101, 330];
 const MK_LIPS = [61, 146, 91, 181, 84, 17, 314, 405, 321, 375, 291, 409, 270, 269, 267, 0, 37, 39, 40, 185], MK_LIPS_IN = [78, 95, 88, 178, 87, 14, 317, 402, 318, 324, 308, 415, 310, 311, 312, 13, 82, 81, 80, 191];
 const MK_LIP_S = [[0, 13], [17, 14], [37, 82], [267, 312], [84, 87], [314, 317]];   /* tengah bibir: contoh kecerahan bibir */
-const MK = { lib: null, n: 0, tm: 0, pts: null, at: -1, src: "", up: false, hide: false, roi: [0, 0, 1, 1], ref: [.6, .55, .45], fw: .3, lipY: .4 };
+const MK = { zoom: true, tabOn: false, roi2: null, zm: false, lib: null, n: 0, tm: 0, pts: null, at: -1, src: "", up: false, hide: false, roi: [0, 0, 1, 1], ref: [.6, .55, .45], fw: .3, lipY: .4 };
 let grSeg = "preset";
 const mkOf = c => { const m = c && c.mk; return m && MKE.lookParams(m) ? m : null; };
 const mkParams = m => MKE.lookParams(m);
@@ -5052,11 +5082,12 @@ async function mkScan() {
   const W = Math.min(720, v.videoWidth), H = Math.round(W * v.videoHeight / v.videoWidth), cv = MK.cv || (MK.cv = document.createElement("canvas")); cv.width = W; cv.height = H;
   const cx = cv.getContext("2d", { willReadFrequently: true }), at = v.currentTime, src = v.currentSrc; cx.drawImage(v, 0, 0, W, H);
   const P = await mkFind(lm, cv, W, H, n); if (n !== MK.n || playing || v.seeking || v.currentTime !== at) return;
-  if (!P) { MK.pts = null; glDirty = 6; if (tab === "Warna" && grSeg === "mk") toast("Tiada muka pada frame ni"); return; }
+  if (!P) { MK.pts = null; MK.roi2 = null; MK.out = null; glDirty = 6; if (tab === "Warna" && grSeg === "mk") toast("Tiada muka pada frame ni"); return; }
   const mm = mkOf(S.clips[curIdx]), pts = P.map(q => [q.x * W, q.y * H]); glSnap(cx, W, H);   /* frame selepas warna (tanpa makeup), supaya susunan sama dengan render: warna dulu, kemudian makeup */
   let fr = null, res = null; try { fr = cx.getImageData(0, 0, W, H); if (mm) res = MKE.paintFace(fr.data, W, H, pts, mkParams(mm)); } catch (e) { res = null; }
   if (!fr) return;
-  if (!res) { MK.pts = null; MK.out = null; glDirty = 6; }   /* klip belum bersolek (atau muka terlalu kecil): tiada tindihan, tapi cip tetap dilukis */
+  { let a = 1, b = 1, c = 0, d = 0; for (const q of P) { a = Math.min(a, q.x); b = Math.min(b, q.y); c = Math.max(c, q.x); d = Math.max(d, q.y); } MK.roi2 = [a, b, c - a, d - b]; MK.pts = P; MK.at = at; MK.src = src; }   /* p83: kotak muka untuk zum dan kotak penjuru */
+  if (!res) { MK.out = null; glDirty = 6; }   /* klip belum bersolek (atau muka terlalu kecil): tiada tindihan, tapi cip tetap dilukis */
   else { const px = new Uint8Array(res.w * res.h * 4);   /* beza (hasil - asal) / 2 + 128, dibundar sama rata ke dua arah: shader tambah pada gambar hidup, jadi tiada sempadan kotak */
     for (let y = 0; y < res.h; y++) for (let x = 0; x < res.w; x++) { const a = (y * res.w + x) * 4, b = ((y + res.y0) * W + x + res.x0) * 4; for (let c = 0; c < 3; c++) { const hd = (res.data[a + c] - fr.data[b + c]) / 2; px[a + c] = Math.max(0, Math.min(255, 128 + (hd < 0 ? -Math.round(-hd) : Math.round(hd)))); } px[a + 3] = 255; }
     MK.out = { w: res.w, h: res.h, px }; MK.roi = [res.x0 / W, res.y0 / H, res.w / W, res.h / H]; MK.pts = P; MK.at = at; MK.src = src; MK.up = true; glDirty = 6; }
@@ -5064,13 +5095,15 @@ async function mkScan() {
 }
 function glSnap(cx, W, H) {   /* lukis frame semasa selepas warna, TANPA makeup, ke kanvas 2D (bahagian yang nampak). false = WebGL tak hidup: frame video asal dipakai */
   if (!glOn || !GL) return false;
-  try { MK.snap = true; glDirty = Math.max(glDirty, 1); glDraw(true); MK.snap = false; const cr = GL.crLast || [0, 0, 1, 1]; cx.drawImage(GL.cv, cr[0] * W, cr[1] * H, cr[2] * W, cr[3] * H); glDirty = 6; return true; } catch (e) { MK.snap = false; return false; }
+  try { MK.snap = true; glDirty = Math.max(glDirty, 1); glDraw(true); MK.snap = false; const cr = GL.crLast || [0, 0, 1, 1]; cx.drawImage(GL.cv, cr[0] * W, cr[1] * H, cr[2] * W, cr[3] * H); glDirty = 6; glDraw(true); return true; } catch (e) { MK.snap = false; return false; }
 }
 function mkChips(fr, W, H, pts, n) {   /* cip gincu / mata tunjuk bibir dan mata sendiri pada frame ni; dilukis satu-satu supaya skrin tak tersekat */
   if (!(tab === "Warna" && grSeg === "mk")) return;
   const jobs = [["lip", "none", {}]].concat(Object.keys(MKP_LIPS).map(id => ["lip", id, { lp: MKP_LIPS[id][2], lc: MKP_LIPS[id][1], ld: MKP_LIPS[id][3] }]), [["eye", "none", {}]], Object.keys(MKP_EYES).map(id => ["eye", id, { ey: MKP_EYES[id][2], ic: MKP_EYES[id][1] }]));
-  const cv = MK.tc || (MK.tc = document.createElement("canvas")); cv.width = 192; cv.height = 120; MK.th = MK.th || {}; let i = 0;
+  const cv = MK.tc || (MK.tc = document.createElement("canvas")); cv.width = 192; cv.height = 120; MK.th = MK.th || {}; let i = 0, seen = true;
+  try { const r0 = MKE.paintFace(fr.data, W, H, pts, { lp: 1, lc: "#931a22" }); seen = !!(r0 && r0.lipA); } catch (e) {}   /* p83: bibir terlindung (mikrofon, tangan) = cip tunjuk warna gincu */
   const step = () => { if (i >= jobs.length || n !== MK.n || playing) return; const [kind, id, Pm] = jobs[i++];
+    if (kind === "lip" && !seen) { delete MK.th[kind + ":" + id]; const el = document.querySelector('[data-mkth="' + kind + ":" + id + '"]'); if (el) el.style.backgroundImage = ""; setTimeout(step, 0); return; }
     try { if (MKE.thumb(fr.data, W, H, pts, Pm, kind, cv)) { const u = cv.toDataURL("image/jpeg", .82); MK.th[kind + ":" + id] = u; const el = document.querySelector('[data-mkth="' + kind + ":" + id + '"]'); if (el) el.style.backgroundImage = "url(" + u + ")"; } } catch (e) {}
     setTimeout(step, 0); };
   step();
@@ -5095,6 +5128,8 @@ document.addEventListener("input", e => {
   b.addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); try { b.setPointerCapture(e.pointerId); } catch (x) {} set(true); });
   ["pointerup", "pointercancel", "lostpointercapture"].forEach(ev => b.addEventListener(ev, e => { e.stopPropagation(); set(false); }));
   ["click", "contextmenu"].forEach(ev => b.addEventListener(ev, e => { e.preventDefault(); e.stopPropagation(); })); }
+{ const z = $("mkZoom"); if (z) { ["pointerdown", "pointerup"].forEach(ev => z.addEventListener(ev, e => e.stopPropagation()));   /* p83: zum ke muka hidup / mati */
+  z.addEventListener("click", e => { e.preventDefault(); e.stopPropagation(); MK.zoom = !MK.zoom; z.setAttribute("aria-pressed", MK.zoom); glDirty = 6; }); } }
 /* Scrub licin (25 Nov 2026): SATU seek pada satu masa. Kalau video masih mencari frame, simpan sasaran TERBARU sahaja dan hantar sebaik "seeked".
    Seek bertindan (cara lama: setiap 70 / 120 ms tanpa tunggu) buat iPhone tersangkut lalu melompat. Semasa scrub, VO tak di-seek; ia disamakan bila scrub tamat. */
 let scrubOn = false, vsWant = null, vsAt = 0;
@@ -5626,7 +5661,8 @@ function soundHTML() {
 }
 function drawPanel() {
   let h = "";
-  { const mc = $("mkCmp"); if (mc) mc.hidden = !(tab === "Warna" && grSeg === "mk" && mkOf(S.clips[sel])); }
+  { const mc = $("mkCmp"), zb = $("mkZoom"), on = tab === "Warna" && grSeg === "mk"; if (mc) mc.hidden = !(on && mkOf(S.clips[sel])); if (zb) zb.hidden = !on;
+    if (MK.tabOn !== on) { MK.tabOn = on; lastGrade = ""; glDirty = 6; setTimeout(() => { setVideoMute(); if (on) mkQueue(); }, 0); } }   /* p83 */
   if (tab === "Potong" && jnSel > 0 && S.clips[jnSel]) { h = jnPanel(); }   /* p24 */
   else if (tab === "Potong" && spOpen && S.clips[sel] && !isTalk()) { h = spPanel(); }   /* p25 */
   else if (tab === "Potong" && brSel()) { h = brPanel(); }   /* p58 */
