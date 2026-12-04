@@ -24,7 +24,7 @@ V.ready=()=>{const sv=sheetView();const items=appReady(sv);
       <div class="rowh" style="align-items:center;gap:6px"><div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0">${tpLine(k,v,late)}${exc?'':tpMoved(r,v)}<i class="tpbr"></i>${exc||!v.acc?'':tpWho(v.acc)}${exc?'':sellChip(r,v)}${chk(exc,'schExc',k,'Excluded')}${f&&!f.drive?dlBtn(f,rm.downloaded,rmKey(r),'dl'):''}</div><div class="tptop">${f?(f.drive?vidBtn(f,rm.downloaded,rmKey(r)):''):`<button type="button" class="tpvb off" data-act="rowFileMissing" aria-label="Fail belum ada">❌</button>`}</div></div>
       <div class="tptitle">${r.vid?'VID '+esc(r.vid)+' · ':''}${esc(noEmoji(String(r.caption).split('\n')[0]))}${done?` <span class="pill">Semua dah post</span>`:''}</div>
       ${rpBlock(r,v,f)}</div>`}).join('')}</div>`}).join('')||(items.length?'':`<div class="empty">All videos settled.</div>`)}</div>
-  ${trCards()}${itemReady(items)}
+  ${ytBox(sv)}${trCards()}${itemReady(items)}
   ${sv.unmatched.length?`<p class="eyebrow" style="margin-top:22px">Ada dalam folder, tiada dalam sheet · ${sv.unmatched.length}</p><div class="list">${sv.unmatched.map(f=>`<div class="card glass"><div class="rowh"><div><h3>${esc(f.name.replace(/\.(mp4|mov|m4v)$/i,'').replace(/_FINAL$/i,'').replace(/[_-]+/g,' '))}</h3><div class="meta">${esc(f.name)}</div></div><button class="btn sm" data-act="filePub" data-x="${esc(f.name)}">${IC.check}Published</button></div>${trk(deadline(f.mtime,7),'Publish dalam 1 minggu')}</div>`).join('')}</div>`:''}
 </div>`};
 const itemReady=items=>items.length?`<p class="eyebrow" style="margin-top:22px">Dari app, belum dalam sheet · ${items.length}</p><div class="list">${items.map(it=>`<div class="card glass"><div class="rowh"><div><h3>${esc(it.title)}</h3><div class="meta">${esc([it.account,it.note].filter(Boolean).join(' · '))}</div></div>${dlBtn(itemFile(it),it.downloaded,it.id,'dlItem')}</div>${it.sample?sampleBlock(it):trk(deadline((it.stageAt&&it.stageAt.ready)||it.created,7),'Publish dalam 1 minggu')}<div class="btns" style="margin-top:12px"><button class="btn sm solid tab" data-act="itemPub" data-id="${it.id}">${IC.check}Settled</button><button class="btn icon sm bad" data-act="delItem" data-id="${it.id}" aria-label="Padam">${IC.trash}</button></div></div>`).join('')}</div>`:'';
@@ -63,17 +63,21 @@ A.dlSave=async el=>{const id=el.dataset.id;const q=DLQ[id];if(!q||!q.file)return
     dlMark(el);delete DLQ[id];render();toast('Video disimpan')}
   catch(e){if(e&&e.name==='AbortError')toast('Dibatalkan. Tekan Simpan video sekali lagi');else toast('Tak dapat buka menu simpan')}};
 A.tick=el=>{const [tab,row,kind,idx]=el.dataset.x.split('|');sheetTick(tab,+row,kind,+idx)};
-A.cap=el=>{const [tab,row,v]=el.dataset.x.split('|');const h=rpFind(tab,+row);if(!h)return;const nolink=v==='fb'&&h.g.tab==='PRODUCTS'&&!h.g.shopee;return copyText(rpCap(h,v),nolink?'Dicopy tanpa link, belum ada link Shopee':'Caption '+({fb:'FB',ig:'IG',tt:'TikTok',sv:'Shopee Video'}[v])+' dicopy')};
+A.cap=el=>{const [tab,row,v]=el.dataset.x.split('|');const h=rpFind(tab,+row);if(!h)return;const nolink=v==='fb'&&h.g.tab==='PRODUCTS'&&!h.g.shopee;return copyText(rpCap(h,v),nolink?'Dicopy tanpa link, belum ada link Shopee':'Caption '+({fb:'FB',ig:'IG',tt:'TikTok',sv:'Shopee Video',yt:'YT Shorts'}[v])+' dicopy')};
 A.lkSave=el=>saveLinks(+el.dataset.id);
 A.dl=el=>{const id=el.dataset.id;const rm=get('readymeta',id)||{id};save('readymeta',Object.assign({},rm,{downloaded:!rm.downloaded}))};
-A.settle=el=>{const id=el.dataset.id;const rm=get('readymeta',id)||{id};const on=!rm.settled;save('readymeta',Object.assign({},rm,{settled:on,settledAt:Date.now()}));
+A.settle=(el,ok)=>{const id=el.dataset.id;const rm0=get('readymeta',id)||{};const r0=!rm0.settled&&!ok&&(parseSheet()||[]).flatMap(g=>g.rows).find(x=>rmKey(x)===id);
+  if(r0&&ytWait(r0)){confirmBox('YT Shorts belum post. Settled sekarang = video dibuang dari Drive. Teruskan?',()=>A.settle(el,1),'Ya, Settled');return}
+  const rm=get('readymeta',id)||{id};const on=!rm.settled;save('readymeta',Object.assign({},rm,{settled:on,settledAt:Date.now()}));
   if(!on){toast('Dibatalkan');return}toast('Settled. Dipindah ke Published');
   /* 2 Dis 2026 (Mira): video dah post -> Mac pindah ke PERTAMA, Drive dibuang (posted.py) */
   const r=(parseSheet()||[]).flatMap(g=>g.rows).find(x=>rmKey(x)===id);
   {const sv=sheetView();const f=r&&sv&&postedFile(r,sv);if(f&&window.studioJob)studioJob('final_posted',{name:f.name},120000).catch(()=>{})}
   if(!r||!MCP)return;const t=SH[r.tab];
   r.sched.forEach((sc,i)=>{if(sc&&!r.posted[i])sheetTick(r.tab,r.row,'posted',i)})};
-A.settleG=el=>{const ids=el.dataset.id.split(',');const on=el.getAttribute('aria-pressed')!=='true';ids.forEach(id=>{const rm=get('readymeta',id)||{id};if(!!rm.settled!==on){const b=document.createElement('i');b.dataset.id=id;A.settle(b)}})};
+A.settleG=(el,ok)=>{const ids=el.dataset.id.split(',');const on=el.getAttribute('aria-pressed')!=='true';
+  const rows=(parseSheet()||[]).flatMap(g=>g.rows);if(on&&!ok&&ids.some(id=>{const r=rows.find(x=>rmKey(x)===id);return r&&!(get('readymeta',id)||{}).settled&&ytWait(r)})){confirmBox('YT Shorts belum post. Settled sekarang = video dibuang dari Drive. Teruskan?',()=>A.settleG(el,1),'Ya, Settled');return}
+  ids.forEach(id=>{const rm=get('readymeta',id)||{id};if(!!rm.settled!==on){const b=document.createElement('i');b.dataset.id=id;A.settle(b,1)}})};
 A.dlItem=el=>{const it=get('items',el.dataset.id);save('items',Object.assign({},it,{downloaded:!it.downloaded}))};
 A.itemPub=el=>moveItem(get('items',el.dataset.id),'published');
 A.filePub=el=>{const n=el.dataset.x;save('published',{name:n,title:n.replace(/\.(mp4|mov|m4v)$/i,'').replace(/_FINAL$/i,'').replace(/[_-]+/g,' '),date:ymd(new Date()),source:'file'});toast('Published')};
@@ -139,6 +143,35 @@ function postedFile(r,sv){return rowFile(r,sv)}
 const RP_PL=[['tt',0,'TikTok'],['ig',1,'IG'],['fb',2,'FB'],['sv',3,'Shopee Video']];
 const RPV={},RPQ=[];let rpRun=0;
 const rpPls=acc=>RP_PL.filter(p=>!(acc==='miracikcitjuga'&&p[0]==='sv'));
+/* YouTube Shorts (4 Dis 2026, Mira): video creative @miracikcit yang ada pelan dalam koleksi `ytplan` (id = nama fail) dapat baris "Post ke YT Shorts".
+   Indeks 9 bukan lajur Sheet: tick disimpan dalam ytplan.done. Upload API dikunci Private oleh Google, jadi Mira upload sendiri dari app YouTube
+   (helaian kongsi) dan pilih Schedule ikut tarikh di baris. Auto-Settled tunggu YT supaya video tak dibuang dari Drive sebelum masuk Shorts. */
+const YT_I=9,YT_P=['yt',YT_I,'YT Shorts'];
+const ytDoc=f=>f&&get('ytplan',f.name);
+const ytOf=r=>{const sv=sheetView();return ytDoc(sv&&rowFile(r,sv))};
+const ytWait=r=>{if(!freshData())return true;const y=ytOf(r);return !!y&&!y.done};   /* data belum sedia = anggap tunggu YT (semakan Codex) */
+const ytWhen=y=>{if(!y||!y.date)return '';const d=new Date(y.date+'T00:00');const [h,m]=String(y.time||'20:00').split(':').map(Number);
+  return d.getDate()+' '+['Jan','Feb','Mac','Apr','Mei','Jun','Jul','Ogo','Sep','Okt','Nov','Dis'][d.getMonth()]+' · '+((h%12)||12)+(m?':'+String(m).padStart(2,'0'):'')+(h<12?' pagi':h<14?' tengah hari':h<19?' petang':' malam')};
+/* Kotak YT Shorts: video dalam ytplan yang tiada kad posting aktif (dah Settled / tak padan baris Sheet). Tajuk boleh ditukar (ytplan.title). */
+function ytBox(sv){const shown=new Set(sv.ready.map(r=>{const f=rowFile(r,sv);return f&&f.name}).filter(Boolean));
+  const files=new Map([...(sv.gf||new Map()).values()].flat().concat(sv.unmatched||[]).map(f=>[f.name,f]));
+  const ys=(S.ytplan||[]).filter(y=>!shown.has(y.id)&&(!y.done||Date.now()-(y.doneAt||0)<864e5)).sort((a,b)=>(a.date||'').localeCompare(b.date||''));
+  if(!ys.length)return '';
+  return `<p class="tpday" style="margin-top:18px">YT Shorts · ${ys.filter(y=>!y.done).length}</p><div class="list">${ys.map(y=>{const f=files.get(y.id);const x=esc(y.id);
+    const main=y.done?`<button type="button" class="rpb yt on" data-act="ytUndo" data-id="${x}">✓ YT Shorts dah post</button>`
+      :f&&f.drive?`<a class="rpb yt" href="${esc('https://drive.google.com/file/d/'+encodeURIComponent(f.drive)+'/view')}" target="_blank" rel="noopener" data-ytd="${x}">Post ke YT Shorts</a>`
+      :`<button type="button" class="rpb wait" disabled>Video tiada dalam Drive</button>`;
+    return `<div class="card glass tpc"><div class="tptitle" style="margin:0 0 4px;overflow-wrap:anywhere">${esc(y.id.replace(/\.(mp4|mov)$/i,'').replace(/_FINAL$/i,'').replace(/[_-]+/g,' '))}</div>
+      <input class="inp" data-yt="${x}" value="${esc(y.title||'')}" placeholder="Tajuk YouTube (taip di sini)" maxlength="91">
+      <div class="rpg">${main}<button type="button" class="rps" data-act="ytCopy" data-id="${x}">Copy tajuk</button>${y.done?'<span></span>':`<button type="button" class="rps" data-act="ytYes" data-id="${x}">✓ Dah post</button>`}
+      <div class="rpyt">${y.done?'YT Shorts dah dijadualkan':'Schedule dalam YouTube: <b>'+esc(ytWhen(y))+'</b>'}</div></div></div>`}).join('')}</div>`}
+const ytTitle=y=>{const t=String(y.title||'').trim()||y.id.replace(/\.(mp4|mov)$/i,'').replace(/_FINAL$/i,'').replace(/[_-]+/g,' ');return /#shorts/i.test(t)?t:t+' #Shorts'};
+A.ytCopy=el=>{const y=get('ytplan',el.dataset.id);if(y)copyText(ytTitle(y),'Tajuk YT Shorts dicopy')};
+A.ytYes=el=>{const y=get('ytplan',el.dataset.id);if(y)save('ytplan',Object.assign({},y,{done:true,doneAt:Date.now()}))};
+A.ytUndo=el=>{const y=get('ytplan',el.dataset.id);if(y)confirmBox('Tanda YT Shorts BELUM post?',()=>save('ytplan',Object.assign({},y,{done:false,doneAt:0})),'Ya, belum post')};
+document.addEventListener('change',e=>{const i=e.target.closest&&e.target.closest('input[data-yt]');if(!i)return;const y=get('ytplan',i.dataset.yt);if(y&&y.title!==i.value.trim())save('ytplan',Object.assign({},y,{title:i.value.trim()}),true)});
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[data-ytd]');if(!a)return;const y=get('ytplan',a.dataset.ytd);if(y)copyText(ytTitle(y),'Tajuk dicopy. Video dibuka di Drive: Share › YouTube')});
+const ytCap=r=>{const t=noEmoji(String(r.caption||'').split('\n')[0]).replace(/\s+/g,' ').trim();return (t.length>90?t.slice(0,89).trim()+'…':t)+' #Shorts'};
 /* rpAsk simpan juga awal caption: baris Sheet boleh beralih, jadi soalan hanya keluar pada video yang SAMA (semakan Codex 4 Dis) */
 const rpSig=r=>noEmoji(String(r.caption||'')).replace(/\s+/g,' ').trim().slice(0,40);
 function rpAskRaw(){try{const a=JSON.parse(localStorage.getItem('rpAsk')||'null');return a&&Date.now()-a.at<6*36e5?a:null}catch(e){return null}}
@@ -146,7 +179,8 @@ const rpAskGet=()=>{const a=rpAskRaw();return a?a.key:''};
 const rpAskFor=(x,r)=>{const a=rpAskRaw();return !!a&&a.key===x&&a.sig===rpSig(r)};
 function rpAskSet(key,r){try{if(key)localStorage.setItem('rpAsk',JSON.stringify({key,sig:r?rpSig(r):'',at:Date.now()}));else localStorage.removeItem('rpAsk')}catch(e){}}
 function rpFind(tab,row){for(const g of parseSheet()||[])for(const r of g.rows)if(r.tab===tab&&r.row===row)return {g,r};return null}
-const rpCap=(h,pl)=>{const c=capVariants(h.r.caption,h.g.shopee);return pl==='sv'?c.ig:c[pl]};
+const rpCap=(h,pl)=>{if(pl==='yt')return ytCap(h.r);const c=capVariants(h.r.caption,h.g.shopee);return pl==='sv'?c.ig:c[pl]};
+const rpPlOf=i=>+i===YT_I?YT_P:RP_PL.find(z=>z[1]===+i);
 const rpPhone=()=>typeof trPhone==='function'&&trPhone();
 const rpLive=()=>typeof trLive==='function'&&trLive();
 function rpPaint(key){const q=RPV[key]||{};document.querySelectorAll('[data-rvp]').forEach(b=>{if(b.dataset.rvp===key)b.textContent='Ambil video '+(q.pct||0)+'%'})}
@@ -172,15 +206,17 @@ function rpMain(r,v,f,pl,i,lbl,x){const ph=rpPhone();
   const today=ymd(new Date());if(v.date&&v.date<=today&&v.status!=='Excluded'){rpWant(key,f);setTimeout(rpQueue,0);return `<button type="button" class="rpb wait" disabled data-rvp="${esc(key)}">Video menunggu giliran</button>`}
   return `<button type="button" class="rpb wait" data-act="rpGet" data-k="${esc(key)}" data-d="${esc(f.drive)}" data-n="${esc(f.name)}">Ambil video · ${lbl}</button>`}
 function rpBlock(r,v,f){
-  return `<div class="rpg">${rpPls(v.acc).map(([pl,i,lbl])=>{const x=r.tab+'|'+r.row+'|'+i;const on=!!r.sched[i];
+  const y=ytDoc(f);const pls=rpPls(v.acc).concat(y?[YT_P]:[]);
+  return `<div class="rpg">${pls.map(([pl,i,lbl])=>{const x=r.tab+'|'+r.row+'|'+i;const on=i===YT_I?!!y.done:!!r.sched[i];
+    const when=i===YT_I&&y.date?`<div class="rpyt">${on?'YT Shorts dah dijadualkan':'Schedule dalam YouTube: <b>'+esc(ytWhen(y))+'</b>'}</div>`:'';
     const cap=`<button type="button" class="rps" data-act="cap" data-x="${r.tab}|${r.row}|${pl}">Copy caption</button>`;
-    if(!on&&!plOk(r,i,v.acc))return `<button type="button" class="rpb ${pl} lock" data-act="plLock" data-x="${sellOf(r,v.acc)}">Post ke ${lbl}</button>${cap}<span></span>`;
+    if(i!==YT_I&&!on&&!plOk(r,i,v.acc))return `<button type="button" class="rpb ${pl} lock" data-act="plLock" data-x="${sellOf(r,v.acc)}">Post ke ${lbl}</button>${cap}<span></span>`;
     const q=!on&&rpAskFor(x,r)?`<div class="rpask" role="group" aria-label="Dah post ke ${lbl}?"><b>Dah post ke ${lbl}?</b><button type="button" class="rps y" data-act="rpYes" data-x="${esc(x)}">✓ Dah</button><button type="button" class="rps" data-act="rpNo">Belum</button><button type="button" class="rpl" data-act="cap" data-x="${r.tab}|${r.row}|${pl}">Copy caption again</button></div>`:'';
-    if(on)return q+`<button type="button" class="rpb ${pl} on" data-act="rpUndo" data-x="${esc(x)}" aria-pressed="true" aria-label="${lbl} dah post. Tekan untuk batal">✓ ${lbl} dah post</button>${cap}<span></span>`;
-    return q+rpMain(r,v,f,pl,i,lbl,x)+cap+`<button type="button" class="rps" data-act="rpYes" data-x="${esc(x)}">✓ Dah post</button>`}).join('')}</div>`}
+    if(on)return q+`<button type="button" class="rpb ${pl} on" data-act="rpUndo" data-x="${esc(x)}" aria-pressed="true" aria-label="${lbl} dah post. Tekan untuk batal">✓ ${lbl} dah post</button>${cap}<span></span>`+when;
+    return q+rpMain(r,v,f,pl,i,lbl,x)+cap+`<button type="button" class="rps" data-act="rpYes" data-x="${esc(x)}">✓ Dah post</button>`+when}).join('')}</div>`}
 /* tekan = salin caption + helaian kongsi DALAM ketikan yang sama (tiada await sebelum share, macam A.trIg) */
 A.rpPost=async el=>{const x=el.dataset.x,q=RPV[el.dataset.k];if(!q||!q.file){render(true);return}
-  const [tab,row,i]=x.split('|');const h=rpFind(tab,+row);const p=RP_PL.find(z=>z[1]===+i);if(!h||!p)return;
+  const [tab,row,i]=x.split('|');const h=rpFind(tab,+row);const p=rpPlOf(i);if(!h||!p)return;
   const d={files:[q.file]};if(!navigator.canShare(d)){toast('Phone ni tak boleh kongsi video. Update iOS');return}
   let copied=true;const cp=navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(rpCap(h,p[0])).catch(()=>{copied=false}):(copied=false,Promise.resolve());
   const sh=navigator.share(d);rpAskSet(x,h.r);
@@ -189,12 +225,14 @@ A.rpPost=async el=>{const x=el.dataset.x,q=RPV[el.dataset.k];if(!q||!q.file){ren
   render(true)};
 A.rpGet=el=>{const key=el.dataset.k;delete RPV[key];rpWant(key,{drive:el.dataset.d,name:el.dataset.n},1);render(true);rpQueue()};
 const rpTick=(tab,row,i)=>A.tick({dataset:{x:tab+'|'+row+'|sched|'+i}});
-A.rpYes=el=>{const [tab,row,i]=el.dataset.x.split('|');rpAskSet('');const h=rpFind(tab,+row);if(h&&!h.r.sched[+i])rpTick(tab,row,i);else render(true)};
+const ytSet=(r,on)=>{const sv=sheetView();const f=sv&&rowFile(r,sv);const y=ytDoc(f);if(!y)return;save('ytplan',Object.assign({},y,{done:on,doneAt:on?Date.now():0}));
+  if(on&&typeof ytSettle==='function')ytSettle(r)};
+A.rpYes=el=>{const [tab,row,i]=el.dataset.x.split('|');rpAskSet('');const h=rpFind(tab,+row);if(+i===YT_I){if(h)ytSet(h.r,true);return}if(h&&!h.r.sched[+i])rpTick(tab,row,i);else render(true)};
 A.rpNo=()=>{rpAskSet('');render(true)};
-A.rpUndo=el=>{const [tab,row,i]=el.dataset.x.split('|');const p=RP_PL.find(z=>z[1]===+i)||[];
-  confirmBox('Tanda '+(p[2]||'')+' BELUM post?',()=>{const h=rpFind(tab,+row);if(h&&h.r.sched[+i])rpTick(tab,row,i)},'Ya, belum post')};
+A.rpUndo=el=>{const [tab,row,i]=el.dataset.x.split('|');const p=rpPlOf(i)||[];
+  confirmBox('Tanda '+(p[2]||'')+' BELUM post?',()=>{const h=rpFind(tab,+row);if(!h)return;if(+i===YT_I)ytSet(h.r,false);else if(h.r.sched[+i])rpTick(tab,row,i)},'Ya, belum post')};
 /* komputer: link Drive biasa (buka video), salin caption pada ketikan yang sama, kemudian tanya "Dah post?" */
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[data-rpd]');if(!a)return;const x=a.dataset.rpd;const [tab,row,i]=x.split('|');
-  const h=rpFind(tab,+row);const p=RP_PL.find(z=>z[1]===+i);if(h&&p)copyText(rpCap(h,p[0]),'Caption '+p[2]+' dicopy. Video dibuka di Drive');rpAskSet(x,h&&h.r);setTimeout(()=>render(true),400)});
+  const h=rpFind(tab,+row);const p=rpPlOf(i);if(h&&p)copyText(rpCap(h,p[0]),'Caption '+p[2]+' dicopy. Video dibuka di Drive');rpAskSet(x,h&&h.r);setTimeout(()=>render(true),400)});
 /* lukis semula hanya dalam To Publish tanpa medan sedang ditaip (trvShow), jangan ganggu tab lain (semakan Codex 4 Dis) */
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&rpAskGet()&&typeof trvShow==='function')trvShow()});

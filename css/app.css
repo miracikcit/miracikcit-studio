@@ -1417,3 +1417,8 @@ body.edapp .totop,body:has(#main .edlist) .totop{background:rgba(30,30,40,.9);bo
 .rpask b{font-size:12.5px;font-weight:600;margin-right:auto}
 .rpl{flex-basis:100%;justify-content:flex-start;background:none;border:0;padding:2px 0;font-size:10.5px;color:var(--muted);text-decoration:underline;height:auto}
 .rpb:focus-visible,.rps:focus-visible,.rpl:focus-visible{outline:2px solid #C98F66;outline-offset:2px}
+
+/* YT Shorts dalam kad posting (4 Dis 2026) */
+.tp{--yt:#C4302B;--yt-p:rgba(244,200,196,.85);--yt-t:#8E2420}
+.rpb.yt{background:var(--yt-p);color:var(--yt-t)}.rpb.on.yt{background:var(--yt);color:#fff}
+.rpyt{grid-column:1/-1;font-size:11px;color:var(--muted);margin:-1px 0 3px 2px}.rpyt b{color:var(--yt-t);font-weight:600}
