@@ -123,15 +123,6 @@ def _card(st, item, stage=None, name=None, W=None):
     return c
 
 
-def _auto():
-    """Pembantu Accept (Miracikcit AirDrop.app, 29 Nov): True = ada kebenaran, False = belum, None = tak jalan."""
-    try:
-        j = json.load(open(os.path.join(HOME, "airaccept.json")))
-        return bool(j.get("trusted")) if time.time() - j.get("at", 0) < 90 else None
-    except Exception:
-        return None
-
-
 def _card_put(sheet, st, item, **kw):
     """Tulis doc footin/<item>, sentiasa dengan keadaan folder sebenar (have / manual / gone)."""
     c = (st.get("cards") or {}).get(item)
@@ -140,7 +131,8 @@ def _card_put(sheet, st, item, **kw):
         seen = c.get("seen") or []
         doc.update(have=len([n for n in seen if n.lower().endswith(VIDEO)]), manual=(c.get("manual") or [])[-20:], gone=(c.get("gone") or [])[-20:])
         c["doc"] = doc
-    doc.update(at=int(time.time() * 1000), air=True, ack=1, auto=_auto())
+    doc.pop("auto", None)   # 4 Dis 2026: pembantu Accept (Miracikcit AirDrop.app) dibuang
+    doc.update(at=int(time.time() * 1000), air=True, ack=1)
     _send(sheet, "footin/" + item, doc)
 
 
@@ -536,7 +528,7 @@ LIST_S = 15 * 60
 
 
 def _listing_put(sheet, item, **kw):
-    kw.update(at=int(time.time() * 1000), air=True, ack=1, auto=_auto())
+    kw.update(at=int(time.time() * 1000), air=True, ack=1)
     _send(sheet, "footin/" + item + "-ls", kw)
 
 
