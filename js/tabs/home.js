@@ -103,6 +103,7 @@ V.home=()=>{
    ${box('to-edit',n.shot+n['to-edit'])}${box('ready')}${box('published')}
   </div>
   ${peHome()}
+  ${typeof aiHome==='function'?aiHome():''}
   ${typeof trHomeCard==='function'?trHomeCard():''}
   <p class="hsec">Alat Studio</p>
   <p class="hsub">Idea &amp; Gaya</p><div class="mgrid m3">${['ideas','inspiration','caption'].map(mini).join('')}</div>
@@ -203,7 +204,7 @@ V.lagi=()=>{const sv=sheetView();const t=(k,num,lab,icon)=>{const c=TAB[k].c;ret
   /* 3 Dis 2026 (lakaran A3): menu bawah tinggal 5 tab, jadi Edit / VO / Editor / Published / Insight ada di sini. Editor guna edGo (JANGAN href terus). */
   const edN=S.editor.filter(e=>!edDone(e)).length;
   const edb=`<button class="hbox glass mini" style="--c:${TAB.editor.c}" data-act="edGo"><b>${edN}</b><span class="l">Editor</span></button>`;
-  return head('Alat dan rekod')+`<p class="hsub lgsec">Kerja video</p><div class="mgrid m3">${t('links',projCount(),'Projects')}${t('vo',voPending().length,'VO')}${edb}${t('published',0,'Published','published')}${t('insight',0,'Insight','insight')}${t('kalendar',kalItems().filter(it=>it.shootDate&&it.shootDate>=ymd(new Date())).length,'Kalendar shoot','kalendar')}</div>
+  return head('Alat dan rekod')+`<p class="hsub lgsec">Kerja video</p><div class="mgrid m3">${t('links',projCount(),'Projects')}${t('vo',voPending().length,'VO')}${edb}${t('published',0,'Published','published')}${t('insight',0,'Insight','insight')}${t('aied',0,'AI EDITOR','aied')}${t('kalendar',kalItems().filter(it=>it.shootDate&&it.shootDate>=ymd(new Date())).length,'Kalendar shoot','kalendar')}</div>
   <p class="hsub lgsec">Gambar</p><div class="mgrid m3">${t('threads',0,'Photo Editor','threads')}${t('design',0,'Kit Design','design')}${t('pertama',0,'PERTAMA','pertama')}</div>
   <p class="hsub lgsec">Alat</p><div class="mgrid m3">${t('ideas',byStage('ideas').length,'Ideas')}${t('inspiration',S.inspo.length+S.gaya.length,'Gaya')}${t('caption',0,'Caption','caption')}${t('footage',S.footage.length,'Footage')}${t('transcribe',0,'Transcribe','transcribe')}${t('media-kit',3,'Media Kit')}</div>`};
 
