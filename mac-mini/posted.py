@@ -2,8 +2,8 @@
 
 Final (00. SIAP POST): bila Mira tekan Settled dalam Studio > To Publish, app hantar job `final_posted`.
   Salinan Drive dibuang TERUS (drop_drive). Fail Mac tunggu WAIT_DAYS (7) hari dari Settled (Mira 4 Dis: "dah publish
-  lebih seminggu"), kemudian disalin ke PERTAMA/MIRA/WORK ARCHIVE/WORK 2026/VIDEO DAH POST/<folder utama>/<projek>/
-  (folder sama macam CLAUDE EDITS; projek tak dikenal = LAIN-LAIN), saiz disemak, baru fail Mac ke Trash.
+  lebih seminggu"), kemudian disalin ke PERTAMA/WORK 2026/CLAUDE EDITS/<folder utama>/<projek>/FINAL/ (raw projek
+  duduk dalam folder yang sama; tak dikenal = CLAUDE EDITS/00. SIAP POST/<produk>), isi disemak, baru fail Mac ke Trash.
   Projek fail final: finals_src.json {nama: "<folder utama>/<projek>"} (final_pwa.py tulis masa render), kalau tiada
   diteka dari nama fail lawan folder projek (proj_guess).
   PERTAMA tak disambung -> fail tunggu dalam `posted_state.json`, dipindah bila disambung.
@@ -17,12 +17,12 @@ HOME = os.path.dirname(os.path.abspath(__file__))
 STATE = os.path.join(HOME, "posted_state.json")
 ARCH = os.path.join(HOME, "posted_archive.json")
 DISK = "/Volumes/PERTAMA"
-DEST = os.path.join(DISK, "MIRA", "WORK ARCHIVE", "WORK 2026", "VIDEO DAH POST")
+DEST = os.path.join(DISK, "WORK 2026", "CLAUDE EDITS")   # 4 Dis: final dalam <utama>/<projek>/FINAL
 ROOT = os.path.expanduser("~/Desktop/WORK 2026/CLAUDE EDITS")
 SRC = os.path.join(ROOT, "00. SIAP POST")
 SRCMAP = os.path.join(HOME, "finals_src.json")
 WAIT_DAYS = 7
-OTHER = "LAIN-LAIN"
+OTHER = "00. SIAP POST"     # projek tak dikenal: CLAUDE EDITS/00. SIAP POST/<produk>
 HELPER = re.compile(r"^(videos|build|editor|page|render|renders|draft|tmp|br|cut)$|-(edit|build|draft)$", re.I)
 MAINS = re.compile(r"^0[1-4]\. ")
 _lock = threading.Lock()
@@ -77,7 +77,7 @@ def proj_guess(name, keys=None):
             sc = 2.2
         else:
             sc = max(difflib.SequenceMatcher(None, head, full).ratio(), difflib.SequenceMatcher(None, head[:len(full)], full).ratio())
-            if sc < .8:
+            if sc < .86:      # Magibox~Magicbox .875 lulus; Air Fryer~HairDryer .82 ditolak
                 continue
         if sc > score:
             best, score = k, sc
@@ -121,11 +121,12 @@ def proj_of(name):
 
 
 def dest_dir(name):
-    """Projek dikenal = folder sama macam Mac; tak dikenal = LAIN-LAIN/<perkataan pertama nama fail> (cth LAIN-LAIN/Oraimo)."""
+    """Projek dikenal = CLAUDE EDITS/<utama>/<projek>/FINAL; tak dikenal = CLAUDE EDITS/00. SIAP POST/<perkataan pertama> (cth Oraimo)."""
     key = proj_of(name)
     if key:
-        return os.path.join(DEST, *key.split("/"))
-    head = re.split(r"[_\-\s.]", os.path.basename(str(name)))[0].strip() or "Lain"
+        return os.path.join(DEST, *key.split("/"), "FINAL")
+    stem = re.sub(r"\.[A-Za-z0-9]+$", "", os.path.basename(str(name)))
+    head = re.sub(r"[\s\-]*(\d+x\d+|\d+)$", "", stem.split("_")[0]).strip(" -.") or "Lain"
     return os.path.join(DEST, OTHER, head)
 
 

@@ -75,7 +75,7 @@ A.pubStart=el=>{const e=pubEntry(el.dataset.id);if(!e)return;const key=pubFolder
 
 /* ---------- RAW FOOTAGE (2026-11-25, Mira: "Ya auto buang") ----------
    App tulis pelan `sync/rawplan` {folders:{<kunci folder>:{since, hold, names}}}: hanya folder yang SEMUA produknya dah published.
-   Mac mini (rawfoot.py) salin video ke PERTAMA › RAW FOOTAGE, buang dari Mac sebaik salinan disahkan (KEEP_DAYS 0, 4 Dis), dan tulis
+   Mac mini (rawfoot.py) salin video ke PERTAMA › WORK 2026 › CLAUDE EDITS, buang dari Mac sebaik salinan disahkan (KEEP_DAYS 0, 4 Dis), dan tulis
    status `sync/rawfoot`. `hold` = footage masih diguna (kad Shoot / Edit / Video baru), kiraan berhenti. `sync/rawhold` = masa tamat "Tahan 7 hari". */
 /* 4 Dis 2026 (Mira): raw pindah ke PERTAMA SEBAIK semua video projek siap render final (tak tunggu post / 30 hari).
    Dulu regex hanya terima folder lama 20–49, jadi sejak folder jadi 01–04 (29 Nov) tiada satu projek pun dihantar. */
@@ -108,7 +108,7 @@ function rawBar(key){const r=rawInfo(key);if(!r||r.state==='none')return '';cons
 /* Footage library › Lokasi: satu folder untuk satu kumpulan, dengan semua produk yang lahir darinya */
 function rawGroups(){const R=S.sync.rawfoot||{},F=R.folders||{},keys=Object.keys(F).filter(k=>F[k].state!=='none').sort();if(!keys.length)return '';
   return `<div class="card glass rwg" style="margin-bottom:14px"><p class="eyebrow" style="margin:0">Raw footage projek siap edit · ${keys.length}</p>
-    <p class="meta" style="margin:4px 0 0">Sebaik semua video projek siap render final, raw disalin ke PERTAMA › RAW FOOTAGE (folder sama macam Mac) dan terus dibuang dari Mac bila salinan disahkan. ${R.mounted?'PERTAMA disambung.':'PERTAMA belum disambung.'}</p>
+    <p class="meta" style="margin:4px 0 0">Sebaik semua video projek siap render final, raw disalin ke PERTAMA › WORK 2026 › CLAUDE EDITS (folder sama macam Mac) dan terus dibuang dari Mac bila salinan disahkan. ${R.mounted?'PERTAMA disambung.':'PERTAMA belum disambung.'}</p>
     ${keys.map(k=>{const r=F[k];const busy=(R.copy||{}).running;return `<div class="rwf"><strong>${esc(folderLabel(k))}</strong><span class="meta">${r.state==='hdonly'?r.gone:r.n} video · ${gb(r.state==='hdonly'?r.goneSize:r.size)}${(r.names||[]).length?' · untuk '+esc(r.names.join(', ')):''}</span>${rawBar(k)}
       <div class="btns rwa">${r.state==='wait'?`<button class="btn sm" data-act="rawNow"${R.mounted&&!busy?'':' disabled'}>${R.mounted?'Simpan ke PERTAMA sekarang':'Sambung PERTAMA dulu'}</button>`:''}${(r.state==='hd'||r.state==='wait')&&!r.hold?`<button class="btn sm" data-act="rawHold" data-id="${esc(k)}">Tahan 7 hari</button>`:''}${r.state==='hdonly'?rawBackBtn(k):''}${tok(0)}</div></div>`}).join('')}</div>`}
 function rawBackBtn(key){const r=rawInfo(key),R=S.sync.rawfoot||{},c=rawCopy(key);

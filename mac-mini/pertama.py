@@ -21,7 +21,7 @@ MOVES = os.path.join(DATA, "pertama_moves.json")
 PHOTO = {".jpg", ".jpeg", ".heic", ".png", ".dng", ".arw", ".gif", ".webp", ".tif", ".tiff"}
 VIDEO = {".mov", ".mp4", ".m4v", ".avi", ".mts", ".3gp"}
 SKIP = re.compile(r"^(\.|\$RECYCLE|System Volume Information$)")
-LOCKED = ("MIRA/WORK ARCHIVE/WORK 2026/B-ROLL LIBRARY", "MIRA/WORK ARCHIVE/WORK 2026/KLIP TERBAIK", "MIRA/WORK ARCHIVE/WORK 2026/RAW FOOTAGE")
+LOCKED = ("MIRA/WORK ARCHIVE/WORK 2026/B-ROLL LIBRARY", "MIRA/WORK ARCHIVE/WORK 2026/KLIP TERBAIK", "WORK 2026")   # 4 Dis: WORK 2026 = arkib CLAUDE EDITS (rawfoot / posted)
 BULAN = ["JAN", "FEB", "MAC", "APR", "MEI", "JUN", "JUL", "OGO", "SEP", "OKT", "NOV", "DIS"]
 MONTH_EN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
 FFMPEG = shutil.which("ffmpeg") or "/opt/homebrew/bin/ffmpeg"

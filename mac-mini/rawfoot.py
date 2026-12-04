@@ -6,7 +6,7 @@ hanya folder yang SEMUA videonya dah published; `since` = tarikh post terakhir (
 `hold` = masih ada kad Shoot / Edit / Video baru yang guna footage tu.
 
 Worker (setiap ~10 minit, thread sendiri, 0 token):
-1. PERTAMA disambung: salin video yang belum ada ke PERTAMA/MIRA/WORK ARCHIVE/WORK 2026/RAW FOOTAGE/<folder>/<projek>/...
+1. PERTAMA disambung: salin video yang belum ada ke PERTAMA/WORK 2026/CLAUDE EDITS/<folder>/<projek>/... (4 Dis: cermin Mac)
    (susunan sama, saiz disemak).
 2. Buang dari Mac (ke Trash, boleh pulih) HANYA bila semua ini benar: PERTAMA disambung dan setiap fail ada di sana dengan
    saiz sama, tiada `hold`, dan dah KEEP_DAYS hari sejak `since`, sejak salinan PERTAMA lengkap, sejak fail terbaru diubah,
@@ -21,14 +21,15 @@ log = logging.getLogger("miracikcit")
 HOME = os.path.dirname(os.path.abspath(__file__))
 BASE = os.path.expanduser("~/Desktop/WORK 2026/CLAUDE EDITS")
 DISK = "/Volumes/PERTAMA"
-DEST = os.path.join(DISK, "MIRA/WORK ARCHIVE/WORK 2026", "RAW FOOTAGE")
+DEST = os.path.join(DISK, "WORK 2026", "CLAUDE EDITS")          # 4 Dis 2026 (Mira): satu folder WORK 2026 paling atas PERTAMA
+RAWDEST = os.path.join(DISK, "WORK 2026", "RAW")              # Mac WORK 2026/RAW
 TRASH = os.path.expanduser("~/.Trash")
 STATE = os.path.join(HOME, "rawfoot_state.json")
 KEEP_DAYS = 0                     # 4 Dis 2026 (Mira): "Video RAW lepas je habis edit, pindah ke Pertama" (dulu 30)
 AUTO_TRASH = True                 # Mira setuju 25 Nov 2026: "Ya auto buang"
 EVERY = 600
 VIDEO = (".mp4", ".mov", ".m4v", ".mts", ".avi", ".mkv")
-SKIP_DIR = re.compile(r"^(videos|build|editor|page|render|renders|draft|tmp|VO)$|-(edit|build|draft)$", re.I)
+SKIP_DIR = re.compile(r"^(videos|build|editor|page|render|renders|draft|tmp|VO|FINAL)$|-(edit|build|draft)$", re.I)
 DAY = 86400.0
 
 _busy = threading.Event()
@@ -377,25 +378,26 @@ def inventory(sheet, mounted=None, state=None):
         rows.append({"key": key, "main": key.split("/")[0], "name": key.split("/", 1)[1], "kind": "edit", "n": 0,
                      "size": 0, "disk": len(g), "diskSize": sum(x.get("size", 0) for x in g), "newest": 0})
         seen.add(key)
-    # WORK 2026/RAW: disalin dengan tangan (bila Mira minta) ke PERTAMA › RAW FOOTAGE › RAW › <folder>, susunan sama
+    # WORK 2026/RAW: disalin dengan tangan (bila Mira minta) ke PERTAMA › WORK 2026 › RAW › <folder>, susunan sama
     raw = os.path.join(WORK, "RAW")
     for proj in _subdirs(raw):
         files = _files(os.path.join(raw, proj))
         if files:
-            add("RAW/" + proj, "RAW", proj, "raw", files, os.path.join(DEST, "RAW", proj))
+            add("RAW/" + proj, "RAW", proj, "raw", files, os.path.join(RAWDEST, proj))
             seen.add("RAW/" + proj)
     thd = os.path.join(WORK, "TO HARD DRIVE")
     for proj in _subdirs(thd):
         files = _top_videos(os.path.join(thd, proj))
         if files:
             add("THD/" + proj, "TO HARD DRIVE", proj, "best", files, os.path.join(BEST_DEST, proj))
-    if mounted:                                           # folder dalam PERTAMA › RAW FOOTAGE yang tiada di Mac langsung
-        for main in _subdirs(DEST):
-            for proj in _subdirs(os.path.join(DEST, main)):
+    if mounted:                                           # folder dalam PERTAMA › WORK 2026 yang tiada di Mac langsung
+        pairs = [(m, p, os.path.join(DEST, m, p)) for m in _subdirs(DEST) if m != "00. SIAP POST" for p in _subdirs(os.path.join(DEST, m))]
+        pairs += [("RAW", p, os.path.join(RAWDEST, p)) for p in _subdirs(RAWDEST)]
+        for main, proj, path in pairs:
                 key = main + "/" + proj
-                if key in seen:
+                if key in seen or SKIP_DIR.search(proj):
                     continue
-                files = _files(os.path.join(DEST, main, proj))
+                files = _files(path)
                 if files:
                     rows.append({"key": key, "main": main, "name": proj, "kind": "raw" if main == "RAW" else "edit", "n": 0,
                                  "size": 0, "disk": len(files), "diskSize": sum(f[1] for f in files), "newest": 0})
@@ -441,6 +443,7 @@ def _back(sheet, key):
         st = state.setdefault(key, {})
         src_root, dst_root, todo = os.path.join(DEST, key), os.path.join(BASE, key), []
         for d, dirs, fs in os.walk(src_root):
+            dirs[:] = [x for x in dirs if not x.startswith(".") and not SKIP_DIR.search(x)]   # 4 Dis: FINAL/ kekal di PERTAMA
             for f in fs:
                 if f.startswith(".") or f.endswith(".part") or not f.lower().endswith(VIDEO):
                     continue

@@ -11,10 +11,42 @@
 import json, logging, os, re, shutil, subprocess, sys, threading, time
 
 log = logging.getLogger("transcribe")
-PICKER = os.path.expanduser("~/Desktop/WORK 2026/CLAUDE EDITS/.claude/broll-picker")
-if PICKER not in sys.path:
-    sys.path.insert(0, PICKER)
-import library_sync as LS   # noqa: E402
+
+
+class LS:
+    """4 Dis 2026: pengganti kecil `library_sync` (modul B-Roll Picker, dibuang 3 Dis bersama Picker; sejak tu brlib gagal
+    setiap pusingan: sync/storage, salinan library + klip terbaik ke PERTAMA berhenti). Hanya baca / tulis index.json."""
+    LIB = os.path.expanduser("~/Movies/B-ROLL LIBRARY")
+    IX = os.path.join(LIB, "index.json")
+    _lock = threading.Lock()
+    sheet = None
+
+    @classmethod
+    def load(cls):
+        if not os.path.exists(cls.IX):
+            return {"clips": []}
+        with open(cls.IX) as fh:          # rosak = ralat (jangan timpa index dengan senarai kosong)
+            d = json.load(fh)
+        if not isinstance(d, dict) or not isinstance(d.get("clips"), list):
+            raise ValueError("index.json B-ROLL LIBRARY tak sah")
+        return d
+
+    @classmethod
+    def save(cls, ix):
+        tmp = cls.IX + ".tmp"
+        with open(tmp, "w") as fh:
+            json.dump(ix, fh, ensure_ascii=False)
+        os.replace(tmp, cls.IX)
+
+    @classmethod
+    def call(cls, action, **kw):
+        if cls.sheet is None:
+            raise RuntimeError("tiada sambungan Sheet")
+        return cls.sheet.call(action, **kw)
+
+    @staticmethod
+    def sync_bg():
+        return None   # salinan Drive library diurus Picker dulu; tiada lagi
 
 BR_DATA = os.path.expanduser("~/Library/Application Support/BRollPicker")
 THD = os.path.expanduser("~/Desktop/WORK 2026/TO HARD DRIVE")
@@ -351,6 +383,7 @@ _busy = threading.Event()
 
 
 def quick(sheet):
+    LS.sheet = sheet
     if _busy.is_set():
         return
     def run():

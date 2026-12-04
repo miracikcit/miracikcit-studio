@@ -158,8 +158,12 @@ function storeHome(){const st=S.sync.storage||{},G=1073741824,d=st.disk||null;
     return `<div class="hstor" style="--sc:${col}"><div class="hstt"><b>${n}${note?' · '+note:''}</b><span>${pct}% · ${sz(o.used)} / ${sz(o.total)}</span></div><div class="hstb"><i style="width:${Math.max(2,Math.min(100,pct))}%"></i></div></div>`};
   return `<div class="card glass hpc"><p class="eyebrow" style="margin:0">Storan</p>${rows.map(bar).join('')}</div>`}
 function storeWarnHome(){const st=S.sync.storage||{},G=1073741824;
-  const L=[['PERTAMA',st.disk],['iCloud',st.icloud]].filter(x=>x[1]&&x[1].total&&x[1].used/x[1].total>.85);if(!L.length)return '';
-  return `<div class="banner glass" style="margin-top:14px">${L.map(x=>`<b>${esc(x[0])}</b> ${Math.round(x[1].used/x[1].total*100)}% penuh (${Math.round(x[1].used/G)} / ${Math.round(x[1].total/G)} GB)`).join(' · ')}. Kosongkan sikit.</div>`}
+  const L=[['PERTAMA',st.disk],['iCloud',st.icloud]].filter(x=>x[1]&&x[1].total&&x[1].used/x[1].total>.85);
+  /* 4 Dis 2026 (Mira): amaran bila Mac mini tinggal bawah 30 GB, supaya tak tunggu penuh baru perasan */
+  const m=st.mac,free=m&&m.total?m.total-m.used:null,R=S.sync.rawfoot||{},wait=Object.values(R.folders||{}).filter(f=>f.state==='wait').length;
+  const mac=free!=null&&free<30*G?`<b>Mac mini tinggal ${Math.max(0,Math.round(free/G))} GB.</b> ${!R.mounted?'Sambung PERTAMA supaya footage projek siap edit dapat dipindah.':wait?wait+' projek sedang menunggu dipindah ke PERTAMA.':'Footage projek yang siap edit dipindah ke PERTAMA sendiri; Trash boleh dikosongkan.'}`:'';
+  if(!L.length&&!mac)return '';
+  return `<div class="banner glass" style="margin-top:14px">${mac}${mac&&L.length?'<br>':''}${L.map(x=>`<b>${esc(x[0])}</b> ${Math.round(x[1].used/x[1].total*100)}% penuh (${Math.round(x[1].used/G)} / ${Math.round(x[1].total/G)} GB)`).join(' · ')}${L.length?'. Kosongkan sikit.':''}</div>`}
 function shootHome(){const key=it=>it.sample?it.sample.postBy:String(it.shootDate||'9');const L=byStage('toshoot').sort((a,b)=>key(a).localeCompare(key(b)));
   const row=it=>{const d=it.sample?it.sample.postBy:it.shootDate,left=/^\d{4}-\d\d-\d\d$/.test(String(d||''))?daysTo(d):null;
     const col=left===null?'var(--muted)':left>7?'var(--ok)':left>=3?'var(--warn)':'var(--bad)';
