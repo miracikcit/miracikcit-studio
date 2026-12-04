@@ -1471,3 +1471,13 @@ body.edapp .totop,body:has(#main .edlist) .totop{background:rgba(30,30,40,.9);bo
 .ai-note{width:100%;box-sizing:border-box;font:inherit;font-size:16px}
 .ai-foot{display:flex;flex-direction:column;gap:8px;align-items:stretch;margin:22px 0 10px}.ai-foot .btn{min-height:46px}
 .ai-x:disabled,.ai-hb:disabled{cursor:default;opacity:.7}
+.ai-edb{display:block;text-align:left;border:0;background:none;padding:2px 0;font:inherit;color:inherit;cursor:text;width:100%;border-radius:6px}
+.ai-edb:not(:disabled):hover{background:color-mix(in srgb,#5E7F6E 10%,transparent)}
+.ai-ln.cut .ai-edb{text-decoration:line-through;color:var(--muted)}.ai-ln.off .ai-edb{color:var(--muted)}.ai-ln.off.back .ai-edb{color:var(--ink)}
+.ai-edb em{font-style:normal;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#5E7F6E;margin-left:6px}
+.ai-edw{display:flex;flex-direction:column;gap:6px;margin-top:2px}
+.ai-edt{width:100%;box-sizing:border-box;font:inherit;font-size:16px;border-radius:10px}
+.ai-edw .btns{justify-content:flex-end}
+.ai-edb{min-height:36px;padding:6px 0}
+.ai-hked{padding-left:44px}
+.ai-dt{font-style:normal;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#5E7F6E;margin-left:6px}

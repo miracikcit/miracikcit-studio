@@ -5,7 +5,7 @@
    3) Ayat lapuk (auto ditanda Claude: "terbaru", promosi, CTA lama): boleh pulihkan.  4) Luluskan → Claude terus buat draf.
    Data: doc `aied/<id>` ditulis Claude (`~/MiracikcitTranscribe/aied_seed.py <folder projek>`):
      {name, src, dur, audio:'<drive>~a', imgs:[{k,id,cap,note}], lines:[{s,e,t,off?}], vids:[{k,name,hooks:[i],body:[i],end:[i],vis:{i:teks}}], status}
-   Pilihan Mira: doc `aisel/<id>` {img:{A1:'ok'|'x'}, hook:{V1:i}, cut:{V1:[i]}, pulih:[i], note, status:'lulus'|'', at}. 0 token. */
+   Pilihan Mira: doc `aisel/<id>` {img:{A1:'ok'|'x'}, hook:{V1:i}, cut:{V1:[i]}, pulih:[i], fix:{i:teks betul}, note, status:'lulus'|'', at}. 0 token. */
 const AI_C='#5E7F6E';
 const aiUi=()=>ui.ai||(ui.ai={open:'',v:'V1',lapuk:false});
 const aiList=()=>(S.aied||[]).filter(d=>d&&d.lines&&d.vids).sort((a,b)=>(b.updated||0)-(a.updated||0));
@@ -28,6 +28,15 @@ A.aiPlay=el=>{const d=get('aied',el.dataset.id);if(!d||!d.audio){toast('Audio ti
 window.addEventListener('hashchange',()=>{if(aiAud&&location.hash!=='#aied'){aiAud.pause();aiStop=0;aiPend=null}});
 function aiMark(s){document.querySelectorAll('.ai-play.on').forEach(b=>b.classList.remove('on'));if(s)document.querySelectorAll(`.ai-play[data-s="${s}"]`).forEach(b=>b.classList.add('on'))}
 const aiPlayBtn=(d,l,lab)=>`<button type="button" class="ai-play" data-act="aiPlay" data-id="${d.id}" data-s="${l.s}" data-e="${l.e}" aria-label="${esc(lab||'Dengar ayat')}">${IC.play||'▶'}</button>`;
+
+/* Edit ejaan (4 Dis 2026, Mira): tekan teks ayat → kotak edit → Simpan. Disimpan dalam aisel.fix {i: teks}; teks asal kekal dalam aied. */
+const aiTxt=(s,l,i)=>((s.fix||{})[i])||l.t;
+const aiTxtHtml=(d,s,l,i,ok)=>{const u=aiUi();if(u.ed===i&&!ok)return `<span class="ai-edw"><textarea id="ai-ed-${i}" class="inp ai-edt" rows="3" maxlength="400" aria-label="Betulkan ejaan ayat">${esc(aiTxt(s,l,i))}</textarea><span class="btns"><button type="button" class="btn sm" data-act="aiEdX">Batal</button><button type="button" class="btn sm solid" style="--bc:${AI_C}" data-act="aiEdOk" data-id="${d.id}" data-i="${i}">Simpan</button></span></span>`;
+  const f=(s.fix||{})[i];return `<button type="button" class="ai-edb" data-act="aiEd" data-i="${i}" ${ok?'disabled':''} aria-label="Edit ejaan">${esc(aiTxt(s,l,i))}${f?'<em>diedit</em>':''}</button>`};
+A.aiEd=el=>{const u=aiUi();u.ed=+el.dataset.i;render(true);const t=document.getElementById('ai-ed-'+u.ed);if(t){t.focus();t.setSelectionRange(t.value.length,t.value.length)}};
+A.aiEdX=()=>{aiUi().ed=null;render(true)};
+A.aiEdOk=el=>{const d=get('aied',el.dataset.id);const i=+el.dataset.i;const t=document.getElementById('ai-ed-'+i);if(!d||!t)return;const s=aiSel(d.id);if(s.status==='lulus')return;
+  const v=t.value.replace(/\s+/g,' ').trim().slice(0,400);s.fix=s.fix||{};if(!v||v===d.lines[i].t)delete s.fix[i];else s.fix[i]=v;aiUi().ed=null;aiSave(s);toast('Ejaan disimpan')};
 
 /* Tindakan pilihan */
 A.aiOpen=el=>{const u=aiUi();u.open=el.dataset.id||'';u.v='V1';u.lapuk=false;render(true);window.scrollTo(0,0)};
@@ -72,7 +81,7 @@ function aiDetail(d){const u=aiUi(),s=aiSel(d.id),ok=s.status==='lulus',L=d.line
   const body=v.body.filter(i=>i!==hk),keep=[hk].concat(body.filter(i=>!cut.includes(i)),v.end.filter(i=>!cut.includes(i)));
   const dup=aiDupHook(d,s);
   const row=(i,isEnd)=>{const l=L[i],x=cut.includes(i),vis=(v.vis||{})[i];
-    return `<div class="ai-ln${x?' cut':''}">${aiPlayBtn(d,l)}<span class="ai-tx"><time>${aiFmt(l.s)}</time><span>${esc(l.t)}</span>${vis?`<small>${esc(vis)}</small>`:''}</span>
+    return `<div class="ai-ln${x?' cut':''}">${aiPlayBtn(d,l)}<span class="ai-tx"><time>${aiFmt(l.s)}</time>${aiTxtHtml(d,s,l,i,ok||x)}${vis?`<small>${esc(vis)}</small>`:''}</span>
      <button type="button" class="ai-x" data-act="aiCut" data-id="${d.id}" data-v="${v.k}" data-i="${i}" ${ok?'disabled':''} aria-label="${x?'Pulihkan ayat':'Buang ayat'}">${x?'↺':IC.x}</button></div>`};
   const off=L.map((l,i)=>[l,i]).filter(([l])=>l.off);
   return `<div class="head"><div><p class="eyebrow"><button type="button" class="ai-bk" data-act="aiBack">‹ AI EDITOR</button></p><h1>${esc(d.name)}</h1></div>
@@ -89,9 +98,9 @@ function aiDetail(d){const u=aiUi(),s=aiSel(d.id),ok=s.status==='lulus',L=d.line
    <div class="card glass ai-v" style="--c:${AI_C}">
     <div class="rowh"><b class="ai-vn">${esc(v.k)} · ${esc(v.name)}</b><span class="meta">~${Math.round(dur(keep))} s</span></div>
     <p class="ai-sub">Pilih hook</p>
-    ${v.hooks.map(i=>{const l=L[i],on=i===hk;return `<div class="ai-hk${on?' on':''}">${aiPlayBtn(d,l,'Dengar hook')}<button type="button" class="ai-hb" data-act="aiHook" data-id="${d.id}" data-v="${v.k}" data-i="${i}" ${ok?'disabled':''} aria-pressed="${on}"><span class="ai-rd"></span>${esc(l.t)}</button></div>`}).join('')}
+    ${v.hooks.map(i=>{const l=L[i],on=i===hk;return `<div class="ai-hk${on?' on':''}">${aiPlayBtn(d,l,'Dengar hook')}<button type="button" class="ai-hb" data-act="aiHook" data-id="${d.id}" data-v="${v.k}" data-i="${i}" ${ok?'disabled':''} aria-pressed="${on}"><span class="ai-rd"></span>${esc(aiTxt(s,l,i))}${(s.fix||{})[i]?'<em class="ai-dt">diedit</em>':''}</button>${on&&!ok?`<button type="button" class="ai-x" data-act="aiEd" data-i="${i}" aria-label="Edit ejaan hook">✎</button>`:''}</div>${on&&u.ed===i&&!ok?`<div class="ai-hked">${aiTxtHtml(d,s,l,i,ok)}</div>`:''}`}).join('')}
     ${dup&&dup.includes(v.k)?`<p class="ai-warn">${esc(dup[0])} dan ${esc(dup[1])} guna hook yang sama.</p>`:''}
-    <p class="ai-sub">Isi · tekan ✕ untuk buang ayat</p>
+    <p class="ai-sub">Isi · tekan ayat untuk betulkan ejaan, ✕ untuk buang</p>
     ${body.map(i=>row(i)).join('')}
     <p class="ai-sub">Penutup</p>
     ${v.end.map(i=>row(i,1)).join('')}
@@ -99,7 +108,7 @@ function aiDetail(d){const u=aiUi(),s=aiSel(d.id),ok=s.status==='lulus',L=d.line
 
   <section class="ai-sec"><button type="button" class="ai-h ai-tg" data-act="aiLapuk" aria-expanded="${u.lapuk}">3 · Ayat lapuk dibuang (${off.length}) <span>${u.lapuk?'Tutup':'Lihat'}</span></button>
    ${u.lapuk?`<p class="meta">Claude buang ayat "terbaru", promosi dan CTA lama. Tekan Pulih kalau kau nak ayat tu masuk semula; Claude letak dalam video yang sesuai masa buat draf.</p>
-   ${off.map(([l,i])=>{const p=(s.pulih||[]).includes(i);return `<div class="ai-ln off${p?' back':''}">${aiPlayBtn(d,l)}<span class="ai-tx"><time>${aiFmt(l.s)}</time><span>${esc(l.t)}</span><small>${esc(l.off)}</small></span>
+   ${off.map(([l,i])=>{const p=(s.pulih||[]).includes(i);return `<div class="ai-ln off${p?' back':''}">${aiPlayBtn(d,l)}<span class="ai-tx"><time>${aiFmt(l.s)}</time>${aiTxtHtml(d,s,l,i,ok)}<small>${esc(l.off)}</small></span>
     <button type="button" class="btn sm${p?' solid':''}" style="--bc:${AI_C}" data-act="aiPulih" data-id="${d.id}" data-i="${i}" ${ok?'disabled':''}>${p?'Dipulih':'Pulih'}</button></div>`}).join('')}`:''}</section>
 
   <section class="ai-sec"><h3 class="ai-h">Nota untuk Claude</h3>
