@@ -24,6 +24,8 @@ function todoList(){const td=ymd(new Date()),L=[];
   /* dah dipindah keluar dari Shoot hari ni = ditanda siap */
   try{S.items.filter(it=>it.shootDate===td&&it.stage!=='ideas').forEach(it=>add({k:'shoot',title:'Shoot '+(it.title||'video'),sub:isJob(it)?'Job':'Creative',done:it.stage!=='toshoot',
     go:'to-shoot',tab:isJob(it)?'job':'creative',ids:['tsc-'+it.id]}))}catch(e){}
+  /* 4 Dis: app Editor tak boleh baca Sheet, jadi senarai sample yang deadline dah selesai (smpMet) disimpan dalam sync/smpmet; ditulis hanya bila berubah dan Sheet dah dimuat */
+  try{if(sheetView()&&S.items.length){const ids=S.items.filter(it=>it.sample&&it.sample.postBy&&!it.sample.done&&smpMet(it)).map(it=>it.id).sort().join(',');if(localStorage.getItem('ms:smpmet')!==ids){localStorage.setItem('ms:smpmet',ids);saveDoc('sync/smpmet',{ids:ids?ids.split(','):[],at:Date.now()})}}}catch(e){}
   /* 5. Deadline hari ni / lewat: akhir post sample, tarikh paid job (kad Projects) */
   /* satu video produk dah post = deadline selesai, tak masuk (smpMet, sample.js) */
   try{S.items.filter(it=>it.sample&&it.sample.postBy&&it.sample.postBy<=td&&!smpMet(it)).sort((a,b)=>a.sample.postBy.localeCompare(b.sample.postBy)).forEach(it=>{const late=it.sample.postBy<td;

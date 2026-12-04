@@ -101,7 +101,7 @@
   const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   const daysTo = s => Math.round((new Date(s + 'T00:00:00') - new Date(ymd(new Date()) + 'T00:00:00')) / 864e5);
   const STG = { toshoot: 'Belum shoot', shot: 'Dah shoot', toedit: 'Dalam edit', ready: 'Tunggu post' };
-  function dues() { return (T.items || []).filter(it => it && it.sample && it.sample.postBy && !it.sample.done && !it.hidden && STG[it.stage]).map(it => ({ it, left: daysTo(it.sample.postBy) })).filter(x => x.left <= 3 && x.left > -60).sort((a, b) => a.left - b.left); }
+  function dues() { return (T.items || []).filter(it => it && it.sample && it.sample.postBy && !it.sample.done && !((T.smpmet || {}).ids || []).includes(it.id) && !it.hidden && STG[it.stage]).map(it => ({ it, left: daysTo(it.sample.postBy) })).filter(x => x.left <= 3 && x.left > -60).sort((a, b) => a.left - b.left); }
   function dueGo(it) { const n = nrm(it.title || ''), hit = t => { const m = nrm(t || ''); return m.length >= 4 && n.length >= 4 && (m.includes(n) || n.includes(m) || m.includes(n.slice(0, 8))); };
     const pw = T.edpwa.find(e => !e.hidden && e.final !== 'siap' && e.status !== 'error' && hit(String(e.title || '').replace(/^Edit\s+/i, '').split(' · ')[0])); if (pw) return './?v=' + encodeURIComponent(pw.id);
     const sb = (T.sb || []).find(d => d && d.v && !d.hidden && (d.item === it.id || hit(d.name) || hit(d.title))) || (T.tracker || []).find(e => hit(e.name) && /storyboard|lulus/i.test(e.status || '')); return sb ? '#sb/' + sb.id : ''; }
@@ -196,6 +196,7 @@
       const col = (name, key) => db.collection(name).onSnapshot(snap => { T[key] = snap.docs.map(d => Object.assign({}, d.data(), { id: d.id })); if (name === 'edpwa') T.loaded = true; render(); });
       col('edpwa', 'edpwa'); col('editor', 'tracker'); col('sb', 'sb'); col('sbsel', 'sbsel'); col('items', 'items'); col('ftap', 'ftap'); col('ftsel', 'ftsel'); col('anim', 'anim'); col('animsel', 'animsel');
       db.doc('settings/animgaya').onSnapshot(s => { T.animgaya = s.exists ? s.data() : {}; render(); });
+      db.doc('sync/smpmet').onSnapshot(s => { T.smpmet = s.exists ? s.data() : null; render(); });   /* 4 Dis: deadline selesai (Studio kira dari Sheet) */
       db.doc('sync/edextra').onSnapshot(s => { T.extra = s.exists ? s.data() : null; render(); });
       setInterval(() => { if (Object.values((T.extra || {}).items || {}).some(e => e && e.status === 'proses') && document.visibilityState === 'visible' && !T.nw && !T.menu) render(); }, 5000);
       db.doc('sync/toedit').onSnapshot(s => { T.toedit = s.exists ? s.data() : null; if ((T.nw && T.nw.src === 'mac') || T.view === 'ft') render(); });
