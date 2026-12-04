@@ -24,7 +24,7 @@ DISK = "/Volumes/PERTAMA"
 DEST = os.path.join(DISK, "MIRA/WORK ARCHIVE/WORK 2026", "RAW FOOTAGE")
 TRASH = os.path.expanduser("~/.Trash")
 STATE = os.path.join(HOME, "rawfoot_state.json")
-KEEP_DAYS = 30
+KEEP_DAYS = 0                     # 4 Dis 2026 (Mira): "Video RAW lepas je habis edit, pindah ke Pertama" (dulu 30)
 AUTO_TRASH = True                 # Mira setuju 25 Nov 2026: "Ya auto buang"
 EVERY = 600
 VIDEO = (".mp4", ".mov", ".m4v", ".mts", ".avi", ".mkv")
@@ -128,6 +128,76 @@ def _trash_all(key, files):
     return gone, box
 
 
+# ---------- Fail kerja Claude (4 Dis 2026, Mira: "Buang ke Trash" bila video dah post) ----------
+WORK_DIR = re.compile(r"^(build|editor|page|render|renders)$|-(edit|build)$", re.I)
+BACK_DAYS = 7      # raw yang disalin balik (edit semula) kekal di Mac sekurang-kurangnya 7 hari
+NEW_DAYS = 1       # fail video yang baru masuk folder (mtime) tak dibuang dalam 1 hari pertama
+
+
+def _norm(t):
+    return re.sub(r"[^a-z0-9]", "", str(t or "").lower())
+
+
+def _pj_keys(d):
+    """Kunci projek dari project.json dalam folder (sampai 2 tingkat ke bawah)."""
+    import posted
+    keys = set()
+    for r, ds, fs in os.walk(d):
+        if os.path.relpath(r, d).count(os.sep) >= 2:
+            ds[:] = []
+        if "project.json" in fs:
+            keys.add(posted.proj_of_project(os.path.join(r, "project.json")))
+    return keys
+
+
+def work_dirs(key):
+    """Folder kerja Claude untuk satu projek (Codex 4 Dis: mesti TERBUKTI milik projek ni):
+    - dalam folder projek: build / editor / page / render(s) / *-edit / *-build;
+    - <folder utama>/videos/<x>: hanya bila SEMUA project.json di dalamnya menunjuk ke projek ni.
+    Footage, VO, gambar, nota dan fail Mira lain TAK disentuh. Tak pasti = simpan."""
+    main, name = key.split("/", 1)
+    root = os.path.join(BASE, key)
+    out = []
+    if os.path.isdir(root):
+        out += [os.path.join(root, d) for d in sorted(os.listdir(root))
+                if WORK_DIR.search(d) and os.path.isdir(os.path.join(root, d)) and not os.path.islink(os.path.join(root, d))]
+    vids = os.path.join(BASE, main, "videos")
+    if os.path.isdir(vids):
+        for d in sorted(os.listdir(vids)):
+            dp = os.path.join(vids, d)
+            if os.path.isdir(dp) and not os.path.islink(dp) and _pj_keys(dp) == {key}:
+                out.append(dp)
+    return out
+
+
+def _finals_left(key):
+    """Video final projek ni yang masih dalam 00. SIAP POST (belum post + pindah ke PERTAMA)."""
+    try:
+        import posted
+        src = posted.SRC
+        return [n for n in os.listdir(src) if n.lower().endswith(VIDEO) and posted.proj_of(n) == key]
+    except Exception:
+        return ["?"]
+
+
+def _trash_work(key):
+    dirs = work_dirs(key)
+    if not dirs:
+        return 0, None
+    box = tempfile.mkdtemp(prefix="Kerja Claude " + key.split("/")[1] + time.strftime(" %Y-%m-%d %H.%M.%S "), dir=TRASH)
+    size = 0
+    for d in dirs:
+        for r, _, fs in os.walk(d):
+            for f in fs:
+                try:
+                    size += os.path.getsize(os.path.join(r, f))
+                except OSError:
+                    pass
+        dst = os.path.join(box, os.path.basename(os.path.dirname(d)) + " - " + os.path.basename(d))
+        shutil.move(d, dst)
+    return size, box
+
+
 def _put(sheet, folders, mounted):
     now = int(time.time() * 1000)
     sheet.call("dset", path="sync/rawfoot", data={"folders": folders, "keepDays": KEEP_DAYS, "mounted": mounted, "auto": AUTO_TRASH,
@@ -179,6 +249,10 @@ def scan(sheet, plan=None):
         since = float(pe.get("since") or 0) / 1000.0
         ref = max([since, st.get("backAt", 0) / 1000.0, st.get("fullAt", 0) / 1000.0] + [f[2] for f in files])
         left = KEEP_DAYS - (now - ref) / DAY
+        if st.get("backAt"):        # disalin balik untuk edit semula: tahan BACK_DAYS
+            left = max(left, BACK_DAYS - (now - st["backAt"] / 1000.0) / DAY)
+        if files:                   # klip baru masuk: tahan NEW_DAYS (pelan Studio mungkin belum tahu)
+            left = max(left, NEW_DAYS - (now - max(f[2] for f in files)) / DAY)
         hold = bool(pe.get("hold"))
         gone = st.get("gone") or []
         cond = "hd" if full else "wait" if files else "hdonly" if gone else "none"
@@ -191,6 +265,14 @@ def scan(sheet, plan=None):
                 gone, files, n, size, cond = st["gone"], [], 0, 0, "hdonly"
             except Exception as e:
                 log.warning("Raw footage %s tak dibuang: %s", key, e)
+        if cond == "hdonly" and not hold and not st.get("workAt") and not _finals_left(key):
+            try:
+                wsz, wbox = _trash_work(key)
+                st["workAt"] = int(now * 1000)
+                if wbox:
+                    log.info("Fail kerja Claude %s ke Trash (%.1f GB): %s", key, wsz / 1e9, wbox)
+            except Exception as e:
+                log.warning("Fail kerja Claude %s tak dibuang: %s", key, e)
         out[key] = {"n": n, "size": size, "disk": disk if files else len(gone), "state": cond, "left": max(0, int(left + 0.999)) if files else 0,
                     "hold": hold, "since": int(since * 1000), "gone": len(gone), "goneSize": sum(g.get("size", 0) for g in gone),
                     "trashedAt": st.get("trashedAt") or 0, "names": (pe.get("names") or [])[:12]}

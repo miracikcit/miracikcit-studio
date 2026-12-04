@@ -54,7 +54,7 @@ function ftAllView(){const I=S.sync.footinv;if(!I)return `<div class="card glass
   return `<div class="card glass"><p class="eyebrow" style="margin:0 0 4px">Kedudukan footage ${tok(0)}</p>
     <p class="meta" style="margin:0"><b>${gb(onMac)||'0 MB'}</b> footage dalam Mac · <b style="color:#5A8FB5">${gb(safe)||'0 MB'}</b> dah selamat dalam PERTAMA · <b style="color:var(--warn)">${gb(only)||'0 MB'}</b> dalam Mac sahaja${hdOnly?` · ${gb(hdOnly)} dalam PERTAMA sahaja`:''}</p>${bar}
     ${ftMeter('Mac mini',m)}${ftMeter('PERTAMA',d)}
-    <p class="meta" style="margin:8px 0 0;font-size:11px">PERTAMA ${I.mounted?'disambung':'<span style="color:var(--warn)">tak bersambung</span>'} · dikemaskini ${ago(I.updated||0)}. Footage projek disalin ke PERTAMA sendiri bila SEMUA videonya dah published, kemudian keluar dari Mac 30 hari selepas tu.</p></div>
+    <p class="meta" style="margin:8px 0 0;font-size:11px">PERTAMA ${I.mounted?'disambung':'<span style="color:var(--warn)">tak bersambung</span>'} · dikemaskini ${ago(I.updated||0)}. Footage projek pindah ke PERTAMA sendiri sebaik SEMUA videonya siap render final (folder sama macam Mac). Video final pindah 7 hari lepas Settled.</p></div>
     <div class="seg" style="margin:14px 0 4px;max-width:100%;overflow-x:auto">${fb('semua','Semua · '+rows.length)}${fb('mac','Mac sahaja')}${fb('both','Mac + PERTAMA')}${fb('hd','PERTAMA sahaja')}</div>
     <div class="card glass">${pick.map(row).join('')||'<p class="meta" style="margin:0">Tiada folder dalam senarai ni.</p>'}</div>`}
 A.ftAll=el=>{ui.ftAll=el.dataset.x;render(true)};

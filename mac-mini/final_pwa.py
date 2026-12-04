@@ -1,0 +1,452 @@
+#!/usr/bin/env python3
+"""FINAL PWA tanpa sesi Claude (26 Nov 2026): butang UPLOAD / RENDER ALL final dalam Editor PWA.
+
+Langkah sama macam prompt FINAL PWA lama dalam worker.run_ed_send, tapi dibuat oleh skrip (deterministik):
+  1. baca edit setiap part dari Studio (edx/...~edits~current atau ~pN, cantum _c)          finPct 15
+  2. render_draft.py <project> edits.json <build> --final <Nama>.mp4, satu demi satu         15 -> 70
+  3. salin ke 00. SIAP POST (nama baru, tak tindih) + sahkan dengan ffprobe               75
+  4. caption: Claude Opus 5.5 effort low, sekali setiap video, JSON {"caption"}; format disemak 80
+  5. Sheet CONTENT 2026 (PALING AKHIR selepas fail disahkan): PRODUCTS melalui product_add
+     (logik Apps Script sedia ada), NON PRODUCT B nama + C caption                            88
+  6. Studio: edpwa/<id> final siap + scan; pindah fail asal (mv, tak tindih, tambah " 2");
+     folder 28: scan B-roll Picker                                                            95
+  7. kemas: build ke Trash; finStatus siap                                                    100
+Gagal di mana-mana langkah: finStatus error + sebab, BERHENTI (Sheet tak ditulis separuh).
+Storyboard artifact tak boleh dipadam oleh skrip (tiada API): diberitahu dalam finStep / log.
+
+Dipanggil worker.run_ed_send bila cfg "final_mode" = "script". Uji:
+  python3 final_pwa.py <vid> --dry-run --payload '<json>' [--project <salinan project.json>] --out <folder scratchpad>
+Dry-run: render sebenar ke --out, tapi Sheet / Studio / pindah fail hanya DICETAK.
+"""
+import argparse, json, os, re, shutil, subprocess, sys, time, urllib.request
+
+HOME = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.expanduser("~/Desktop/WORK 2026/CLAUDE EDITS")
+TOPOST = os.path.join(ROOT, "00. SIAP POST")
+RENDER = os.path.expanduser("~/.claude/assets/reel-page-template/render_draft.py")
+_FULL = "/opt/homebrew/opt/ffmpeg-full/bin/ffprobe"
+FFPROBE = _FULL if os.path.exists(_FULL) else (shutil.which("ffprobe") or "ffprobe")
+CAP_MODEL, CAP_EFFORT = "claude-opus-5-5", "low"
+SHOP_TAGS = ["#shopeemy", "#shopeeaffiliatesmy", "#shopeelagimurah", "@shopee_my", "@shopeeaffiliates_my"]
+BROLL = "http://127.0.0.1:8787/api/scan"
+
+CAP_PROMPT = """Tulis CAPTION media sosial (TikTok / IG / FB) untuk satu video @miracikcit. Balas JSON sahaja: {{"caption":"..."}}
+
+Jenis: {jenis}
+{prod}Tajuk video: {title}
+Hook dalam video: {hook}
+Transkrip ringkas: {trans}
+
+FORMAT (wajib tepat, guna \\n untuk baris baru):
+baris 1: ayat hook santai dengan 1 emoji
+baris 2: ayat kedua (cerita / sebab, konkrit)
+baris 3: kosong
+baris 4 (TERAKHIR): {tagline}
+Tiada hashtag lain dalam badan. Tiada baris lain.
+
+SUARA Mira: rojak Melayu-English santai, cerita diri sendiri ("aku" untuk gadget / tech; "I" / "saya" / "Mira" untuk rumah, keluarga, kesihatan).
+Tiada "anda", tiada "kita" gaya penceramah, tiada Melayu formal (sememangnya, justeru), tiada English AI (unlock, game-changer, must-have),
+tiada moral atau soalan penutup, tiada em dash, tak salesy.
+PERATURAN TIKTOK SHOP: tiada tuntutan perubatan / kesihatan (sembuh, rawat, ubat, kurus), tiada harga, diskaun atau "percuma",
+tiada perbandingan dengan jenama lain, tiada kata mutlak (terbaik, paling, 100%, dijamin), jangan salin ayat transkrip bulat-bulat.
+{banned}"""
+
+
+class Stop(Exception):
+    """Berhenti dengan sebab ringkas (masuk finStep)."""
+
+
+def nrm(x):
+    return re.sub(r"[^a-z0-9]", "", str(x or "").lower())
+
+
+def short_title(t):
+    """'Edit TANAM POKOK PART 1 · JOM TANAM...' -> 'TANAM POKOK PART 1'"""
+    t = re.sub(r"^\s*edit\s+", "", str(t or ""), flags=re.I).split("·")[0].strip()
+    return re.sub(r"\s+", " ", t).upper()
+
+
+def token(name):
+    """Perkataan pertama nama fail final: dua perkataan pertama, CamelCase (singkatan kekal huruf besar)."""
+    ws = [w for w in re.split(r"[^A-Za-z0-9]+", str(name or "")) if w][:2]
+    return "".join(w if (len(w) <= 3 and w.isupper()) else w[:1].upper() + w[1:].lower() for w in ws) or "Video"
+
+
+class Final:
+    def __init__(self, sheet, cfg, worker, vid, inp, dry=False, project=None, out=None):
+        self.sheet, self.cfg, self.w, self.vid, self.inp, self.dry = sheet, cfg, worker, vid, inp, dry
+        self.pay = inp.get("payload") or {}
+        self.project_override = project
+        self.out = out or os.path.join(HOME, "ed_final", vid)
+        self.usage = []
+        self.plan = []          # dry-run: apa yang akan ditulis
+
+    # ------------------------------------------------------------ utiliti
+    def say(self, *a):
+        print(*a, flush=True)
+        self.w.log.info("FINAL %s: %s", self.vid, " ".join(str(x) for x in a))
+
+    def step(self, pct, msg, **kw):
+        self.say(f"[{pct}%] {msg}")
+        if self.dry:
+            return
+        self.w._fin(self.sheet, self.vid, finPct=int(pct), finStep=msg, **kw)
+
+    def get(self, path):
+        return self.sheet.call("dget", path=path).get("doc")
+
+    # ------------------------------------------------------------ 1. edit
+    def parts(self):
+        multi = self.pay.get("action") == "render-all"
+        total = int(self.pay.get("total") or 1)
+        me = self.get("edpwa/" + self.vid) or {}
+        if not multi:
+            out = [(self.vid, me.get("project"), "edx/%s~edits~current" % self.vid)]
+        elif self.pay.get("combined"):
+            out = [(self.vid, me.get("project"), "edx/%s~edits~p%d" % (self.vid, k)) for k in range(1, total + 1)]
+        else:
+            out = []
+            for e in self.pay.get("editors") or []:
+                eid = re.sub(r"[^a-z0-9-]", "", str(e.get("vid") if isinstance(e, dict) else e).split("/")[-1].lower())
+                d = self.get("edpwa/" + eid) if eid else None
+                if not d or not d.get("project"):
+                    raise Stop("Part tak dikenali: %s" % str(e)[:40])
+                out.append((eid, d["project"], "edx/%s~edits~current" % eid))
+        if len(out) != total:
+            raise Stop("Bilangan part %d, dijangka %d" % (len(out), total))
+        res = []
+        for k, (pv, proj, ep) in enumerate(out, 1):
+            if not proj or not os.path.isfile(proj):
+                raise Stop("project.json part %d tiada" % k)
+            ed = self.get(ep)
+            if ed and ed.get("_c"):
+                ed = json.loads("".join((self.get("%s~c%d" % (ep, i)) or {}).get("s", "") for i in range(int(ed["_c"]))))
+            if not ed:
+                raise Stop("Edit part %d tiada dalam Studio (%s)" % (k, ep))
+            title = (self.get("edpwa/" + pv) or {}).get("title") or self.inp.get("title") or pv
+            res.append({"k": k, "vid": pv, "project": proj, "edits": ed, "title": title})
+        if self.dry and self.project_override:
+            if len(res) != 1:
+                raise Stop("--project hanya untuk satu part")
+            res[0]["render_project"] = self.project_override
+        return res
+
+    # ------------------------------------------------------------ nama fail
+    def names(self, parts, product):
+        os.makedirs(TOPOST, exist_ok=True)
+        taken = {f.lower() for f in os.listdir(TOPOST)}
+        out = []
+        for p in parts:
+            tok = token(product if product else short_title(p["title"]))
+            n = p["k"] if len(parts) > 1 else 1
+            while f"{tok}_{n}.mp4".lower() in taken:
+                n += 1
+            nm = f"{tok}_{n}.mp4"
+            taken.add(nm.lower())
+            out.append(nm)
+        return out
+
+    # ------------------------------------------------------------ 2-3. render + sahkan
+    def probe(self, path):
+        r = subprocess.run([FFPROBE, "-v", "error", "-print_format", "json", "-show_streams", "-show_format", path],
+                           capture_output=True, text=True, timeout=60)
+        try:
+            j = json.loads(r.stdout or "{}")
+        except Exception:
+            j = {}
+        v = next((s for s in j.get("streams", []) if s.get("codec_type") == "video"), None)
+        dur = float((j.get("format") or {}).get("duration") or 0)
+        if r.returncode or not v or dur < 1:
+            raise Stop("Fail final rosak: %s" % os.path.basename(path))
+        return {"dur": round(dur, 1), "w": v.get("width"), "h": v.get("height"),
+                "audio": any(s.get("codec_type") == "audio" for s in j.get("streams", [])), "mb": round(os.path.getsize(path) / 1e6, 1)}
+
+    def render(self, p, name, k, T):
+        build = os.path.join(self.out, "p%d" % p["k"])
+        shutil.rmtree(build, ignore_errors=True)
+        os.makedirs(build, exist_ok=True)
+        ef = os.path.join(build, "edits.json")
+        json.dump(p["edits"], open(ef, "w"), ensure_ascii=False)
+        env = dict(os.environ, PATH="/opt/homebrew/bin:/usr/local/bin:" + os.environ.get("PATH", ""))
+        self.step(15 + 55 * (k - 1) / T, "Render part %d daripada %d: %s" % (k, T, name))
+        r = subprocess.run([sys.executable, RENDER, p.get("render_project") or p["project"], ef, build, "--final", name],
+                           capture_output=True, text=True, timeout=5400, env=env)
+        mp4 = os.path.join(build, "hf_final", "renders", name)
+        open(os.path.join(build, "render.log"), "w").write((r.stdout or "") + "\n--- stderr\n" + (r.stderr or ""))
+        if r.returncode != 0 or not os.path.isfile(mp4):
+            last = ((r.stderr or r.stdout or "").strip().splitlines() or ["?"])[-1][:120]
+            raise Stop("Render part %d gagal: %s" % (k, last))
+        if not self.dry:   # belajar gaya edit akhir Mira (27 Nov 2026, 0 token)
+            try:
+                subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "learn_edits.py"), p["project"], ef,
+                                "--kind", "final", "--vid", p["vid"]], capture_output=True, timeout=60)
+            except Exception:
+                pass
+        return mp4
+
+    # ------------------------------------------------------------ 4. caption
+    def transcript(self, proj):
+        try:
+            P = json.load(open(proj))
+            w = P.get("words")
+            if isinstance(w, str):
+                w = json.load(open(os.path.join(os.path.dirname(proj), w)))
+            if isinstance(w, dict):
+                w = w.get("words")
+            txt = " ".join(str(x.get("t", "")) for x in (w or []) if isinstance(x, dict) and not x.get("cut"))
+            return re.sub(r"\s+(-)", r"\1", txt)[:700], P.get("hook") or ""
+        except Exception:
+            return "", ""
+
+    def banned(self, proj):
+        d = os.path.dirname(proj)
+        for _ in range(3):
+            f = os.path.join(d, "sb.json")
+            if os.path.isfile(f):
+                try:
+                    return [str(x) for x in (json.load(open(f)).get("banned") or []) if str(x).strip()]
+                except Exception:
+                    return []
+            d = os.path.dirname(d)
+        return []
+
+    def check_caption(self, cap, product, ban):
+        lines = cap.strip("\n").split("\n")
+        tags = lines[-1].split() if lines else []
+        if len(lines) < 4 or lines[-2].strip() != "" or not tags:
+            return "mesti 4 baris: hook, ayat kedua, baris kosong, baris hashtag"
+        if any("#" in l for l in lines[:-1]):
+            return "hashtag hanya pada baris terakhir"
+        if product:
+            if len(tags) != 7 or not all(t.startswith("#") for t in tags[:2]) or tags[2:] != SHOP_TAGS:
+                return "baris terakhir mesti #Produk #Kategori " + " ".join(SHOP_TAGS)
+        elif len(tags) != 2 or not all(t.startswith("#") for t in tags):
+            return "baris terakhir mesti 2 hashtag sahaja"
+        low = cap.lower()
+        hit = [b for b in ban if b.lower() in low]
+        if hit:
+            return "ada perkataan JANGAN SEBUT: " + ", ".join(hit)
+        return ""
+
+    def caption(self, p, product):
+        import gaya
+        trans, hook = self.transcript(p["project"])
+        ban = self.banned(p["project"])
+        tagline = ("#<Produk tanpa jarak> #<Kategori> " + " ".join(SHOP_TAGS)) if product else "#<Topik> #<Topik2> (2 hashtag sahaja)"
+        prompt = CAP_PROMPT.format(jenis="produk (affiliate)" if product else "bukan produk (creative / vlog)",
+                                   prod=f"Produk: {product}\n" if product else "", title=short_title(p["title"]), hook=hook or "-",
+                                   trans=trans or "-", tagline=tagline,
+                                   banned=("JANGAN SEBUT: " + ", ".join(ban)) if ban else "")
+        why = ""
+        for _ in range(2):
+            q = prompt + (f"\n\nCubaan tadi ditolak: {why}. Betulkan." if why else "")
+            card, usage = gaya._ask(self.cfg, self.w, self.out, q, read=False, model=self.cfg.get("caption_model", CAP_MODEL),
+                                    effort=self.cfg.get("caption_effort", CAP_EFFORT))
+            self.usage.append(usage)
+            cap = str(card.get("caption") or "").replace("\r", "").strip()
+            why = self.check_caption(cap, bool(product), ban)
+            if not why:
+                return cap
+        raise Stop("Caption tak lulus semakan: " + why)
+
+    # ------------------------------------------------------------ 5. Sheet
+    def sheet_plan(self, product, rows):
+        """rows: [(nama video, caption)]. Pulang senarai tindakan; tiada tulis di sini."""
+        if product:
+            vals = self.sheet.call("get_values", range="PRODUCTS!A1:T400")["payload"]["values"]
+            groups = [(i + 1, str(r[1]).strip()) for i, r in enumerate(vals) if i >= 4 and len(r) > 3 and str(r[3]).strip() != ""]
+            exact = [g for g in groups if nrm(g[1]) == nrm(product)]
+            near = exact or [g for g in groups if nrm(g[1]) and (nrm(g[1]).startswith(nrm(product)) or nrm(product).startswith(nrm(g[1])))]
+            if len(near) > 1:
+                raise Stop("Nama produk samar dalam Sheet: " + ", ".join(g[1] for g in near[:3]))
+            start = near[0][0] if near else None
+            acts = []
+            for i, (_, cap) in enumerate(rows):
+                acts.append({"op": "product_add", "start": start, "name": product, "caption": cap,
+                             "info": (f"tambah VID di bawah produk baris {start} ({near[0][1]})" if start else
+                                      "produk BARU di hujung tab (2 baris, format disalin)" if i == 0 else "tambah VID di bawah produk baru")})
+            return acts
+        vals = self.sheet.call("get_values", range="'NON PRODUCT'!A1:C300")["payload"]["values"]
+        last, lastno = 4, 0
+        for i, r in enumerate(vals):
+            if i >= 4 and len(r) > 1 and str(r[1]).strip():
+                last = i + 1
+                lastno = int(r[0]) if str(r[0]).strip().isdigit() else lastno
+        acts = []
+        for i, (nm, cap) in enumerate(rows):
+            row = last + 1 + i
+            acts.append({"op": "update_values", "range": f"'NON PRODUCT'!A{row}:C{row}",
+                         "values": [[str(lastno + 1 + i) if lastno else "", nm, cap]], "info": f"baris {row}"})
+        return acts
+
+    def sheet_write(self, acts):
+        done = []
+        new_start = None
+        for a in acts:
+            if a["op"] == "product_add":
+                kw = {"caption": a["caption"]}
+                st = a["start"] or new_start
+                if st:
+                    kw["start"] = st
+                else:
+                    kw["name"] = a["name"]
+                r = self.sheet.call("product_add", **kw)
+                if not r.get("ok"):
+                    raise Stop("Sheet PRODUCTS gagal: " + str(r.get("error"))[:80])
+                if not st:
+                    new_start = r.get("row")
+                done.append("PRODUCTS baris %s (VID %s)" % (r.get("row"), r.get("vid")))
+            else:
+                self.sheet.call("update_values", range=a["range"], values=a["values"])
+                done.append("NON PRODUCT " + a["info"])
+        return done
+
+    # ------------------------------------------------------------ 6. fail asal
+    def src_folder(self, proj):
+        rel = os.path.relpath(proj, ROOT)
+        bits = rel.split(os.sep)
+        if rel.startswith("..") or len(bits) < 3:
+            return None
+        return os.path.join(ROOT, bits[0], bits[1])
+
+    def move_plan(self, parts):
+        if not str(self.pay.get("failAsal") or "").startswith("pindah") or not self.pay.get("srcTo"):
+            return []
+        to = os.path.join(ROOT, os.path.basename(str(self.pay["srcTo"])))
+        if not os.path.isdir(to):
+            raise Stop("Folder pindah tiada: " + os.path.basename(to))
+        out = []
+        for f in dict.fromkeys(self.src_folder(p["project"]) for p in parts):
+            if not f or not os.path.isdir(f) or os.path.dirname(f) == to:
+                continue
+            dest, n = os.path.join(to, os.path.basename(f)), 2
+            while os.path.exists(dest):
+                dest = os.path.join(to, "%s %d" % (os.path.basename(f), n)); n += 1
+            out.append((f, dest))
+        return out
+
+    # ------------------------------------------------------------ jalan
+    def run(self):
+        T0 = time.time()
+        try:
+            if not self.dry:
+                self.w._fin(self.sheet, self.vid, finAt=int(time.time() * 1000), finStatus="proses", finChat="", finPct=3,
+                            finStep="Mac mini mula final (skrip)")
+            parts = self.parts()
+            T = len(parts)
+            prod_tab = self.pay.get("sheet") == "product"
+            product = ""
+            if prod_tab:
+                product = str(self.pay.get("product") or "").strip().upper() or re.sub(r"\s+(PART|VIDEO|VID)\s*\d+$", "", short_title(parts[0]["title"]))
+            names = self.names(parts, product)
+            self.step(15, "Edit dibaca: %d video" % T)
+            finals = []
+            for k, (p, nm) in enumerate(zip(parts, names), 1):
+                finals.append(self.render(p, nm, k, T))
+            self.step(70, "Render siap, salin ke 00. SIAP POST")
+            dest_dir = os.path.join(self.out, "00. SIAP POST (dry-run)") if self.dry else TOPOST
+            os.makedirs(dest_dir, exist_ok=True)
+            infos, placed = [], []
+            for src, nm in zip(finals, names):
+                dst = os.path.join(dest_dir, nm)
+                if os.path.exists(dst):
+                    raise Stop("Fail dah wujud: " + nm)
+                shutil.copy2(src, dst)
+                infos.append(self.probe(dst))
+                placed.append(dst)
+            self.step(75, "Fail final disahkan (ffprobe)")
+            if not self.dry:
+                try:   # 4 Dis 2026: ingat projek asal setiap final, supaya posted.py simpan dalam folder sama di PERTAMA
+                    import posted
+                    for p, nm in zip(parts, names):
+                        posted.remember_src([nm], posted.proj_of_project(p["project"]) or posted.proj_guess(nm))
+                except Exception as e:
+                    self.say("Projek final tak dapat diingat: %s" % e)
+            rows = []
+            for p in parts:
+                self.step(78, "Tulis caption part %d" % p["k"])
+                rows.append((product or short_title(p["title"]), self.caption(p, product)))
+            acts = self.sheet_plan(prod_tab and product, rows)
+            moves = self.move_plan(parts)
+            if self.dry:
+                self.plan = {"finals": [dict(i, path=x) for i, x in zip(infos, placed)], "sheet": acts,
+                             "studio": ["edpwa/%s merge {\"final\":\"siap\"}" % v for v in dict.fromkeys(p["vid"] for p in parts)] + ["studio.py scan"],
+                             "pindah": moves, "usage": self.usage}
+                self.say("DRY-RUN: tiada tulis Sheet / Studio / pindah fail")
+                return self.plan
+            self.step(85, "Tulis Sheet " + ("PRODUCTS" if prod_tab else "NON PRODUCT"))
+            done = self.sheet_write(acts)
+            self.step(88, "Sheet siap: " + "; ".join(done)[:120])
+            for v in dict.fromkeys(p["vid"] for p in parts):
+                cur = self.get("edpwa/" + v) or {}
+                cur["final"] = "siap"
+                self.sheet.call("dset", path="edpwa/" + v, data=cur)
+            try:
+                self.w.push_scan(self.sheet, force=True)
+            except Exception as e:
+                self.say("scan Studio gagal (tak kritikal):", e)
+            for a, b in moves:
+                shutil.move(a, b)
+                self.say("Fail asal dipindah:", a, "->", b)
+            # 3 Dis 2026 (Mira): tiada lagi hantar folder VO ke B-Roll Picker selepas final (Picker dibuang)
+            self.step(95, "Studio dikemas kini, kemas fail sementara")
+            for v in dict.fromkeys(p["vid"] for p in parts):   # 1 Dis 2026 (Mira): salinan kerja Editor dibuang ke Trash sebaik final siap
+                try:
+                    if v != self.vid:
+                        self.w.ed_clean(self.sheet, v, None)
+                except Exception as e:
+                    self.say("Buang salinan kerja Editor gagal (tak kritikal):", v, e)
+            trash = os.path.expanduser("~/.Trash/final-%s-%s" % (self.vid[:40], time.strftime("%H%M%S")))
+            shutil.move(self.out, trash)
+            tok = {k: sum(u.get(k, 0) for u in self.usage) for k in ("in", "cache", "out")}
+            self.w._fin(self.sheet, self.vid, finPct=100, finStatus="siap", finStep=", ".join(names), finTok=tok,
+                        finNote="Storyboard artifact (kalau ada) belum dipadam: skrip tak boleh padam artifact.")
+            try:   # video yang menjalankan final dibuang paling akhir (finStatus dah siap)
+                self.w.ed_clean(self.sheet, self.vid, None)
+            except Exception as e:
+                self.say("Buang salinan kerja Editor gagal (tak kritikal):", self.vid, e)
+            self.say("SIAP dalam %d s: %s | token caption %s" % (time.time() - T0, ", ".join(names), tok))
+            return {"names": names, "sheet": done, "usage": self.usage}
+        except Stop as e:
+            self.say("BERHENTI:", e)
+            if not self.dry:
+                self.w._fin(self.sheet, self.vid, finStatus="error", finStep=str(e)[:160])
+            raise
+        except Exception as e:
+            self.w.log.exception("FINAL %s gagal", self.vid)
+            if not self.dry:
+                self.w._fin(self.sheet, self.vid, finStatus="error", finStep=("Ralat: " + str(e))[:160])
+            raise
+
+
+def run(sheet, cfg, worker, vid, inp):
+    """Dipanggil dalam thread oleh worker.run_ed_send (final_mode = script)."""
+    try:
+        Final(sheet, cfg, worker, vid, inp).run()
+    except Exception:
+        pass   # status error dah ditulis
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("vid")
+    ap.add_argument("--payload", required=True, help="json payload butang (action, sheet, product, failAsal, srcTo, ...)")
+    ap.add_argument("--title", default="")
+    ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--project", help="dry-run: salinan project.json untuk render")
+    ap.add_argument("--out", help="folder build (dry-run: dalam scratchpad)")
+    a = ap.parse_args()
+    if not a.dry_run:
+        sys.exit("Jalan sebenar hanya melalui worker (butang UPLOAD). Guna --dry-run untuk uji.")
+    sys.path.insert(0, HOME)
+    import worker
+    worker.setup_log()
+    cfg = worker.load_cfg()
+    plan = Final(worker.Sheet(cfg), cfg, worker, a.vid, {"payload": json.loads(a.payload), "title": a.title},
+                 dry=True, project=a.project, out=a.out).run()
+    print("=== PLAN ===")
+    print(json.dumps(plan, ensure_ascii=False, indent=1))
+
+
+if __name__ == "__main__":
+    main()
