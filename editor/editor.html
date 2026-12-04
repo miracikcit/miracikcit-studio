@@ -2080,7 +2080,7 @@ body > .fbpill { position: fixed; right: 10px; top: 10px; z-index: 60; padding: 
 .clashbox { background: rgba(255,90,80,.16); border: 1px solid var(--red); color: var(--fg); border-radius: 12px; padding: 9px 12px; font-size: 14px; margin-bottom: 8px; }
 .tab.clash::after { content: ""; position: absolute; top: 4px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--red); }
 </style>
-<link rel="stylesheet" href="../../ed-capcut.css?v=9bf24811ae">
+<link rel="stylesheet" href="../../ed-capcut.css?v=34a0900d14">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="i-fback" viewBox="0 0 24 24"><path d="M15 6L7 12l8 6z" fill="currentColor"/><path d="M18 5v14"/></symbol>
@@ -2198,9 +2198,9 @@ body > .fbpill { position: fixed; right: 10px; top: 10px; z-index: 60; padding: 
 <audio id="vo" preload="metadata"></audio>
 <audio id="bgm" loop preload="none"></audio>
 
-<script src="../../../js/config.js?v=9bf24811ae"></script>
-<script src="../../../js/runtime.js?v=9bf24811ae"></script>
-<script src="../../ed-boot.js?v=9bf24811ae"></script>
+<script src="../../../js/config.js?v=34a0900d14"></script>
+<script src="../../../js/runtime.js?v=34a0900d14"></script>
+<script src="../../ed-boot.js?v=34a0900d14"></script>
 <script>
 const T0 = performance.now(), DIAG = { id: Date.now().toString(36), ua: navigator.userAgent.slice(0, 120), w: innerWidth, marks: {}, long: [], taps: [] };
 const mark = n => { DIAG.marks[n] = Math.round(performance.now() - T0); };
@@ -6939,9 +6939,27 @@ function cutSheet(si) {
   Object.keys(CUT.img).forEach(k => { if (Math.abs(+k - si) > 1) delete CUT.img[k]; });   /* simpan dua fail sahaja dalam memori phone */
   const im = new Image(); im.onload = () => { if (!playing) cutDraw(); }; im.src = U(m.sheets[si]); CUT.img[si] = im;
 }
-function cutAlpha(fi) {
+/* p84 (4 Dis 2026, Mira: tukar latar tak sharp / tak smooth): matte kecil (90x160) dibesarkan 3x dengan tepi DITAJAMKAN (kontur licin, bukan kabur),
+   dan dua frame matte berjiran dicampur ikut masa (fr = 0 atau .5, jadi paling banyak 24 matte sesaat; ringan untuk iPhone) supaya tepi bergerak sekata walaupun matte hanya 12 gambar sesaat. */
+function cutAlpha(fi, fr) {
   const m = CUT.meta, p = cutP(); if (S.cut && S.cut.on && p.k === "crop") p.solo = 1;   /* p37b */
-  const key = fi + ":" + p.dist + ":" + p.solo; if (key === CUT.key && CUT.ac) return CUT.ac;
+  fr = fr && fi + 1 < m.n ? fr : 0;
+  const key = fi + ":" + fr + ":" + p.dist + ":" + p.solo; if (key === CUT.key && CUT.hc) return CUT.hc;
+  const a0 = cutTile(fi, p); if (!a0) return null;
+  const o = CUT.aid.data, n = o.length; let a1 = fr ? cutTile(fi + 1, p, 1) : null;
+  if (a1) for (let q = 3; q < n; q += 4) o[q] = a0[q] + (a1[q] - a0[q]) * fr; else for (let q = 3; q < n; q += 4) o[q] = a0[q];
+  const key2 = a1 || !fr ? key : fi + ":0:" + p.dist + ":" + p.solo;   /* frame jiran belum sedia: jangan simpan sebagai campuran, cuba lagi nanti */
+  CUT.ax.putImageData(CUT.aid, 0, 0);
+  const HW = m.tw * 3, HH = m.th * 3;
+  if (!CUT.hc) { CUT.hc = Object.assign(document.createElement("canvas"), { width: HW, height: HH }); CUT.hx = CUT.hc.getContext("2d", { willReadFrequently: true }); }
+  const hx = CUT.hx; hx.globalCompositeOperation = "copy"; hx.imageSmoothingEnabled = true; hx.imageSmoothingQuality = "high"; hx.drawImage(CUT.ac, 0, 0, HW, HH); hx.globalCompositeOperation = "source-over";
+  let hd; try { hd = hx.getImageData(0, 0, HW, HH); } catch (e) { CUT.key = ""; return CUT.ac; }
+  const d = hd.data, L = CUT.lut || (CUT.lut = Uint8ClampedArray.from({ length: 256 }, (_, i) => (i / 255 - .5) * 3 * 255 + 127.5));
+  for (let q = 3, e = d.length; q < e; q += 4) { d[q - 3] = d[q - 2] = d[q - 1] = 255; d[q] = L[d[q]]; }
+  hx.putImageData(hd, 0, 0); CUT.key = key2; return CUT.hc;
+}
+function cutTile(fi, p, alt) {   /* alpha satu frame matte (Uint8ClampedArray RGBA tw x th); alt = penimbal kedua */
+  const m = CUT.meta;
   const si = Math.floor(fi / m.per), img = CUT.img[si], bm = CUT.bmp && CUT.bmp[si] && CUT.bmp[si].b; if (!bm && (!img || !img.complete || !img.naturalWidth)) { cutSheet(si); return null; }   /* p50: bm = helaian yang dah dinyahkod */
   if (fi % m.per > m.per * .7 && !window.createImageBitmap) cutSheet(si + 1);
   const k = fi % m.per, W2 = m.tw * 2, sx = (k % m.cols) * W2, sy = Math.floor(k / m.cols) * m.th;
@@ -6949,12 +6967,12 @@ function cutAlpha(fi) {
     CUT.ac = Object.assign(document.createElement("canvas"), { width: m.tw, height: m.th }); CUT.ax = CUT.ac.getContext("2d"); CUT.aid = CUT.ax.createImageData(m.tw, m.th); }
   CUT.wx.drawImage(bm || img, sx, sy, W2, m.th, 0, 0, W2, m.th); if (bm) CUT.ub = (CUT.ub || 0) + 1; else CUT.ui = (CUT.ui || 0) + 1;
   let src; try { src = CUT.wx.getImageData(0, 0, W2, m.th).data; } catch (e) { return null; }
-  const o = CUT.aid.data, off = (p.dist - 60) * .003 + .0228, dnk = m.dnk || 510, dx = m.tw * 4;
+  const o = alt ? (CUT.t1 || (CUT.t1 = new Uint8ClampedArray(m.tw * m.th * 4))) : (CUT.t0 || (CUT.t0 = new Uint8ClampedArray(m.tw * m.th * 4))), off = (p.dist - 60) * .003 + .0228, dnk = m.dnk || 510, dx = m.tw * 4;
   for (let y = 0, q = 0; y < m.th; y++) for (let x = 0, i = y * W2 * 4; x < m.tw; x++, q += 4, i += 4) {
     let a = src[i] / 255;
     if (!p.solo) { let n = ((src[i + dx] - 128) / dnk + off) / .035; n = n < 0 ? 0 : n > 1 ? 1 : n; n = (n - .35) / .5; n = n < 0 ? 0 : n > 1 ? 1 : n; if (n > a) a = n; }
-    a = (a - .05) / .9; o[q] = o[q + 1] = o[q + 2] = 255; o[q + 3] = a < 0 ? 0 : a > 1 ? 255 : a * 255; }
-  CUT.ax.putImageData(CUT.aid, 0, 0); CUT.key = key; return CUT.ac;
+    a = (a - .05) / .9; o[q + 3] = a < 0 ? 0 : a > 1 ? 255 : a * 255; }
+  return o;
 }
 function cutBg(id) { if (!id) return null; let im = CUT.bg[id]; if (!im) { im = CUT.bg[id] = new Image(); im.onload = () => { if (!playing) cutDraw(); }; im.src = cutBgUrl(id); } return im.complete && im.naturalWidth ? im : null; }
 function cutLights(x, W, H, t, p) {
@@ -6982,10 +7000,10 @@ function cutDraw() {
   if (CUT.live) cutWarm();   /* p50 */
   if (!needBg && !needFg) { if (!cb.hidden) cb.hidden = true; if (!cf.hidden) cf.hidden = true; return; }
   const v = $("mv"); if (!v || v.readyState < 2) return;
-  const ac = cutAlpha(Math.max(0, Math.min(m.n - 1, Math.round(v.currentTime * m.fps))));
+  const ft = Math.max(0, Math.min(m.n - 1, v.currentTime * m.fps)), ac = cutAlpha(Math.floor(ft + .25), Math.round((ft - Math.floor(ft + .25)) * 2) / 2);   /* p84 */
   if (!ac) { cb.hidden = cf.hidden = true; return; }
-  const W = 270, H = 480, p = cutP();
-  [cb, cf].forEach(c => { if (c.width !== W) { c.width = W; c.height = H; } c.style.transform = v.style.transform; c.style.transformOrigin = v.style.transformOrigin; });
+  const W = 270, H = 480, Q = 2, p = cutP();   /* p84: kanvas 540x960, koordinat lukisan kekal 270x480 */
+  [cb, cf].forEach(c => { if (c.width !== W * Q) { c.width = W * Q; c.height = H * Q; } c.getContext("2d").setTransform(Q, 0, 0, Q, 0, 0); c.style.transform = v.style.transform; c.style.transformOrigin = v.style.transformOrigin; });
   cf.style.filter = v.style.filter || "";
   cb.hidden = !needBg; cf.hidden = !needFg;
   { /* p47: semasa main, piksel dilukis semula hanya bila frame video / matte / kesan bertukar. Paper cut out dan dolly ada gerakan sendiri, jadi kekal setiap frame. */
