@@ -3437,7 +3437,7 @@ function applyDoc(saved) {
 /* The title stays only until its own sentence ends, so the next sentence gets a caption. Same rule as hook_timing in render_draft.py. */
 function calcHookEnd() {
   if (!D) return 4.35;
-  { const hx = S.stickers.find(x => x.k.startsWith("e-hook") && !x.hl); if (hx) return +(hx.t + hx.d).toFixed(3); }   // user 2026-11-12: caption starts as soon as the hook title is gone
+  { const hx = S.stickers.find(x => x.k.startsWith("e-hook") && !x.hl && x.d < 8); if (hx) return +(hx.t + hx.d).toFixed(3); }   // user 2026-11-12: caption starts as soon as the hook title is gone. p90 (4 Dis 2026): tajuk TETAP Hard Sell (sepanjang video, d >= 8 s) bukan hook; dulu caption tak pernah muncul
   if (!hasCap()) return 4.35;
   const sg = voSegs(), WL = isTalk() ? (D.words || []).filter(w => inSegs((w.s + w.e) / 2, sg)).map(w => ({ ...w, s: voToEdit(w.s, sg), e: voToEdit(w.e, sg) })).sort((x, y) => x.s - y.s) : D.words || [];
   for (const w of WL) { if (w.s > 4.35) break; if (/[.?!]$/.test(w.t)) return Math.min(4.35, Math.max(2.2, w.e + .3)); }
