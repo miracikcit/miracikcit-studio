@@ -1335,3 +1335,12 @@ body.edapp .totop,body:has(#main .edlist) .totop{background:rgba(30,30,40,.9);bo
 .rk-sw button[aria-pressed="true"]{background:var(--c);border-color:var(--c);color:#fff}
 .rk-sw button:disabled{opacity:.28;cursor:default}
 .rk-sw button:focus-visible{outline:2px solid var(--c);outline-offset:2px}
+
+/* ---------- Gaya 3 segmen (Fasa 2, 4 Dis 2026): Rasa Mira kad, video rujukan, butang balik ---------- */
+.rjback{display:flex;width:max-content;margin:0 0 12px}
+.rjrasah{display:flex;justify-content:space-between;align-items:baseline;gap:10px;width:100%;min-height:32px;border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer;text-align:left}
+.rjrasas{margin:6px 0 0;font-size:15px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.rjrasas.open{display:block}
+.rjreel{display:block;width:100%;text-align:left;padding:10px 14px;margin-bottom:8px;font:inherit;color:inherit;cursor:pointer}
+.rjreel b{font-weight:500;display:block;overflow-wrap:anywhere}.rjreel .meta{display:block}
+.rjrasah:focus-visible,.rjreel:focus-visible{outline:2px solid var(--c);outline-offset:2px}

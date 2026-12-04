@@ -26,9 +26,8 @@ V.design=()=>{const u=crUi();
   const c=u.open&&get('design',u.open);if(c)return crDetail(c);
   const L=crSorted();
   return head('Kit Design · 0 token',`<button class="btn sm" data-act="go" data-id="threads">← Posting Gambar</button><button class="btn solid tab" data-act="crNew">${IC.plus}Buat baru</button>`)+
-   `<div class="card glass crsteps"><div><b>1</b>Pilih gambar</div><div><b>2</b>Pilih templat</div><div><b>3</b>Generate</div></div>`+
-   `<p class="meta" style="margin:10px 0 14px">Templat baru datang dari <a href="#inspiration">Rujukan</a>: dump apa yang kau suka di sana.</p>`+
-   (L.length?`<div class="crlist">${L.map(crCard).join('')}</div>`:`<div class="empty">Belum ada design. Tekan Buat baru, pilih gambar kau.</div>`)};
+   `<div class="card glass crsteps" style="margin-bottom:14px"><div><b>1</b>Pilih gambar</div><div><b>2</b>Pilih templat</div><div><b>3</b>Generate</div></div>`+
+   (L.length?`<div class="crlist">${L.map(crCard).join('')}</div>`:`<div class="empty">Belum ada design. Tekan Buat baru, pilih gambar kau.</div>`)+(typeof rjStickerCard==='function'?rjStickerCard():'')};
 
 function crCard(c){const o=c.out||{};const th=o.thumb||(o.photos||[])[0]||'';const op=c.opts||{};
   const st=c.status==='done'?'':c.status==='error'?`<span class="pill" style="--pc:var(--bad)">Gagal</span>`:`<span class="pill" style="--pc:var(--warn)">${c.status==='run'?(c.pct||0)+'%':'Giliran'}</span>`;

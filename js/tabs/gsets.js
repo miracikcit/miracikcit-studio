@@ -33,8 +33,7 @@ const gsName=id=>{if(!id)return 'Belum pilih';const b=GS_BUILT.find(x=>x[0]===id
 function gsCard(prev,name,attr,tag){return `<button type="button" class="gscard" ${attr||'disabled'}>${prev}<b>${esc(name)}</b>${tag||''}</button>`}
 function gsView(){const users=gsUser(),pend=S.gsets.filter(g=>g.status!=='aktif').sort((a,b)=>(b.created||0)-(a.created||0));
   const imgs=S.inspo.filter(i=>i.asset).sort((a,b)=>(b.created||0)-(a.created||0)),made=new Set(S.gsets.map(g=>g.src).filter(Boolean)),pick=ui.gsPick&&imgs.find(i=>i.id===ui.gsPick),fold=(S.settings&&S.settings.gsFold)||{};
-  return `<div class="card glass rjdump"><b>Screenshot rujukan</b><div class="rjbtns"><button class="btn solid tab" data-act="rjImg">${IC.up}Upload screenshot</button></div></div>
-   ${pend.length?`<p class="eyebrow" style="margin:16px 0 8px">Dari screenshot · ${pend.length}</p>${pend.map(g=>{const busy=g.status==='queued'||g.status==='run';
+  return `${pend.length?`<p class="eyebrow" style="margin:0 0 8px">Dari screenshot · ${pend.length}</p>${pend.map(g=>{const busy=g.status==='queued'||g.status==='run';
      return `<div class="card glass gspend">${g.asset?`<img src="${blobUrl(esc(g.asset))}" alt="">`:''}<div><b>${esc(g.name||'Set baru')}</b>
        <span class="meta">${busy?`<i class="spin"></i>${esc(g.msg||GS_ST[g.status])} · ${+g.pct||0}%`:g.status==='error'?'Gagal: '+esc(g.err||'tak diketahui'):GS_ST[g.status]||''}</span></div>
        ${g.status==='semak'?`<button class="btn sm solid tab" data-act="gsOpen" data-id="${esc(g.id)}">Semak</button>`:g.status==='error'?`<button class="btn sm" data-act="gsRetry" data-id="${esc(g.id)}">Cuba lagi</button><button class="btn sm icon" data-act="gsDrop" data-id="${esc(g.id)}" aria-label="Buang">${IC.trash}</button>`:''}</div>`}).join('')}`:''}
@@ -42,15 +41,18 @@ function gsView(){const users=gsUser(),pend=S.gsets.filter(g=>g.status!=='aktif'
    <div class="gsgrid">${users.map(g=>gsCard(gsPrev(gsDocLines(g),gsOrd(g).map(r=>g.txt&&g.txt[r])),g.name||'Set saya',`data-act="gsOpen" data-id="${esc(g.id)}"`,'<em>sendiri</em>')).join('')}${GS_BUILT.map(b=>gsCard(gsPrev(b[2]),b[1])).join('')}</div>
    <p class="eyebrow" style="margin:16px 0 8px">Set lalai ikut folder</p>
    <div class="gsfold">${GS_FOLD.map(f=>`<button type="button" class="btn sm" data-act="gsFold" data-x="${f[0]}"><b>${f[0]}</b> ${esc(f[1])}: ${esc(gsName(fold[f[0]]))}</button>`).join('')}</div>
-   <div class="rowh" style="margin:18px 0 8px;align-items:baseline"><p class="eyebrow" style="margin:0">Rujukan · ${imgs.length}</p></div>
-   ${imgs.length?`<div class="rjgrid">${imgs.map(i=>`<button type="button" class="rjcell${ui.gsPick===i.id?' on':''}" data-act="gsPick" data-id="${esc(i.id)}" aria-pressed="${ui.gsPick===i.id}"><img src="${blobUrl(esc(i.asset))}" alt="" loading="lazy">${made.has(i.id)?'<em>✓ set</em>':''}</button>`).join('')}</div>
-     <div class="card glass gsact"><span>${pick?'Jadikan Set dari gambar yang dipilih':'Pilih satu gambar untuk dijadikan set'}</span>${tok(TOK.gset,'Claude baca satu gambar sekali')}<button class="btn solid tab" data-act="gsMake"${pick&&!ui.gsBusy?'':' disabled'}>${ui.gsBusy?'<i class="spin"></i>':''}Jadikan Set</button></div>`
-    :`<div class="empty">Belum ada screenshot. Upload design tajuk yang kau suka.</div>`}`}
+   <div class="btns" style="margin-top:16px"><button type="button" class="btn sm" data-act="inSeg" data-x="dump">${IC.plus}Set baru dari screenshot</button></div>`}
+/* 4 Dis 2026 (Fasa 2): grid rujukan + Jadikan Set pindah ke segmen Rujukan: tekan gambar > Jadikan Set (tetingkap inOpen, inspiration.js) */
+function gsRefAct(i){if(!i||!i.asset)return '';const g=S.gsets.find(x=>x.src===i.id);
+  return g?`<div class="card glass gsact" style="margin:0 0 12px"><span>✓ Dah jadi set${g.name?': '+esc(g.name):''}</span><button class="btn sm" data-act="gsSeeSet">Lihat di Set</button></div>`
+   :`<div class="card glass gsact" style="margin:0 0 12px"><span>Jadikan Set gaya teks dari gambar ni</span>${tok(TOK.gset,'Claude baca satu gambar sekali')}<button class="btn solid tab" data-act="gsFromRef" data-id="${esc(i.id)}"${ui.gsBusy?' disabled':''}>Jadikan Set</button></div>`}
+A.gsFromRef=el=>{ui.gsPick=el.dataset.id;closeModal();ui.inSeg='set';A.gsMake()};
+A.gsSeeSet=()=>{closeModal();ui.inSeg='set';render(true)};
 A.gsPick=el=>{ui.gsPick=ui.gsPick===el.dataset.id?null:el.dataset.id;render(true)};
 async function gsSend(g,note){await studioCall('job_add',{type:'gset_make',input:{id:g.id,asset:g.asset,note:note||''}})}
-A.gsMake=async()=>{const i=S.inspo.find(x=>x.id===ui.gsPick);if(!i||!i.asset)return;ui.gsBusy=true;render(true);
-  try{const g=save('gsets',{name:i.title||'Set baru',src:i.id,asset:i.asset,status:'queued',pct:0},true);await gsSend(g);ui.gsPick=null;toast('Dihantar. Mac mini sedang baca gambar')}
-  catch(e){toast('Tak dapat hantar ke Mac mini. Cuba lagi')}finally{ui.gsBusy=false;render(true)}};
+A.gsMake=async()=>{const i=S.inspo.find(x=>x.id===ui.gsPick);if(!i||!i.asset)return;ui.gsBusy=true;render(true);let g=null;
+  try{g=save('gsets',{name:i.title||'Set baru',src:i.id,asset:i.asset,status:'queued',pct:0},true);await gsSend(g);ui.gsPick=null;toast('Dihantar. Mac mini sedang baca gambar')}
+  catch(e){if(g)save('gsets',Object.assign({},g,{status:'error',err:'tak sampai ke Mac mini'}));toast('Tak dapat hantar ke Mac mini. Tekan Cuba lagi dalam Set')}   /* 4 Dis: dulu kekal 'queued' tanpa butang Cuba lagi */finally{ui.gsBusy=false;render(true)}};
 A.gsRetry=async el=>{const g=get('gsets',el.dataset.id);if(!g)return;try{save('gsets',Object.assign({},g,{status:'queued',pct:0,err:''}));await gsSend(g);toast('Dihantar semula ke Mac mini')}catch(e){toast('Tak dapat hantar ke Mac mini')}};
 A.gsDrop=el=>{const id=el.dataset.id;confirmBox('Buang set ni?',()=>{closeModal();del('gsets',id);toast('Set dibuang')})};
 /* ---- skrin Semak (juga untuk ubah set sendiri yang dah aktif) ---- */
