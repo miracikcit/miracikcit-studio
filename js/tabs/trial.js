@@ -182,7 +182,7 @@ function trPostBtn(o){const t=o.t,k=o.k,key=t.id+'|'+k;const id=esc(key);const s
   const st=trVid(t,k);if(st)return `<div class="trpb">${st}${skip}</div>`;
   if(!trPhone())return `<div class="trpb"><span class="pill tpnf">Post from Studio on your iPhone</span><button type="button" class="btn sm" data-act="trYes" data-id="${id}">✓ Dah post</button><button type="button" class="btn sm trcap" data-act="trCapAgain" data-id="${id}">Copy caption</button>${skip}</div>`;
   if(!trLive())return `<div class="trpb"><span class="pill tpnf">Needs Studio connection</span></div>`;
-  if(q.file)return `<div class="trpb"><button type="button" class="btn solid trb trpost" data-act="trIg" data-id="${id}">Post ke IG</button><button type="button" class="btn sm trcap" data-act="trCapAgain" data-id="${id}">Copy caption</button>${skip}</div>`;
+  if(q.file)return `<div class="trpb"><button type="button" class="btn solid trb trpost" data-act="trIg" data-id="${id}">Post ke IG</button><button type="button" class="btn sm trcap" data-act="trCapAgain" data-id="${id}">Copy caption</button><button type="button" class="btn sm" data-act="trYes" data-id="${id}">✓ Dah post</button>${skip}</div>`;
   if(q.err)return `<div class="trpb"><button type="button" class="btn trpost" data-act="trGet" data-id="${id}">Video failed · Try again</button>${skip}</div>`;
   return `<div class="trpb"><button type="button" class="btn trpost" disabled data-trvp="${id}">${q.busy?'Ambil video '+(q.pct||0)+'%':'Video menunggu giliran'}</button><button type="button" class="btn sm trcap" data-act="trCapAgain" data-id="${id}">Copy caption</button>${skip}</div>`}
 /* Senarai "Trial hari ni" (atas kad Trial): satu kad kecil setiap trial, satu butang */
