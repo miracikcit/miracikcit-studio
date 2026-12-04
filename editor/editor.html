@@ -2087,8 +2087,8 @@ body > .fbpill { position: fixed; right: 10px; top: 10px; z-index: 60; padding: 
 .clashbox { background: rgba(255,90,80,.16); border: 1px solid var(--red); color: var(--fg); border-radius: 12px; padding: 9px 12px; font-size: 14px; margin-bottom: 8px; }
 .tab.clash::after { content: ""; position: absolute; top: 4px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--red); }
 </style>
-<link rel="stylesheet" href="../../ed-capcut.css?v=f7b8162e83">
-<link rel="stylesheet" href="../../../fonts/own.css?v=f7b8162e83">
+<link rel="stylesheet" href="../../ed-capcut.css?v=ddaccb2e2f">
+<link rel="stylesheet" href="../../../fonts/own.css?v=ddaccb2e2f">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="i-fback" viewBox="0 0 24 24"><path d="M15 6L7 12l8 6z" fill="currentColor"/><path d="M18 5v14"/></symbol>
@@ -2208,9 +2208,9 @@ body > .fbpill { position: fixed; right: 10px; top: 10px; z-index: 60; padding: 
 <audio id="vo" preload="metadata"></audio>
 <audio id="bgm" loop preload="none"></audio>
 
-<script src="../../../js/config.js?v=f7b8162e83"></script>
-<script src="../../../js/runtime.js?v=f7b8162e83"></script>
-<script src="../../ed-boot.js?v=f7b8162e83"></script>
+<script src="../../../js/config.js?v=ddaccb2e2f"></script>
+<script src="../../../js/runtime.js?v=ddaccb2e2f"></script>
+<script src="../../ed-boot.js?v=ddaccb2e2f"></script>
 <script>
 const T0 = performance.now(), DIAG = { id: Date.now().toString(36), ua: navigator.userAgent.slice(0, 120), w: innerWidth, marks: {}, long: [], taps: [] };
 const mark = n => { DIAG.marks[n] = Math.round(performance.now() - T0); };
@@ -5079,7 +5079,8 @@ function hdPaint() {
   const b = $("stHd"), p = $("stHdP"); if (!b || !p) return; const w = HD.st === "wait", pc = Math.round(HD.pct);
   b.setAttribute("aria-pressed", !!HD.img); b.classList.toggle("busy", w); b.firstElementChild.textContent = w ? pc + "%" : "HD";
   b.setAttribute("aria-label", HD.img ? "Gambar HD hidup. Tekan untuk balik ke pratonton biasa" : w ? "Gambar HD sedang disediakan " + pc + "%" : "Gambar HD untuk frame ni");
-  p.hidden = !w; if (w) { const t = (!HD.seen && Date.now() - HD.t0 > 40000 ? "Tunggu Mac mini " : "Gambar HD ") + pc + "%"; if (p.firstElementChild.textContent !== t) p.firstElementChild.textContent = t; p.querySelector("u").style.width = Math.max(4, pc) + "%"; }
+  p.hidden = !w; if (!w && MK.busy) mkBusy(MK.busy[0], MK.busy[1], true);   /* p87: loader HD tamat, loader makeup yang masih jalan nampak semula */
+  if (w) { const t = (!HD.seen && Date.now() - HD.t0 > 40000 ? "Tunggu Mac mini " : "Gambar HD ") + pc + "%"; if (p.firstElementChild.textContent !== t) p.firstElementChild.textContent = t; p.querySelector("u").style.width = Math.max(4, pc) + "%"; }
 }
 function hdTick() {   /* peratus sentiasa bergerak: yang lebih besar antara peratus sebenar Mac mini dan anggaran ikut masa (biasa ~20 s; sebelum Mac mini jawab paling tinggi 70%) */
   if (HD.st !== "wait") return; const el = (Date.now() - HD.t0) / 1000, est = HD.seen ? Math.min(96, 96 * (1 - Math.exp(-el / 14))) : 70 * (1 - Math.exp(-el / 22));
@@ -5097,6 +5098,7 @@ async function hdGo() {
   if (HD.st === "wait") { hdOff(); return toast("Gambar HD dibatalkan"); }   /* tekan masa menunggu = batal */
   if (!api) return;
   if (playing) return toast("Jeda video dulu, kemudian tekan HD");
+  adjSync();   /* p87: frame yang ditekan HD = klip yang diedit */
   if (!c || !c.file || c.pStart == null || c.srcMin == null || v.readyState < 2 || v.seeking) return toast("Klip ni tiada footage asal untuk gambar HD");
   const at = v.currentTime, src = v.currentSrc, ts = Math.max(c.srcMin, Math.min((c.srcMax ?? 1e9) - .02, c.srcMin + (at - c.pStart))), key = Date.now().toString(36) + "|" + ts.toFixed(3), n = ++HD.n, t0 = Date.now();
   Object.assign(HD, { st: "wait", pct: 0, real: 0, seen: false, t0, at, src, key });
@@ -5167,18 +5169,24 @@ async function mkFind(lm, cv, W, H, n) {
   }
   return null;
 }
-async function mkScan() {
+async function mkScan() { const n0 = MK.n + 1; try { return await mkScan0(); } finally { if (MK.n === n0 && MK.chipsOn !== n0) mkBusy(null); } }   /* p87: pil loader hilang walau macam mana imbasan tamat */
+async function mkScan0() {
   const v = $("mv"), n = ++MK.n; if (playing || v.readyState < 2 || v.seeking || !v.videoWidth) return;
+  const bz = tab === "Warna"; if (bz) mkBusy(MK.ready ? "Makeup" : "Memuat makeup", 10, !MK.ready || !!hdSrc(v));
   let lm; try { if (!MK.ready && !MK.told) { MK.told = 1; toast("Memuat makeup…"); } lm = await mkLoad(); MK.ready = 1; } catch (e) { if (!MK.bad) { MK.bad = 1; toast("Makeup tak dapat dimuat"); } return; }
   if (n !== MK.n || playing || v.seeking) return;
+  if (bz) mkBusy("Makeup", 30, !!hdSrc(v));
   const hs = hdSrc(v), sw = hs ? hs.naturalWidth : v.videoWidth, sh = hs ? hs.naturalHeight : v.videoHeight;   /* p85 */
   const W = Math.min(hs ? 1080 : 720, sw), H = Math.round(W * sh / sw), cv = MK.cv || (MK.cv = document.createElement("canvas")); cv.width = W; cv.height = H;
   const cx = cv.getContext("2d", { willReadFrequently: true }), at = v.currentTime, src = v.currentSrc; cx.drawImage(hs || v, 0, 0, W, H);
   const P = await mkFind(lm, cv, W, H, n); if (n !== MK.n || playing || v.seeking || v.currentTime !== at || hdSrc(v) !== hs) return;
   if (!P) { MK.pts = null; MK.roi2 = null; MK.out = null; glDirty = 6; if (tab === "Warna" && grSeg === "mk") toast("Tiada muka pada frame ni"); return; }
+  if (bz && mkOf(S.clips[curIdx])) { mkBusy("Makeup", 60, !!hs);   /* kiraan di bawah menyekat skrin: beri satu frame supaya pil sempat dilukis */
+    if (hs) { await new Promise(r => { requestAnimationFrame(() => setTimeout(r, 0)); setTimeout(r, 80); }); if (n !== MK.n || playing || v.seeking || v.currentTime !== at || hdSrc(v) !== hs) return; } }
   const mm = mkOf(S.clips[curIdx]), pts = P.map(q => [q.x * W, q.y * H]); glSnap(cx, W, H);   /* frame selepas warna (tanpa makeup), supaya susunan sama dengan render: warna dulu, kemudian makeup */
   let fr = null, res = null; try { fr = cx.getImageData(0, 0, W, H); if (mm) res = MKE.paintFace(fr.data, W, H, pts, mkParams(mm)); } catch (e) { res = null; }
   if (!fr) return;
+  if (bz) mkBusy("Makeup", 85, !!hs);
   { let a = 1, b = 1, c = 0, d = 0; for (const q of P) { a = Math.min(a, q.x); b = Math.min(b, q.y); c = Math.max(c, q.x); d = Math.max(d, q.y); } MK.roi2 = [a, b, c - a, d - b]; MK.pts = P; MK.at = at; MK.src = src; }   /* p83: kotak muka untuk zum dan kotak penjuru */
   if (!res) { MK.out = null; glDirty = 6; }   /* klip belum bersolek (atau muka terlalu kecil): tiada tindihan, tapi cip tetap dilukis */
   else { const px = new Uint8Array(res.w * res.h * 4);   /* beza (hasil - asal) / 2 + 128, dibundar sama rata ke dua arah: shader tambah pada gambar hidup, jadi tiada sempadan kotak */
@@ -5192,16 +5200,29 @@ function glSnap(cx, W, H) {   /* lukis frame semasa selepas warna, TANPA makeup,
 }
 function mkChips(fr, W, H, pts, n) {   /* cip gincu / mata tunjuk bibir dan mata sendiri pada frame ni; dilukis satu-satu supaya skrin tak tersekat */
   if (!(tab === "Warna" && grSeg === "mk")) return;
+  MK.chipsOn = n;
   const jobs = [["lip", "none", {}]].concat(Object.keys(MKP_LIPS).map(id => ["lip", id, { lp: MKP_LIPS[id][2], lc: MKP_LIPS[id][1], ld: MKP_LIPS[id][3] }]), [["eye", "none", {}]], Object.keys(MKP_EYES).map(id => ["eye", id, { ey: MKP_EYES[id][2], ic: MKP_EYES[id][1] }]));
   const cv = MK.tc || (MK.tc = document.createElement("canvas")); cv.width = 192; cv.height = 120; MK.th = MK.th || {}; let i = 0, seen = true;
   try { const r0 = MKE.paintFace(fr.data, W, H, pts, { lp: 1, lc: "#931a22" }); seen = !!(r0 && r0.lipA); } catch (e) {}   /* p83: bibir terlindung (mikrofon, tangan) = cip tunjuk warna gincu */
-  const step = () => { if (i >= jobs.length || n !== MK.n || playing) return; const [kind, id, Pm] = jobs[i++];
+  const step = () => { if (i >= jobs.length || n !== MK.n || playing || !(tab === "Warna" && grSeg === "mk")) { if (MK.chipsOn === n) { MK.chipsOn = 0; if (n === MK.n) mkBusy(null); } return; } const [kind, id, Pm] = jobs[i++]; if (MK.busy) mkBusy("Makeup", 85 + Math.round(15 * i / jobs.length));
     if (kind === "lip" && !seen) { delete MK.th[kind + ":" + id]; const el = document.querySelector('[data-mkth="' + kind + ":" + id + '"]'); if (el) el.style.backgroundImage = ""; setTimeout(step, 0); return; }
     try { if (MKE.thumb(fr.data, W, H, pts, Pm, kind, cv)) { const u = cv.toDataURL("image/jpeg", .82); MK.th[kind + ":" + id] = u; const el = document.querySelector('[data-mkth="' + kind + ":" + id + '"]'); if (el) el.style.backgroundImage = "url(" + u + ")"; } } catch (e) {}
     setTimeout(step, 0); };
   step();
 }
-["seeked", "loadeddata", "pause"].forEach(ev => document.addEventListener(ev, e => { if (e.target && e.target.id === "mv") mkQueue(); }, true));
+/* p87: dalam panel Adjust, klip dipilih ikut frame yang ditonton (dulu tekan preset melompat ke permulaan klip dipilih) */
+let adjFor = -1;   /* klip yang panel Adjust sedang tunjuk; lain dari sel = panel lapuk (contoh: klip lain ditekan di timeline), lukis semula */
+function adjSync() { if (tab !== "Warna" || playing || dr || scrubOn || !S.clips[curIdx]) return false; if (sel === curIdx) { if (adjFor !== sel) drawPanel(); return false; } sel = curIdx; drawTimeline(); drawPanel(); return true; }
+/* p87: pil "Makeup NN%" atas video masa makeup dikira. now = tunjuk terus (gambar HD: memang lambat); kalau tak, hanya selepas 0.35 s supaya tak berkelip */
+function mkBusy(txt, pc, now) {
+  const p = $("stHdP"); if (!p) return;
+  if (txt == null) { clearTimeout(MK.bt); MK.bt = 0; MK.busy = null; if (HD.st !== "wait") p.hidden = true; return; }
+  MK.busy = [txt, pc]; const show = () => { MK.bt = 0; if (!MK.busy || HD.st === "wait" || tab !== "Warna") return; const t = MK.busy[0] + " " + MK.busy[1] + "%"; if (p.firstElementChild.textContent !== t) p.firstElementChild.textContent = t; p.querySelector("u").style.width = Math.max(4, MK.busy[1]) + "%"; p.hidden = false; };
+  if (now || !p.hidden) { clearTimeout(MK.bt); show(); } else if (!MK.bt) MK.bt = setTimeout(show, 350);
+}
+["seeked", "loadeddata", "pause"].forEach(ev => document.addEventListener(ev, e => { if (e.target && e.target.id === "mv") { adjSync(); mkQueue(); } }, true));
+/* pertahanan terakhir: sebelum apa-apa sentuhan dalam panel Adjust diproses, klip dipilih = klip yang ditonton (tanpa lukis semula, supaya butang yang ditekan tak hilang) */
+["pointerdown", "click", "input"].forEach(ev => document.addEventListener(ev, e => { if (tab === "Warna" && !playing && !dr && !scrubOn && sel !== curIdx && S.clips[curIdx] && e.target && e.target.closest && e.target.closest("#panel")) { sel = curIdx; setTimeout(drawTimeline, 0); } }, true));
 function gsegHTML() { return `<div class="gseg" role="group" aria-label="Bahagian Adjust">${[["preset", "Preset", "preset"], ["slider", "Slider warna", "adjust"], ["mk", "Makeup", "face"]].map(([id, n, ic]) => `<button data-gseg="${id}" aria-pressed="${grSeg === id}" aria-label="${n}" title="${n}"><svg class="ic"><use href="#i-${ic}"/></svg></button>`).join("")}</div>`; }
 function mkPanel(c) {   /* p82: campur dan padan. Asas (kulit, bulu mata, kening) sentiasa ikut; pilih gincu dan warna mata */
   const m = mkOf(c), k = (m && m.k) || 100, cur = m ? mkSplit(m.l) : ["", ""], th = MK.th || {};
@@ -5215,7 +5236,7 @@ document.addEventListener("input", e => {
   if (e.target.id !== "mkK") return;
   const c = S.clips[sel], m = mkOf(c); if (!m) return;
   m.k = +e.target.value; $("mkKv").textContent = m.k + "%"; e.target.style.setProperty("--fill", ((m.k - 20) / 130 * 100).toFixed(1) + "%");
-  if (curIdx !== sel && !playing) seek(startOf(sel) + .05); lastGrade = ""; setVideoMute(); touched();
+  if (curIdx !== sel && !playing && !HD.img) seek(startOf(sel) + .05); lastGrade = ""; setVideoMute(); touched();
 });
 { const b = $("mkCmp"), set = on => { if (MK.hide === on) return; MK.hide = on; b.setAttribute("aria-pressed", on); glDirty = 6; };   /* tekan lama = tengok tanpa makeup */
   b.addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); try { b.setPointerCapture(e.pointerId); } catch (x) {} set(true); });
@@ -5757,6 +5778,8 @@ function drawPanel() {
   let h = "";
   { const mc = $("mkCmp"), zb = $("mkZoom"), on = tab === "Warna" && grSeg === "mk"; if (mc) mc.hidden = !(on && mkOf(S.clips[sel])); if (zb) zb.hidden = !on;
     if (MK.tabOn !== on) { MK.tabOn = on; lastGrade = ""; glDirty = 6; setTimeout(() => { setVideoMute(); if (on) mkQueue(); }, 0); } }   /* p83 */
+  if (tab === "Warna" && !playing && !dr && !scrubOn && sel !== curIdx && S.clips[curIdx]) { sel = curIdx; setTimeout(drawTimeline, 0); }   /* p87: Adjust ikut frame yang ditonton */
+  if (tab === "Warna") adjFor = sel; else if (MK.busy) mkBusy(null);
   { const hb = $("stHd"), on = tab === "Warna" && !!window.ED_STILL; if (hb) hb.hidden = !on; if (on) macWake(); else if (HD.img || HD.st === "wait") hdOff(); }   /* p85 */
   if (tab === "Potong" && jnSel > 0 && S.clips[jnSel]) { h = jnPanel(); }   /* p24 */
   else if (tab === "Potong" && spOpen && S.clips[sel] && !isTalk()) { h = spPanel(); }   /* p25 */
@@ -6591,9 +6614,9 @@ document.addEventListener("click", e => {
   if (d.gseg) { grSeg = d.gseg; drawPanel(); if (grSeg === "mk") mkQueue(); return; }
   if (d.mklip || d.mkeye || b.id === "mkOff") { const c = S.clips[sel]; if (c) { snapshot(); const cur = mkOf(c), sp = cur ? mkSplit(cur.l) : ["none", "none"];
       if (b.id === "mkOff") delete c.mk; else c.mk = { l: (d.mklip || sp[0]) + "+" + (d.mkeye || sp[1]), k: cur ? cur.k : 100 };
-      if (curIdx !== sel && !playing) seek(startOf(sel) + .05); lastGrade = ""; setVideoMute(); gradeKick(); touched(); drawPanel(); mkQueue(); } return; }
+      if (curIdx !== sel && !playing && !HD.img) seek(startOf(sel) + .05); lastGrade = ""; setVideoMute(); gradeKick(); touched(); drawPanel(); mkQueue(); } return; }
   if (b.id === "mkAll" || b.id === "mkAllT") { const c = S.clips[sel], m = mkOf(c); if (m) { snapshot(); S.clips.forEach(x => { x.mk = { ...m }; }); lastGrade = ""; setVideoMute(); touched(); toast("Makeup klip ni dipakai pada semua " + S.clips.length + " klip"); } return; }
-  if (d.gp) { const c = S.clips[sel], p = (GRADE_PRESETS.find(x => x[0] === d.gp) || [])[2]; if (c && p) { snapshot(); if (d.gp === "none") delete c.grade; else c.grade = { ...gradeOf(null), ...p }; if (curIdx !== sel && !playing) seek(startOf(sel) + .05); lastGrade = ""; setVideoMute(); gradeKick(); touched(); drawPanel(); } return; }
+  if (d.gp) { const c = S.clips[sel], p = (GRADE_PRESETS.find(x => x[0] === d.gp) || [])[2]; if (c && p) { snapshot(); if (d.gp === "none") delete c.grade; else c.grade = { ...gradeOf(null), ...p }; if (curIdx !== sel && !playing && !HD.img) seek(startOf(sel) + .05); lastGrade = ""; setVideoMute(); gradeKick(); touched(); drawPanel(); } return; }
   if (b.id === "grReset") { const c = S.clips[sel]; if (c) { snapshot(); delete c.grade; lastGrade = ""; setVideoMute(); touched(); drawPanel(); } return; }
   if (b.id === "grAll" || b.id === "grAllT") { const c = S.clips[sel]; if (c) { snapshot(); const g = gradeOf(c); S.clips.forEach(x => { x.grade = { ...g }; }); lastGrade = ""; setVideoMute(); touched(); toast("Warna klip ni dipakai pada semua " + S.clips.length + " klip"); } return; }
   if (b.id === "muteClip") { const c = S.clips[sel]; if (c) { c.muted = !c.muted; touched(); drawTimeline(); setVideoMute(); } return; }
@@ -6768,7 +6791,7 @@ document.addEventListener("input", e => {
   const id = e.target.dataset.id || (e.target.dataset.id = presetK(gradeOf(c))[0]), p = (GRADE_PRESETS.find(x => x[0] === id) || [])[2]; if (!p) return;
   const k = +e.target.value; c.grade = gpScale(p, k); $("gpKv").textContent = k + "%"; e.target.style.setProperty("--fill", ((k - 20) / 130 * 100).toFixed(1) + "%");
   GK.forEach(q => { const el = $("gr_" + q), v = $("grV_" + q); if (el) el.value = c.grade[q]; if (v) v.textContent = (c.grade[q] > 0 ? "+" : "") + c.grade[q]; });
-  if (curIdx !== sel && !playing) seek(startOf(sel) + .05); lastGrade = ""; gradeKick(); touched();
+  if (curIdx !== sel && !playing && !HD.img) seek(startOf(sel) + .05); lastGrade = ""; gradeKick(); touched();
 });
 document.addEventListener("dblclick", e => { const el = e.target; if (!el.dataset || !el.dataset.gr) return; el.value = 0; el.dispatchEvent(new Event("input", { bubbles: true })); });
 /* p55 (30 Nov 2026, Mira lulus lakaran D): geser bahagian klip. Footage betul tapi bahagian salah: slider anjak in / out serentak dalam footage yang ada, panjang klip dan semua di timeline tak berubah. */
@@ -6789,7 +6812,7 @@ document.addEventListener("input", e => {
   const id = e.target.id;
   if (id === "zoom") { pps = ppsFromZ(+e.target.value); return drawTimeline(); }
   if (id === "ov") { S.origVol = +e.target.value / 100; const v = $("ovV"); if (v) v.textContent = e.target.value + "%"; setVideoMute(); return touched(); }   /* kuat bunyi asal (render: origVol) */
-  if (e.target.dataset && e.target.dataset.gr) { const c = S.clips[sel]; if (!c) return; const k = e.target.dataset.gr, v = +e.target.value; c.grade = { ...gradeOf(c), [k]: v }; $("grV_" + k).textContent = (v > 0 ? "+" : "") + v; if (curIdx !== sel && !playing) seek(startOf(sel) + .05); lastGrade = ""; setVideoMute(); gradeKick(); drawPresetState(); return touched(); }
+  if (e.target.dataset && e.target.dataset.gr) { const c = S.clips[sel]; if (!c) return; const k = e.target.dataset.gr, v = +e.target.value; c.grade = { ...gradeOf(c), [k]: v }; $("grV_" + k).textContent = (v > 0 ? "+" : "") + v; if (curIdx !== sel && !playing && !HD.img) seek(startOf(sel) + .05); lastGrade = ""; setVideoMute(); gradeKick(); drawPresetState(); return touched(); }
   if ((id === "hookIn" || id === "hookPill") && !playing) { const hx = hookFx(), e2 = hx ? hx.t + hx.d : HOOK_END; if (pos >= e2 - .05 || (hx && pos < hx.t)) titleJump(); }
   if (id === "hookIn") {
     const hx = hookFx();
