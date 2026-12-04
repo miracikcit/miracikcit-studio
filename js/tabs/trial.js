@@ -50,7 +50,16 @@ function trPot(t){const b=(TR_BASE[trAcc(t)]||3000)/2;if(['zoom','hook'].some(k=
   return ['zoom','hook'].every(k=>trPosted(t,k)&&trKnown(t,k))?'no':''}
 const trHas=(t,k)=>trPosted(t,k)||!!trStep(t.id,k).date;
 const trKeys=t=>{const p=trPot(t);return TR_KEYS.filter(k=>k==='zoom'||k==='hook'||(k==='hookx'?(t.needC||p==='no'||trHas(t,k)):(p==='yes'||trHas(t,k))))};
-function trRow(t){const gs=parseSheet()||[];const g=gs.length?matchFile(t.src,gs):null;if(!g)return {g:null,r:null};
+/* 4 Dis 2026 (Mira: kad Genting keluar video Eufloria dengan caption Genting versi bajet): fail bernombor (Genting_2) dah keluar
+   dari To Post = tiada hook untuk padan, matchFile jatuh ke kad Sheet pertama "GENTING ...". Sekarang:
+   trialmeta.sheet = nama kad Sheet yang dipin (Mira pilih / Claude set), dibaca DULU. Tiada pin + padanan tak pasti (trSibs) = tiada
+   tajuk / caption Sheet; kad minta Mira pilih kad Sheet sebelum Post. Jangan teka caption. */
+function trSibs(t,gs){const nm=t.src.replace(/\.(mp4|mov|m4v)$/i,'').split(/[_-]+/);const t1=nrm(nm[0]);if(!t1||t1.length<4||!/^\d+$/.test(nm[1]||''))return null;
+  const f=(((S.sync||{}).topost||{}).files||[]).find(x=>x.name===t.src);if(f&&f.hook)return null;
+  const c=gs.filter(g=>nrm(g.name).includes(t1));if(c.length<2)return null;
+  const g=matchFile(t.src,gs);if(g&&(nrm(g.name).startsWith(t1+nm[1])||g.rows.some(r=>String(r.vid)===nm[1])))return null;return c}
+function trRow(t){const gs=parseSheet()||[];if(!gs.length)return {g:null,r:null};const pin=trMeta(t.id).sheet;
+  let g=pin?gs.find(x=>x.name===pin):null;if(!g&&!pin&&trSibs(t,gs))return {g:null,r:null};if(!g)g=matchFile(t.src,gs);if(!g)return {g:null,r:null};
   const vm=t.src.match(/_(\d+)(?:_|\.)/);const r=g.rows.find(x=>x.vid&&vm&&String(x.vid)===vm[1])||g.rows[0]||null;return {g,r}}
 function trAcc(t){const m=trMeta(t.id);if(m.acc)return m.acc;const {g}=trRow(t);const a=g&&g.rows.map(r=>r.sch&&r.sch.acc).find(Boolean);return SCHED_ACC.includes(a)?a:'miracikcit'}
 /* keputusan video: 'win' = mana-mana trial >= biasa selepas 3 hari, 'lose' = semua trial yang dah ada stats kalah, '' = belum tahu */
@@ -168,6 +177,7 @@ function trPostBtn(o){const t=o.t,k=o.k,key=t.id+'|'+k;const id=esc(key);const s
   const skip=`<button type="button" class="btn sm trsk" data-act="trSkip" data-id="${id}">Skip</button>`;
   if(trAskGet()===key)return `<div class="trask2"><b>Dah post?</b><div class="btns"><button type="button" class="btn solid trb" data-act="trYes" data-id="${id}">✓ Dah</button><button type="button" class="btn" data-act="trNo" data-id="${id}">Belum</button></div>
     <button type="button" class="btn sm" data-act="trCapAgain" data-id="${id}">Copy caption again</button></div>`;
+  if(!trMeta(t.id).sheet){const sib=trSibs(t,parseSheet()||[]);if(sib)return `<div class="trpb"><span class="meta" style="color:var(--bad);flex:1 1 100%">Caption not sure. Which Sheet card is this video?</span>${sib.map(g=>`<button type="button" class="btn sm" data-act="trPin" data-id="${id}" data-g="${esc(g.name)}">${esc(g.name)}</button>`).join('')}${skip}</div>`}
   if(trStop(o))return `<div class="trpb"><span class="meta" style="color:var(--bad);flex:1 1 100%">Not marked Soft, so it cannot go to IG @miracikcit. Mark it Soft in its posting card, or move it to @miracikcitjuga.</span><button type="button" class="btn sm" data-act="trMove" data-id="${id}">✎ Move account</button>${skip}</div>`;
   const st=trVid(t,k);if(st)return `<div class="trpb">${st}${skip}</div>`;
   if(!trPhone())return `<div class="trpb"><span class="pill tpnf">Post from Studio on your iPhone</span><button type="button" class="btn sm" data-act="trYes" data-id="${id}">✓ Dah post</button><button type="button" class="btn sm trcap" data-act="trCapAgain" data-id="${id}">Copy caption</button>${skip}</div>`;
@@ -300,6 +310,7 @@ A.trYes=el=>{const [id,k]=el.dataset.id.split('|');const t=S.trials.find(x=>x.id
 A.trNo=()=>{trAskSet('');render(true)};
 A.trUndo=el=>{const [id,k]=el.dataset.id.split('|');const t=S.trials.find(x=>x.id===id);const gone=t&&trFile(t,k).purged;
   confirmBox(gone?'Mark this trial as NOT posted? Its video file was already deleted, so the Mac mini cannot give it back.':'Mark this trial as NOT posted?',()=>{trSave(id,k,{posted:false,at:null});trPlanC.t=0;toast('Marked not posted')},'Yes, not posted')};
+A.trPin=el=>{const [id]=el.dataset.id.split('|');const m=JSON.parse(JSON.stringify(trMeta(id)));m.sheet=el.dataset.g;save('trialmeta',m);trPlanC.t=0;toast('Caption set: '+el.dataset.g);render(true)};
 A.trCapAgain=el=>{const [id,k]=el.dataset.id.split('|');const t=S.trials.find(x=>x.id===id);if(t)copyText(trCapText(t,k),'IG caption copied')};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&trAskGet())render(true)});
 A.trHook=el=>{const [id,k0]=el.dataset.id.split('|');const k=k0||'hook';const t=S.trials.find(x=>x.id===id);if(!t)return;
