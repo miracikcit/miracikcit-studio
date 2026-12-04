@@ -1,7 +1,9 @@
 /* DIJANA oleh build_editor.py --pwa: font Mira sendiri (Rak Font). */
 @font-face{font-family:"Mira Berus";font-weight:400;font-style:normal;font-display:swap;src:url("MiraBerus-400.woff2") format("woff2")}
+@font-face{font-family:"Mira Berus Asal";font-weight:400;font-style:normal;font-display:swap;src:url("MiraBerusAsal-400.woff2") format("woff2")}
 @font-face{font-family:"Mira Berus Lebar";font-weight:400;font-style:normal;font-display:swap;src:url("MiraBerusLebar-400.woff2") format("woff2")}
 @font-face{font-family:"Mira Berus Rapat";font-weight:400;font-style:normal;font-display:swap;src:url("MiraBerusRapat-400.woff2") format("woff2")}
 @font-face{font-family:"Mira Pen";font-weight:400;font-style:normal;font-display:swap;src:url("MiraPen-400.woff2") format("woff2")}
+@font-face{font-family:"Mira Pen Asal";font-weight:400;font-style:normal;font-display:swap;src:url("MiraPenAsal-400.woff2") format("woff2")}
 @font-face{font-family:"Mira Pen Condong";font-weight:400;font-style:normal;font-display:swap;src:url("MiraPenCondong-400.woff2") format("woff2")}
 @font-face{font-family:"Mira Pen Santai";font-weight:400;font-style:normal;font-display:swap;src:url("MiraPenSantai-400.woff2") format("woff2")}
