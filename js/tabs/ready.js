@@ -19,12 +19,11 @@ V.ready=()=>{const sv=sheetView();const items=appReady(sv);
     return `<div class="card glass tpc" id="rg-${g.tab}-${g.start}"${isNew?' style="box-shadow:0 0 0 1.5px var(--ok) inset"':''}><div class="rowh"><div><h3 style="font-size:14px">${isNew?'<span class="pill" style="--pc:var(--ok);margin-right:6px">New</span>':''}${esc(g.name)}</h3><div class="meta">${g.tab==='PRODUCTS'?'No. '+esc(g.no)+' · ':''}${rows.length} video${rows.length>1?'s':''} waiting</div></div>
      <div style="display:flex;align-items:center;gap:8px;flex:none">${g.shopee?`<button class="btn solid shopee" data-act="copy" data-x="${esc(g.shopee)}">${IC.links}Link Shopee</button>`:''}${chk(rows.every(({r})=>(get('readymeta',rmKey(r))||{}).settled),'settleG',rows.map(({r})=>rmKey(r)).join(','),'Settled')}</div></div>
     ${g.tab==='PRODUCTS'&&!g.shopee?`<div class="btns" style="margin-top:8px;flex-wrap:nowrap"><input class="inp" id="rs-${g.start}" data-lk="${g.start}|s" value="${esc(sug?sug.shopee:'')}" placeholder="Paste link Shopee di sini" inputmode="url"><button class="btn solid shopee" data-act="lkSave" data-id="${g.start}">Simpan</button></div>`:''}
-    ${rows.map(({r,d})=>{const rm=get('readymeta',rmKey(r))||{};const done=isPub(r);const k=schKey(r);const v=plan.get(k)||{};const exc=v.status==='Excluded';const cp=capParts(r.caption);
+    ${rows.map(({r,d})=>{const rm=get('readymeta',rmKey(r))||{};const done=isPub(r);const k=schKey(r);const v=plan.get(k)||{};const exc=v.status==='Excluded';
       const late=!exc&&v.date&&v.status!=='Scheduled'&&!r.sched.some(Boolean)&&dayDiff(ymd(new Date()),v.date)<=3;const f=rowFile(r,sv);return `<div class="vid" id="rv-${r.tab}-${r.row}">
       <div class="rowh" style="align-items:center;gap:6px"><div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0">${tpLine(k,v,late)}${exc?'':tpMoved(r,v)}<i class="tpbr"></i>${exc||!v.acc?'':tpWho(v.acc)}${exc?'':sellChip(r,v)}${chk(exc,'schExc',k,'Excluded')}${f&&!f.drive?dlBtn(f,rm.downloaded,rmKey(r),'dl'):''}</div><div class="tptop">${f?(f.drive?vidBtn(f,rm.downloaded,rmKey(r)):''):`<button type="button" class="tpvb off" data-act="rowFileMissing" aria-label="Fail belum ada">❌</button>`}</div></div>
       <div class="tptitle">${r.vid?'VID '+esc(r.vid)+' · ':''}${esc(noEmoji(String(r.caption).split('\n')[0]))}${done?` <span class="pill">Semua dah post</span>`:''}</div>
-      <div class="tpcg"><span class="tpgl">Copy</span><div class="tpacts"><button class="tt" data-act="cap" data-x="${r.tab}|${r.row}|tt">${IC.copy}TikTok</button>${plOk(r,1,v.acc)?`<button class="ig" data-act="cap" data-x="${r.tab}|${r.row}|ig">${IC.copy}IG</button><button class="fb" data-act="cap" data-x="${r.tab}|${r.row}|fb">${IC.copy}FB</button>`:`<button class="ig lock" data-act="plLock" data-x="${sellOf(r,v.acc)}">${IC.copy}IG</button><button class="fb lock" data-act="plLock" data-x="${sellOf(r,v.acc)}">${IC.copy}FB</button>`}${cp.tags?`<button data-act="copy" data-x="${esc(cp.tags)}">#Tag</button>`:'<span></span>'}</div>
-      <span class="tpgl">Dah post</span>${tpTicks(r,1)}</div></div>`}).join('')}</div>`}).join('')||(items.length?'':`<div class="empty">All videos settled.</div>`)}</div>
+      ${rpBlock(r,v,f)}</div>`}).join('')}</div>`}).join('')||(items.length?'':`<div class="empty">All videos settled.</div>`)}</div>
   ${trCards()}${itemReady(items)}
   ${sv.unmatched.length?`<p class="eyebrow" style="margin-top:22px">Ada dalam folder, tiada dalam sheet · ${sv.unmatched.length}</p><div class="list">${sv.unmatched.map(f=>`<div class="card glass"><div class="rowh"><div><h3>${esc(f.name.replace(/\.(mp4|mov|m4v)$/i,'').replace(/_FINAL$/i,'').replace(/[_-]+/g,' '))}</h3><div class="meta">${esc(f.name)}</div></div><button class="btn sm" data-act="filePub" data-x="${esc(f.name)}">${IC.check}Published</button></div>${trk(deadline(f.mtime,7),'Publish dalam 1 minggu')}</div>`).join('')}</div>`:''}
 </div>`};
@@ -64,7 +63,7 @@ A.dlSave=async el=>{const id=el.dataset.id;const q=DLQ[id];if(!q||!q.file)return
     dlMark(el);delete DLQ[id];render();toast('Video disimpan')}
   catch(e){if(e&&e.name==='AbortError')toast('Dibatalkan. Tekan Simpan video sekali lagi');else toast('Tak dapat buka menu simpan')}};
 A.tick=el=>{const [tab,row,kind,idx]=el.dataset.x.split('|');sheetTick(tab,+row,kind,+idx)};
-A.cap=el=>{const [tab,row,v]=el.dataset.x.split('|');for(const g of parseSheet()||[])for(const r of g.rows)if(r.tab===tab&&r.row===+row){const nolink=v==='fb'&&g.tab==='PRODUCTS'&&!g.shopee;return copyText(capVariants(r.caption,g.shopee)[v],nolink?'Dicopy tanpa link, belum ada link Shopee':'Caption '+({fb:'FB',ig:'IG',tt:'TikTok'}[v])+' dicopy')}};
+A.cap=el=>{const [tab,row,v]=el.dataset.x.split('|');const h=rpFind(tab,+row);if(!h)return;const nolink=v==='fb'&&h.g.tab==='PRODUCTS'&&!h.g.shopee;return copyText(rpCap(h,v),nolink?'Dicopy tanpa link, belum ada link Shopee':'Caption '+({fb:'FB',ig:'IG',tt:'TikTok',sv:'Shopee Video'}[v])+' dicopy')};
 A.lkSave=el=>saveLinks(+el.dataset.id);
 A.dl=el=>{const id=el.dataset.id;const rm=get('readymeta',id)||{id};save('readymeta',Object.assign({},rm,{downloaded:!rm.downloaded}))};
 A.settle=el=>{const id=el.dataset.id;const rm=get('readymeta',id)||{id};const on=!rm.settled;save('readymeta',Object.assign({},rm,{settled:on,settledAt:Date.now()}));
@@ -130,3 +129,72 @@ function postedSweep(){if(postedSweep.done||!window.studioJob)return;const sv=sh
 function postedFile(r,sv){return rowFile(r,sv)}
 /* sapu bila app dibuka (mana-mana tab), cuba setiap 5 s sampai data Sheet sedia */
 {let n=0;const iv=setInterval(()=>{try{postedSweep()}catch(e){}if(postedSweep.done||++n>60)clearInterval(iv)},5000)}
+
+/* ---------- Post ke platform (4 Dis 2026, Mira lulus lakaran https://claude.ai/artifact/9rtqAkNQLC9vBP3S4D7FrS) ----------
+   Cara sama macam "Post ke IG" Trial (trial.js): satu butang setiap platform. Tekan di iPhone = caption platform tu (dengan #tag) disalin
+   + video ke helaian kongsi iPhone, balik ke Studio = "Dah post ke X?" ✓ Dah = tick Scheduled r.sched[i] (data sama dengan baris DAH POST lama).
+   Dah post = butang warna penuh "✓ X dah post", tekan = batal (confirm). "Copy caption" + "✓ Dah post" sentiasa ada (soalan hilang bila reload).
+   @miracikcitjuga tiada SV. Caption SV = caption IG (badan + semua #tag, termasuk tag Shopee). Komputer: salin caption + buka video di Drive.
+   Video: trvGet (trial.js) sekeping-sekeping, Cache `ready-vid`. Auto ambil hanya video bertarikh hari ni / lewat; yang lain tekan "Ambil video". */
+const RP_PL=[['tt',0,'TikTok'],['ig',1,'IG'],['fb',2,'FB'],['sv',3,'Shopee Video']];
+const RPV={},RPQ=[];let rpRun=0;
+const rpPls=acc=>RP_PL.filter(p=>!(acc==='miracikcitjuga'&&p[0]==='sv'));
+/* rpAsk simpan juga awal caption: baris Sheet boleh beralih, jadi soalan hanya keluar pada video yang SAMA (semakan Codex 4 Dis) */
+const rpSig=r=>noEmoji(String(r.caption||'')).replace(/\s+/g,' ').trim().slice(0,40);
+function rpAskRaw(){try{const a=JSON.parse(localStorage.getItem('rpAsk')||'null');return a&&Date.now()-a.at<6*36e5?a:null}catch(e){return null}}
+const rpAskGet=()=>{const a=rpAskRaw();return a?a.key:''};
+const rpAskFor=(x,r)=>{const a=rpAskRaw();return !!a&&a.key===x&&a.sig===rpSig(r)};
+function rpAskSet(key,r){try{if(key)localStorage.setItem('rpAsk',JSON.stringify({key,sig:r?rpSig(r):'',at:Date.now()}));else localStorage.removeItem('rpAsk')}catch(e){}}
+function rpFind(tab,row){for(const g of parseSheet()||[])for(const r of g.rows)if(r.tab===tab&&r.row===row)return {g,r};return null}
+const rpCap=(h,pl)=>{const c=capVariants(h.r.caption,h.g.shopee);return pl==='sv'?c.ig:c[pl]};
+const rpPhone=()=>typeof trPhone==='function'&&trPhone();
+const rpLive=()=>typeof trLive==='function'&&trLive();
+function rpPaint(key){const q=RPV[key]||{};document.querySelectorAll('[data-rvp]').forEach(b=>{if(b.dataset.rvp===key)b.textContent='Ambil video '+(q.pct||0)+'%'})}
+function rpWant(key,f,front){if(RPQ.some(x=>x.key===key))return;const it={key,drive:f.drive,name:f.name};if(front)RPQ.unshift(it);else RPQ.push(it)}
+async function rpQueue(){if(rpRun||!rpPhone()||!rpLive())return;rpRun=1;
+  try{for(let n=0;n<12&&RPQ.length;n++){const it=RPQ.shift();const q=RPV[it.key]||{};if(q.file||q.busy)continue;
+      await trvGet(it.key,{drive:it.drive,file:it.name},{st:RPV,cn:'ready-vid',paint:rpPaint});trvShow()}
+    /* buang simpanan video yang dah tiada dalam 00. SIAP POST (Settled = Drive dibuang) */
+    const sv=sheetView();if(sv&&sv.gf&&window.caches){const keep=new Set([...sv.gf.values()].flat().filter(f=>f.drive).map(f=>'/trv/'+encodeURIComponent(f.drive)));
+      Object.keys(RPV).forEach(k=>{if(!RPV[k].busy&&!keep.has('/trv/'+encodeURIComponent(k.slice(3))))delete RPV[k]});
+      const c=await caches.open('ready-vid');for(const rq of await c.keys()){if(!keep.has(new URL(rq.url).pathname))await c.delete(rq)}}}
+  catch(e){}rpRun=0;if(RPQ.length)setTimeout(rpQueue,0)}
+/* butang utama satu platform */
+function rpMain(r,v,f,pl,i,lbl,x){const ph=rpPhone();
+  if(!f)return `<button type="button" class="rpb ${pl} wait" data-act="rowFileMissing">Post ke ${lbl}</button>`;
+  if(!f.drive){const st=upState(f);return `<button type="button" class="rpb wait" disabled>${esc(st.pct!=null?'Upload '+st.pct+'%':st.t)}</button>`}
+  if(!ph)return `<a class="rpb ${pl}" href="${esc('https://drive.google.com/file/d/'+encodeURIComponent(f.drive)+'/view')}" target="_blank" rel="noopener" data-rpd="${esc(x)}" title="Copy caption ${lbl} + buka video">Post ke ${lbl}</a>`;
+  if(!rpLive())return `<button type="button" class="rpb wait" disabled>Perlu sambungan Studio</button>`;
+  const key='rv|'+f.drive,q=RPV[key]||{};
+  if(q.file)return `<button type="button" class="rpb ${pl}" data-act="rpPost" data-x="${esc(x)}" data-k="${esc(key)}">Post ke ${lbl}</button>`;
+  if(q.busy)return `<button type="button" class="rpb wait" disabled data-rvp="${esc(key)}">Ambil video ${q.pct||0}%</button>`;
+  if(q.err)return `<button type="button" class="rpb wait" data-act="rpGet" data-k="${esc(key)}" data-d="${esc(f.drive)}" data-n="${esc(f.name)}">Video gagal · Cuba lagi</button>`;
+  const today=ymd(new Date());if(v.date&&v.date<=today&&v.status!=='Excluded'){rpWant(key,f);setTimeout(rpQueue,0);return `<button type="button" class="rpb wait" disabled data-rvp="${esc(key)}">Video menunggu giliran</button>`}
+  return `<button type="button" class="rpb wait" data-act="rpGet" data-k="${esc(key)}" data-d="${esc(f.drive)}" data-n="${esc(f.name)}">Ambil video · ${lbl}</button>`}
+function rpBlock(r,v,f){
+  return `<div class="rpg">${rpPls(v.acc).map(([pl,i,lbl])=>{const x=r.tab+'|'+r.row+'|'+i;const on=!!r.sched[i];
+    const cap=`<button type="button" class="rps" data-act="cap" data-x="${r.tab}|${r.row}|${pl}">Copy caption</button>`;
+    if(!on&&!plOk(r,i,v.acc))return `<button type="button" class="rpb ${pl} lock" data-act="plLock" data-x="${sellOf(r,v.acc)}">Post ke ${lbl}</button>${cap}<span></span>`;
+    const q=!on&&rpAskFor(x,r)?`<div class="rpask" role="group" aria-label="Dah post ke ${lbl}?"><b>Dah post ke ${lbl}?</b><button type="button" class="rps y" data-act="rpYes" data-x="${esc(x)}">✓ Dah</button><button type="button" class="rps" data-act="rpNo">Belum</button><button type="button" class="rpl" data-act="cap" data-x="${r.tab}|${r.row}|${pl}">Copy caption again</button></div>`:'';
+    if(on)return q+`<button type="button" class="rpb ${pl} on" data-act="rpUndo" data-x="${esc(x)}" aria-pressed="true" aria-label="${lbl} dah post. Tekan untuk batal">✓ ${lbl} dah post</button>${cap}<span></span>`;
+    return q+rpMain(r,v,f,pl,i,lbl,x)+cap+`<button type="button" class="rps" data-act="rpYes" data-x="${esc(x)}">✓ Dah post</button>`}).join('')}</div>`}
+/* tekan = salin caption + helaian kongsi DALAM ketikan yang sama (tiada await sebelum share, macam A.trIg) */
+A.rpPost=async el=>{const x=el.dataset.x,q=RPV[el.dataset.k];if(!q||!q.file){render(true);return}
+  const [tab,row,i]=x.split('|');const h=rpFind(tab,+row);const p=RP_PL.find(z=>z[1]===+i);if(!h||!p)return;
+  const d={files:[q.file]};if(!navigator.canShare(d)){toast('Phone ni tak boleh kongsi video. Update iOS');return}
+  let copied=true;const cp=navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(rpCap(h,p[0])).catch(()=>{copied=false}):(copied=false,Promise.resolve());
+  const sh=navigator.share(d);rpAskSet(x,h.r);
+  try{await sh;await cp;toast(copied?'Caption '+p[2]+' dicopy. Dalam '+p[2]+': Paste':'Tekan Copy caption, kemudian paste')}
+  catch(e){await cp;rpAskSet('');toast(e&&e.name==='AbortError'?'Dibatalkan':'Tak dapat buka helaian kongsi. Cuba lagi')}
+  render(true)};
+A.rpGet=el=>{const key=el.dataset.k;delete RPV[key];rpWant(key,{drive:el.dataset.d,name:el.dataset.n},1);render(true);rpQueue()};
+const rpTick=(tab,row,i)=>A.tick({dataset:{x:tab+'|'+row+'|sched|'+i}});
+A.rpYes=el=>{const [tab,row,i]=el.dataset.x.split('|');rpAskSet('');const h=rpFind(tab,+row);if(h&&!h.r.sched[+i])rpTick(tab,row,i);else render(true)};
+A.rpNo=()=>{rpAskSet('');render(true)};
+A.rpUndo=el=>{const [tab,row,i]=el.dataset.x.split('|');const p=RP_PL.find(z=>z[1]===+i)||[];
+  confirmBox('Tanda '+(p[2]||'')+' BELUM post?',()=>{const h=rpFind(tab,+row);if(h&&h.r.sched[+i])rpTick(tab,row,i)},'Ya, belum post')};
+/* komputer: link Drive biasa (buka video), salin caption pada ketikan yang sama, kemudian tanya "Dah post?" */
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[data-rpd]');if(!a)return;const x=a.dataset.rpd;const [tab,row,i]=x.split('|');
+  const h=rpFind(tab,+row);const p=RP_PL.find(z=>z[1]===+i);if(h&&p)copyText(rpCap(h,p[0]),'Caption '+p[2]+' dicopy. Video dibuka di Drive');rpAskSet(x,h&&h.r);setTimeout(()=>render(true),400)});
+/* lukis semula hanya dalam To Publish tanpa medan sedang ditaip (trvShow), jangan ganggu tab lain (semakan Codex 4 Dis) */
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&rpAskGet()&&typeof trvShow==='function')trvShow()});

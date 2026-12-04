@@ -1400,3 +1400,20 @@ body.edapp .totop,body:has(#main .edlist) .totop{background:rgba(30,30,40,.9);bo
 .pl2-home{justify-content:flex-start}
 .pl2-dot{width:7px;height:7px;border-radius:50%;background:var(--bad);flex:none}
 .pl2-token{color:var(--warn);white-space:nowrap;letter-spacing:1px;font-size:9px}
+/* ---------- Post ke platform dalam kad posting (4 Dis 2026, ready.js rpBlock): cara Trial, gaya .tpacts / .tptk, warna platform. BUKAN ungu (ungu = Trial) ---------- */
+.rpg{display:grid;grid-template-columns:minmax(0,1fr) 88px 78px;gap:4px;align-items:center;margin-top:6px}
+.rpb,.rps,.rpl{font:inherit;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;cursor:pointer;text-decoration:none;letter-spacing:0;text-transform:none}
+.rpb{display:block;height:34px;line-height:32px;text-align:center;padding:0 10px;font-size:11.5px;font-weight:600;border:1px solid rgba(255,255,255,.85);overflow:hidden;text-overflow:ellipsis;min-width:0}
+.rpb.tt{background:var(--tt-p);color:var(--tt-t)}.rpb.ig{background:var(--ig-p);color:var(--ig-t)}.rpb.fb{background:var(--fb-p);color:var(--fb-t)}.rpb.sv{background:var(--sv-p);color:var(--sv-t)}
+.rpb.on{color:#fff;border-color:transparent;box-shadow:0 2px 6px rgba(60,50,40,.16)}
+.rpb.on.tt{background:var(--tt)}.rpb.on.ig{background:var(--ig)}.rpb.on.fb{background:var(--fb)}.rpb.on.sv{background:var(--shopee)}
+.rpb.wait{background:rgba(255,255,255,.6);color:var(--muted);border:1px dashed var(--line);font-weight:500}
+.rpb.wait:disabled{cursor:default}
+.rpb.lock{opacity:.3;cursor:not-allowed}
+.rps{height:34px;padding:0 6px;width:100%;font-size:10.5px;font-weight:500;background:rgba(255,255,255,.6);border:1px solid rgba(255,255,255,.85);color:var(--ink);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.rps.y{background:var(--ink);color:#fff;border-color:var(--ink);font-weight:600;padding:0 12px}
+.rpask .rps{width:auto;padding:0 12px}
+.rpask{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding:6px 6px 6px 10px;border-radius:11px;background:rgba(255,255,255,.8);border:1.5px solid var(--ink)}
+.rpask b{font-size:12.5px;font-weight:600;margin-right:auto}
+.rpl{flex-basis:100%;justify-content:flex-start;background:none;border:0;padding:2px 0;font-size:10.5px;color:var(--muted);text-decoration:underline;height:auto}
+.rpb:focus-visible,.rps:focus-visible,.rpl:focus-visible{outline:2px solid #C98F66;outline-offset:2px}
