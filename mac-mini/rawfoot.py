@@ -16,6 +16,7 @@ Worker (setiap ~10 minit, thread sendiri, 0 token):
 Hanya fail VIDEO yang disalin / dibuang. Gambar, VO, nota, fail projek dan folder kerja Claude kekal dalam Mac.
 Job `raw_back` salin balik dari PERTAMA (untuk START EDIT pada footage yang dah dibuang dari Mac)."""
 import json, logging, os, re, shutil, tempfile, threading, time
+import icloud_local
 
 log = logging.getLogger("miracikcit")
 HOME = os.path.dirname(os.path.abspath(__file__))
@@ -86,6 +87,8 @@ def _same_file(src, dst, size):
 
 
 def _copy(src, dst):
+    if not icloud_local.ensure_local(src):
+        raise OSError("fail masih dalam iCloud, belum dimuat turun: " + os.path.basename(src))
     os.makedirs(os.path.dirname(dst), exist_ok=True)
     tmp = dst + ".part"
     shutil.copyfile(src, tmp)          # copyfile sahaja: exFAT tolak flag / xattr macOS

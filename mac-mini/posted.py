@@ -11,6 +11,7 @@ Final (00. SIAP POST): bila Mira tekan Settled dalam Studio > To Publish, app ha
 Trial: lihat trial.sweep_posted (tanda Posted -> fail Mac ke Trash + Drive ke tong sampah).
 """
 import difflib, filecmp, json, logging, os, re, shutil, threading, time
+import icloud_local
 
 log = logging.getLogger("transcribe")
 HOME = os.path.dirname(os.path.abspath(__file__))
@@ -203,6 +204,9 @@ def run():
                 dst = os.path.join(d, time.strftime("%H%M%S_") + n)
             if not os.path.exists(dst):
                 # 3 Dis: PERTAMA exFAT tolak flag macOS (chflags) dari copy2, jadi salin isi sahaja, tarikh kalau boleh
+                if not icloud_local.ensure_local(src):
+                    log.warning("Final masih dalam iCloud, cuba lagi nanti: %s", n)
+                    continue
                 shutil.copyfile(src, dst + ".part")
                 try:
                     shutil.copystat(src, dst + ".part")

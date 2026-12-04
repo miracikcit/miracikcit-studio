@@ -9,6 +9,7 @@
    (hanya bila salinan hard disk saiz sama DAN salinan Drive ada). index.json ikut lokasi baru.
 """
 import json, logging, os, re, shutil, subprocess, sys, threading, time
+import icloud_local
 
 log = logging.getLogger("transcribe")
 
@@ -255,6 +256,8 @@ def storage(sheet, force=False):
 
 # ---------------------------------------------------------------- 4. hard disk
 def _copy(src, dst):
+    if not icloud_local.ensure_local(src):
+        raise OSError("fail masih dalam iCloud, belum dimuat turun: " + os.path.basename(src))
     os.makedirs(os.path.dirname(dst), exist_ok=True)
     tmp = dst + ".part"
     shutil.copyfile(src, tmp)          # copyfile only: the disk (exFAT) refuses macOS flags / xattrs
