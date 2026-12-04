@@ -170,11 +170,11 @@ function trPostBtn(o){const t=o.t,k=o.k,key=t.id+'|'+k;const id=esc(key);const s
     <button type="button" class="btn sm" data-act="trCapAgain" data-id="${id}">Copy caption again</button></div>`;
   if(trStop(o))return `<div class="trpb"><span class="meta" style="color:var(--bad);flex:1 1 100%">Not marked Soft, so it cannot go to IG @miracikcit. Mark it Soft in its posting card, or move it to @miracikcitjuga.</span><button type="button" class="btn sm" data-act="trMove" data-id="${id}">✎ Move account</button>${skip}</div>`;
   const st=trVid(t,k);if(st)return `<div class="trpb">${st}${skip}</div>`;
-  if(!trPhone())return `<div class="trpb"><span class="pill tpnf">Post from Studio on your iPhone</span><button type="button" class="btn sm" data-act="trYes" data-id="${id}">✓ Dah post</button>${skip}</div>`;
+  if(!trPhone())return `<div class="trpb"><span class="pill tpnf">Post from Studio on your iPhone</span><button type="button" class="btn sm" data-act="trYes" data-id="${id}">✓ Dah post</button><button type="button" class="btn sm trcap" data-act="trCapAgain" data-id="${id}">Copy caption</button>${skip}</div>`;
   if(!trLive())return `<div class="trpb"><span class="pill tpnf">Needs Studio connection</span></div>`;
-  if(q.file)return `<div class="trpb"><button type="button" class="btn solid trb trpost" data-act="trIg" data-id="${id}">Post ke IG</button>${skip}</div>`;
+  if(q.file)return `<div class="trpb"><button type="button" class="btn solid trb trpost" data-act="trIg" data-id="${id}">Post ke IG</button><button type="button" class="btn sm trcap" data-act="trCapAgain" data-id="${id}">Copy caption</button>${skip}</div>`;
   if(q.err)return `<div class="trpb"><button type="button" class="btn trpost" data-act="trGet" data-id="${id}">Video failed · Try again</button>${skip}</div>`;
-  return `<div class="trpb"><button type="button" class="btn trpost" disabled data-trvp="${id}">${q.busy?'Ambil video '+(q.pct||0)+'%':'Video menunggu giliran'}</button>${skip}</div>`}
+  return `<div class="trpb"><button type="button" class="btn trpost" disabled data-trvp="${id}">${q.busy?'Ambil video '+(q.pct||0)+'%':'Video menunggu giliran'}</button><button type="button" class="btn sm trcap" data-act="trCapAgain" data-id="${id}">Copy caption</button>${skip}</div>`}
 /* Senarai "Trial hari ni" (atas kad Trial): satu kad kecil setiap trial, satu butang */
 function trToday(){const L=trDue();const today=ymd(new Date());const done=trPlan().filter(o=>o.k!=='feed90'&&o.posted&&o.date===today).length;
   if(!L.length)return done?`<p class="tpday" id="trtoday" style="margin-top:14px">Trial hari ni</p><div class="empty">All ${done} trial${done>1?'s':''} posted today ✓</div>`:'';
