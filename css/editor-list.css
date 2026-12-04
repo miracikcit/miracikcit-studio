@@ -398,3 +398,9 @@ body.edapp input,body.edapp textarea,body.edapp select{font-size:16px!important}
 .an-sbw{display:grid;gap:10px}
 .an-step.stop{color:var(--ink)}.an-step.stop b{font-weight:800}.an-step.stop .dot{border:3px solid var(--el-bad)}
 .sb-hk b svg{width:14px;height:14px;vertical-align:-2px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}.sb-hk[data-act="sbOwn"]{border-style:dashed}.sb-hk[data-act="sbOwn"][aria-pressed="true"]{border-style:solid}
+/* 4 Dis: buang kad video storyboard (sbDel) */
+.sb-vcw{position:relative}
+.sb-del{position:absolute;top:-7px;right:-5px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:#2a2a36;border:1px solid rgba(255,255,255,.18);color:#ddd;padding:0;z-index:2}
+.sb-del svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2.4}
+.sb-del::after{content:"";position:absolute;inset:-9px}
+.sb-offs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}
