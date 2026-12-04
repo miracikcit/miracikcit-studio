@@ -20,6 +20,7 @@ const rkCss=Q=>`font-family:'${rkSafe(Q.f)}',${rkFb(Q)};font-weight:${+Q.w||400}
 const rkCv=Q=>`${Q.i?'italic ':''}${+Q.w||400} SZpx '${rkSafe(Q.f)}',${rkFb(Q)}`;
 const rkWt=Q=>({300:'Nipis',400:'Biasa',500:'Sederhana',600:'Separa tebal',700:'Tebal',800:'Tebal',900:'Paling tebal'}[Q.w]||Q.w)+(Q.i?' · italic':'');
 function rkLoad(Q){if(Q.own||Q.sys)return;if(typeof gsFont==='function')gsFont(Q.f,Q.w,Q.i)}
+const rkShow=f=>{const Q=rkAll().find(x=>x.f===f&&x.n);return Q?Q.n:f};   /* nama paparan pendek (MB, MPA...); nama sebenar kekal dalam data */
 const rkFind=key=>rkAll().find(Q=>rkKey(Q)===key);
 /* nama pilihan TETAP (tak bergantung pada suis): keluarga dengan satu entri = "Nama"; lebih = "Nama 800" / "Nama 400 italic" */
 const rkLabel=Q=>rkAll().filter(x=>x.f===Q.f).length>1?Q.f+' '+Q.w+(Q.i?' italic':''):Q.f;
@@ -43,7 +44,7 @@ function rakPhotoCv(cur){const qs=rkGOn();(cur||[]).forEach(n=>{if(typeof PL_FAM
    cip ditapis ikut suis Gambar (rakDecoOn). Font asal Hiasan kekal dengan kunci sendiri dan ikut suis entri padanannya (RK_TD). ---- */
 let rkDecoN=-1;
 function rakDeco(){if(typeof TD_FACE==='undefined')return;const all=rkAll();if(rkDecoN!==all.length){rkDecoN=all.length;const own=new Set(Object.values(RK_TD));
-    all.forEach(Q=>{const k='r:'+rkKey(Q);if(!own.has(rkKey(Q))&&!TD_FACE[k]){TD_FACE[k]=[rkLabel(Q),rkCv(Q)];tdFontsP=null}})}
+    all.forEach(Q=>{const k='r:'+rkKey(Q);if(!own.has(rkKey(Q))&&!TD_FACE[k]){TD_FACE[k]=[Q.n||rkLabel(Q),rkCv(Q)];tdFontsP=null}})}
   rkGOn().forEach(rkLoad)}
 function rakDecoOn(k,cur){const Q=k.indexOf('r:')===0?rkFind(k.slice(2)):rkFind(RK_TD[k]||'');
   if(k===cur){if(Q)rkLoad(Q);return true}return Q?rkOn(Q,'g'):k.indexOf('r:')!==0}
@@ -53,7 +54,7 @@ if(typeof tdFonts==='function'){const rkTdFonts=tdFonts;tdFonts=function(){rakDe
 function rakView(){const all=rkAll();if(!all.length)return `<div class="empty">Senarai font belum dimuat. Tutup dan buka semula Studio.</div>`;
   all.forEach(rkLoad);
   const row=Q=>`<div class="card glass rk-row"><div class="rk-s" style="${rkCss(Q)}">Jom tengok, best ke?</div>
-    <div class="rk-n"><b>${esc(Q.f)}</b><span>${rkWt(Q)}</span>${Q.own?'<em>tulisan aku</em>':!Q.v?'<em>gambar sahaja</em>':''}</div>
+    <div class="rk-n"><b>${esc(Q.n||Q.f)}</b><span>${rkWt(Q)}</span>${Q.own?'<em>tulisan aku</em>':!Q.v?'<em>gambar sahaja</em>':''}</div>
     <div class="rk-sw">${RK_SW.map(([k,l])=>`<button type="button" data-act="rakTog" data-id="${esc(rkKey(Q))}" data-x="${k}" aria-pressed="${rkOn(Q,k)}"${rkCan(Q,k)?'':' disabled'}>${l}</button>`).join('')}</div></div>`;
   const own=all.filter(Q=>Q.own),rest=all.filter(Q=>!Q.own);
   return `${own.length?`<p class="eyebrow" style="margin:0 0 8px">Font aku · ${own.length}</p>${own.map(row).join('')}`:''}

@@ -101,7 +101,7 @@ function gsRoles(d){const tb=gsF(d.b),sm=[gsF(d.a),gsF(d.c)].filter(Boolean),ts=
   const uniq=l=>l.filter((x,i)=>x&&l.findIndex(y=>y&&y.f===x.f&&y.w===x.w&&y.i===x.i)===i);
   return {t:uniq([tb].concat(ts)),h:own?uniq([gsF(h.b)||tb].concat(gsF(h.s)?[gsF(h.s)]:ts)):null,c:gsF(d.cap)||gsF(d.a)||tb}}
 function gsFams(d){const r=gsRoles(d);return [...new Set(r.t.concat(r.h||[],[r.c]).filter(Boolean).map(x=>x.f))]}
-const gsFontHtml=l=>l.filter(Boolean).map(x=>{gsFont(x.f,x.w,x.i);return `<span style="font-family:'${gsSafe(x.f)}',sans-serif;font-weight:${x.w};font-style:${x.i?'italic':'normal'}">${esc(x.f)}</span>`}).join(' + ');
+const gsFontHtml=l=>l.filter(Boolean).map(x=>{gsFont(x.f,x.w,x.i);return `<span style="font-family:'${gsSafe(x.f)}',sans-serif;font-weight:${x.w};font-style:${x.i?'italic':'normal'}">${esc(typeof rkShow==='function'?rkShow(x.f):x.f)}</span>`}).join(' + ');
 function gsRoleCard(id,d,prev,user){const r=gsRoles(d),n=gsFams(d).length,row=(k,lab,html)=>`<div class="gsrl"><i>${lab}</i><em>${html}</em><button type="button" data-act="gsRole" data-id="${esc(id)}" data-x="${k}">Tukar</button></div>`;
   return `<div class="card glass gsrole"><div class="gsrh"><button type="button" class="gsrp" ${user&&!d.base?`data-act="gsOpen" data-id="${esc(id.slice(2))}" aria-label="Ubah set ${esc(d.name||'Set saya')}"`:'disabled'}>${prev}</button>
      <div><b>${esc(d.name||'Set saya')}</b><span class="gsbadge${n<=2?' ok':''}">${n<=2?'font selaras':n+' font berlainan'}</span>${user?'<small>set aku</small>':''}</div></div>
@@ -116,7 +116,7 @@ const gsRak=k=>(typeof rkAll==='function'?rkAll():[]).filter(Q=>Q.v&&(k==='th'?r
 const gsIs=(x,Q)=>!!x&&x.f===Q.f&&(+x.w||400)===(+Q.w||400)&&!x.i===!Q.i;
 function gsChips(k,cur,act,part,sample){const L=gsRak(k);if(!L.length)return `<p class="meta">Senarai font belum dimuat. Tutup dan buka semula Studio.</p>`;
   if(cur&&!L.some(Q=>gsIs(cur,Q)))L.unshift({f:cur.f,w:cur.w,i:cur.i,z:cur.z});   /* font semasa yang suisnya dah mati kekal nampak, dengan skala asalnya */
-  return `<div class="gscand gsrk">${L.map(Q=>{if(typeof rkLoad==='function'&&Q.v)rkLoad(Q);else gsFont(Q.f,Q.w,Q.i);return `<button type="button" class="${gsIs(cur,Q)?'on':''}" data-act="${act}" data-p="${part}" data-f="${esc(Q.f)}" data-w="${+Q.w||400}" data-i="${Q.i?1:0}" data-z="${+Q.z||1}"><span style="font-family:'${gsSafe(Q.f)}',sans-serif;font-weight:${+Q.w||400};font-style:${Q.i?'italic':'normal'}">${esc(sample)}</span><small>${esc(Q.f)}</small></button>`}).join('')}</div>`}
+  return `<div class="gscand gsrk">${L.map(Q=>{if(typeof rkLoad==='function'&&Q.v)rkLoad(Q);else gsFont(Q.f,Q.w,Q.i);return `<button type="button" class="${gsIs(cur,Q)?'on':''}" data-act="${act}" data-p="${part}" data-f="${esc(Q.f)}" data-w="${+Q.w||400}" data-i="${Q.i?1:0}" data-z="${+Q.z||1}"><span style="font-family:'${gsSafe(Q.f)}',sans-serif;font-weight:${+Q.w||400};font-style:${Q.i?'italic':'normal'}">${esc(sample)}</span><small>${esc(Q.n||Q.f)}</small></button>`}).join('')}</div>`}
 /* Tukar font satu peranan */
 function gsRoleHtml(){const u=ui.gsRole,d=u.d,r=gsRoles(d),h=d.hl||{},own=!!r.h,sm=gsF(d.a)||gsF(d.c);
   const body=u.x==='t'?`<p class="eyebrow" style="margin:6px 0">Baris besar</p>${gsChips('t',gsF(d.b),'gsRoleSet','b','tak payah')}${sm?`<p class="eyebrow" style="margin:14px 0 6px">Baris kecil</p>${gsChips('t',sm,'gsRoleSet','s','perah mop')}`:''}`
