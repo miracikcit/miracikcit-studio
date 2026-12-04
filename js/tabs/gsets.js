@@ -37,8 +37,8 @@ function gsView(){const users=gsUser(),pend=S.gsets.filter(g=>g.status!=='aktif'
      return `<div class="card glass gspend">${g.asset?`<img src="${blobUrl(esc(g.asset))}" alt="">`:''}<div><b>${esc(g.name||'Set baru')}</b>
        <span class="meta">${busy?`<i class="spin"></i>${esc(g.msg||GS_ST[g.status])} · ${+g.pct||0}%`:g.status==='error'?'Gagal: '+esc(g.err||'tak diketahui'):GS_ST[g.status]||''}</span></div>
        ${g.status==='semak'?`<button class="btn sm solid tab" data-act="gsOpen" data-id="${esc(g.id)}">Semak</button>`:g.status==='error'?`<button class="btn sm" data-act="gsRetry" data-id="${esc(g.id)}">Cuba lagi</button><button class="btn sm icon" data-act="gsDrop" data-id="${esc(g.id)}" aria-label="Buang">${IC.trash}</button>`:''}</div>`}).join('')}`:''}
-   <p class="eyebrow" style="margin:16px 0 8px">Set aku · ${GS_BUILT.length+users.length}</p>
-   <div class="gsgrid">${users.map(g=>gsCard(gsPrev(gsDocLines(g),gsOrd(g).map(r=>g.txt&&g.txt[r])),g.name||'Set saya',`data-act="gsOpen" data-id="${esc(g.id)}"`,'<em>sendiri</em>')).join('')}${GS_BUILT.map(b=>gsCard(gsPrev(b[2]),b[1])).join('')}</div>
+   <div class="rowh" style="margin:16px 0 8px;align-items:baseline"><p class="eyebrow" style="margin:0">Set aku · ${GS_BUILT.length+users.length}</p><button type="button" class="btn sm" data-act="gsNewFont">${IC.plus}Set baru dari font</button></div>
+   ${users.map(g=>gsRoleCard('u-'+g.id,g,gsPrev(gsDocLines(g),gsOrd(g).map(r=>g.txt&&g.txt[r])),1)).join('')}${GS_BUILT.map(b=>gsRoleCard(b[0],gsBuiltDoc(b),gsPrev(b[2]),0)).join('')}
    <p class="eyebrow" style="margin:16px 0 8px">Set lalai ikut folder</p>
    <div class="gsfold">${GS_FOLD.map(f=>`<button type="button" class="btn sm" data-act="gsFold" data-x="${f[0]}"><b>${f[0]}</b> ${esc(f[1])}: ${esc(gsName(fold[f[0]]))}</button>`).join('')}</div>
    <div class="btns" style="margin-top:16px"><button type="button" class="btn sm" data-act="inSeg" data-x="dump">${IC.plus}Set baru dari screenshot</button></div>`}
@@ -56,6 +56,8 @@ A.gsMake=async()=>{const i=S.inspo.find(x=>x.id===ui.gsPick);if(!i||!i.asset)ret
 A.gsRetry=async el=>{const g=get('gsets',el.dataset.id);if(!g)return;try{save('gsets',Object.assign({},g,{status:'queued',pct:0,err:''}));await gsSend(g);toast('Dihantar semula ke Mac mini')}catch(e){toast('Tak dapat hantar ke Mac mini')}};
 A.gsDrop=el=>{const id=el.dataset.id;confirmBox('Buang set ni?',()=>{closeModal();del('gsets',id);toast('Set dibuang')})};
 /* ---- skrin Semak (juga untuk ubah set sendiri yang dah aktif) ---- */
+/* font semasa (cth dipilih dari Rak melalui Tukar) ditambah di HUJUNG calon supaya indeks gsCand / gsCap kekal */
+const gsWithCur=(list,cur)=>cur&&cur.f&&!list.some(c=>c.f===cur.f&&(+c.w||400)===(+cur.w||400))?list.concat([cur]):list;
 function gsSemak(d){const tx=d.txt||{},rows=['a','b','c'].filter(r=>d[r]&&d[r].f),sw=[...new Set((d.pal||[]).concat(['#ffffff','#1d1b1a']))].filter(c=>/^#[0-9a-f]{3,8}$/i.test(c)).slice(0,12);
   const cand=(list,cur,act,r,sample)=>`<div class="gscand">${list.map((c,k)=>{gsFont(c.f,c.w,c.i);return `<button type="button" class="${cur&&c.f===cur.f&&(+c.w||400)===(+cur.w||400)?'on':''}" data-act="${act}"${r?` data-r="${r}"`:''} data-k="${k}"><span style="font-family:'${gsSafe(c.f)}',sans-serif;font-weight:${+c.w||400};font-style:${c.i?'italic':'normal'}">${esc(sample)}</span><small>${esc(c.f)}</small></button>`}).join('')}</div>`;
   return `<h2>${d.status==='aktif'?'Ubah set':'Semak set'}</h2>
@@ -64,9 +66,9 @@ function gsSemak(d){const tx=d.txt||{},rows=['a','b','c'].filter(r=>d[r]&&d[r].f
    ${d.note?`<p class="meta" style="margin:0 0 10px">Tak dapat ditiru: ${esc(d.note)}</p>`:''}
    <label class="f"><span>Nama set</span><input class="inp" id="gsName" value="${esc(d.name||'')}" maxlength="40"></label>
    ${rows.map(r=>`<p class="eyebrow" style="margin:12px 0 6px">${{a:'Baris atas',b:'Baris besar',c:'Baris bawah'}[r]}${r!=='b'?` · saiz ${+d[r].size||100}% <button type="button" class="btn sm icon" data-act="gsSize" data-r="${r}" data-d="-10" aria-label="Kecilkan">−</button><button type="button" class="btn sm icon" data-act="gsSize" data-r="${r}" data-d="10" aria-label="Besarkan">+</button>`:''}</p>
-     ${cand((d.cand&&d.cand[r]&&d.cand[r].length?d.cand[r]:[d[r]]),d[r],'gsCand',r,tx[r]||GS_TXT[{a:0,b:1,c:2}[r]])}
+     ${cand(gsWithCur(d.cand&&d.cand[r]&&d.cand[r].length?d.cand[r]:[d[r]],d[r]),d[r],'gsCand',r,tx[r]||GS_TXT[{a:0,b:1,c:2}[r]])}
      <div class="gssw">${sw.map(c=>`<button type="button" class="${String(d[r].c).toLowerCase()===c.toLowerCase()?'on':''}" data-act="gsCol" data-r="${r}" data-c="${c}" style="background:${c}" aria-label="Warna ${c}"></button>`).join('')}</div>`).join('')}
-   <p class="eyebrow" style="margin:12px 0 6px">Fon caption</p>${cand((d.capc&&d.capc.length?d.capc:[d.cap||d.b]),d.cap||d.b,'gsCap','','pernah pakai')}
+   <p class="eyebrow" style="margin:12px 0 6px">Fon caption</p>${cand(gsWithCur(d.capc&&d.capc.length?d.capc:[d.cap||d.b],d.cap||d.b),d.cap||d.b,'gsCap','','pernah pakai')}
    ${d.src?`<label class="f" style="margin-top:12px"><span>Nota kalau nak cuba lagi</span><input class="inp" id="gsNote" placeholder="cth. fon baris besar patut lebih bulat"></label>`:''}
    <div class="btns" style="justify-content:space-between;align-items:center;margin-top:12px"><button class="btn bad" data-act="gsDrop" data-id="${esc(d.id)}">Buang</button>
      <span class="btns">${d.src?`<button class="btn" data-act="gsRedo">Cuba lagi</button>${tok(TOK.gset)}`:''}<button class="btn solid tab" data-act="gsOk">Simpan set</button></span></div>`}
@@ -84,6 +86,68 @@ A.gsOk=()=>{gsKeep();const d=ui.gsEd;if(!d||!d.b)return;const small=d.a||d.c;
   save('gsets',d);ui.gsEd=null;closeModal();toast('"'+d.name+'" disimpan. Buka app Editor untuk guna')};
 A.gsRedo=async()=>{gsKeep();const d=ui.gsEd;if(!d||!d.asset)return;const note=(ui.gsNote||'').trim();
   try{const g=save('gsets',Object.assign({},get('gsets',d.id)||d,{status:'queued',pct:0,err:''}));await gsSend(g,note);ui.gsEd=null;closeModal();toast('Dihantar semula. Mac mini baca sekali lagi')}catch(e){toast('Tak dapat hantar ke Mac mini')}};
+/* ---- Fasa 3a (4 Dis 2026, lakaran https://claude.ai/artifact/2efLvN8rYnFVCZbHjSd4ma): font TIGA PERANAN setiap set ----
+   Tajuk = baris a / b / c set; Highlight = sama dengan tajuk kecuali `hl: {b, s}` (baris besar / baris kecil; enjin p88 gsFromDoc -> g.hff);
+   Caption = `cap`. Lencana "font selaras" = paling banyak 2 keluarga font merentas tiga peranan. Font dipilih dari Rak Font (rak.js).
+   Set bina dalam (GS_BUILT) fontnya terkunci dalam templat enjin: Tukar / Selaraskan = buat SALINAN set aku, yang asal kekal.
+   Salinan (`base: <id set bina dalam>`) KEKAL guna templat, palet dan gaya caption asal dalam Editor; hanya font yang Mira tukar berubah:
+   `tf: {a, b, c}` (baris tajuk yang ditukar), `hl`, dan `capx: 1` + `cap` (font caption ditukar). Medan a / b / c salinan = untuk pratonton Studio sahaja,
+   jadi skrin Semak (saiz, warna, susunan) TAK dibuka untuk salinan. */
+const gsF=x=>x&&x.f?{f:x.f,w:+x.w||400,i:x.i?1:0}:null;
+function gsBuiltDoc(b){const L=(x,k)=>({f:x[0],w:x[1],i:x[2]?1:0,c:x[3],u:x[5]||'',al:'',size:Math.max(40,Math.min(220,Math.round(x[4]/(k==='b'?1:.43)*100/10)*10))}),p=GS_PL[b[0]];
+  return {name:b[1],a:L(b[2][0],'a'),b:L(b[2][1],'b'),c:L(b[2][2],'c'),cap:{f:p[2][0],w:p[2][1],z:1}}}
+/* font setiap peranan: t = [besar, kecil...], h = sama kecuali hl, c = caption */
+function gsRoles(d){const tb=gsF(d.b),sm=[gsF(d.a),gsF(d.c)].filter(Boolean),ts=sm.length?sm:[tb],h=d.hl||{},own=!!(gsF(h.b)||gsF(h.s));
+  const uniq=l=>l.filter((x,i)=>x&&l.findIndex(y=>y&&y.f===x.f&&y.w===x.w&&y.i===x.i)===i);
+  return {t:uniq([tb].concat(ts)),h:own?uniq([gsF(h.b)||tb].concat(gsF(h.s)?[gsF(h.s)]:ts)):null,c:gsF(d.cap)||gsF(d.a)||tb}}
+function gsFams(d){const r=gsRoles(d);return [...new Set(r.t.concat(r.h||[],[r.c]).filter(Boolean).map(x=>x.f))]}
+const gsFontHtml=l=>l.filter(Boolean).map(x=>{gsFont(x.f,x.w,x.i);return `<span style="font-family:'${gsSafe(x.f)}',sans-serif;font-weight:${x.w};font-style:${x.i?'italic':'normal'}">${esc(x.f)}</span>`}).join(' + ');
+function gsRoleCard(id,d,prev,user){const r=gsRoles(d),n=gsFams(d).length,row=(k,lab,html)=>`<div class="gsrl"><i>${lab}</i><em>${html}</em><button type="button" data-act="gsRole" data-id="${esc(id)}" data-x="${k}">Tukar</button></div>`;
+  return `<div class="card glass gsrole"><div class="gsrh"><button type="button" class="gsrp" ${user&&!d.base?`data-act="gsOpen" data-id="${esc(id.slice(2))}" aria-label="Ubah set ${esc(d.name||'Set saya')}"`:'disabled'}>${prev}</button>
+     <div><b>${esc(d.name||'Set saya')}</b><span class="gsbadge${n<=2?' ok':''}">${n<=2?'font selaras':n+' font berlainan'}</span>${user?'<small>set aku</small>':''}</div></div>
+    ${row('t','Tajuk',gsFontHtml(r.t))}${row('h','Highlight',r.h?gsFontHtml(r.h):'<span class="gssame">sama dengan tajuk</span>')}${row('c','Caption',gsFontHtml([r.c]))}
+    ${n>2?`<button type="button" class="btn sm solid tab gssel" data-act="gsAlign" data-id="${esc(id)}">Selaraskan font</button>`:''}</div>`}
+/* doc set yang boleh diubah untuk id kad. Set bina dalam = salinan baru (disimpan hanya bila Mira betul-betul pilih font) */
+function gsEditable(id){if(id.indexOf('u-')===0){const g=get('gsets',id.slice(2));return g?JSON.parse(JSON.stringify(g)):null}
+  const b=GS_BUILT.find(x=>x[0]===id);if(!b)return null;const d=gsBuiltDoc(b);
+  return Object.assign(d,{name:(b[1]+' (aku)').slice(0,40),status:'aktif',pct:100,from:'salin',base:b[0],tf:{},capStyle:'bigkey',fxf:d.b.f,key:{f:d.b.f,w:d.b.w,i:d.b.i},col:{t:d.a.c,k:d.b.c},_new:1})}
+function gsPut(d){const nw=!!d._new;delete d._new;const g=save('gsets',d,nw);return g&&g.id?g.id:d.id}
+const gsRak=k=>(typeof rkAll==='function'?rkAll():[]).filter(Q=>Q.v&&(k==='th'?rkOn(Q,'t')&&rkOn(Q,'h'):rkOn(Q,k))&&!(k==='c'&&Q.i));   /* th = Tajuk dan Highlight sekali */
+const gsIs=(x,Q)=>!!x&&x.f===Q.f&&(+x.w||400)===(+Q.w||400)&&!x.i===!Q.i;
+function gsChips(k,cur,act,part,sample){const L=gsRak(k);if(!L.length)return `<p class="meta">Senarai font belum dimuat. Tutup dan buka semula Studio.</p>`;
+  if(cur&&!L.some(Q=>gsIs(cur,Q)))L.unshift({f:cur.f,w:cur.w,i:cur.i,z:cur.z});   /* font semasa yang suisnya dah mati kekal nampak, dengan skala asalnya */
+  return `<div class="gscand gsrk">${L.map(Q=>{if(typeof rkLoad==='function'&&Q.v)rkLoad(Q);else gsFont(Q.f,Q.w,Q.i);return `<button type="button" class="${gsIs(cur,Q)?'on':''}" data-act="${act}" data-p="${part}" data-f="${esc(Q.f)}" data-w="${+Q.w||400}" data-i="${Q.i?1:0}" data-z="${+Q.z||1}"><span style="font-family:'${gsSafe(Q.f)}',sans-serif;font-weight:${+Q.w||400};font-style:${Q.i?'italic':'normal'}">${esc(sample)}</span><small>${esc(Q.f)}</small></button>`}).join('')}</div>`}
+/* Tukar font satu peranan */
+function gsRoleHtml(){const u=ui.gsRole,d=u.d,r=gsRoles(d),h=d.hl||{},own=!!r.h,sm=gsF(d.a)||gsF(d.c);
+  const body=u.x==='t'?`<p class="eyebrow" style="margin:6px 0">Baris besar</p>${gsChips('t',gsF(d.b),'gsRoleSet','b','tak payah')}${sm?`<p class="eyebrow" style="margin:14px 0 6px">Baris kecil</p>${gsChips('t',sm,'gsRoleSet','s','perah mop')}`:''}`
+    :u.x==='h'?`<div class="btns" style="margin:0 0 10px"><button type="button" class="btn sm${own?'':' solid tab'}" data-act="gsRoleSame">Sama dengan tajuk</button></div><p class="eyebrow" style="margin:6px 0">Baris besar</p>${gsChips('h',gsF(h.b)||gsF(d.b),'gsRoleSet','hb','senang')}<p class="eyebrow" style="margin:14px 0 6px">Baris kecil</p>${gsChips('h',gsF(h.s)||sm||gsF(d.b),'gsRoleSet','hs','memang')}`
+    :gsChips('c',Object.assign({z:+(d.cap||{}).z||1},gsF(d.cap)||r.c),'gsRoleSet','c','pernah pakai');
+  return `<h2>${{t:'Font tajuk',h:'Font highlight',c:'Font caption'}[u.x]}</h2><p class="meta" style="margin:0 0 10px">${esc(d.name||'Set saya')}${d._new?' · set asal kekal, ini jadi salinan':''}</p>${body}
+   <div class="btns" style="justify-content:space-between;margin-top:14px">${d.id&&!d._new?`<button class="btn bad" data-act="gsDrop" data-id="${esc(d.id)}">Buang set</button>`:'<span></span>'}<button class="btn solid tab" data-act="closeModal">Siap</button></div>`}
+const gsRoleDraw=()=>{const m=$('#modal'),y=m?m.scrollTop:0;modal(gsRoleHtml());const n=$('#modal');if(n)n.scrollTop=y};
+A.gsRole=el=>{const d=gsEditable(el.dataset.id);if(!d)return;ui.gsRole={d,x:el.dataset.x};modal(gsRoleHtml())};
+A.gsRoleSet=el=>{const u=ui.gsRole;if(!u)return;const d=u.d,p=el.dataset.p,F={f:el.dataset.f,w:+el.dataset.w||400,i:+el.dataset.i?1:0},nw=!!d._new;
+  if(p==='b'){d.b=Object.assign({},d.b,F);d.key={f:F.f,w:F.w,i:F.i};d.fxf=F.f;if(d.base)d.tf=Object.assign({},d.tf||{},{b:F})}
+  else if(p==='s'){['a','c'].forEach(k=>{if(d[k]&&d[k].f){d[k]=Object.assign({},d[k],F);if(d.base)d.tf=Object.assign({},d.tf||{},{[k]:F})}})}
+  else if(p==='hb'||p==='hs'){d.hl=Object.assign({},d.hl||{},{[p==='hb'?'b':'s']:F})}
+  else if(p==='c'){d.cap={f:F.f,w:F.w,z:+el.dataset.z||1};if(d.base)d.capx=1}
+  d.id=gsPut(d);if(nw)toast('Salinan "'+d.name+'" dibuat. Set asal kekal');gsRoleDraw();render(true)};
+A.gsRoleSame=()=>{const u=ui.gsRole;if(!u||!u.d.hl)return;const d=u.d;delete d.hl;if(!d._new)d.id=gsPut(Object.assign(d,{hl:null}));gsRoleDraw();render(true)};
+/* Selaraskan font / Set baru dari font: satu font untuk Tajuk + Highlight, satu untuk Caption */
+function gsPairHtml(){const u=ui.gsPair,nw=u.mode==='new';
+  return `<h2>${nw?'Set baru dari font':'Selaraskan font'}</h2>${nw?`<label class="f"><span>Nama set</span><input class="inp" id="gsPairN" value="${esc(u.name||'')}" maxlength="40" placeholder="cth. Tulisan Mira"></label>`:`<p class="meta" style="margin:0 0 10px">${esc(u.d.name||'Set saya')}${u.d._new?' · set asal kekal, ini jadi salinan':''}</p>`}
+   <p class="eyebrow" style="margin:10px 0 6px">Tajuk dan Highlight</p>${gsChips('th',u.f1,'gsPairSet','1','tak payah')}
+   <p class="eyebrow" style="margin:14px 0 6px">Caption</p>${gsChips('c',u.f2,'gsPairSet','2','pernah pakai')}
+   <div class="btns" style="justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closeModal">Batal</button><button class="btn solid tab" data-act="gsPairOk"${u.f1&&u.f2?'':' disabled'}>${nw?'Simpan set':'Selaraskan'}</button></div>`}
+const gsPairKeep=()=>{const n=$('#gsPairN');if(n&&ui.gsPair)ui.gsPair.name=n.value};
+A.gsNewFont=()=>{ui.gsPair={mode:'new',name:'',f1:null,f2:null};modal(gsPairHtml())};
+A.gsAlign=el=>{const d=gsEditable(el.dataset.id);if(!d)return;const c=gsF(d.cap);ui.gsPair={mode:'sel',d,f1:gsF(d.b),f2:c?Object.assign(c,{z:+(d.cap||{}).z||1}):null};modal(gsPairHtml())};
+A.gsPairSet=el=>{const u=ui.gsPair;if(!u)return;gsPairKeep();u[el.dataset.p==='1'?'f1':'f2']={f:el.dataset.f,w:+el.dataset.w||400,i:+el.dataset.i?1:0,z:+el.dataset.z||1};const m=$('#modal'),y=m?m.scrollTop:0;modal(gsPairHtml());const n=$('#modal');if(n)n.scrollTop=y};
+A.gsPairOk=()=>{const u=ui.gsPair;if(!u||!u.f1||!u.f2)return;gsPairKeep();const F={f:u.f1.f,w:u.f1.w,i:u.f1.i},cap={f:u.f2.f,w:u.f2.w,z:u.f2.z||1};let d;
+  if(u.mode==='new'){const L=sz=>Object.assign({c:'#ffffff',u:'',al:'',size:sz},F);
+    d={name:(u.name||'').trim().slice(0,40)||F.f,a:L(100),b:L(100),c:L(100),cap,key:F,col:{t:'#ffffff',k:'#ffd447'},capStyle:'biasa',fxf:F.f,status:'aktif',pct:100,from:'font',_new:1}}
+  else{d=u.d;['a','b','c'].forEach(k=>{if(d[k]&&d[k].f)d[k]=Object.assign({},d[k],F)});d.hl=null;d.key=F;d.fxf=F.f;d.cap=cap;if(d.base){d.tf={a:F,b:F,c:F};d.capx=1}}
+  const nw=!!d._new;gsPut(d);ui.gsPair=null;closeModal();render(true);toast(u.mode==='new'?'"'+d.name+'" disimpan. Buka app Editor untuk guna':nw?'Salinan "'+d.name+'" dibuat dengan font selaras':'Font "'+d.name+'" diselaraskan')};
 /* ---- set lalai ikut folder ---- */
 A.gsFold=el=>{const f=el.dataset.x,cur=((S.settings&&S.settings.gsFold)||{})[f]||'';const opt=(id,n)=>`<button type="button" class="btn${cur===id?' solid tab':''}" data-act="gsFoldSet" data-x="${f}" data-id="${esc(id)}">${esc(n)}</button>`;
   modal(`<h2>Set lalai folder ${esc(f)}</h2><p class="meta" style="margin:0 0 10px">Draf baru dalam folder ni mula dengan set ni.</p><div class="gsfold">${opt('','Tiada')}${gsUser().map(g=>opt('u-'+g.id,g.name||'Set saya')).join('')}${GS_BUILT.map(b=>opt(b[0],b[1])).join('')}</div>

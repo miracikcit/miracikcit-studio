@@ -1344,3 +1344,22 @@ body.edapp .totop,body:has(#main .edlist) .totop{background:rgba(30,30,40,.9);bo
 .rjreel{display:block;width:100%;text-align:left;padding:10px 14px;margin-bottom:8px;font:inherit;color:inherit;cursor:pointer}
 .rjreel b{font-weight:500;display:block;overflow-wrap:anywhere}.rjreel .meta{display:block}
 .rjrasah:focus-visible,.rjreel:focus-visible{outline:2px solid var(--c);outline-offset:2px}
+
+/* ---------- Set: font tiga peranan (Fasa 3a, 4 Dis 2026) ---------- */
+.gsrole{padding:12px 14px;margin-bottom:8px}
+.gsrh{display:flex;gap:12px;align-items:center;margin-bottom:8px}
+.gsrp{flex:none;width:62px;border:0;padding:0;background:none;cursor:pointer}.gsrp:disabled{cursor:default;opacity:1}
+.gsrp .gsprev{width:62px;border-radius:10px}
+.gsrh>div{min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+.gsrh b{font-weight:500;overflow-wrap:anywhere}
+.gsrh small{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.gsbadge{font-size:10px;letter-spacing:.06em;padding:3px 9px;border-radius:999px;background:#F6E7C4;color:#7a5a1c;white-space:nowrap}
+.gsbadge.ok{background:rgba(120,160,130,.22);color:#3f6b4a}
+.gsrl{display:grid;grid-template-columns:78px 1fr auto;gap:8px;align-items:center;min-height:40px;border-top:1px solid rgba(0,0,0,.06)}
+.gsrl i{font-style:normal;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.gsrl em{font-style:normal;font-size:17px;line-height:1.2;min-width:0;overflow-wrap:anywhere;padding:6px 0;color:var(--ink)}
+.gsrl .gssame{font-size:13px;color:var(--muted)}
+.gsrl button{border:0;background:none;font:inherit;font-size:12px;color:var(--c);min-height:40px;padding:0 4px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.gssel{margin-top:8px}
+.gsrk{max-height:230px;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:2px}
+.gsrl button:focus-visible,.gsrp:focus-visible{outline:2px solid var(--c);outline-offset:2px}

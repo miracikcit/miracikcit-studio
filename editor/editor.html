@@ -2087,8 +2087,8 @@ body > .fbpill { position: fixed; right: 10px; top: 10px; z-index: 60; padding: 
 .clashbox { background: rgba(255,90,80,.16); border: 1px solid var(--red); color: var(--fg); border-radius: 12px; padding: 9px 12px; font-size: 14px; margin-bottom: 8px; }
 .tab.clash::after { content: ""; position: absolute; top: 4px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--red); }
 </style>
-<link rel="stylesheet" href="../../ed-capcut.css?v=ddaccb2e2f">
-<link rel="stylesheet" href="../../../fonts/own.css?v=ddaccb2e2f">
+<link rel="stylesheet" href="../../ed-capcut.css?v=d6cf63a235">
+<link rel="stylesheet" href="../../../fonts/own.css?v=d6cf63a235">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="i-fback" viewBox="0 0 24 24"><path d="M15 6L7 12l8 6z" fill="currentColor"/><path d="M18 5v14"/></symbol>
@@ -2208,9 +2208,9 @@ body > .fbpill { position: fixed; right: 10px; top: 10px; z-index: 60; padding: 
 <audio id="vo" preload="metadata"></audio>
 <audio id="bgm" loop preload="none"></audio>
 
-<script src="../../../js/config.js?v=ddaccb2e2f"></script>
-<script src="../../../js/runtime.js?v=ddaccb2e2f"></script>
-<script src="../../ed-boot.js?v=ddaccb2e2f"></script>
+<script src="../../../js/config.js?v=d6cf63a235"></script>
+<script src="../../../js/runtime.js?v=d6cf63a235"></script>
+<script src="../../ed-boot.js?v=d6cf63a235"></script>
 <script>
 const T0 = performance.now(), DIAG = { id: Date.now().toString(36), ua: navigator.userAgent.slice(0, 120), w: innerWidth, marks: {}, long: [], taps: [] };
 const mark = n => { DIAG.marks[n] = Math.round(performance.now() - T0); };
@@ -2688,12 +2688,25 @@ const gsQ = f => '"' + String(f || "Poppins").replace(/["'<>\;]/g, "") + '"';
 function gsxFont() { const d = S.style.fontDef; if (!Array.isArray(d) || d.length < 11) return null; ffLoad(d[0], d[1], d[2] === "italic" ? 1 : 0); ffLoad(d[3], d[4], d[5] === "italic" ? 1 : 0); ffLoad(d[6], d[7], 0);
   return { id: "gsx", n: "Set sendiri", gs: 1, hf: gsQ(d[0]), hw: d[1], hs: d[2], kf: gsQ(d[3]), kw: d[4], ks: d[5], cf: gsQ(d[6]), cw: d[7], hz: d[8], kz: d[9], cz: d[10] }; }
 function gsxPal() { const d = S.style.palDef; return Array.isArray(d) && d.length === 2 ? { id: "gsx", n: "Set sendiri", gs: 1, t: d[0], k: d[1] } : null; }
+/* p88 3a: font highlight berasingan (doc.hl = {b, s}): baris besar ikut hl.b, baris kecil ikut hl.s; warna / huruf / saiz kekal ikut baris tajuk */
+function gsHff(o, L) {
+  const h = o.hl || {}, F = q => q && q.f ? { f: String(q.f), w: +q.w || 400, i: q.i ? 1 : 0 } : null, b = F(h.b), s = F(h.s);
+  return b || s ? { a: { ...L("a"), ...(s || {}) }, b: { ...L("b"), ...(b || {}) }, c: { ...L("c"), ...(s || {}) } } : null;
+}
 function gsFromDoc(o) {
   if (!o || !o.id || !o.b || !o.b.f || o.status === "semak" || o.off) return null;
+  const B0 = o.base ? GSETS.find(q => !q.user && q.id === o.base) : null;   /* p88 3a2 */
+  if (B0) {
+    const F = q => q && q.f ? { f: String(q.f), w: +q.w || 400, i: q.i ? 1 : 0 } : null, tf = o.tf || {}, ff = {}, h = o.hl || {}, hb = F(h.b), hs = F(h.s);
+    ["a", "b", "c"].forEach(k => { const q = F(tf[k]); if (q) ff[k] = q; });
+    const hff = hb || hs ? { a: { ...(ff.a || {}), ...(hs || {}) }, b: { ...(ff.b || {}), ...(hb || {}) }, c: { ...(ff.c || {}), ...(hs || {}) } } : null;
+    const cap = o.capx && o.cap && o.cap.f ? { capFont: { f: String(o.cap.f), w: +o.cap.w || 400, z: +o.cap.z || 1 } } : {};
+    return { id: "u-" + o.id, n: String(o.name || "Set saya").slice(0, 40), hook: B0.hook, fxf: B0.fxf, user: 1, ff, hff, hz: {}, ord: null, s: { ...B0.s, ...cap } };
+  }
   const L = k => { const q = o[k] || o.b; return { f: q.f, w: +q.w || 400, i: q.i ? 1 : 0, u: q.u || "", c: q.c || "", al: q.al || "" }; };
   const hz = {}; ["a", "b", "c"].forEach(k => { const z = Math.min(220, Math.max(40, Math.round((+((o[k] || {}).size) || 100) / 10) * 10)); if (z !== 100) hz[k] = z; });
   const a = o.a || o.b, cap = o.cap || { f: a.f, w: a.w }, key = o.key || o.b, col = o.col || {};
-  return { id: "u-" + o.id, n: String(o.name || "Set saya").slice(0, 40), hook: "x", fxf: String(o.fxf || o.b.f).replace(/[^A-Za-z0-9 ]/g, ""), user: 1, ff: { a: L("a"), b: L("b"), c: L("c") }, hz, ord: Array.isArray(o.ord) ? o.ord.slice(0, 3) : null,
+  return { id: "u-" + o.id, n: String(o.name || "Set saya").slice(0, 40), hook: "x", fxf: String(o.fxf || o.b.f).replace(/[^A-Za-z0-9 ]/g, ""), user: 1, ff: { a: L("a"), b: L("b"), c: L("c") }, hff: gsHff(o, L) /* p88 3a */, hz, ord: Array.isArray(o.ord) ? o.ord.slice(0, 3) : null,
     s: { pal: "gsx", font: "gsx", capStyle: o.capStyle || "bigkey", fontDef: [a.f, +a.w || 400, a.i ? "italic" : "normal", key.f, +key.w || 400, key.i ? "italic" : "normal", cap.f, +cap.w || 400, 1, 1, +cap.z || 1], palDef: [col.t || "#ffffff", col.k || "#ffd447"] } };
 }
 window.gsLoad = list => {
@@ -2706,7 +2719,7 @@ const gsSame = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 function gsOn(g) { const hx = hookFx(), st = S.style; return (!hx || (hx.k === "e-hook" + g.hook && !hx.sk && (g.ff ? hx.fset === "gs:" + g.id : !hx.fset))) && Object.keys(g.s).every(k => gsSame(st[k], g.s[k])); }
 function gsLines(x, g, main) {   /* templat + fon setiap baris pada satu sticker tajuk (main = tajuk utama, bukan highlight) */
   x.k = "e-hook" + g.hook; delete x.sk;
-  if (g.ff) { x.ff = JSON.parse(JSON.stringify(g.ff)); x.hz = { ...(g.hz || {}) }; x.fset = "gs:" + g.id; if (g.ord) x.ord = g.ord.slice(); else delete x.ord; } else { delete x.ff; delete x.fset; delete x.ord; if (main) delete x.hz; }
+  if (g.ff) { x.ff = JSON.parse(JSON.stringify(!main && g.hff ? g.hff : g.ff)); x.hz = { ...(g.hz || {}) }; x.fset = "gs:" + g.id; if (g.ord) x.ord = g.ord.slice(); else delete x.ord; } else { delete x.ff; delete x.fset; delete x.ord; if (main) delete x.hz; }
   if (main) { const z = g.ff ? ttTn(x).replace(/^hlw ?/, "") : ""; if (z) x.tn = "x " + z; else delete x.tn; } else x.tn = ttTn(x);
 }
 function gsRow(smp) {
@@ -2715,7 +2728,7 @@ function gsRow(smp) {
 }
 function gsApply(id) {
   const g = GSETS.find(q => q.id === id); if (!g) return; snapshot();
-  const st = { ...S.style, ...g.s }; delete st.capFont; if (!g.s.fontDef) { delete st.fontDef; delete st.palDef; }
+  const st = { ...S.style, ...g.s }; if (!g.s.capFont) delete st.capFont; if (!g.s.fontDef) { delete st.fontDef; delete st.palDef; }
   S.ttLast = g.hook; S.style = st;
   let hx = hookFx();
   if (!hx) {   /* video tanpa tajuk editor: tambah tajuk templat set (laluan data-hadd sedia ada) */
@@ -2735,7 +2748,7 @@ function gsSave() {   /* Simpan set: baca fon, warna dan saiz tajuk yang sedang 
     return { f: c.fontFamily.split(",")[0].replace(/["']/g, "").trim(), w: +c.fontWeight || 400, i: c.fontStyle === "italic" ? 1 : 0, u: { uppercase: "upper", lowercase: "lower", capitalize: "title" }[c.textTransform] || "", c: "#" + hex, al: "", size: (hx.hz || {})[k] || 100 }; };
   const f = optOf("font", S.style.font), p = optOf("pal", S.style.pal), un = v => String(v || "").replace(/["']/g, ""), cur = GSETS.find(gsOn);
   const doc = { id: "g" + Date.now().toString(36), name: "Set saya " + (GSETS.filter(g => g.user).length + 1), a: rd("a"), b: rd("b"), c: rd("c"), cap: capFont() ? { f: capFont().f, w: +capFont().w || 400, z: +capFont().z || 1 } : { f: un(f.cf), w: f.cw, z: f.cz || 1 }, key: { f: un(f.kf), w: f.kw, i: f.ks === "italic" ? 1 : 0 },
-    col: { t: p.t, k: p.k }, capStyle: S.style.capStyle, fxf: cur ? cur.fxf : un(f.kf), status: "aktif", from: "editor", at: Date.now() };
+    col: { t: p.t, k: p.k }, capStyle: S.style.capStyle, fxf: cur ? cur.fxf : un(f.kf), status: "aktif", from: "editor", at: Date.now(), ...(cur && cur.hff ? { hl: { b: { f: cur.hff.b.f, w: cur.hff.b.w, i: cur.hff.b.i }, s: { f: cur.hff.a.f, w: cur.hff.a.w, i: cur.hff.a.i } } } : {}) };   /* p88 3a2 */
   if (!doc.b) return toast("Tajuk tak dapat dibaca");
   Promise.resolve(window.ED_GSAVE(doc)).then(() => toast(`"${doc.name}" disimpan. Tukar nama dalam Studio › Gaya`), () => toast("Gagal simpan set. Cuba lagi"));
 }
