@@ -1630,6 +1630,7 @@ input[type="text"], textarea { background: rgba(255,255,255,.75); border-color: 
 .e-hook.hf-rise .eu { animation-name: hfRise; animation-duration: .45s; animation-timing-function: cubic-bezier(.22,1,.36,1); }
 .e-hook.hf-slam .eu { animation-name: hfSlam; animation-duration: .22s; animation-timing-function: cubic-bezier(.55,.06,.68,.19); }
 .e-hook.hf-blur .eu { animation-name: hfBlur; animation-duration: .4s; animation-timing-function: ease-out; }
+.e-hook.hf-none .eu { animation: none; }   /* p88 3b: keluar terus */
 .e-hook.hf-slide .eu { animation-name: hfSlide; animation-duration: .35s; animation-timing-function: cubic-bezier(.34,1.7,.64,1); }
 @keyframes hfRise { from { opacity: 0; translate: 0 6cqw; } to { opacity: 1; translate: 0 0; } }
 @keyframes hfSlam { from { opacity: 0; scale: 2.2; } to { opacity: 1; scale: 1; } }
@@ -2087,8 +2088,8 @@ body > .fbpill { position: fixed; right: 10px; top: 10px; z-index: 60; padding: 
 .clashbox { background: rgba(255,90,80,.16); border: 1px solid var(--red); color: var(--fg); border-radius: 12px; padding: 9px 12px; font-size: 14px; margin-bottom: 8px; }
 .tab.clash::after { content: ""; position: absolute; top: 4px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--red); }
 </style>
-<link rel="stylesheet" href="../../ed-capcut.css?v=d6cf63a235">
-<link rel="stylesheet" href="../../../fonts/own.css?v=d6cf63a235">
+<link rel="stylesheet" href="../../ed-capcut.css?v=851e12b736">
+<link rel="stylesheet" href="../../../fonts/own.css?v=851e12b736">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="i-fback" viewBox="0 0 24 24"><path d="M15 6L7 12l8 6z" fill="currentColor"/><path d="M18 5v14"/></symbol>
@@ -2208,9 +2209,9 @@ body > .fbpill { position: fixed; right: 10px; top: 10px; z-index: 60; padding: 
 <audio id="vo" preload="metadata"></audio>
 <audio id="bgm" loop preload="none"></audio>
 
-<script src="../../../js/config.js?v=d6cf63a235"></script>
-<script src="../../../js/runtime.js?v=d6cf63a235"></script>
-<script src="../../ed-boot.js?v=d6cf63a235"></script>
+<script src="../../../js/config.js?v=851e12b736"></script>
+<script src="../../../js/runtime.js?v=851e12b736"></script>
+<script src="../../ed-boot.js?v=851e12b736"></script>
 <script>
 const T0 = performance.now(), DIAG = { id: Date.now().toString(36), ua: navigator.userAgent.slice(0, 120), w: innerWidth, marks: {}, long: [], taps: [] };
 const mark = n => { DIAG.marks[n] = Math.round(performance.now() - T0); };
@@ -2619,7 +2620,7 @@ function effectHTML(x, url) {
   }
   if (x.k.startsWith("e-hook")) {   // hooks H1-H4 (2026-11-08), same layout as the v7 build; items[0] = product-name pill
     const n = x.k.slice(-1), pill = (x.items || [])[0] || "";
-    return `<div class="e-hook h${n}${x.al ? " al-" + x.al : ""}${x.ol ? " ol" : ""}${x.fx && x.fx !== "pop" ? " hf-" + x.fx : ""}" style="--ty:${((+x.ty || 0) / 10.8).toFixed(2)}cqw"><div class="hs"></div><div class="st">${hxOrd(x).map(k => k === "a" ? `<span class="eu a" style="${ffOf(x, "a")}">${esc(x.a || "")}</span>` : k === "b" ? `<span class="eu b" style="--d:.35s;${ffOf(x, "b")}">${esc(x.text || "")}</span>` : `<span class="eu c" style="--d:.9s;${ffOf(x, "c")}">${esc(x.b || "")}</span>`).join("")}${pill ? `<span class="eu" style="--d:1.3s"><span class="pl">${esc(pill)}</span></span>` : ""}</div></div>`;
+    return `<div class="e-hook h${n}${x.al ? " al-" + x.al : ""}${x.ol ? " ol" : ""}${x.fx && x.fx !== "pop" ? " hf-" + x.fx : ""}" style="--ty:${((+x.ty || 0) / 10.8).toFixed(2)}cqw"><div class="hs"></div><div class="st">${(hd => hxOrd(x).map(k => k === "a" ? `<span class="eu a" style="--d:${hd.a}s;${ffOf(x, "a")}">${esc(x.a || "")}</span>` : k === "b" ? `<span class="eu b" style="--d:${hd.b}s;${ffOf(x, "b")}">${esc(x.text || "")}</span>` : `<span class="eu c" style="--d:${hd.c}s;${ffOf(x, "c")}">${esc(x.b || "")}</span>`).join(""))(perD(x))}${pill ? `<span class="eu" style="--d:1.3s"><span class="pl">${esc(pill)}</span></span>` : ""}</div></div>`;
   }
   if (x.k.startsWith("e-usp")) {   // USP scenes from her editor references (2026-11-08): full frame, close-up photo behind
     const pu = i => url((x.photos || [])[i] || ((D.photos || [])[i] || {}).id), it = x.items || [], key = t => esc(t).replace(/([A-Z][A-Z0-9&;]+)/g, "<em>$1</em>");
@@ -2738,8 +2739,9 @@ function gsApply(id) {
   gsLines(hx, g, 1);
   S.stickers.forEach(y => { if (y.hl && /^e-hook/.test(y.k)) gsLines(y, g, 0); });
   S.stickers.forEach(y => { if (gsFxOk(y) && y.gs !== false && (y.gs || y.text || y.a || y.b || (y.items || []).some(t => String(t || "").trim()))) y.gs = g.fxf; });   /* 3 Dis (Codex): gs false = Mira matikan Ikut set */
+  perApply(hookFx());   /* p88 3b */
   touched(); refreshGroups(); drawStickers(); drawTimeline(); drawPanel(); drawStageStatic(); toast(`Set "${g.n}" dipakai`);
-  return hookDemo();
+  const dm = hookDemo(); setTimeout(() => perFit(6), 350); return dm;
 }
 function gsSave() {   /* Simpan set: baca fon, warna dan saiz tajuk yang sedang dipakai (gaya terkira), + caption dan palet semasa */
   const hx = hookFx(), el = hx && document.querySelector(`#stlayer .stk[data-st="${S.stickers.indexOf(hx)}"] .e-hook`);
@@ -3109,6 +3111,7 @@ function xcStale(vids) {
 /* ---------- save ---------- */
 function setSaved(txt, cls) { const s = $("saved"); s.textContent = txt; s.className = "saved " + (cls || ""); }
 function docBody() {
+  perSyncLd();   /* p88 3b */
   const fixes = {}, cuts = [], hl = {};
   const hid = hlHid(), hidT = {}; S.words.forEach((w, i) => { if (hid.has(i)) { fixes[i] = ""; hidT[i] = w.t; } else if (w.t !== D.words[i].t) fixes[i] = w.t; if (w.cut) cuts.push(i); if (w.hl === 0 || w.hl === 1) hl[i] = w.hl; });
   return { v: 1, clips: S.clips, bin: S.bin, hook: S.hook, fixes, hidT, cuts, globalMute: S.globalMute, origVol: S.origVol ?? 1, sfx: S.sfx, zooms: S.zooms, music: S.music, vo: S.vo, stickers: S.stickers, capMode: S.capMode, capSize: S.capSize, capGap: S.capGap, capPos: S.capPos, capChest: S.capPos === "dada", capAuto: S.capPos === "auto" ? CAPPLAN : null, hl, hlStyle: "color", hlFont: "", hlColor: S.hlColor, hlMode: S.hlMode || "", hlFix: S.hlFix || 0, hlKind: S.hlKind, hlLook: S.hlLook, hlFx: S.hlFx, hlSize: S.hlSize, hlx: S.hlx || {}, hlPlace: S.hlPlace || "big", hlHideCap: S.hlHideCap !== false, hlv: 2, hlY: S.hlY ?? null, hlCap: S.hlPlace === "big" ? null : capHlMap(), hlItems: (S.hlPlace === "big" ? HLS : []).filter(h => !h.tt).map(h => ({ t: h.t, d: h.d, x: +h.x.toFixed(4), y: +h.y.toFixed(4), text: h.text, css: h.css, fs: h.fs, fx: h.fx })), overlay: S.overlay, hookEnd: HOOK_END, style: S.style, final: S.final, brandKit: S.brandKit || null, popDone: S.popDone, cut: S.cut || null, capSeen: CF.seen, cutSeen: Object.keys(XC.seen), at: new Date().toISOString() };
@@ -3475,7 +3478,7 @@ function slamToHook(y, card) {
   if (v.sk) y.sk = v.sk; if (v.tn) y.tn = v.tn;
   stSel = -1; touched(); tab = "Title"; ttTab = "susun"; draw(); ttTidy(y, true); drawPanel(); toast("Tajuk dipindah ke tab Tajuk"); hookDemo(); return true;
 }
-const HOOK_FX = [["pop", "Pop"], ["rise", "Naik"], ["slam", "Slam"], ["blur", "Blur in"], ["slide", "Slide"]];
+const HOOK_FX = [["pop", "Pop"], ["rise", "Naik"], ["slam", "Slam"], ["blur", "Blur in"], ["slide", "Slide"], ["none", "Terus"]];   /* p88 3b: none = tiada gerakan masuk */
 /* replay the title on the video right after any Title button */
 function hookDemo() {
   const hx = hookFx(); if (!hx) return demoFx("title");
@@ -4215,7 +4218,7 @@ function hlTabPanel() {
 /* p39: font setiap baris (x.ff) + set font dari Font Library. Blok FS ditulis oleh sync_fontsets.py */
 const FS = /*FS<*/{"fonts":[{"f":"Allura","w":400,"s":"normal"},{"f":"Anton","w":400,"s":"normal"},{"f":"Beth Ellen","w":400,"s":"normal"},{"f":"Caveat","w":500,"s":"normal"},{"f":"Caveat","w":700,"s":"normal"},{"f":"Courier Prime","w":400,"s":"normal"},{"f":"Fredoka","w":700,"s":"normal"},{"f":"Gloock","w":400,"s":"normal"},{"f":"Instrument Serif","w":400,"s":"italic"},{"f":"Instrument Serif","w":400,"s":"normal"},{"f":"Inter","w":700,"s":"normal"},{"f":"Josefin Sans","w":300,"s":"normal"},{"f":"Kaushan Script","w":400,"s":"normal"},{"f":"League Gothic","w":400,"s":"normal"},{"f":"Libre Caslon Text","w":400,"s":"italic"},{"f":"Libre Caslon Text","w":400,"s":"normal"},{"f":"Londrina Solid","w":400,"s":"normal"},{"f":"Montserrat","w":900,"s":"normal"},{"f":"Mrs Saint Delafield","w":400,"s":"normal"},{"f":"Nunito","w":800,"s":"normal"},{"f":"Outfit","w":600,"s":"normal"},{"f":"Outfit","w":800,"s":"normal"},{"f":"Patrick Hand SC","w":400,"s":"normal"},{"f":"Permanent Marker","w":400,"s":"normal"},{"f":"Playfair Display","w":500,"s":"italic"},{"f":"Plus Jakarta Sans","w":800,"s":"normal"},{"f":"Poppins","w":300,"s":"normal"},{"f":"Poppins","w":500,"s":"normal"},{"f":"Poppins","w":800,"s":"normal"},{"f":"Reenie Beanie","w":400,"s":"normal"},{"f":"Snell Roundhand","w":400,"s":"normal"}],"sets":[]}/*>FS*/;
 /* p86 Rak Font: SATU senarai font (RAK dijana build_editor.py dari fonts/index.json). Suis Mira = settings/main.rak (ed-boot -> rakLoad). */
-const RAK = [{"f":"Mira Berus","w":400,"i":0,"d":"thg","v":1,"own":1,"file":"MiraBerus-400.woff2","z":1.5},{"f":"Mira Pen","w":400,"i":0,"d":"thcg","v":1,"own":1,"file":"MiraPen-400.woff2","z":1.5},{"f":"Allura","w":400,"i":0,"d":"th","v":1},{"f":"Anton","w":400,"i":0,"d":"th","v":1},{"f":"Beth Ellen","w":400,"i":0,"d":"th","v":1},{"f":"Caveat","w":500,"i":0,"d":"thcg","v":1,"z":1.75},{"f":"Caveat","w":700,"i":0,"d":"thg","v":1},{"f":"Chewy","w":400,"i":0,"d":"g","fb":"cursive"},{"f":"Courier Prime","w":400,"i":0,"d":"th","v":1},{"f":"Fraunces","w":600,"i":1,"d":"g","fb":"Georgia,serif"},{"f":"Fredoka","w":700,"i":0,"d":"thcg","v":1},{"f":"Gloock","w":400,"i":0,"d":"th","v":1},{"f":"Gochi Hand","w":400,"i":0,"d":"g","fb":"cursive"},{"f":"Helvetica Neue","w":500,"i":0,"d":"g","fb":"Helvetica,Arial,sans-serif","sys":1},{"f":"Instrument Serif","w":400,"i":0,"d":"thg","v":1},{"f":"Instrument Serif","w":400,"i":1,"d":"th","v":1},{"f":"Inter","w":700,"i":0,"d":"thc","v":1},{"f":"Josefin Sans","w":300,"i":0,"d":"th","v":1},{"f":"Jost","w":500,"i":0,"d":"g","fb":"sans-serif"},{"f":"Kaushan Script","w":400,"i":0,"d":"th","v":1},{"f":"League Gothic","w":400,"i":0,"d":"th","v":1},{"f":"Libre Caslon Text","w":400,"i":0,"d":"th","v":1},{"f":"Libre Caslon Text","w":400,"i":1,"d":"th","v":1},{"f":"Londrina Solid","w":400,"i":0,"d":"th","v":1},{"f":"Montserrat","w":900,"i":0,"d":"thc","v":1},{"f":"Mrs Saint Delafield","w":400,"i":0,"d":"th","v":1},{"f":"Nunito","w":800,"i":0,"d":"thc","v":1},{"f":"Outfit","w":600,"i":0,"d":"thc","v":1},{"f":"Outfit","w":800,"i":0,"d":"th","v":1},{"f":"Patrick Hand","w":400,"i":0,"d":"g","fb":"cursive"},{"f":"Patrick Hand SC","w":400,"i":0,"d":"th","v":1},{"f":"Permanent Marker","w":400,"i":0,"d":"th","v":1},{"f":"Playfair Display","w":500,"i":1,"d":"th","v":1},{"f":"Plus Jakarta Sans","w":800,"i":0,"d":"thc","v":1},{"f":"Poppins","w":300,"i":0,"d":"th","v":1},{"f":"Poppins","w":500,"i":0,"d":"thc","v":1},{"f":"Poppins","w":800,"i":0,"d":"th","v":1},{"f":"Reenie Beanie","w":400,"i":0,"d":"thc","v":1,"z":1.75},{"f":"Snell Roundhand","w":400,"i":0,"d":"th","v":1}];
+const RAK = [{"f":"Mira Berus","w":400,"i":0,"d":"thg","v":1,"own":1,"file":"MiraBerus-400.woff2","z":1.5},{"f":"Mira Berus Lebar","w":400,"i":0,"d":"th","v":1,"own":1,"file":"MiraBerusLebar-400.woff2","z":1.5},{"f":"Mira Berus Rapat","w":400,"i":0,"d":"th","v":1,"own":1,"file":"MiraBerusRapat-400.woff2","z":1.5},{"f":"Mira Pen","w":400,"i":0,"d":"thcg","v":1,"own":1,"file":"MiraPen-400.woff2","z":1.5},{"f":"Mira Pen Condong","w":400,"i":0,"d":"thc","v":1,"own":1,"file":"MiraPenCondong-400.woff2","z":1.5},{"f":"Mira Pen Santai","w":400,"i":0,"d":"thc","v":1,"own":1,"file":"MiraPenSantai-400.woff2","z":1.5},{"f":"Allura","w":400,"i":0,"d":"th","v":1},{"f":"Anton","w":400,"i":0,"d":"th","v":1},{"f":"Beth Ellen","w":400,"i":0,"d":"th","v":1},{"f":"Caveat","w":500,"i":0,"d":"thcg","v":1,"z":1.75},{"f":"Caveat","w":700,"i":0,"d":"thg","v":1},{"f":"Chewy","w":400,"i":0,"d":"g","fb":"cursive"},{"f":"Courier Prime","w":400,"i":0,"d":"th","v":1},{"f":"Fraunces","w":600,"i":1,"d":"g","fb":"Georgia,serif"},{"f":"Fredoka","w":700,"i":0,"d":"thcg","v":1},{"f":"Gloock","w":400,"i":0,"d":"th","v":1},{"f":"Gochi Hand","w":400,"i":0,"d":"g","fb":"cursive"},{"f":"Helvetica Neue","w":500,"i":0,"d":"g","fb":"Helvetica,Arial,sans-serif","sys":1},{"f":"Instrument Serif","w":400,"i":0,"d":"thg","v":1},{"f":"Instrument Serif","w":400,"i":1,"d":"th","v":1},{"f":"Inter","w":700,"i":0,"d":"thc","v":1},{"f":"Josefin Sans","w":300,"i":0,"d":"th","v":1},{"f":"Jost","w":500,"i":0,"d":"g","fb":"sans-serif"},{"f":"Kaushan Script","w":400,"i":0,"d":"th","v":1},{"f":"League Gothic","w":400,"i":0,"d":"th","v":1},{"f":"Libre Caslon Text","w":400,"i":0,"d":"th","v":1},{"f":"Libre Caslon Text","w":400,"i":1,"d":"th","v":1},{"f":"Londrina Solid","w":400,"i":0,"d":"th","v":1},{"f":"Montserrat","w":900,"i":0,"d":"thc","v":1},{"f":"Mrs Saint Delafield","w":400,"i":0,"d":"th","v":1},{"f":"Nunito","w":800,"i":0,"d":"thc","v":1},{"f":"Outfit","w":600,"i":0,"d":"thc","v":1},{"f":"Outfit","w":800,"i":0,"d":"th","v":1},{"f":"Patrick Hand","w":400,"i":0,"d":"g","fb":"cursive"},{"f":"Patrick Hand SC","w":400,"i":0,"d":"th","v":1},{"f":"Permanent Marker","w":400,"i":0,"d":"th","v":1},{"f":"Playfair Display","w":500,"i":1,"d":"th","v":1},{"f":"Plus Jakarta Sans","w":800,"i":0,"d":"thc","v":1},{"f":"Poppins","w":300,"i":0,"d":"th","v":1},{"f":"Poppins","w":500,"i":0,"d":"thc","v":1},{"f":"Poppins","w":800,"i":0,"d":"th","v":1},{"f":"Reenie Beanie","w":400,"i":0,"d":"thc","v":1,"z":1.75},{"f":"Snell Roundhand","w":400,"i":0,"d":"th","v":1}];
 let RAKSW = (typeof window !== "undefined" && window.RAK_SW) || {};
 const rakAll = () => typeof RAK === "undefined" ? FS.fonts.map(Q => ({ ...Q, v: 1, d: "th", i: Q.s === "italic" ? 1 : 0 })) : RAK;
 const rakOn = (Q, k) => { const s = RAKSW[`${Q.f}|${Q.w}|${Q.i ? 1 : 0}`]; return (typeof s === "string" ? s : Q.d || "").includes(k); };
@@ -4223,6 +4226,63 @@ const rakOn = (Q, k) => { const s = RAKSW[`${Q.f}|${Q.w}|${Q.i ? 1 : 0}`]; retur
 const rakFonts = (k, cur) => rakAll().filter(Q => Q.v && (rakOn(Q, k) || (cur && cur.f === Q.f && +cur.w === +Q.w))).map(Q => ({ ...Q, s: Q.i ? "italic" : "normal" }));
 const rakOwn = f => rakAll().some(Q => Q.own && Q.f === f);
 if (typeof window !== "undefined") window.rakLoad = sw => { RAKSW = sw && typeof sw === "object" ? sw : {}; try { if (tab === "Title" || tab === "Caption" || tab === "Highlight") drawPanel(); } catch (e) {} };
+/* p88 3b PERANAN: tetapan mula Tajuk / Highlight / Caption untuk semua set (Studio settings/main.peranan -> perLoad) */
+const PER0 = { t: { sz: "besar", pos: "atas", fx: "none" }, h: { pos: "ikut", seq: "suara", fx: "rise" }, c: { sz: "kecil", fx: "fade", mode: "frasa" } };
+const PER_W = { sederhana: .6, besar: .72, max: .77 }, PER_HFX = ["none", "pop", "rise", "slam", "blur", "slide"];   /* lebar tajuk / lebar skrin; safe zone 120-960 = .778 */
+let PERS = (typeof window !== "undefined" && window.PERANAN) || {};
+if (typeof window !== "undefined") window.perLoad = p => { PERS = p && typeof p === "object" ? p : {}; };
+const perOf = () => ({ t: { ...PER0.t, ...(PERS.t || {}) }, h: { ...PER0.h, ...(PERS.h || {}) }, c: { ...PER0.c, ...(PERS.c || {}) } });
+/* sela masuk setiap baris (saat): x.ld, kalau tak sela templat */
+function perD(x) { const d = { a: 0, b: .35, c: .9 }, l = x && x.lv ? (perLd(x) || x.ld) : x && x.ld; if (l) ["a", "b", "c"].forEach(k => { if (typeof l[k] === "number" && l[k] >= 0) d[k] = +Math.min(20, l[k]).toFixed(2); }); return d; }
+/* "ikut suara": baris keluar pada saat perkataan pertamanya disebut (masa caption / VO), dikira dari mula sticker */
+function perLd(x) {
+  try {
+    const id = +String(x.hl || "").slice(1), h = (HLS || []).find(q => q.id === id); if (!h || !h.ids || !h.ids.length) return null;
+    if (!WT) WT = wordTimes(); const tm = {}; WT.forEach(q => { tm[q.i] = q.es; });
+    const ids = h.ids, L = { a: [], b: [], c: [] };
+    if (Array.isArray(x.hw) && x.hw.length === ids.length) x.hw.forEach((q, n) => { if (L[q.l]) L[q.l].push(ids[n]); });
+    else { const cnt = s => String(s || "").trim().split(/\s+/).filter(Boolean).length, na = cnt(x.a), nb = cnt(x.text), nc = cnt(x.b); if (na + nb + nc !== ids.length) return null; L.a = ids.slice(0, na); L.b = ids.slice(na, na + nb); L.c = ids.slice(na + nb); }
+    const cap = Math.max(0, (+x.d || 1.6) - .45), ld = {}; let any = false;
+    ["a", "b", "c"].forEach(k => { const t = L[k].length ? tm[L[k][0]] : undefined; if (typeof t === "number") { ld[k] = +Math.max(0, Math.min(cap, t - x.t)).toFixed(2); any = true; } });
+    if (!any) return null; ["a", "b", "c"].forEach(k => { if (ld[k] === undefined) ld[k] = 0; }); return ld;
+  } catch (e) { return null; }
+}
+function perSyncLd() { try { S.stickers.forEach(x => { if (x.hl && x.lv) { const l = perLd(x); if (l) x.ld = l; } }); } catch (e) {} }   /* sebelum simpan: render baca x.ld */
+/* peranan Highlight pada satu sticker; pulang true kalau ia perlu di belakang badan */
+function perHl(x, r) {
+  if (PER_HFX.includes(r.fx)) x.fx = r.fx;
+  if (r.seq === "serentak") { delete x.lv; x.ld = { a: 0, b: 0, c: 0 }; } else { x.lv = 1; const l = perLd(x); if (l) x.ld = l; else delete x.ld; }
+  const back = r.pos === "belakang" || (r.pos === "ikut" && isTalk());
+  if (back) { if (!x.bh) { x.bh = 1; if (!(+x.ty)) x.ty = -260; } } else if (r.pos === "depan" && x.bh) { delete x.bh; if (+x.ty === -260) x.ty = 0; }
+  return !!x.bh;
+}
+function perCut() { try { if (CUT.st !== "ok" && CUT.st !== "wait" && cutApi()) cutPrep(); } catch (e) {} }   /* Belakang saya perlukan bentuk badan dari Mac mini (ada loader + % sendiri) */
+/* bila Set dipakai: peranan jadi tetapan mula untuk tajuk, semua highlight dan caption */
+function perApply(hx) {
+  if (!(typeof window !== "undefined" && window.PERANAN_ON)) return;   /* BERKUNCI (4 Dis): 3b belum siap diuji (render, Codex) dan kad Peranan Studio belum dibina. Buka = set window.PERANAN_ON dalam ed-boot bila lulus */
+  const r = perOf(); let back = false;
+  if (hx) { if (PER_HFX.includes(r.t.fx)) hx.fx = r.t.fx; if (r.t.fx === "none") hx.ld = { a: 0, b: 0, c: 0 }; else delete hx.ld; delete hx.lv;
+    if (hx.bh) { delete hx.bh; if (+hx.ty === -260) hx.ty = 0; } hx.pf = 1; }
+  S.stickers.forEach(y => { if (y.hl && /^e-hook/.test(y.k)) back = perHl(y, r.h) || back; });
+  S.capSize = r.c.sz === "kecil" ? .8 : 1; if (FX[r.c.fx] && FX[r.c.fx].only !== "title") S.style.capFx = r.c.fx; S.capMode = r.c.mode === "single" ? "single" : "frasa";
+  S.style.per = { h: { ...r.h } };   /* highlight yang dicipta selepas ni ikut peranan yang sama (ttAuto) */
+  if (back) perCut();
+}
+/* saiz + letak tajuk diukur dari teks sebenar (lebar ikut peranan, dalam safe zone y 220-1440); cuba semula kalau tajuk belum dilukis */
+function perFit(n) {
+  const hx = hookFx(); if (!hx || !hx.pf) return; const r = perOf().t, again = () => { if (n > 0) setTimeout(() => perFit(n - 1), 600); };
+  if (playing || (dr && dr.k)) return again();
+  const i = S.stickers.indexOf(hx), box = () => { const el = document.querySelector(`#stlayer .stk[data-st="${i}"] .e-hook`), st = $("stage"); if (!el || !st) return null;
+    const R = st.getBoundingClientRect(); let l = 1e9, t = 1e9, rr = -1e9, b = -1e9; el.querySelectorAll(".eu").forEach(u => { if (!u.textContent.trim()) return; const g = document.createRange(); g.selectNodeContents(u); const q = g.getBoundingClientRect(); if (!q.width || !q.height) return; l = Math.min(l, q.left); t = Math.min(t, q.top); rr = Math.max(rr, q.right); b = Math.max(b, q.bottom); });
+    return rr > l && R.width && R.height ? { w: (rr - l) / R.width, top: (t - R.top) / R.height, bot: (b - R.top) / R.height } : null; };
+  if (pos < hx.t + .02 || pos > hx.t + hx.d - .05) seek(hx.t + Math.min(Math.max(.1, hx.d - .1), 1.7));
+  $("stage").style.setProperty("--p", "9s"); drawStickers();   /* semua baris dah habis masuk masa diukur */
+  let q = box(); if (!q) return again();
+  hx.s = +Math.max(.08, Math.min(.5, (hx.s || .19) * (PER_W[r.sz] || PER_W.besar) / q.w)).toFixed(4); drawStickers(); q = box(); if (!q) return again();
+  const dy = r.pos === "tengah" ? .45 - (q.top + q.bot) / 2 : r.pos === "bawah" ? .74 - q.bot : .125 - q.top;
+  hx.y = +Math.max(.05, Math.min(.95, (hx.y ?? .5) + dy)).toFixed(4); delete hx.pf;
+  touched(); drawStickers(); drawTimeline();
+}
 /* font caption pilihan Mira (S.style.capFont = {f, w, z}); tiada = ikut set */
 const CAP_OWNFONT = ["bigbold", "script", "pilhitam"];   /* gaya caption yang bawa font + saiz sendiri: font pilihan tak dipakai (sama dalam render font_of) */
 const capFont = () => { const c = S.style && S.style.capFont; return c && c.f && !CAP_OWNFONT.includes(S.style.capStyle) ? c : null; };
@@ -4437,7 +4497,7 @@ function ttAuto() {
   const gA = GSETS.find(g => g.ff && gsOn(g)), lim = endT() - endcLen();   /* 3 Dis (Codex): Set Gaya sendiri yang dipakai = highlight baru pun ikut fon / saiz baris set tu */
   HLS.forEach(h => { if (h.tt || ttOf(h.id)) return; let d = Math.max(1.6, h.d); d = Math.min(d, Math.max(.3, lim - h.t));   /* 3 Dis (Codex): had highlight seterusnya dikira dalam hlTtSync (boleh pulih bila Gabung) */
     const y = { k: "e-hook" + n, hl: "w" + h.id, t: h.t, d: +d.toFixed(2), x: .5, y: .5, s: .19, ...ttSplit(h.text), hsrc: h.text, items: [""], ty: 0, fx: "pop", hz: {}, tn: "hlw", ...((S.hlx[h.id] || {}).bh ? { bh: 1, ty: -260 } : {}) };
-    if (gA) gsLines(y, gA, 0); S.stickers.push(y); S.hlx[h.id] = { ...(S.hlx[h.id] || {}), tt: 1 }; ch = true; });
+    if (gA) gsLines(y, gA, 0); if (S.style.per && S.style.per.h) { if (perHl(y, S.style.per.h)) setTimeout(perCut, 0); } S.stickers.push(y); S.hlx[h.id] = { ...(S.hlx[h.id] || {}), tt: 1 }; ch = true; });
   return ch;
 }
 let ttRefT = 0;
