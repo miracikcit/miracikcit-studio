@@ -84,7 +84,7 @@
       window.ED_GSAVE = o => base.doc('gsets/' + o.id).set(o);
       /* p44: set lalai ikut folder (settings/main.gsFold). Folder dibaca dari laluan projek: .../CLAUDE EDITS/01. HARD SELL/... */
       let gsFoldMap = {};
-      try { base.doc('settings/main').onSnapshot(sn => { gsFoldMap = (sn.exists && sn.data().gsFold) || {}; }); } catch (e) {}
+      try { base.doc('settings/main').onSnapshot(sn => { gsFoldMap = (sn.exists && sn.data().gsFold) || {}; window.RAK_SW = (sn.exists && sn.data().rak) || {}; if (window.rakLoad) window.rakLoad(window.RAK_SW);   /* p86 Rak Font */ }); } catch (e) {}
       window.ED_GSDEF = () => { const m = String((window.ED_MAN || {}).dir || '').match(/CLAUDE EDITS\/(\d\d)\./); return (m && gsFoldMap[m[1]]) || ''; };
       try { base.collection('gsets').onSnapshot(snap => { gsL = snap.docs.map(d => Object.assign({ id: d.id }, d.data())); if (window.gsLoad) window.gsLoad(gsL); }); } catch (e) {} }
   })();

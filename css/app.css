@@ -1323,3 +1323,15 @@ body.edapp .totop,body:has(#main .edlist) .totop{background:rgba(30,30,40,.9);bo
 .tddo:focus-visible,.tdhd:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
 .tdok{flex:none;font-size:10px;font-weight:500;letter-spacing:.18em;text-transform:uppercase;color:var(--ok);padding:0 10px}
 .tdnone{margin:0;min-height:var(--ln);display:flex;align-items:center;font-size:14px;font-weight:300;color:var(--muted)}
+
+/* ---------- Rak Font (Gaya > Font, 4 Dis 2026) ---------- */
+.rk-row{padding:12px 14px;margin-bottom:8px}
+.rk-s{font-size:26px;line-height:1.15;color:var(--ink);overflow-wrap:anywhere;min-height:30px}
+.rk-n{display:flex;align-items:baseline;gap:8px;margin:6px 0 8px;font-size:12px;color:var(--muted)}
+.rk-n b{font-weight:500;color:var(--ink)}
+.rk-n em{font-style:normal;margin-left:auto;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--c)}
+.rk-sw{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.rk-sw button{min-height:40px;border-radius:12px;border:1px solid rgba(0,0,0,.14);background:transparent;font:inherit;font-size:12px;color:var(--muted);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.rk-sw button[aria-pressed="true"]{background:var(--c);border-color:var(--c);color:#fff}
+.rk-sw button:disabled{opacity:.28;cursor:default}
+.rk-sw button:focus-visible{outline:2px solid var(--c);outline-offset:2px}

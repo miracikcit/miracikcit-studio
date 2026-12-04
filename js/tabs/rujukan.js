@@ -5,10 +5,10 @@
    Resipi reel: paparan Copy Style sedia ada (gyView). */
 const rjSeg=()=>{const s=ui.inSeg||'set';return s==='board'?'dump':s};   /* 30 Nov: tab Gaya, segmen pertama Set (gsets.js) */
 function rjSegs(){const s=rjSeg();const b=(k,l)=>`<button type="button" class="${s===k?'on':''}" data-act="inSeg" data-x="${k}">${l}</button>`;
-  return `<div class="seg crseg" style="margin:0 0 14px">${b('set','Set')}${b('dump','Rujukan')}${b('templat','Templat')}${b('rasa','Rasa Mira')}${b('resipi','Resipi reel')}</div>`}
+  return `<div class="seg crseg" style="margin:0 0 14px">${b('font','Font')}${b('set','Set')}${b('dump','Rujukan')}${b('templat','Templat')}${b('rasa','Rasa Mira')}${b('resipi','Resipi reel')}</div>`}
 V.inspiration=()=>{const s=rjSeg();
   if(s==='resipi')return `<div class="head"><div><p class="eyebrow">Semua yang kau suka</p><h1>Gaya</h1></div></div>`+rjSegs()+gyView().replace('<h1>Copy Style</h1>','<h1>Resipi reel</h1>');
-  return head('Semua yang kau suka')+rjSegs()+(s==='set'?gsView():s==='templat'?rjTemplat():s==='rasa'?rjRasa():rjDump())};
+  return head('Semua yang kau suka')+rjSegs()+(s==='font'&&typeof rakView==='function'?rakView():s==='set'||s==='font'?gsView():s==='templat'?rjTemplat():s==='rasa'?rjRasa():rjDump())};
 
 function rjDump(){const imgs=S.inspo.slice().sort((a,b)=>(b.created||0)-(a.created||0));
   const reels=S.gaya.slice().sort((a,b)=>(b.created||0)-(a.created||0)).slice(0,3);
