@@ -1481,3 +1481,10 @@ body.edapp .totop,body:has(#main .edlist) .totop{background:rgba(30,30,40,.9);bo
 .ai-edb{min-height:36px;padding:6px 0}
 .ai-hked{padding-left:44px}
 .ai-dt{font-style:normal;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#5E7F6E;margin-left:6px}
+
+/* AI EDITOR › Bank gambar (SEMENTARA 5 Dis 2026) */
+.ai-bk{min-height:36px;padding:9px 12px 9px 0}
+.bk-seg{margin:0 0 12px;--c:#5E7F6E}.bk-prog{margin:4px 0 10px;font-size:14px}.bk-prog b{font-size:18px}
+.bk-vid{width:100%;max-height:62vh;border-radius:14px;background:#000;display:block}
+.bk-imgs{grid-template-columns:repeat(2,minmax(0,1fr))}
+.bk-foot{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}

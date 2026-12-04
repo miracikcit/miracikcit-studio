@@ -57,16 +57,16 @@ A.aiOk=el=>{const d=get('aied',el.dataset.id);if(!d)return;const s=aiSel(d.id);c
 A.aiReopen=el=>{const s=aiSel(el.dataset.id);s.status='';s.at=Date.now();aiSave(s)};
 
 /* Kad Home (bawah kotak Photo Editor) */
-function aiHome(){const c=aiCounts();if(!c.n)return '';
+function aiHome(){const c=aiCounts(),b=typeof bkCounts==='function'?bkCounts():{left:0,prod:0};c.img+=b.left;c.n+=b.prod;if(!c.n)return '';
   const line=c.img?`${c.img} gambar tunggu kau`:c.sb?`${c.sb} storyboard tunggu lulus`:'Semua dah lulus';
   return `<div class="hbox glass aibox" role="button" tabindex="0" style="--c:${AI_C}" data-act="go" data-id="aied" aria-label="Buka AI EDITOR">
    <span class="ait"><i class="peic">${IC.aied}</i><span><span class="l">AI EDITOR</span><span class="pes">Video lama + muka AI</span></span></span>
    <span class="aist"><b>${c.n}</b><small>produk</small></span>
    <span class="ailn${c.img||c.sb?' due':''}">${c.img||c.sb?'<i></i>':''}${esc(line)}</span></div>`}
 
-V.aied=()=>{const u=aiUi();const d=u.open&&get('aied',u.open);if(d)return aiDetail(d);
+V.aied=()=>{const u=aiUi();if(u.tab==='bank'&&typeof bkView==='function')return bkView();const d=u.open&&get('aied',u.open);if(d)return aiDetail(d);
   const L=aiList();
-  return head('Video lama jadi video AI')+`<p class="meta ai-intro">Pilih gambar AI, hook dan ayat untuk setiap produk. Kerja edit tetap dalam app Editor.</p>`+
+  return head('Video lama jadi video AI')+(typeof bkSeg==='function'&&bkList().length?bkSeg(''):'')+`<p class="meta ai-intro">Pilih gambar AI, hook dan ayat untuk setiap produk. Kerja edit tetap dalam app Editor.</p>`+
   (L.length?`<div class="ai-list">${L.map(aiCard).join('')}</div>`:`<div class="empty">Belum ada produk. Claude akan masukkan produk pertama di sini.</div>`)};
 
 function aiCard(d){const s=aiSel(d.id),n=(d.imgs||[]).length,dn=aiImgDone(d,s),ok=s.status==='lulus';
