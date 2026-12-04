@@ -61,7 +61,8 @@ function trSibs(t,gs){const nm=t.src.replace(/\.(mp4|mov|m4v)$/i,'').split(/[_-]
 function trRow(t){const gs=parseSheet()||[];if(!gs.length)return {g:null,r:null};const pin=trMeta(t.id).sheet;
   let g=pin?gs.find(x=>x.name===pin):null;if(!g&&!pin&&trSibs(t,gs))return {g:null,r:null};if(!g)g=matchFile(t.src,gs);if(!g)return {g:null,r:null};
   const vm=t.src.match(/_(\d+)(?:_|\.)/);const r=g.rows.find(x=>x.vid&&vm&&String(x.vid)===vm[1])||g.rows[0]||null;return {g,r}}
-function trAcc(t){const m=trMeta(t.id);if(m.acc)return m.acc;const {g}=trRow(t);const a=g&&g.rows.map(r=>r.sch&&r.sch.acc).find(Boolean);return SCHED_ACC.includes(a)?a:'miracikcit'}
+/* video AI (nama fail ...AI_1.mp4) TAK PERNAH ke @miracikcit: trial IG @miracikcitjuga (4 Dis 2026, Mira) */
+function trAcc(t){if(/AI(?:[_-]\d+)?\.(mp4|mov|m4v)$/.test(t.src||''))return 'miracikcitjuga';const m=trMeta(t.id);if(m.acc)return m.acc;const {g}=trRow(t);const a=g&&g.rows.map(r=>r.sch&&r.sch.acc).find(Boolean);return SCHED_ACC.includes(a)?a:'miracikcit'}
 /* keputusan video: 'win' = mana-mana trial >= biasa selepas 3 hari, 'lose' = semua trial yang dah ada stats kalah, '' = belum tahu */
 function trVerdict(t){const acc=trAcc(t),b=TR_BASE[acc]||3000;let any=0,win=0;TR_KEYS.forEach(k=>{if(!trPosted(t,k))return;const v=trViews(t,k);if(!v)return;any++;if(v>=b)win=1});
   return win?'win':any>=4||trPot(t)==='no'?'lose':''}
