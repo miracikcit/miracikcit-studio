@@ -613,3 +613,8 @@ html.pwa #vrow .clip.edmv-src { opacity: .35; }
 .stage .ccft i { display: block; min-width: 64px; height: 4px; border-radius: 2px; background: rgba(255,255,255,.22); overflow: hidden; }
 .stage .ccft i b { display: block; width: 0; height: 100%; border-radius: 2px; background: #fff; transition: width .35s; }
 .stage .ccft.bad { background: rgba(150,38,38,.92); border-color: rgba(255,255,255,.3); font-size: 11px; }
+/* p85 (4 Dis 2026): butang atas video dalam panel Adjust (banding makeup, zum muka, HD) duduk DI SEBELAH rel kiri / kanan, bukan di atasnya.
+   Dulu zum muka (p83) menutup separuh butang back dan butang banding menutup tab pertama. */
+html.pwa .stage .mkcmp { left: 100px; }
+html.pwa .stage .mkcmp.mkzb, html.pwa .stage .mkcmp.sthd { left: auto; right: 92px; }
+html.pwa.edbig .stage .mkcmp.mkzb, html.pwa.edbig .stage .mkcmp.sthd { right: 70px; }

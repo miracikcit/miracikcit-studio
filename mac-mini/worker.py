@@ -2385,6 +2385,9 @@ def studio_jobs(sheet, cfg):
             elif j["type"] == "ed_cut":   # cutout: tukar latar + "Belakang saya" dalam Editor PWA (0 token)
                 import edcut
                 outp = edcut.run(inp, sheet, cfg, sys.modules[__name__])
+            elif j["type"] == "ed_still":   # satu gambar HD pegun untuk panel Adjust dalam Editor PWA (0 token, 4 Dis 2026)
+                import edstill
+                outp = edstill.run(inp, sheet, cfg, sys.modules[__name__])
             elif j["type"] == "ed_foot":   # footage dari folder lain untuk Editor PWA (0 token)
                 import edfoot
                 outp = edfoot.run(inp, sheet, cfg, sys.modules[__name__])

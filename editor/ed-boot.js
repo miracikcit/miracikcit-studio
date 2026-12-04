@@ -279,6 +279,13 @@
     poll: async since => { const j = await studioCall('pull', { since: since - 1 }); return ((j.docs || []).find(x => x.p === 'edcut/' + VID) || {}).d || null; },
     refresh: since => window.ED_FOOT.refresh(since)
   };
+  /* 4 Dis 2026 (p85): satu gambar HD pegun untuk panel Adjust. Mac mini job ed_still, status doc edstill/<id>; gambar diambil terus dari Drive (saiz asal) */
+  window.ED_STILL = {
+    job: input => studioCall('job_add', { type: 'ed_still', input }),
+    poll: async since => { const j = await studioCall('pull', { since: since - 1 }); return ((j.docs || []).find(x => x.p === 'edstill/' + VID) || {}).d || null; },
+    get: async id => { const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 45000);   /* had 45 s: loader tak boleh tergantung */
+      try { const r = await fetch('https://lh3.googleusercontent.com/d/' + encodeURIComponent(String(id).split('~')[0]) + '=s0', { referrerPolicy: 'no-referrer', signal: ac.signal }); if (!r.ok) throw new Error('http ' + r.status); const b = await r.blob(); if (!/^image\//.test(b.type)) throw new Error('bukan gambar'); return b; } finally { clearTimeout(tm); } }
+  };
   window.ED_FAIL = e => {
     const b = document.getElementById('boot');
     if (b) { b.dataset.x = '1'; b.hidden = false; b.innerHTML = 'Editor tak dapat dibuka: ' + String((e && e.message) || e) + '<br><a href="../../../#editor">Balik ke Studio</a>'; }
