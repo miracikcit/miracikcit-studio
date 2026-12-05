@@ -2544,6 +2544,11 @@ def main():
         except Exception as e:
             log.warning("igpost gagal: %s", e)
         try:
+            import iggrid
+            iggrid.quick(sheet, sys.modules[__name__])
+        except Exception as e:
+            log.warning("iggrid gagal: %s", e)
+        try:
             import claude_login
             claude_login.quick(sheet, sys.modules[__name__])   # semak login Claude setiap 3 jam, push kalau terlog keluar (0 token)
         except Exception as e:

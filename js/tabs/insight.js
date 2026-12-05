@@ -77,9 +77,9 @@ A.insUpd=()=>{const msg='Kemaskini Insight. Fail export dah ada dalam INSIGHT IN
 A.insCopy=async()=>{const t=($('#insMsg')||{}).textContent||'';try{await navigator.clipboard.writeText(t);toast('Dicopy')}catch(e){const r=document.createRange();r.selectNodeContents($('#insMsg'));const s=getSelection();s.removeAllRanges();s.addRange(r);toast('Tekan Copy pada menu')}};
 
 /* Kad di bawah sekali Home (Mira, 28 Nov). */
-function insHome(){const d=insDoc();const c=insProg();const monthly=pl2Home();if(!d&&!c.N&&!monthly)return '';
+function insHome(){const d=insDoc();const c=insProg();if(!d&&!c.N)return '';
   const L=insItems().filter(it=>it.stage==='ideas'||it.stage==='toshoot').sort((a,b)=>(a.stage==='toshoot'?0:1)-(b.stage==='toshoot'?0:1)||(a.ins.rank||99)-(b.ins.rank||99)).slice(0,3);
   const row=it=>hpRow(it.ins.rank?String(it.ins.rank):'·',it.title,[it.media==='gambar'?'Gambar':'Video',it.stage==='toshoot'?'Nak shoot':'Idea'].join(' · '),hpPill(it.ins.prio==='p1'?'Shoot dulu':it.ins.prio==='p3'?'Uji':'Seterusnya',it.ins.prio==='p1'?'var(--bad)':it.ins.prio==='p3'?'#999':'var(--warn)'),{'data-act':'insGoCre'});
   const top=d&&d.headline?`<div class="inshl">${d.headline.map(h=>`<span><b>${esc(h.v)}</b><small>${esc(h.l)}</small></span>`).join('')}</div>`:'';
   const age=insAge(d),due=age>=28?`<button type="button" class="hprow hpx insdue" data-act="insUpd"><span class="tm">!</span><span class="nm"><b>Masa kemaskini data</b><i>Data dah ${age} hari. Download export, kemudian beritahu Claude.</i></span>${hpPill('Kemaskini','var(--bad)')}</button>`:'';
-  return hpCard('insight',c.N-c.siap,'Insight',(d?'data '+dmy(d.date)+' · ':'')+c.siap+' / '+c.N+' siap',monthly+due+top+(c.N?insBar(c):'')+L.map(row).join(''),'Buka Insight')}
+  return hpCard('insight',c.N-c.siap,'Insight',(d?'data '+dmy(d.date)+' · ':'')+c.siap+' / '+c.N+' siap',due+top+(c.N?insBar(c):'')+L.map(row).join(''),'Buka Insight')}

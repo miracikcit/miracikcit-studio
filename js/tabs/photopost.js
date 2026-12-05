@@ -8,6 +8,7 @@
 const PP_L={th:'Threads',fb:'Facebook',ig:'Instagram',tt:'TikTok'};
 const PP_R={th:'3:4',fb:'4:5',ig:'4:5',tt:'9:16'};
 const ppNo=p=>'P-'+String(p.no||0).padStart(3,'0');
+const ppPhotoIds=(p,platform)=>{const im=p.imgs||{};return im[PP_R[platform]]||im[Object.keys(im)[0]]||[]};
 const ppDone=u=>!!(u.rows||[]).length&&u.rows.every(r=>r.ok);
 /* 29 Nov 2026 (Mira, workflow baru): posting gambar dapat SLOT SENDIRI, tak lagi tunggu slot video kosong.
    Threads setiap hari (thT, lalai 21:00), carousel (unit yang ada IG / TikTok / FB) hari car (lalai Isnin, Rabu, Jumaat) pukul carT (12:00).
@@ -54,7 +55,7 @@ A.ppTick=el=>{const f=ppFind(el.dataset.x);if(!f.r)return;const o=ppPlanC().find
   if(!f.u.rows.some(r=>r.ok))Object.assign(f.u,{fixed:false,date:'',time:'',acc:''});
   ppSave(f.p);render(true)};
 /* Gambar ikut saiz platform: ambil dari Drive, kemudian helaian Simpan di phone (Save Image = Photos) atau muat turun di komputer. Peratus pada butang. */
-A.ppPhotos=async el=>{const f=ppFind(el.dataset.x);const story=el.dataset.story==='1';if((story?!f.u:!f.r)||el.dataset.busy)return;const im=f.p.imgs||{},ids=story?(f.u.story||[]):(im[PP_R[f.r.p]]||im[Object.keys(im)[0]]||[]);if(!ids.length){toast('No photos saved for this post');return}
+A.ppPhotos=async el=>{const f=ppFind(el.dataset.x);const story=el.dataset.story==='1';if((story?!f.u:!f.r)||el.dataset.busy)return;const ids=story?(f.u.story||[]):ppPhotoIds(f.p,f.r.p);if(!ids.length){toast('No photos saved for this post');return}
   if(el._files){ppGive(el._files,el);return}
   el.dataset.busy='1';const old=el.innerHTML,fs=[];
   try{for(let i=0;i<ids.length;i++){el.innerHTML=`<i class="spin"></i>${Math.round(i/ids.length*100)}%`;const r=await fetch('https://lh3.googleusercontent.com/d/'+String(ids[i]).split('~')[0],{referrerPolicy:'no-referrer'});if(!r.ok)throw new Error('http');

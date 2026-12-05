@@ -121,6 +121,7 @@ V.home=()=>{
   ${bestHome()}
   ${calHTML()}
   ${storeHome()}
+  ${cpHome()}
   ${insHome()}`};
 /* 3 Dis 2026 (Mira, lakaran A3): kotak besar Photo Editor (tab threads) + baris Kit Design. 3 petak pastel = rupa carousel. */
 function peHome(){const c=TAB.threads.c;
@@ -200,11 +201,11 @@ function autoSheet(){if(mode!=='live'||!freshData()||!sheetRaw.PRODUCTS||!sheetI
   if(moved){render();toast(moved+' item lama dipindah ke Published (video dah ada dalam Sheet)')}}
 
 /* Lagi: semua alat dan rekod yang jarang guna */
-V.lagi=()=>{const sv=sheetView();const t=(k,num,lab,icon)=>{const c=TAB[k].c;return `<button class="hbox glass mini" style="--c:${c}" data-act="go" data-id="${k}">${icon?`<b style="display:flex;color:${c}">${IC[icon].replace('<svg ','<svg style="width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round" ')}</b>`:`<b>${num}</b>`}<span class="l">${lab}</span></button>`};
+V.lagi=()=>{const sv=sheetView();const t=(k,num,lab,icon)=>{const c=TAB[k].c;return `<button class="hbox glass mini${k==='plans'?' cp-lagi':''}" style="--c:${c}" data-act="go" data-id="${k}">${icon?`<b style="display:flex;color:${c}">${IC[icon].replace('<svg ','<svg style="width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round" ')}</b>`:`<b>${num}</b>`}${k==='plans'&&num?`<span class="cp-lagi-count" aria-label="${num} idea tunggu semak">${num}</span>`:''}<span class="l">${lab}</span></button>`};
   /* 3 Dis 2026 (lakaran A3): menu bawah tinggal 5 tab, jadi Edit / VO / Editor / Published / Insight ada di sini. Editor guna edGo (JANGAN href terus). */
   const edN=S.editor.filter(e=>!edDone(e)).length;
   const edb=`<button class="hbox glass mini" style="--c:${TAB.editor.c}" data-act="edGo"><b>${edN}</b><span class="l">Editor</span></button>`;
-  return head('Alat dan rekod')+`<p class="hsub lgsec">Kerja video</p><div class="mgrid m3">${t('links',projCount(),'Projects')}${t('vo',voPending().length,'VO')}${edb}${t('published',0,'Published','published')}${t('insight',0,'Insight','insight')}${t('aied',0,'AI EDITOR','aied')}${t('kalendar',kalItems().filter(it=>it.shootDate&&it.shootDate>=ymd(new Date())).length,'Kalendar shoot','kalendar')}</div>
+  return head('Alat dan rekod')+`<p class="hsub lgsec">Kerja video</p><div class="mgrid m3">${t('links',projCount(),'Projects')}${t('vo',voPending().length,'VO')}${edb}${t('published',0,'Published','published')}${t('plans',pl2Counts(pl2Featured())[2],'Creative Plans','plans')}${t('insight',0,'Insight','insight')}${t('aied',0,'AI EDITOR','aied')}${t('kalendar',kalItems().filter(it=>it.shootDate&&it.shootDate>=ymd(new Date())).length,'Kalendar shoot','kalendar')}</div>
   <p class="hsub lgsec">Gambar</p><div class="mgrid m3">${t('threads',0,'Photo Editor','threads')}${t('design',0,'Kit Design','design')}${t('pertama',0,'PERTAMA','pertama')}</div>
   <p class="hsub lgsec">Alat</p><div class="mgrid m3">${t('ideas',byStage('ideas').length,'Ideas')}${t('inspiration',S.inspo.length+S.gaya.length,'Gaya')}${t('caption',0,'Caption','caption')}${t('footage',S.footage.length,'Footage')}${t('transcribe',0,'Transcribe','transcribe')}${t('media-kit',3,'Media Kit')}</div>`};
 

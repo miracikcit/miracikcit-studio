@@ -57,25 +57,6 @@ function pl2InsightControl(){
   const d=pl2Featured(),next=pl2Next();
   return `<div class="pl2-surface pl2-actions">${d?pl2Button('pl2Open',d.month,'Buka pelan')+pl2Running(d.month):pl2MakeControl(next,'Buat pelan bulan depan')}</div>`;
 }
-function pl2Box(){
-  const d=pl2Featured(),next=pl2Next();
-  const [all,ok,review]=pl2Counts(d);
-  return `<section class="card glass pl2-surface pl2-box">
-    <b>Pelan Bulan${d?' · '+esc(pl2Name(d.month)):''}</b>
-    ${d?`<div class="meta">${all} dicadang · ${ok} ✓ lulus · ${review} nak semak</div>`:''}
-    <div class="pl2-actions">
-      ${pl2Button('pl2Open',d?.month||next,'Buka pelan')}
-      ${d&&d.month!==next?pl2Running(d.month):''}
-      ${!pl2Doc(next)||pl2Doc(next).st!=='siap'||jbOf(pl2Key(next))||jbErr(pl2Key(next))?pl2MakeControl(next,'Buat pelan '+pl2Name(next)):''}
-    </div>
-  </section>`;
-}
-function pl2Home(){
-  const d=pl2Featured();
-  if(!d)return '';
-  const review=pl2Counts(d)[2];
-  return `<button type="button" class="hprow pl2-home" data-act="pl2Open" data-id="${esc(d.month)}">${review?'<i class="pl2-dot" aria-hidden="true"></i>':''}Pelan ${esc(pl2Name(d.month))} · ${review} idea nak semak</button>`;
-}
 function pl2Row(i){
   const status=i.st==='ok'?'✓ Lulus':'Semak';
   return `<button type="button" class="card glass pl2-row" data-act="pl2Idea" data-id="${esc(i.k)}">
@@ -84,21 +65,19 @@ function pl2Row(i){
     <span class="pl2-status${i.st==='ok'?' pl2-ok':''}">${status}</span>
   </button>`;
 }
-const pl2Active=d=>pl2Ideas(d).filter(i=>i.st!=='buang').sort((a,b)=>a.date.localeCompare(b.date));
+const pl2Active=d=>pl2Ideas(d).filter(i=>i.st!=='buang').sort((a,b)=>(a.date||'').localeCompare(b.date||''));
 function pl2View(){
   const m=ui.pl2Month,d=pl2Doc(m),[all,ok,review]=pl2Counts(d),f=ui.pl2Filter||'all';
   const active=pl2Active(d).filter(i=>f==='all'||i.st===f),removed=pl2Ideas(d).filter(i=>i.st==='buang');
   const groups=new Map();
   for(const i of active){
-    const week=Math.floor((Number(i.date.slice(-2))-1)/7)+1;
-    const group=i.date.slice(0,7)+'-'+week;
+    const week=Math.floor((Number((i.date||m+'-01').slice(-2))-1)/7)+1;
+    const group=(i.date||m+'-01').slice(0,7)+'-'+week;
     if(!groups.has(group))groups.set(group,[]);
     groups.get(group).push(i);
   }
   const locked=pl2Locked(m)?'disabled':'';
   return `<section class="pl2-surface pl2-screen">
-    <div class="pl2-actions">${pl2Button('pl2Back','','‹ Creative')}</div>
-    <h1>Pelan Creative</h1>
     <div class="pl2-nav">
       ${pl2Button('pl2Month',pl2Shift(m,-1),'‹','','aria-label="Bulan lepas"')}
       <h2>${esc(pl2Name(m))} ${esc(m.slice(0,4))}</h2>
@@ -144,13 +123,8 @@ function pl2Detail(){
   </section>`;
 }
 
-A.pl2Open=el=>{
-  A.pl2Month(el,false);
-  ui.shootTab='pelan';
-  if(ui.view==='to-shoot'){render(true);window.scrollTo(0,0)}else go('to-shoot');
-};
+A.pl2Open=el=>cpOpenPelan(el.dataset.id);
 A.pl2Month=(el,draw=true)=>{ui.pl2Month=el.dataset.id;ui.pl2Filter='all';ui.pl2Idea='';ui.pl2Removed=false;if(draw)render(true)};
-A.pl2Back=()=>{A.insGoCre();render(true)};
 A.pl2Filter=el=>{ui.pl2Filter=el.dataset.id;render(true)};
 A.pl2Removed=()=>{ui.pl2Removed=!ui.pl2Removed;render(true)};
 A.pl2Idea=el=>{ui.pl2Idea=el.dataset.id;render(true);window.scrollTo(0,0)};
@@ -219,19 +193,23 @@ A.pl2All=el=>{
 };
 A.pl2Drop=el=>{if(pl2Locked(ui.pl2Month))return;ui.pl2Idea='';pl2Change(ui.pl2Month,[el.dataset.id],i=>Object.assign({},i,{st:'buang'}))};
 A.pl2Restore=el=>pl2Change(ui.pl2Month,[el.dataset.id],i=>Object.assign({},i,{st:i.item?'ok':'semak'}));
+function pl2SetDate(m,k,date){
+  if(!date){toast('Pilih tarikh');return false}
+  if(pl2Locked(m)){toast('Tunggu pelan siap dulu');return false}
+  if(!pl2Ideas(pl2Doc(m)).some(i=>i.k===k&&i.st!=='buang'))return false;
+  pl2Change(m,[k],i=>{
+    /* dah lulus: kad Shoot ikut tarikh baru (jadual produksi baca postDate) */
+    const it=get('items',i.item||'pl-'+m+'-'+k);
+    if(it&&it.postDate!==date){const today=ymd(new Date()),sh=addDays(date,-PROD_SHOOT);save('items',Object.assign({},it,{postDate:date,shootDate:sh<today?today:sh}),true)}
+    return Object.assign({},i,{date})});
+  return true;
+}
 document.addEventListener('change',e=>{
   const el=e.target,k=el.dataset?.pl2Date;
-  if(!k)return;
-  if(!el.value){toast('Pilih tarikh');render(true);return}
-  pl2Change(ui.pl2Month,[k],i=>{
-    /* dah lulus: kad Shoot ikut tarikh baru (jadual produksi baca postDate) */
-    const it=i.item&&get('items',i.item);
-    if(it&&it.postDate!==el.value){const today=ymd(new Date()),sh=addDays(el.value,-PROD_SHOOT);save('items',Object.assign({},it,{postDate:el.value,shootDate:sh<today?today:sh}),true)}
-    return Object.assign({},i,{date:el.value})});
+  if(k&&!pl2SetDate(ui.pl2Month,k,el.value))render(true);
 });
 
-/* keluar dari Shoot = skrin pelan ditutup, supaya tab Shoot buka Jobs / Creative macam biasa */
-addEventListener('hashchange',()=>{if(location.hash!=='#to-shoot'&&ui.shootTab==='pelan'){ui.shootTab='creative';ui.pl2Idea=''}});
+addEventListener('hashchange',()=>{if(location.hash!=='#plans')ui.pl2Idea=''});
 setInterval(()=>{
   if(document.visibilityState!=='visible')return;
   for(const meter of document.querySelectorAll('[data-pl2-at]')){
