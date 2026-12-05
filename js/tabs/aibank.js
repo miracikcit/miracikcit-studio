@@ -33,8 +33,8 @@ function bkTracker(){const L=bkList();if(!L.length)return '<div class="empty">Be
   now.sort((a,b)=>cur(a)-cur(b)||(a[0].ord||0)-(b[0].ord||0));
   const you=now.filter(x=>x[1].some(s=>s[0]==='you')).length;
   return `<p class="bk-prog"><b>${you}</b> produk tunggu kau · ${L.length} produk</p><div class="bk-tr">${now.map(([d,st])=>{const i=st.findIndex(s=>s[0]!=='ok'),c=i<0?['ok','Siap']:st[i];
-   return `<button type="button" class="card glass bk-trr" data-act="bkOpen" data-id="${esc(d.id)}"><span class="bk-trn"><b>${esc(d.name)}</b><small class="bk-trs ${c[0]}">${esc(c[1])}</small></span>
-    <span class="bk-dots" aria-label="${esc(st.map((s,j)=>BK_ST[j]+': '+s[1]).join(', '))}">${st.map((s,j)=>`<i class="${s[0]}" title="${BK_ST[j]}"></i>`).join('')}</span></button>`}).join('')}</div>
+   return `<div class="card glass bk-trr"><button type="button" class="bk-tro" data-act="bkOpen" data-id="${esc(d.id)}"><span class="bk-trn"><b>${esc(d.name)}</b><small class="bk-trs ${c[0]}">${esc(c[1])}</small></span>
+    <span class="bk-dots" aria-label="${esc(st.map((s,j)=>BK_ST[j]+': '+s[1]).join(', '))}">${st.map((s,j)=>`<i class="${s[0]}" title="${BK_ST[j]}"></i>`).join('')}</span></button><button type="button" class="btn sm bk-trx" data-act="bkDropP" data-id="${esc(d.id)}" aria-label="Tak nak produk ni">${IC.x}</button></div>`}).join('')}</div>
    <p class="meta bk-leg"><i class="ok"></i> siap <i class="run"></i> Claude buat <i class="you"></i> tunggu kau <i class="off"></i> belum</p>`}
 function bkCounts(){let left=0,prod=0,done=0;bkList().forEach(d=>{const n=d.imgs.length-bkDone(d);left+=n;prod++;if(!n)done++});return {left,prod,done}}
 
@@ -100,7 +100,7 @@ let bkVidEl=null;
 /* Gaya tracker (5 Dis 2026): dalam JS sebab app.css sedang diubah sesi lain; pindah ke app.css bila senang */
 {const st=document.createElement('style');st.textContent=`
 .bk-tr{display:flex;flex-direction:column;gap:8px}
-.bk-trr{display:flex;align-items:center;gap:10px;padding:10px 12px;text-align:left;width:100%}
+.bk-trr{display:flex;align-items:center;gap:8px;padding:8px 10px}.bk-tro{flex:1;min-width:0;display:flex;align-items:center;gap:10px;text-align:left;background:none;border:0;color:inherit;font:inherit;padding:2px}.bk-trx{flex:none}
 .bk-trn{flex:1;min-width:0;display:flex;flex-direction:column}.bk-trn b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bk-trs{font-size:12px;opacity:.85}.bk-trs.you{color:#d1495b;font-weight:600}.bk-trs.run{color:#5E7F6E}.bk-trs.ok{color:var(--ok)}
 .bk-dots{display:flex;gap:5px;flex:none}.bk-dots i,.bk-leg i{width:10px;height:10px;border-radius:50%;display:inline-block;background:rgba(127,127,127,.25)}
