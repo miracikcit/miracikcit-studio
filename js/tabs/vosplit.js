@@ -213,6 +213,12 @@ async function vsAirGo(id,take){closeModal();const d=voAll().find(v=>v.id===id);
   catch(e){save('vosplit',Object.assign({},vsDoc(id),{status:'error',err:'Mac mini tak jawab: '+String((e&&(e.message||e.code))||'semak internet').slice(0,70)}));toast('Mac mini tak jawab')}}
 A.vsAirCancel=async el=>{const id=el.dataset.id,x=vsDoc(id);if(x)save('vosplit',Object.assign({},x,{status:'batal',msg:''}));
   try{await studioCall('job_add',{type:'air_wait',input:{vo:id,cancel:true}})}catch(e){}};
+/* 5 Dis 2026: VO yang Mira letak terus dalam folder projek -> vo_memo {folder:{stage,name,file}} (vo_split.py: fail asal kekal, tiada Trash) */
+A.vsFolderGo=async el=>{const id=el.dataset.id,f=el.dataset.x,d=voAll().find(v=>v.id===id);if(!d||!f)return;voEnsure(d);
+  save('vosplit',Object.assign({id,bank:((vsDoc(id)||{}).bank)||[]},{status:'dengar',pct:2,msg:'Hantar ke Mac mini',err:'',S:[],V:[]}));
+  toast('Hantar VO dalam folder ke Mac mini');
+  try{await studioJob('vo_memo',{id,folder:{stage:d.folder,name:d.sub,file:f}},3*60000)}   /* Codex 5 Dis: tunggu jawapan, ralat fail (dah dialih) sampai ke kad */
+  catch(e){if(e&&e.code==='timeout')return;save('vosplit',Object.assign({},vsDoc(id),{status:'error',err:'Mac mini tak dapat baca VO: '+String((e&&(e.message||e.code))||'semak internet').slice(0,90)}))}};
 /* VO yang dah dirakam tapi lebih 2 minit: pecah juga (fail asal ke Trash lepas LULUS) */
 A.vsFromV=el=>{const id=el.dataset.id,n=+el.dataset.x;confirmBox('Pecah VO '+n+' jadi beberapa video? Lepas LULUS, fail VO '+n+' asal masuk Trash Mac.',async()=>{closeModal();
   save('vosplit',Object.assign({id,bank:((vsDoc(id)||{}).bank)||[]},{status:'dengar',pct:2,msg:'Hantar ke Mac mini',err:'',S:[],V:[]}));

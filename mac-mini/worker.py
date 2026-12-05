@@ -760,7 +760,15 @@ def scan_folders():
             full = os.path.join(base, fn, sub)
             if os.path.isdir(full) and not sub.startswith("."):
                 clips, images, _, mt = _walk_stats(full)
-                items.append({"name": sub, "clips": clips, "images": images, "mtime": mt})
+                it = {"name": sub, "clips": clips, "images": images, "mtime": mt}
+                try:   # 5 Dis (Mira): VO yang dia letak terus dalam folder projek (bukan VO-n.wav hasil pecah)
+                    aud = sorted(a for a in os.listdir(full) if a.lower().endswith((".m4a", ".mp3", ".wav", ".aac", ".caf"))
+                                 and not a.startswith(".") and not re.match(r"^VO(-\d+)?\.wav$", a, re.I))
+                except OSError:
+                    aud = []
+                if aud:
+                    it["aud"] = aud[:6]
+                items.append(it)
         stages.append({"name": fn, "items": items})
     if os.path.isdir(base):
         docs["sync/toedit"] = {"path": rel, "syncedAt": now, "stages": stages}
@@ -768,6 +776,7 @@ def scan_folders():
 
 
 _scan_last = {"t": 0, "sig": {}}
+_edit_cids = []
 
 
 _ft_running = threading.Event()
@@ -2475,7 +2484,14 @@ def studio_jobs(sheet, cfg):
                 import sbhs
                 outp = getattr(sbhs, "job_" + j["type"])(inp, sheet, cfg, sys.modules[__name__])
             elif j["type"] == "edit_now":
-                outp = run_edit_now(inp, sheet, cfg)
+                cid = str(inp.get("cid") or "")   # 5 Dis: app cuba job_add semula bila internet putus; cid sama = satu sesi sahaja
+                if cid and cid in _edit_cids:
+                    outp = {"dup": 1}
+                else:
+                    if cid:
+                        _edit_cids.append(cid)
+                        del _edit_cids[:-50]
+                    outp = run_edit_now(inp, sheet, cfg)
             elif j["type"] == "yt_thumb":   # 5 Dis: YouTube thumbnail / frame baru / tulis semula tajuk (ytmeta.py; hanya act=text guna Sonnet)
                 import ytmeta
                 outp = ytmeta.job_yt_thumb(inp, sheet, cfg, sys.modules[__name__])

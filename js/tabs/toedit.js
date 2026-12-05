@@ -22,8 +22,8 @@ V['to-edit']=()=>{const te=S.sync.toedit;const folders=toEditFolders();
     ${trk(r.d,r.t)}
     ${brSteps(r,e)}
     ${edPartsList(e,r)}
-    <div class="btns tem" style="margin-top:12px">${edBtns(r,e,busy,off)}${sbBtn(r)}${ftBtn(r)}${r.kind==='f'||r.kind==='r'?`<button class="btn icon sm" data-act="peek" data-id="${esc(r.key)}" data-x="${esc(r.stage)}" data-n="${esc(r.name)}" aria-label="Lihat footage" title="Lihat footage">${IC.footage}</button>`:''}${r.kind==='f'?`<button class="btn icon sm" data-act="airMore" data-x="${esc(r.stage)}" data-n="${esc(r.name)}" aria-label="Tambah footage dengan AirDrop" title="Tambah footage dengan AirDrop">${IC.up}</button>`:''}<button class="btn icon sm bad" data-act="${r.kind==='f'?'fHide':r.kind==='r'?'redoDel':'delItem'}" data-id="${esc(r.kind==='r'?r.rid:r.key)}" aria-label="Buang">${IC.trash}</button></div>
-    ${r.kind==='f'?airRowStatus(r):''}${edNote(r,e)}${edNext(r,e)}${tipRep(e)}</div>`}).join('')||`<div class="empty">${te?'Tiada video tunggu edit.':'Belum sync. Tekan Sync folder di Home.'}</div>`}</div>`};
+    <div class="btns tem" style="margin-top:12px">${ftFirst(r,e)?ftBtn(r,1)+edBtns(r,e,busy,off):edBtns(r,e,busy,off)+sbBtn(r)+ftBtn(r)}${r.kind==='f'?`<button class="btn icon sm" data-act="airMore" data-x="${esc(r.stage)}" data-n="${esc(r.name)}" aria-label="Tambah footage dengan AirDrop" title="Tambah footage dengan AirDrop">${IC.up}</button>`:''}<button class="btn icon sm bad" data-act="${r.kind==='f'?'fHide':r.kind==='r'?'redoDel':'delItem'}" data-id="${esc(r.kind==='r'?r.rid:r.key)}" aria-label="Buang">${IC.trash}</button></div>
+    ${r.kind==='f'?airRowStatus(r):''}${ftFirst(r,e)?`<p class="meta ftfirst">Langkah 1: Tapis footage dulu (buang bahagian yang tak patut masuk video). Lepas tu baru EDIT NOW.</p>`:''}${edErrBox(r)}${edNote(r,e)}${edNext(r,e)}${tipRep(e)}</div>`}).join('')||`<div class="empty">${te?'Tiada video tunggu edit.':'Belum sync. Tekan Sync folder di Home.'}</div>`}</div>`};
 /* 29 Nov (Fasa 4): aliran baru di SEBELAH EDIT NOW untuk 01. HARD SELL. "Storyboard auto" = job sb_hs (Mac mini dengar take, padan label shot list,
    Claude Sonnet susun 4 video Hard Sell ikut templat, tanpa sesi Terminal). Storyboard dibuka + dilulus dalam APP EDITOR (#sb/<id>), bukan dalam Studio.
    Video Cerita kekal guna EDIT NOW. Doc sb/<id> = id tracker editor/ed-f-... (ditulis worker mac-mini/sbhs.py). */
@@ -37,7 +37,10 @@ function sbBtn(r){if(!/^01\./.test(r.stage||'')||r.kind==='r')return '';const d0
   if(!sk||sk.mode==='vo')return `<button class="btn sm" disabled title="Perlu skrip HARD SELL dalam kad Shoot">Storyboard auto</button>`;
   return `<button class="btn sm" data-act="sbGo" data-id="${esc(r.key)}" data-x="${esc(r.stage)}" data-n="${esc(r.name)}"${run||off2()?' disabled':''}>${run?'<i class="spin"></i>Menghantar':bad?'Cuba lagi storyboard':'Storyboard auto'}</button>${tok(TOK.sbhs,'Mac mini dengar take, Claude susun 4 video Hard Sell',TOKM.sbhs)}${bad?`<div class="banner" style="--pc:var(--bad);width:100%;margin:6px 0 0;color:var(--bad)">Storyboard tak siap: ${esc(d.status==='proses'?'Mac mini senyap lebih 20 minit':d.msg||'gagal')}</div>`:''}`}
 /* 1 Dis 2026: folder VO (02. / 03.) = footage ditapis ikut bahagian dalam app Editor › tab Footage (ed-ft.js, worker ftapis.py) */
-const ftBtn=r=>r.kind==='f'&&/^0[23]\./.test(r.stage||'')?`<button class="btn sm" data-act="edGo" data-u="${esc(EDAPP+'&ft='+sbIdOf(r.key))}">${IC.ext}Tapis footage</button>`:'';
+/* 5 Dis 2026 (Mira: "Tapis footage patut ada reminder tekan dulu sebelum EDIT NOW"): footage belum siap ditapis = Tapis footage jadi
+   butang utama di DEPAN (langkah 1), EDIT NOW di belakang (langkah 2). Dah siap ditapis = EDIT NOW utama, Tapis footage butang kecil. */
+const ftBtn=(r,first)=>r.kind==='f'&&/^0[23]\./.test(r.stage||'')?`<button class="btn sm${first?' solid tab':''}" data-act="edGo" data-u="${esc(EDAPP+'&ft='+sbIdOf(r.key))}">${IC.ext}${first?'1 · ':''}Tapis footage</button>`:'';
+const ftFirst=(r,e)=>!e&&r.kind==='f'&&/^0[23]\./.test(r.stage||'')&&typeof ftState==='function'&&!ftState(r.key).ok&&!(!ftState(r.key).has&&brsFor(r.key).length);
 const off2=()=>typeof macOff==='function'&&!!macOff();
 /* 1 Dis 2026 (Mira: storyboard bag sampah yang dah lulus diganti storyboard lain): Storyboard auto TANYA dulu bila projek dah ada storyboard dengan Claude. */
 const sbHas=key=>{const e=S.editor.find(x=>x.id===sbIdOf(key));return e&&!e.final&&isUrl(e.url)&&!isEdUrl(e.url)&&(/storyboard|lulus/i.test(e.status||'')||edParts(e).some(p=>!p.final&&/storyboard|lulus/i.test(p.status||'')))?e:null};
@@ -53,7 +56,9 @@ function edBtns(r,e,busy,off){if(r.kind==='r'&&!r.clips)return rawBackBtn(String
      Terminal ditutup), link mati dan dulu tiada butang buka sesi baru. Mac mini kini lapor sesi yang hidup (sync/sessions.ids, airdrop.py);
      sesi mati = butang "Sambung kerja" jadi utama, chat lama jadi butang kecil. Tak pasti (tiada laporan) + sesi lebih 24 jam = butang sesi baru juga ada. */
   const dead=edDead(e),old=!!(e&&isUrl(e.chat)&&!edAlive(e)&&Date.now()-(e.sessionAt||e.updated||0)>864e5);
-  const now=`<button class="btn sm${e&&!dead?'':' solid tab'} edgo${dead?' edgd':''}" data-act="esOpen" data-id="${esc(r.key)}" data-x="${esc(r.stage)}" data-n="${esc(r.name)}"${r.round?` data-r="${r.round}"`:''}${busy||off||!r.stage||esScan(r.key)?' disabled':''}>${esScan(r.key)?'<i class="spin"></i>Analysing '+Math.round(esScan(r.key).pct||0)+'%':busy?'<i class="spin"></i>'+esc(busy):e?(dead?'▶ Sambung kerja':'Buka sesi baru'):'▶ EDIT NOW'}</button>${tok(TOK.edit,'satu sesi edit Claude, ikut panjang video',TOKM.edit)}`;
+  /* 5 Dis (Mira: "EDIT NOW tak berfungsi"): dulu butang dimatikan senyap bila Mac mini lambat lapor (>5 min), tekan = tiada apa-apa. Kini tekan = tanya dulu. */
+  const f1=ftFirst(r,e);
+  const now=`<button class="btn sm${(e&&!dead)||f1?'':' solid tab'} edgo${dead?' edgd':''}" data-act="esOpen" data-id="${esc(r.key)}" data-x="${esc(r.stage)}" data-n="${esc(r.name)}"${r.round?` data-r="${r.round}"`:''}${busy||!r.stage||esScan(r.key)?' disabled':''}>${esScan(r.key)?'<i class="spin"></i>Analysing '+Math.round(esScan(r.key).pct||0)+'%':busy?'<i class="spin"></i>'+esc(busy):e?(dead?'▶ Sambung kerja':'Buka sesi baru'):f1?'2 · EDIT NOW':'▶ EDIT NOW'}</button>${tok(TOK.edit,'satu sesi edit Claude, ikut panjang video',TOKM.edit)}`;
   if(!e)return now;const st=e.status||'';const stuck=/perlu|tiada link/i.test(st);
   const chat=isUrl(e.chat)?`<a class="btn sm${dead?'':' solid tab'}" href="${esc(e.chat)}" target="_blank" rel="noopener">${IC.ext}${dead?'Chat lama':'Buka chat Claude'}</a>`:'';
   /* 1 Dis 2026 (Mira: "flow edit bersepah, tak ada butang chat, dah lulus storyboard tapi tak boleh render draf"). Satu butang utama ikut langkah:
@@ -105,16 +110,11 @@ function mkEditFolder(stage,name){if(!window.studioJob)return;studioJob('mkfolde
 /* 2026-11-23 (Mira): video yang dah published (semua baris Sheet dah settled) terus keluar dari senarai edit */
 const HELPER_DIR=/^(videos|build|editor|page|render|renders|draft|tmp)$|-(edit|build|draft)$/i;   /* folder kerja Claude, bukan projek */
 function isPublishedName(name){const k=nrm(name);if(k.length<4)return false;const sv=sheetView();return publishedEntries(sv).some(e=>{const n=nrm(e.name);return e.vids>=e.total&&(pMatch(e.name,name)||(k.length>=5&&(n.includes(k)||k.includes(n)&&n.length>=5)))})}
-/* Lihat footage: Mac mini buat gambar grid frame setiap video dalam folder (job folder_peek, 0 token) */
-A.peek=async el=>{const stage=el.dataset.x,name=el.dataset.n;
-  modal(`<h2>${esc(name)}</h2><p class="meta">${esc(stage)}</p><div id="pkBox"><p class="meta"><i class="spin"></i> Mac mini sedang ambil gambar setiap video…</p></div><div class="btns" style="justify-content:flex-end"><button class="btn" data-act="closeModal">Tutup</button></div>`,TAB['to-edit'].c);
-  try{const r=await studioJob('folder_peek',{stage,name},3*60000);const b=$('#pkBox');if(!b)return;
-    b.innerHTML=r&&r.img?`<img src="${esc(r.img)}" alt="Gambar footage ${esc(name)}" style="width:100%;border-radius:12px;display:block"><p class="meta" style="margin:8px 0 0">${r.n} video${r.n>=24?' (24 pertama)':''}: ${esc((r.names||[]).join(', ')).slice(0,600)}</p>`:'<p class="meta">Tiada video dalam folder ni.</p>'}
-  catch(e){const b=$('#pkBox');if(b)b.innerHTML=`<p class="meta" style="color:var(--bad)">Tak dapat: ${esc(String((e&&(e.message||e.code))||'semak Mac mini hidup').slice(0,100))}</p>`}};
-
 /* 2026-11-23 (Mira): butang mic. Merah = folder perlu VO tapi belum ada, hijau = VO dah ada. Tekan = terus ke kad VO. */
+/* 5 Dis (Mira: "VO dalam folder tapi kad tak tahu"): fail audio dalam folder projek (sync/toedit aud) = mic biru "VO dalam folder, belum dibersihkan". */
 function voMic(r){const id=voId(r.name),d=get('vo',id),need=voAuto(r.stage||'')||(d&&d.status!=='buang'),has=d&&(((d.vos||[]).some(v=>v.status==='siap'))||d.status==='siap');
-  if(!need&&!has)return '';return `<button class="micb ${has?'ok':'need'}" data-act="voGo" data-id="${esc(id)}" data-x="${esc(r.stage||'')}" data-n="${esc(r.name)}" aria-label="${has?'VO dah ada':'Perlu rakam VO'}">${IC.mic.replace('<svg ','<svg style="width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8" ')}</button>`}
+  const raw=!has&&r.kind==='f'&&voAuto(r.stage||'')&&((folderInfo(r.key)||{}).aud||[]).length>0;
+  if(!need&&!has&&!raw)return '';return `<button class="micb ${has?'ok':raw?'raw':'need'}" data-act="voGo" data-id="${esc(id)}" data-x="${esc(r.stage||'')}" data-n="${esc(r.name)}" aria-label="${has?'VO dah ada':raw?'VO dalam folder, belum dibersihkan':'Perlu rakam VO'}">${IC.mic.replace('<svg ','<svg style="width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8" ')}</button>`}
 A.voGo=el=>{const id=el.dataset.id;if(!get('vo',id))save('vo',{id,folder:el.dataset.x,sub:el.dataset.n,status:'perlu',points:[]},true);ui.voOpen=id;location.hash='#vo'};
 
 /* 2026-11-25 (Mira): START EDIT dari Published = kad "Video baru #N" di sini (koleksi redo {title, folder, n, pubKey}).

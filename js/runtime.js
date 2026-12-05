@@ -194,6 +194,7 @@
   window.studioChunk = (id, start, len) => call('file_chunk', { id, start, len });
   window.studioJob = async (type, input, maxMs) => { const id = (await call('job_add', { type, input })).id; return waitJob(id, maxMs || 10 * 60000); };
   window.studioCall = call;
+  window.studioWait = waitJob;
 
   /* ---------------- dictation (pengecaman suara browser) ---------------- */
   function dictation() {

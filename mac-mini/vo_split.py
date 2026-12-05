@@ -201,7 +201,24 @@ def _ticker(sheet, vid, lo, hi, est, stop):
 # ---------------------------------------------------------------- job vo_memo
 def job_vo_memo(inp, sheet, cfg, W):
     vid = _ok_id(str(inp.get("id") or ""))
-    files = [f for f in (inp.get("files") or []) if f.get("id") or f.get("path")]   # path = AirDrop (5 Dis, airdrop._vo_tick)
+    # 5 Dis: `path` HANYA dalam cache/voair (AirDrop, airdrop._vo_tick); path lain dari app ditolak.
+    stage_dir = os.path.realpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "cache", "voair")) + os.sep
+    files = []
+    for f in inp.get("files") or []:   # Codex 5 Dis: id (Drive) tak boleh bawa path; path hanya dalam cache/voair
+        if f.get("id"):
+            files.append({"id": f["id"], "name": f.get("name")})
+        elif f.get("path") and os.path.realpath(str(f["path"])).startswith(stage_dir):
+            files.append({"path": f["path"], "name": f.get("name")})
+    fo = inp.get("folder") or {}
+    if fo:   # 5 Dis (Mira: "VO dalam folder tapi kad tak tahu"): VO yang Mira letak terus dalam folder projek; fail asal KEKAL
+        stg, nm, fl = str(fo.get("stage") or ""), str(fo.get("name") or ""), str(fo.get("file") or "")
+        if not fl or any(x in ("", ".", "..") or "/" in x or "\\" in x for x in (nm, fl)):
+            raise RuntimeError("Nama fail VO salah")
+        main = W._edit_main(stg)[0]
+        p = os.path.realpath(os.path.join(main, nm, fl))
+        if not p.startswith(os.path.realpath(os.path.join(main, nm)) + os.sep) or not os.path.isfile(p):
+            raise RuntimeError("Fail VO tak jumpa dalam folder: " + fl)
+        files = [{"path": p, "name": fl, "keep": 1}]
     from_n = int(inp.get("fromN") or 0)
     if not files and not from_n:
         raise RuntimeError("Tiada Voice Memo")
@@ -239,9 +256,12 @@ def _memo_run(vid, files, from_n, sheet, cfg, W):
             out = os.path.join(d, "memo", "%02d-%s" % (k + 1, fn))
             if f.get("path"):   # 5 Dis: memo AirDrop dah ada di Mac mini (cache/voair), tiada Drive
                 if not os.path.isfile(f["path"]):
-                    raise RuntimeError("Memo AirDrop tak jumpa: " + fn)
+                    raise RuntimeError("Memo tak jumpa: " + fn)
                 shutil.copy2(f["path"], out)   # Codex 5 Dis: fail asal ke Trash (boleh pulih), bukan hilang bila folder kerja dikosongkan
                 b, e = os.path.splitext(fn)
+                if f.get("keep"):   # VO dalam folder projek: fail Mira kekal di situ
+                    srcs.append(out)
+                    continue
                 try:
                     shutil.move(f["path"], os.path.join(os.path.expanduser("~/.Trash"), "%s_vo%d%s" % (b, int(time.time() * 1000) % 10000000, e)))
                 except OSError:

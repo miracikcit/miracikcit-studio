@@ -273,9 +273,10 @@ function esBody(){const e=ui.es;const no=fno(e.stage);const lib=csLib(no);const 
     <div class="cspaste dash"><input id="esL" aria-label="Paste link video untuk ditiru" placeholder="Paste link, Claude tiru terus" inputmode="url" autocapitalize="off" autocorrect="off"><button type="button" class="go" data-act="esLink" aria-label="Tiru video ni"${off?' disabled':''}>${CS_GO}</button></div>
     <div class="estips"><span><b>Tips folder ${esc(no)}</b> · ${lib.tips.length} tips</span><span>Sentiasa dipakai</span></div>
     <p class="essec">Nota untuk Claude (pilihan)</p><textarea class="esnota" id="esN" rows="2" maxlength="600" aria-label="Nota untuk Claude" placeholder="cth: fokus bahagian cable car, 20 saat">${esc(e.nota||'')}</textarea>
-    <button type="button" class="csbtn solid big" data-act="esGo"${off?' disabled':''}>Mula edit</button>
+    <button type="button" class="csbtn solid big essticky" data-act="esGo">Mula edit</button>
     <div class="csnote" style="justify-content:center">${tok(TOK.edit,'satu sesi edit Claude',TOKM.edit)}<span>${e.tpl||e.looks.length?'Draf masuk Editor dulu.':'Ikut cara biasa folder.'}</span><button type="button" class="chip" data-act="closeModal">Batal</button></div></div>`}
 A.esOpen=el=>{
+  if(!el.dataset.macok&&typeof macOff==='function'&&macOff()){confirmBox('Mac mini tak lapor sejak '+macOff()+'. Hantar juga? Sesi dibuka sendiri bila Mac mini hidup semula.',()=>{el.dataset.macok='1';A.esOpen(el)},'Hantar juga');return}
   /* 1 Dis 2026: EDIT NOW pada folder VO tanya dulu kalau footage belum habis ditapis (projek lama yang guna Picker, ada doc broll, tak ditanya) */
   if(!el.dataset.ftok&&/^0[23]\./.test(el.dataset.x||'')&&typeof ftState==='function'){const f=ftState(el.dataset.id),old=!f.has&&brsFor(el.dataset.id).length;
     if(!f.ok&&!old){confirmBox(f.has?'Footage '+el.dataset.n+': '+f.lab+'. Claude hanya guna bahagian hijau; yang kuning tak dipakai. Teruskan EDIT NOW?':'Footage '+el.dataset.n+' belum ditapis. Buka app Editor › tab Footage dulu supaya bahagian yang tak patut tak masuk video. Teruskan EDIT NOW juga?',()=>{el.dataset.ftok='1';A.esOpen(el)},'Teruskan');return}}
@@ -284,10 +285,25 @@ const esRe=()=>{const v=$('#esL')?$('#esL').value:'';if($('#esN'))ui.es.nota=$('
 A.esJenis=el=>{ui.es.jenis=el.dataset.x;esRe()};
 A.esTpl=el=>{ui.es.tpl=el.dataset.x;esRe()};
 A.esLook=el=>{const k=el.dataset.x;const L=ui.es.looks;ui.es.looks=L.includes(k)?L.filter(x=>x!==k):L.concat(k);esRe()};
-A.esGo=async()=>{const e=ui.es;if($('#esN'))e.nota=$('#esN').value.trim();{const bn=typeof sbtNote==='function'?sbtNote(String(e.key).replace(/#r\d+$/,'')):'';if(bn)e.nota=((e.nota?e.nota.slice(0,590-bn.length)+' | ':'')+bn).slice(0,600)}closeModal();ui.edNow=Object.assign({},ui.edNow,{[e.key]:'Buka sesi...'});render();
-  const kb=String(e.key).replace(/#r\d+$/,''),pit=(S.items||[]).find(it=>it.productId&&(it.id===kb||it.folder===kb||nrm(it.title)===nrm(e.name)));try{await studioJob('edit_now',{stage:e.stage,name:e.name,key:e.key,style:{tpl:e.tpl||'',looks:e.looks},round:e.round||0,jenis:e.jenis||'',nota:e.nota||'',product:pit?pit.productId:''},3*60000);toast('Sesi Claude dibuka di Mac mini. Buka app Claude di phone untuk kawal')}
-  catch(x){toast('Tak dapat buka sesi: '+String((x&&(x.message||x.code))||'semak Mac mini hidup').slice(0,80))}
-  finally{const b=Object.assign({},ui.edNow);delete b[e.key];ui.edNow=b;render()}};
+/* 5 Dis 2026 (Mira: "EDIT NOW tak berfungsi"): job_add dicuba 3 kali bila internet putus; ralat / giliran kekal atas kad (ui.edErr) dengan Cuba lagi,
+   bukan toast yang hilang. Mac mini sibuk (lebih 3 minit) = kerja kekal dalam giliran, sesi dibuka sendiri bila lapang. */
+A.esGo=async()=>{const e=ui.es;if($('#esN'))e.nota=$('#esN').value.trim();{const bn=typeof sbtNote==='function'?sbtNote(String(e.key).replace(/#r\d+$/,'')):'';if(bn&&!e.bnDone){e.nota=((e.nota?e.nota.slice(0,590-bn.length)+' | ':'')+bn).slice(0,600);e.bnDone=1}}closeModal();esRun(e)};
+async function esRun(e){ui.edNow=Object.assign({},ui.edNow,{[e.key]:'Buka sesi...'});ui.edErr=Object.assign({},ui.edErr);delete ui.edErr[e.key];render();
+  const kb=String(e.key).replace(/#r\d+$/,''),pit=(S.items||[]).find(it=>it.productId&&(it.id===kb||it.folder===kb||nrm(it.title)===nrm(e.name)));
+  e.cid=e.cid||uid();   /* worker abaikan edit_now kedua dengan cid sama (cuba semula selepas jawapan hilang) */
+  const input={stage:e.stage,name:e.name,key:e.key,style:{tpl:e.tpl||'',looks:e.looks},round:e.round||0,jenis:e.jenis||'',nota:e.nota||'',product:pit?pit.productId:'',cid:e.cid};
+  let id=null,last=null;
+  for(let k=0;k<3&&!id;k++){try{id=(await studioCall('job_add',{type:'edit_now',input})).id}catch(x){last=x;if(x&&x.code!=='unavailable')break;await new Promise(r=>setTimeout(r,1500*(k+1)))}}
+  const fail=(msg,info)=>{ui.edErr=Object.assign({},ui.edErr,{[e.key]:{msg,info:!!info,e}})};
+  try{if(!id){fail('EDIT NOW tak sampai ke Mac mini: '+(last&&last.code==='unavailable'?'internet putus. Semak WiFi / data, kemudian Cuba lagi.':String((last&&(last.message||last.code))||'semak internet').slice(0,80)));return}
+    await window.studioWait(id,3*60000);toast('Sesi Claude dibuka di Mac mini. Buka app Claude di phone untuk kawal')}
+  catch(x){if(x&&x.code==='timeout'){fail('Dah dihantar. Mac mini sibuk dengan kerja lain, sesi dibuka sendiri bila lapang.',1);ui.edNow=Object.assign({},ui.edNow,{[e.key]:'Dalam giliran Mac mini'});render();return}
+    fail('Mac mini tak dapat buka sesi: '+String((x&&(x.message||x.code))||'gagal').slice(0,100))}
+  const b=Object.assign({},ui.edNow);delete b[e.key];ui.edNow=b;render()}
+function edErrBox(r){const x=ui.edErr&&ui.edErr[r.key];if(!x)return '';
+  return `<div class="banner glass eder" style="--pc:${x.info?'var(--warn)':'var(--bad)'}"><span>${esc(x.msg)}</span><div class="btns">${x.info?'':`<button class="btn sm solid tab" data-act="esRetry" data-id="${esc(r.key)}">Cuba lagi</button>`}<button class="btn sm" data-act="esErrX" data-id="${esc(r.key)}">OK</button></div></div>`}
+A.esRetry=el=>{const x=ui.edErr&&ui.edErr[el.dataset.id];if(x)esRun(x.e)};
+A.esErrX=el=>{const b=Object.assign({},ui.edErr);delete b[el.dataset.id];ui.edErr=b;render()};
 /* Tiru video baru: analisis dulu (kad folder tunjuk %), worker buka sesi edit sendiri bila siap */
 A.esLink=()=>{const e=ui.es;const link=((String($('#esL').value||'').match(/https?:\/\/\S+/)||[])[0]||'').trim();if(!isUrl(link)){toast('Paste link video dulu');return}
   const id='g'+uid();save('gaya',{id,link,note:'',fx:[],tags:[],fold:fno(e.stage),useFor:{stage:e.stage,name:e.name,key:e.key},status:'scan',step:'download',pct:3,msg:'Menunggu Mac mini'});closeModal();

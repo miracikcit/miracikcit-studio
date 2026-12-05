@@ -300,7 +300,10 @@ audio{width:100%;margin-top:8px}
 .vrb.fin{background:#1d1b1a;color:#fff;border-color:#1d1b1a}
 @keyframes vrpulse{50%{box-shadow:0 0 0 8px rgba(221,51,51,.18)}}
 .micb{width:34px;height:34px;border-radius:50%;display:inline-grid;place-items:center;border:0;cursor:pointer;color:#fff;font-size:16px;flex:0 0 auto}
-.micb.need{background:#d33}.micb.ok{background:#3E8E5A}
+.micb.need{background:#d33}.micb.ok{background:#3E8E5A}.micb.raw{background:#3F7FB8}
+.essticky{position:sticky;bottom:6px;z-index:3;box-shadow:0 6px 22px rgba(0,0,0,.28)}
+.ftfirst{margin:8px 0 0;color:var(--c)}
+.eder{margin:8px 0 0;display:flex;flex-direction:column;gap:8px;color:var(--pc);overflow-wrap:anywhere}
 /* kad Shoot kemas (23 Nov) */
 .tsx{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px;align-items:center}
 .tsx .btn.sm{min-height:26px;padding:3px 10px;font-size:10px}

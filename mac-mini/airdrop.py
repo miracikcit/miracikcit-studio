@@ -391,14 +391,16 @@ def tick(sheet, W, down=None):
         aud = [f for f in cand if f.get("audio")]
         cand = [f for f in cand if not f.get("audio")]
         try:
-            _vo_tick(sheet, W, st, aud, now)
+            aud = _vo_tick(sheet, W, st, aud, now)
         except Exception:
             log.exception("AirDrop VO gagal")
+            aud = []
         cand = _listing_tick(sheet, W, st, cand, now)
         w = st.get("wait")
         moved = 0
         if w:
-            mine = [f for f in cand if f["at"] >= w["t0"] - 5 or (w.get("take") and f["name"] in w["take"])]
+            # 5 Dis (Mira): memo VO yang di-AirDrop bersama footage (tiada VO menunggu) ikut masuk folder kad
+            mine = [f for f in cand + ([] if st.get("vowait") else aud) if f["at"] >= w["t0"] - 5 or (w.get("take") and f["name"] in w["take"])]
             folder = w["stage"] + "/" + w["name"]
             if mine:
                 try:
@@ -406,8 +408,8 @@ def tick(sheet, W, down=None):
                     dest = os.path.join(main, w["name"])
                     c = _card(st, w["item"], w["stage"], w["name"], W)
                     if os.path.basename(main)[:3] in ("01.", "02."):   # 29 Nov: produk = video di folder kad, gambar (G1-G5) ke GAMBAR/
-                        names = _move([f for f in mine if f["video"]], dest)
-                        imgs = [f for f in mine if not f["video"]]
+                        names = _move([f for f in mine if f["video"] or f.get("audio")], dest)
+                        imgs = [f for f in mine if not f["video"] and not f.get("audio")]
                         if imgs:
                             names += [PHOTO_SUB + "/" + n for n in _move(imgs, os.path.join(dest, PHOTO_SUB))]
                     else:
@@ -790,11 +792,12 @@ def _vo_tick(sheet, W, st, aud, now):
             _vo_doc(sheet, vw["id"], status="batal", msg="Tiada memo sampai dalam 30 minit")
     _last_vo["n"] = _last_vo.get("n", 0) + 1
     if _last_vo["n"] < 2:   # imbasan pertama selepas worker mula: fail belum 'stabil', jangan kosongkan senarai dalam app
-        return
+        return rest
     lst = [{"name": f["name"], "size": f["size"], "at": int(f["at"] * 1000)} for f in rest if now - f["at"] < PENDING_S]
     sig = json.dumps(lst, sort_keys=True)
     if sig != _last_vo["sig"] and _send(sheet, "sync/airvo", {"files": lst, "updated": int(now * 1000)}):
         _last_vo["sig"] = sig
+    return rest
 
 
 def _vo_job(inp, sheet, W):

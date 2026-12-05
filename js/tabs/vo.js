@@ -18,7 +18,9 @@ function voList(){const wk=Date.now()-3*864e5;
 const voHidden=()=>voAll().filter(d=>d.status==='buang');
 const voPending=()=>voList().filter(d=>d.status!=='siap');
 function voEnsure(d){if(!d._new)return get('vo',d.id);const o=Object.assign({},d);delete o._new;return save('vo',o,true)}
-const voPill=d=>{const [l,c]=VO_ST[d.status]||VO_ST.perlu;return `<span class="pill" style="--pc:${c}">${l}</span>`};
+/* 5 Dis 2026 (Mira: "VO dalam folder tapi kad tak tahu"): fail audio yang Mira letak terus dalam folder projek (worker: sync/toedit item.aud) */
+const voFolderAud=d=>((typeof folderInfo==='function'&&folderInfo((d.folder||'')+'/'+(d.sub||'')))||{}).aud||[];
+const voPill=d=>{const [l,c]=(d.status||'perlu')==='perlu'&&!(d.vos||[]).length&&voFolderAud(d).length?['VO dalam folder','#3F7FB8']:VO_ST[d.status]||VO_ST.perlu;return `<span class="pill" style="--pc:${c}">${l}</span>`};
 const voKeptDur=d=>((d.take||{}).segs||[]).filter(x=>x.keep).reduce((a,x)=>a+(x.e-x.s),0);
 V.vo=()=>{const d=ui.voOpen&&voList().find(x=>x.id===ui.voOpen);if(d)return voDetail(d);const list=voList(),n=voPending().length;
   const hid=voHidden();
@@ -90,7 +92,10 @@ function voDetail(d){
     <div class="vsgo"><button class="btn solid rose" data-act="vrOpen" data-id="${esc(d.id)}" data-x="${(vos.reduce((m,v)=>Math.max(m,v.n),0))+1}">${IC.mic}Rakam VO ${(vos.reduce((m,v)=>Math.max(m,v.n),0))+1}</button><button class="btn solid tab" data-act="vsUpOpen" data-id="${esc(d.id)}" ${VS.up[d.id]||vsAirWait(vsDoc(d.id))?'disabled':''}>${IC.up}Upload Voice Memo</button><button class="btn solid tab" data-act="vsAirOpen" data-id="${esc(d.id)}" ${VS.up[d.id]||vsAirWait(vsDoc(d.id))?'disabled':''}>${IC.next}AirDrop ke Mac mini</button></div>
     <p class="meta" style="text-align:center;margin:-8px 0 14px">Di rumah: AirDrop ke Mac mini (paling laju). Di luar: Voice Memos › ⋯ › Share › Save to Files, kemudian Upload</p>`;
   const legacy=d.status==='semak'&&d.take?voReview(d):'';
-  return head(d.folder||'VO',back)+top+vsBlock(d)+list+legacy}
+  return head(d.folder||'VO',back)+top+voFolderBox(d)+vsBlock(d)+list+legacy}
+function voFolderBox(d){const A0=voFolderAud(d),x=vsDoc(d.id);if(!A0.length||(d.vos||[]).length||VS.up[d.id]||vsBusy(x)||vsAirWait(x)||(x&&x.status==='semak'))return '';
+  return `<div class="card glass vsbox"><h3 style="margin:0 0 4px">VO dalam folder</h3><p class="meta" style="margin:0 0 8px">Mac mini jumpa ${A0.length>1?A0.length+' fail audio':'fail audio'} dalam folder ${esc(d.sub||'')}. Tekan Bersihkan: Mac mini buang emm dan ayat berulang, pecah kalau lebih 2 minit. Fail asal kekal dalam folder.</p>
+    <div class="clist">${A0.map(f=>`<div class="crow glass"><div class="crt" style="min-width:0"><b style="overflow-wrap:anywhere">${esc(f)}</b></div><div class="crb"><button class="btn sm solid tab" data-act="vsFolderGo" data-id="${esc(d.id)}" data-x="${esc(f)}">Bersihkan & pecah</button></div></div>`).join('')}</div></div>`}
 function vrView(d){const dur=vrDur(),segs=vrSegs(),cur=segs.findIndex(x=>VR.pos>=x.s&&VR.pos<=x.e);
   return head('Mod rakam',`<span class="pill" style="--pc:var(--bad)">● VO ${VR.n}</span>`)+`<div class="card glass vrbox">
    <p class="meta" style="margin:0 0 6px">${esc(d.sub||d.id)}</p>${vrPrompt(d)}
