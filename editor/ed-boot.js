@@ -312,7 +312,11 @@
   let FIN = null, finT = 0;
   const FIN_STALE = 90 * 60e3;
   const finRun = () => FIN && FIN.finStatus === 'proses' && Date.now() - (FIN.finAt || 0) < FIN_STALE;
+  /* 5 Dis 2026 (Mira lulus lakaran Cp8CUSP5): render dari DONE; status ikut video yang menghantar (edFinRun), jadi pil kekal bila tukar video siri */
+  const runVid = () => { try { const r = JSON.parse(localStorage.getItem('edFinRun') || 'null'); if (r && r.fam === FAM && Date.now() - r.at < FIN_STALE) return r.vid; } catch (e) {} return VID; };
+  window.ED_FINSTATE = () => FIN;
   function finDraw() {
+    try { window.ED_FINUI && window.ED_FINUI(FIN, finRun()); } catch (e) {}
     const box = document.getElementById('finBox'), up = document.getElementById('upload');
     if (up) { const run = finRun() || (DRB && Date.now() - DRB < 20 * 60e3); up.disabled = run; if (run) up.dataset.busy = '1'; else delete up.dataset.busy; }
     if (!box) return;
@@ -323,7 +327,7 @@
     box.innerHTML = `<div class="finbar${!ok && !bad ? ' run' : ''}"><div class="fbt"><span>${head}</span><span>${pct}%</span></div><div class="fbg"><i style="width:${Math.max(3, pct)}%"></i></div><small>${(FIN.finStep || '').replace(/[<>&]/g, '')}${bad && st !== 'error' ? ' (tiada berita lebih 90 minit; semak chat Claude atau tekan render semula)' : ''}</small>${chat}</div>`;
   }
   async function finRead() {
-    try { const j = await studioCall('pull', { since: (FIN && FIN.finAt ? FIN.finAt : Date.now() - FIN_STALE) - 60e3 }); const d = ((j.docs || []).find(x => x.p === 'edpwa/' + VID) || {}).d; if (d && d.finAt && (!FIN || d.finAt >= FIN.finAt - 120e3)) FIN = { ...(FIN || {}), ...d, finAt: Math.max(d.finAt, (FIN || {}).finAt || 0) }; } catch (e) {}
+    try { const j = await studioCall('pull', { since: (FIN && FIN.finAt ? FIN.finAt : Date.now() - FIN_STALE) - 60e3 }); const d = ((j.docs || []).find(x => x.p === 'edpwa/' + runVid()) || {}).d; if (d && d.finAt && (!FIN || d.finAt >= FIN.finAt - 120e3) && !(FIN && FIN.sentAt && d.finAt < FIN.sentAt - 30e3)) FIN = { ...(FIN || {}), ...d, finAt: Math.max(d.finAt, (FIN || {}).finAt || 0) }; } catch (e) {}
   }
   async function finWatch() { clearTimeout(finT); await finRead(); finDraw(); if (finRun()) finT = setTimeout(finWatch, 6000); }
   /* 2026-11-23 (Mira): jenis render ikut Shoot list. Item Shoot yang ada attachment (sample / produk / brand / bayaran) = Jobs, lain = Creative. */
@@ -341,7 +345,7 @@
     return KIND;
   }
   window.ED_KIND = () => KIND;
-  window.ED_FIN = () => { kindOf().then(k => { try { if (k && (0, eval)('!S.final.tab')) { (0, eval)(`S.final.tab = '${k}'; touched(); drawPanel();`); } } catch (e) {} }); finDraw(); if (!FIN) { FIN = {}; readDoc('edpwa/' + VID).then(d => { if (d && d.finAt && Date.now() - d.finAt < FIN_STALE * 4) { FIN = d; finDraw(); if (finRun()) finWatch(); } }).catch(() => {}); } };
+  window.ED_FIN = () => { kindOf().then(k => { try { if (k && (0, eval)('!S.final.tab')) { (0, eval)(`S.final.tab = '${k}'; touched(); drawPanel();`); } } catch (e) {} }); finDraw(); if (!FIN) { FIN = {}; readDoc('edpwa/' + runVid()).then(d => { if (d && d.finAt && Date.now() - d.finAt < FIN_STALE * 4) { FIN = d; finDraw(); if (finRun()) finWatch(); } }).catch(() => {}); } };
   window.ED_PROMPT = p => {
     if (!p || p.render === 'draft') return 'Draf tak perlukan Claude. Tekan butang render sekali lagi.';
     const multi = p.multi, src = p.failAsal === 'buang' ? 'fail asal ke Trash' : /^pindah/.test(p.failAsal || '') ? 'pindah folder footage asal projek ke "' + (p.srcTo || '?') + '"' : 'fail asal disimpan';
@@ -353,6 +357,8 @@
 5. python3 ~/MiracikcitTranscribe/studio.py merge 'edpwa/${VID}' '{"final":"siap"}' dan studio.py scan.
 6. ${src}; product listing ${p.productListing === 'buang' ? 'ke Trash' : 'disimpan'}. Fail sementara ke Trash. Laporan 2-3 baris.`;
   };
+  window.ED_KINDOF = kindOf;
+  setTimeout(() => { try { window.ED_FIN(); } catch (e) {} }, 1500);   // pil render muncul sendiri bila editor dibuka
   window.ED_SEND = async (btn, payload, text, upMsg) => {
     if (finRun() || (DRB && Date.now() - DRB < 20 * 60e3)) { upMsg('Render sedang berjalan. Tunggu siap dulu.'); return; }
     upMsg('Menyimpan pilihan terakhir…');
@@ -371,9 +377,10 @@
         if (ids.length !== +payload.total || SIBS.some((q, i) => q.n !== i + 1)) { upMsg('Tak jumpa semua ' + payload.total + ' video siri ni dalam Studio (jumpa ' + ids.length + '). Render tak dihantar. Beritahu Claude.'); return; }
         payload.editors = ids;
       }
-      FIN = { finAt: Date.now(), finPct: 2, finStep: 'Menghantar ke Mac mini…', finStatus: 'proses', finChat: '' }; finDraw();
+      FIN = { finAt: Date.now(), sentAt: Date.now(), finPct: 2, finStep: 'Menghantar ke Mac mini…', finStatus: 'proses', finChat: '', finRes: [] }; finDraw();
       await studioCall('job_add', { type: 'ed_send', input: { vid: VID, title: (window.ED_MAN || {}).title || '', dir: (window.ED_MAN || {}).dir || '', text, payload } });
-      FIN.finPct = 4; FIN.finStep = 'Arahan sampai. Mac mini sedang buka sesi Claude…'; finDraw(); upMsg(''); finWatch();
+      try { localStorage.setItem('edFinRun', JSON.stringify({ vid: VID, fam: FAM, at: Date.now(), T: +payload.total || 1 })); } catch (e) {}
+      FIN.finPct = 4; FIN.finStep = 'Arahan sampai di Mac mini'; finDraw(); upMsg(''); finWatch();
     } catch (e) { FIN = null; finDraw(); upMsg('Tak dapat hantar (' + ((e && (e.message || e.code)) || 'ralat') + '). Pilihan kau dah disimpan, cuba lagi.'); }
   };
 })();
@@ -612,37 +619,90 @@
     sc.insertAdjacentHTML('beforeend', `<div class="ccside" id="ccSide"><div class="ccrow"><a class="ccback" href="${edApp ? '../../' : '../../../#editor'}" aria-label="${edApp ? 'Balik ke senarai projek' : 'Balik ke Studio'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><button type="button" class="ccdone" id="ccDone">DONE</button></div><span class="cctc2" id="ccTc2">0:00</span><span class="ccsv" id="ccSv" role="status"></span><span class="sp"></span></div>
       <button type="button" class="ccmore" id="ccMore" aria-haspopup="true" aria-expanded="false">MORE</button>`);
     $('ccSide').append($('ccBig'), $('ccPlay2'));
-    const toSiap = () => { if (!goTab('Siap') && window.toast) toast('Butang render ada pada video terakhir projek ni'); };
-    /* 24 Nov (Mira lulus): DONE buka helaian dua butang. Draf = terus hantar (Mac mini render, 0 token). Final = buka skrin Render dengan Final dipilih
-       (pilihan Jobs / Creative dan fail asal perlu disemak dulu, jadi satu tekan UPLOAD lagi). */
-    /* 1 Dis 2026 (p67, Mira: "Done boleh keep tapi aku hanya nak pakai untuk render semua video all together"): DONE = SATU kerja, render SEMUA video siri ni (final).
-       Helaian: nombor video siri (tekan = buka video tu; titik jingga = belum ambil potongan terbaru dari video lain) + satu butang besar + Batal.
-       Butang besar bawa ke skrin Render video TERAKHIR dengan Final dipilih (pilihan Jobs / Creative dan fail asal disemak di situ, kemudian RENDER ALL). Draf kekal dalam tab Siap. */
-    document.body.insertAdjacentHTML('beforeend', `<div class="ccveil" id="ccDVeil" hidden></div><div class="ccdsheet" id="ccDSheet" hidden role="dialog" aria-label="Render semua video">
-      <div class="dparts" id="ccDParts" hidden></div><div class="dwarn" id="ccDWarn" hidden></div>
-      <button type="button" class="big fin" data-r="all"><b id="ccDTx">Render semua video</b><span>Final 1080×1920</span><i class="tkdot" id="ccDTk" aria-label="Token sederhana"></i></button>
-      <button type="button" class="x" data-r="">Batal</button></div>`);
+    /* 5 Dis 2026 (Mira lulus lakaran https://claude.ai/artifact/Cp8CUSP5JEWcsAHpJNodxm): DONE = render terus, tab Siap dibuang.
+       Helaian: nombor video siri boleh ditick (yang dah final = "siap", tak ditick), baris amaran (Go satu-satu), "Render N video dipilih" + "Render video ni sahaja".
+       Pil "Render k/T · NN%" bawah status simpan (ikut video yang menghantar, edFinRun), toast setiap video siap, helaian keputusan ✓ / ✕ + Cuba lagi.
+       Jenis video ikut Shoot list (ED_KINDOF); tak jumpa = tanya Jobs / Creative dalam helaian. Fail asal + listing sentiasa simpan (p69). */
+    document.body.insertAdjacentHTML('beforeend', `<div class="ccveil" id="ccDVeil" hidden></div><div class="ccdsheet" id="ccDSheet" hidden role="dialog" aria-label="Render final"></div>`);
     { const sh = $('ccDSheet'), ve = $('ccDVeil'), open = on => { sh.hidden = ve.hidden = !on; };
       const vid = window.ED_VID || '', sibs = () => (window.ED_SIBS ? window.ED_SIBS() : []);
-      const toRender = () => { if (!goTab('Siap')) return toSiap();
-        setTimeout(() => { const c = document.querySelector('#panel [data-fp="render"][data-v="final"]'); if (c && c.getAttribute('aria-pressed') !== 'true') c.click();
-          setTimeout(() => { const up = $('upload'); if (up) up.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 250); }, 250); };
-      const goVid = (id, hash) => { location.href = '../' + encodeURIComponent(id) + '/' + (hash || ''); };
-      const fill = () => { const L = sibs(), n = L.length > 1 ? L.length : 1; let stale = []; try { stale = L.length > 1 ? G('xcStale(' + JSON.stringify(L.map(q => q.id)) + ')') || [] : []; } catch (e) {}
-        $('ccDTx').textContent = n > 1 ? 'Render semua ' + n + ' video' : 'Render video ni';
-        { const tk = $('ccDTk'), t = n > 1 ? 'md' : 'lo'; tk.className = 'tkdot t-' + t; tk.setAttribute('aria-label', t === 'md' ? 'Token sederhana' : 'Token rendah'); }   // caption Claude sekali setiap video
-        const pe = $('ccDParts'); pe.hidden = n < 2;
-        pe.innerHTML = n < 2 ? '' : L.map(q => `<button type="button" class="dpart${stale.includes(q.id) ? ' st' : ''}" data-go="${q.id}" aria-pressed="${q.id === vid}" aria-label="Video ${q.n}${stale.includes(q.id) ? ', belum ambil potongan terbaru' : ''}">${q.n}</button>`).join('');
-        const w = $('ccDWarn'); w.hidden = !stale.length; w.textContent = stale.length ? 'Titik jingga: video tu belum ambil potongan terbaru. Buka sekali sebelum render.' : ''; };
-      $('ccDone').onclick = e => { e.stopPropagation(); if (!document.querySelector('#tabs [data-tab="Siap"]')) return toSiap(); fill(); open(true); };
+      const E = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+      const dot = n => `<i class="tkdot t-${n > 1 ? 'md' : 'lo'}" aria-label="Token ${n > 1 ? 'sederhana' : 'rendah'}: caption Claude setiap video"></i>`;
+      const goVid = id => { location.href = '../' + encodeURIComponent(id) + '/'; };
+      let pick = null, view = 'main', kind = null, lastF = null;
+      const series = () => { const L = sibs(); return L.length > 1 ? L : [{ id: vid, n: 1, x: {} }]; };
+      const isDone = q => !!(q.x && (q.x.final === 'siap' || q.x.pub));
+      const checks = () => { try { return (G('runChecks()') || []).filter(x => !x.ok); } catch (e) { return []; } };
+      const title = () => String(G('D.title') || (window.ED_MAN || {}).title || '').replace(/\s*\d+\s*·.*$/, '').replace(/\s+(?:hs|p|part|vid)\s*\d+$/i, '');
+      function main() {
+        const L = series(), multi = L.length > 1;
+        if (!pick) pick = new Set(L.filter(q => !isDone(q)).map(q => q.id));
+        const n = L.filter(q => pick.has(q.id)).length, bad = checks().length;
+        const cur = L.find(q => q.id === vid) || L[0];
+        sh.innerHTML = `<b class="dh">Render final${title() ? ' · ' + E(title()) : ''}</b>
+          ${multi ? `<div class="dparts">${L.map(q => `<button type="button" class="dpart${pick.has(q.id) ? ' on' : ''}${isDone(q) ? ' done' : ''}${q.id === vid ? ' cur' : ''}" data-tk="${E(q.id)}" aria-pressed="${pick.has(q.id)}" aria-label="Video ${q.n}${isDone(q) ? ', dah siap' : ''}">${q.n}</button>`).join('')}</div>` : ''}
+          ${bad ? `<button type="button" class="dwarn2" data-v="chk"><span>${bad} perkara perlu tengok</span><em>Go</em></button>` : ''}
+          ${kind ? '' : `<div class="dkind"><span>Jenis video?</span><button type="button" data-kd="product">Jobs</button><button type="button" data-kd="non">Creative</button></div>`}
+          ${multi ? `<button type="button" class="big fin" data-r="pick"${n && kind ? '' : ' disabled'}><b>Render ${n} video dipilih</b><span>Final 1080×1920</span>${dot(n)}</button>` : ''}
+          <button type="button" class="big${multi ? '' : ' fin'}" data-r="one"${kind && !isDone(cur) ? '' : ' disabled'}><b>Render video ni${multi ? ' sahaja' : ''}</b><span>${isDone(cur) ? 'Video ni dah siap final' : 'Final 1080×1920'}</span>${dot(1)}</button>
+          <button type="button" class="x" data-r="">Tutup</button>`;
+      }
+      function chk() {
+        const c = checks();
+        sh.innerHTML = `<b class="dh">Perlu tengok</b>${c.map((x, i) => `<div class="drow"><b class="bad">!</b><span>${E(x.text)}</span>${x.go !== undefined ? `<button type="button" class="dmini" data-cg="${i}">Go</button>` : ''}</div>`).join('') || '<div class="drow"><b class="ok">✓</b><span>Semua okay</span></div>'}
+          <button type="button" class="big fin" data-v="main"><b>Render juga</b><span>Balik ke pilihan render</span></button><button type="button" class="x" data-r="">Tutup</button>`;
+      }
+      const RES_SEEN = 'edFinSeen';
+      function res(F) {
+        const R = (F && F.finRes) || [], L = series(), bad = R.filter(r => !r.ok).length, ok = R.length - bad;
+        const T = R.length || 1, err = F && F.finStatus === 'error', run = F && F.finStatus === 'proses';
+        sh.innerHTML = `<b class="dh">${run ? 'Sedang render · ' + (+F.finPct || 0) + '%' : err && !ok ? 'Render gagal' : err ? 'Render terhenti · ' + ok + ' / ' + T : 'Render siap · ' + ok + ' / ' + T}</b>
+          ${R.map(r => { const q = L.find(z => z.n === r.n); return `<div class="drow"><b class="${r.ok ? 'ok' : 'bad'}">${r.ok ? '✓' : '✕'}</b><span>Video ${r.n} · ${r.ok ? (run ? 'dirender' : err ? 'dirender, Sheet belum ditulis' : 'masuk To Publish') : E(r.err || 'gagal')}</span>${!r.ok && q && !run ? `<button type="button" class="dmini" data-rt="${E(q.id)}" data-rn="${r.n}">Cuba lagi</button>` : ''}</div>`; }).join('')}
+          ${run ? `<div class="drow"><span>${E(F.finStep || '')}</span></div>` : ''}${!R.length && err ? `<div class="drow"><b class="bad">✕</b><span>${E(F.finStep || 'ralat')}</span><button type="button" class="dmini" data-v="main">Cuba lagi</button></div>` : ''}
+          <button type="button" class="x" data-r="">Tutup</button>`;
+      }
+      const draw = () => (view === 'chk' ? chk() : view === 'res' ? res(lastF || (window.ED_FINSTATE && window.ED_FINSTATE())) : main());
+      async function send(L) {
+        const items = L.map(q => ({ vid: q.id, n: q.n }));
+        const pay = { label: 'RENDER ' + title(), action: 'render-all', total: items.length, editors: items, combined: false, render: 'final', failAsal: 'simpan', srcTo: '', productListing: 'simpan', sheet: kind, product: String(G('S.final.product') || '') };
+        const txt = 'RENDER ' + items.length + ' video (' + items.map(i => i.n).join(', ') + '): final, fail asal simpan, sheet ' + (kind === 'product' ? 'PRODUCTS' : 'NON PRODUCT') + '.';
+        open(false); pick = null;
+        try { localStorage.removeItem(RES_SEEN); } catch (e) {}
+        await window.ED_SEND(null, pay, txt, m => { if (m && window.toast) toast(m); });
+      }
+      $('ccDone').onclick = async e => { e.stopPropagation(); const F = window.ED_FINSTATE && window.ED_FINSTATE();
+        if (F && F.finStatus === 'proses' && Date.now() - (F.finAt || 0) < 90 * 60e3) return window.toast && toast('Render sedang berjalan: ' + (F.finPct || 0) + '%');
+        view = 'main'; pick = null; if (!kind) kind = (window.ED_KINDOF && await window.ED_KINDOF()) || G('S.final.tab') || null; draw(); open(true); };
       ve.onclick = () => open(false);
-      sh.onclick = e => { const b = e.target.closest('button'); if (!b) return; open(false);
-        if (b.dataset.go) { if (b.dataset.go !== vid) goVid(b.dataset.go); return; }
-        if (b.dataset.r !== 'all') return;
-        const L = sibs(), last = L.length > 1 ? L[L.length - 1].id : vid;
-        if (last !== vid) return goVid(last, '#siap');   // butang RENDER ALL ada pada video terakhir siri
-        toRender(); };
-      if (location.hash === '#siap') { const t = setInterval(() => { let ok = false; try { ok = G('loaded'); } catch (e) {} if (!ok) return; clearInterval(t); try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} setTimeout(toRender, 400); }, 300); } }
+      sh.onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset;
+        if (d.tk) { pick.has(d.tk) ? pick.delete(d.tk) : pick.add(d.tk); return draw(); }
+        if (d.kd) { kind = d.kd; try { (0, eval)(`S.final.tab = '${kind === 'product' ? 'product' : 'non'}'; touched();`); } catch (er) {} return draw(); }
+        if (d.v) { view = d.v; return draw(); }
+        if (d.cg !== undefined) { const x = checks()[+d.cg]; open(false); if (!x) return;
+          try { G(`(function(){ if (playing) stop(); clearPick(); ${x.to && x.to.st !== undefined ? `stSel = ${+x.to.st}; tab = tabOf(S.stickers[stSel]);` : `tab = ${JSON.stringify((x.to && x.to.tab) || 'Potong')};`} ${x.to && x.to.w !== undefined ? `wSel = ${+x.to.w};` : ''} seek(${+x.go} + .05); draw(); })()`); } catch (er) {}
+          return; }
+        if (d.rt) { const q = series().find(z => z.id === d.rt); if (!q) return;
+          (async () => { if (!kind) kind = (window.ED_KINDOF && await window.ED_KINDOF()) || G('S.final.tab') || null; if (!kind) { view = 'main'; pick = new Set([q.id]); return draw(); } send([q]); })(); return; }
+        if (d.r === 'pick') return send(series().filter(q => pick.has(q.id)));
+        if (d.r === 'one') { const q = series().find(z => z.id === vid) || series()[0]; return send([q]); }
+        open(false); };
+      /* pil + toast + helaian keputusan, dipanggil finDraw() */
+      let seenOk = null;
+      window.ED_FINUI = (F, run) => {
+        lastF = F; if (!sh.hidden && view === 'res') draw();
+        let p = $('ccRun'); if (!p) { $('ccSv').insertAdjacentHTML('afterend', '<span class="ccrun" id="ccRun" role="status" hidden></span>'); p = $('ccRun'); p.onclick = () => { view = 'res'; draw(); open(true); }; }
+        if (!F || !F.finAt) { p.hidden = true; return; }
+        const R = F.finRes || [], T = (() => { try { return JSON.parse(localStorage.getItem('edFinRun') || '{}').T || R.length || 1; } catch (e) { return R.length || 1; } })();
+        const okN = R.filter(r => r.ok).map(r => r.n);
+        if (seenOk) okN.filter(n => !seenOk.includes(n)).forEach(n => window.toast && toast('Video ' + n + ' siap dirender'));
+        seenOk = okN;
+        if (run) { const pc = Math.max(0, Math.min(99, +F.finPct || 0)); p.hidden = false; p.innerHTML = `Render ${Math.min(R.length + 1, T)}/${T} · ${pc}%<i><b style="width:${Math.max(3, pc)}%"></b></i>`; return; }
+        p.hidden = true;
+        let seen = ''; try { seen = localStorage.getItem(RES_SEEN) || ''; } catch (e) {}
+        if ((F.finStatus === 'siap' || F.finStatus === 'error') && seen !== String(F.finAt)) { try { localStorage.setItem(RES_SEEN, String(F.finAt)); } catch (e) {} view = 'res'; draw(); open(true); }
+      };
+      try { const F = window.ED_FINSTATE && window.ED_FINSTATE(); if (F) window.ED_FINUI(F, F.finStatus === 'proses'); } catch (e) {}
+    }
     /* 24 Nov (Mira lulus): tekan lama kad preset = tengok warna ASAL selagi ditekan (banding sebelum / selepas). Tak ubah apa-apa, tak simpan. */
     { let tm = 0, held = false, x0 = 0, y0 = 0;
       const off = () => { clearTimeout(tm); if (!held) return; held = false; H.classList.remove('edcmp');
@@ -670,7 +730,7 @@
       more.addEventListener('pointerdown', e => e.stopPropagation());
       more.onclick = e => { e.stopPropagation(); open(menu.hidden); };
       menu.onclick = e => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation();
-        if (b.dataset.t) { open(false); if (b.dataset.t === 'Siap') toSiap(); else goTab(b.dataset.t); }
+        if (b.dataset.t) { open(false); if (b.dataset.t === 'Siap') $('ccDone').click(); else goTab(b.dataset.t); }
         else if (b.dataset.sp) { const f = G('spToggle'); if (f) f(); }   /* p25 */
         else if (b.dataset.c) click(b.dataset.c);          // alat klip: bar kekal terbuka (cth tekan frame berkali-kali)
         else if (b.dataset.x) location.href = edApp ? '../../' : '../../../#editor'; };
@@ -688,7 +748,7 @@
       $('ccPrev').onclick = e => { e.stopPropagation(); jump(-1); }; $('ccNext').onclick = e => { e.stopPropagation(); jump(1); }; }
     { const rb = $('rbar'); if (rb) { rb.insertAdjacentHTML('beforeend', '<button type="button" class="ccadd" id="ccAdd" aria-label="Tambah footage">+</button>');
         $('ccAdd').addEventListener('pointerdown', e => e.stopPropagation()); $('ccAdd').onclick = e => { e.stopPropagation(); click('addFoot'); }; } }
-    $('edSiap').onclick = () => { if (!goTab('Siap') && window.toast) toast('Butang render ada pada video terakhir projek ni'); };
+    $('edSiap').onclick = () => $('ccDone').click();   /* 5 Dis: render dari helaian DONE */
     const tc = $('tc'), pi = $('playIc');
     const tcs = () => { const v = (tc.textContent || '').replace(/\s*·\s*f\d+/, ''); $('ccTc').textContent = v; const t2 = $('ccTc2'); if (t2) t2.textContent = v; };
     if (tc) { new MutationObserver(tcs).observe(tc, { childList: true, characterData: true, subtree: true }); tcs(); }

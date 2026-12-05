@@ -618,3 +618,24 @@ html.pwa #vrow .clip.edmv-src { opacity: .35; }
 html.pwa .stage .mkcmp { left: 100px; }
 html.pwa .stage .mkcmp.mkzb, html.pwa .stage .mkcmp.sthd { left: auto; right: 92px; }
 html.pwa.edbig .stage .mkcmp.mkzb, html.pwa.edbig .stage .mkcmp.sthd { right: 70px; }
+/* 5 Dis 2026 (Mira lulus lakaran Cp8CUSP5): render dari DONE; tab Siap disorok dari rel */
+html.pwa #tabs [data-tab="Siap"] { display: none !important; }
+html.pwa .ccdsheet .dh { font: 800 16px var(--display); padding: 2px 4px 2px; }
+html.pwa .ccdsheet .dpart.on { border-color: #58c7d6; background: rgba(88,199,214,.16); }
+html.pwa .ccdsheet .dpart.on::before { content: "✓"; position: absolute; top: -6px; right: -6px; width: 18px; height: 18px; border-radius: 50%; background: #58c7d6; color: #06262b; font: 800 11px/18px var(--display); text-align: center; }
+html.pwa .ccdsheet .dpart.done { opacity: .45; }
+html.pwa .ccdsheet .dpart.done::after { content: "siap"; position: absolute; bottom: -15px; left: 0; right: 0; font: 500 10px var(--display); color: var(--muted); }
+html.pwa .ccdsheet .dpart.cur { outline: 2px dashed rgba(255,255,255,.4); outline-offset: 2px; }
+html.pwa .ccdsheet .dparts { padding-bottom: 14px; }
+html.pwa .ccdsheet .dwarn2, html.pwa .ccdsheet .dkind { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 6px 10px; border: 0; border-radius: 12px; background: rgba(255,184,77,.12); color: #ffd08a; font: 600 13px var(--display); text-align: left; }
+html.pwa .ccdsheet .dwarn2 span, html.pwa .ccdsheet .dkind span { flex: 1; }
+html.pwa .ccdsheet .dwarn2 em, html.pwa .ccdsheet .dmini, html.pwa .ccdsheet .dkind button { font: 700 12px var(--display); font-style: normal; padding: 6px 12px; border: 0; border-radius: 9px; background: rgba(255,255,255,.12); color: var(--fg); }
+html.pwa .ccdsheet .dkind { background: rgba(88,199,214,.12); color: var(--fg); }
+html.pwa .ccdsheet .drow { display: flex; align-items: center; gap: 8px; padding: 9px 10px; border-radius: 12px; background: rgba(255,255,255,.06); font: 500 13px/1.35 var(--display); }
+html.pwa .ccdsheet .drow span { flex: 1; color: #ddd; }
+html.pwa .ccdsheet .drow .ok { color: #7fd49a; } html.pwa .ccdsheet .drow .bad { color: #ef7d7d; }
+html.pwa .ccdsheet .big[disabled] { opacity: .4; }
+html.pwa .ccrun { display: block; margin-top: 4px; padding: 5px 4px 6px; border-radius: 10px; background: rgba(88,199,214,.14); color: #8fe3ee; font: 700 11px var(--display); text-align: center; cursor: pointer; }
+html.pwa .ccrun[hidden] { display: none; }
+html.pwa .ccrun i { display: block; height: 3px; margin-top: 4px; border-radius: 2px; background: rgba(255,255,255,.15); overflow: hidden; }
+html.pwa .ccrun i b { display: block; height: 100%; background: #58c7d6; }

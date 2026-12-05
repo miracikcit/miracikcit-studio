@@ -79,6 +79,7 @@ class Final:
         self.project_override = project
         self.out = out or os.path.join(HOME, "ed_final", vid)
         self.usage = []
+        self.res, self.fails, self.nums = [], [], {}
         self.plan = []          # dry-run: apa yang akan ditulis
 
     # ------------------------------------------------------------ utiliti
@@ -91,6 +92,9 @@ class Final:
         if self.dry:
             return
         self.w._fin(self.sheet, self.vid, finPct=int(pct), finStep=msg, **kw)
+
+    def res_all(self):
+        return sorted(self.res + [{"n": f["n"], "ok": 0, "err": f["err"]} for f in self.fails], key=lambda r: r["n"])
 
     def get(self, path):
         return self.sheet.call("dget", path=path).get("doc")
@@ -106,25 +110,34 @@ class Final:
             out = [(self.vid, me.get("project"), "edx/%s~edits~p%d" % (self.vid, k)) for k in range(1, total + 1)]
         else:
             out = []
-            for e in self.pay.get("editors") or []:
+            for j, e in enumerate(self.pay.get("editors") or [], 1):
                 eid = re.sub(r"[^a-z0-9-]", "", str(e.get("vid") if isinstance(e, dict) else e).split("/")[-1].lower())
+                n = int(e.get("n") or j) if isinstance(e, dict) else j
                 d = self.get("edpwa/" + eid) if eid else None
+                self.nums[eid] = n
                 if not d or not d.get("project"):
-                    raise Stop("Part tak dikenali: %s" % str(e)[:40])
+                    self.fails.append({"n": n, "vid": eid, "err": "Video tak dikenali dalam Studio"})
+                    continue
                 out.append((eid, d["project"], "edx/%s~edits~current" % eid))
-        if len(out) != total:
+        if len(out) + len(self.fails) != total:
             raise Stop("Bilangan part %d, dijangka %d" % (len(out), total))
         res = []
         for k, (pv, proj, ep) in enumerate(out, 1):
+            n = self.nums.get(pv, k)
             if not proj or not os.path.isfile(proj):
-                raise Stop("project.json part %d tiada" % k)
-            ed = self.get(ep)
-            if ed and ed.get("_c"):
-                ed = json.loads("".join((self.get("%s~c%d" % (ep, i)) or {}).get("s", "") for i in range(int(ed["_c"]))))
+                self.fails.append({"n": n, "vid": pv, "err": "project.json tiada"}); continue
+            try:
+                ed = self.get(ep)
+                if ed and ed.get("_c"):
+                    ed = json.loads("".join((self.get("%s~c%d" % (ep, i)) or {}).get("s", "") for i in range(int(ed["_c"]))))
+            except Exception:
+                ed = None
             if not ed:
-                raise Stop("Edit part %d tiada dalam Studio (%s)" % (k, ep))
+                self.fails.append({"n": n, "vid": pv, "err": "Edit tiada dalam Studio"}); continue
             title = (self.get("edpwa/" + pv) or {}).get("title") or self.inp.get("title") or pv
-            res.append({"k": k, "vid": pv, "project": proj, "edits": ed, "title": title})
+            res.append({"k": len(res) + 1, "n": n, "vid": pv, "project": proj, "edits": ed, "title": title})
+        if not res:
+            raise Stop("; ".join("Video %d: %s" % (f["n"], f["err"]) for f in self.fails)[:160] or "Tiada video")
         if self.dry and self.project_override:
             if len(res) != 1:
                 raise Stop("--project hanya untuk satu part")
@@ -138,7 +151,7 @@ class Final:
         out = []
         for p in parts:
             tok = token(product if product else short_title(p["title"]))
-            n = p["k"] if len(parts) > 1 else 1
+            n = p.get("n") or p["k"] if self.pay.get("action") == "render-all" else 1
             while f"{tok}_{n}.mp4".lower() in taken:
                 n += 1
             nm = f"{tok}_{n}.mp4"
@@ -330,7 +343,7 @@ class Final:
         T0 = time.time()
         try:
             if not self.dry:
-                self.w._fin(self.sheet, self.vid, finAt=int(time.time() * 1000), finStatus="proses", finChat="", finPct=3,
+                self.w._fin(self.sheet, self.vid, finAt=int(time.time() * 1000), finStatus="proses", finChat="", finPct=3, finRes=[],
                             finStep="Mac mini mula final (skrip)")
             parts = self.parts()
             T = len(parts)
@@ -340,20 +353,33 @@ class Final:
                 product = str(self.pay.get("product") or "").strip().upper() or re.sub(r"\s+(PART|VIDEO|VID)\s*\d+$", "", short_title(parts[0]["title"]))
             names = self.names(parts, product)
             self.step(15, "Edit dibaca: %d video" % T)
-            finals = []
-            for k, (p, nm) in enumerate(zip(parts, names), 1):
-                finals.append(self.render(p, nm, k, T))
-            self.step(70, "Render siap, salin ke 00. SIAP POST")
             dest_dir = os.path.join(self.out, "00. SIAP POST (dry-run)") if self.dry else TOPOST
             os.makedirs(dest_dir, exist_ok=True)
-            infos, placed = [], []
-            for src, nm in zip(finals, names):
-                dst = os.path.join(dest_dir, nm)
-                if os.path.exists(dst):
-                    raise Stop("Fail dah wujud: " + nm)
-                shutil.copy2(src, dst)
-                infos.append(self.probe(dst))
-                placed.append(dst)
+            # 5 Dis 2026 (Mira): satu video gagal = yang lain tetap jalan; Sheet hanya untuk yang berjaya
+            infos, placed, okp, okn = [], [], [], []
+            for k, (p, nm) in enumerate(zip(parts, names), 1):
+                try:
+                    src = self.render(p, nm, k, T)
+                    dst = os.path.join(dest_dir, nm)
+                    if os.path.exists(dst):
+                        raise Stop("Fail dah wujud: " + nm)
+                    try:
+                        shutil.copy2(src, dst)
+                        infos.append(self.probe(dst))
+                    except Exception:
+                        if os.path.exists(dst):
+                            os.remove(dst)
+                        raise
+                    placed.append(dst); okp.append(p); okn.append(nm)
+                    self.res.append({"n": p["n"], "ok": 1, "name": nm})
+                except Exception as e:
+                    self.w.log.exception("FINAL part %s gagal", p["vid"]) if not isinstance(e, Stop) else None
+                    self.res.append({"n": p["n"], "ok": 0, "err": str(e)[:120]})
+                if not self.dry:
+                    self.w._fin(self.sheet, self.vid, finRes=self.res_all())
+            if not okp:
+                raise Stop("Semua video gagal: " + "; ".join(r.get("err", "") for r in self.res if not r["ok"])[:140])
+            parts, names = okp, okn
             self.step(75, "Fail final disahkan (ffprobe)")
             if not self.dry:
                 try:   # 4 Dis 2026: ingat projek asal setiap final, supaya posted.py simpan dalam folder sama di PERTAMA
@@ -362,10 +388,22 @@ class Final:
                         posted.remember_src([nm], posted.proj_of_project(p["project"]) or posted.proj_guess(nm))
                 except Exception as e:
                     self.say("Projek final tak dapat diingat: %s" % e)
-            rows = []
-            for p in parts:
-                self.step(78, "Tulis caption part %d" % p["k"])
-                rows.append((product or short_title(p["title"]), self.caption(p, product)))
+            rows, keep = [], []
+            for p, nm, dst in zip(parts, names, placed):
+                self.step(78, "Tulis caption video %d" % p["n"])
+                try:
+                    rows.append((product or short_title(p["title"]), self.caption(p, product))); keep.append((p, nm))
+                except Exception as e:   # caption gagal = video tu dikira gagal, fail final ke Trash supaya Cuba lagi bersih
+                    for r in self.res:
+                        if r["n"] == p["n"]:
+                            r.update(ok=0, err=("Caption gagal: " + str(e))[:120]); r.pop("name", None)
+                    try:
+                        shutil.move(dst, os.path.expanduser("~/.Trash/" + os.path.basename(dst)))
+                    except Exception:
+                        pass
+            if not keep:
+                raise Stop("Caption semua video gagal")
+            parts, names = [k[0] for k in keep], [k[1] for k in keep]
             acts = self.sheet_plan(prod_tab and product, rows)
             moves = self.move_plan(parts)
             if self.dry:
@@ -399,10 +437,12 @@ class Final:
             trash = os.path.expanduser("~/.Trash/final-%s-%s" % (self.vid[:40], time.strftime("%H%M%S")))
             shutil.move(self.out, trash)
             tok = {k: sum(u.get(k, 0) for u in self.usage) for k in ("in", "cache", "out")}
-            self.w._fin(self.sheet, self.vid, finPct=100, finStatus="siap", finStep=", ".join(names), finTok=tok,
+            mine = any(p["vid"] == self.vid for p in parts)
+            self.w._fin(self.sheet, self.vid, finPct=100, finStatus="siap", finStep=", ".join(names), finTok=tok, finRes=self.res_all(),
                         finNote="Storyboard artifact (kalau ada) belum dipadam: skrip tak boleh padam artifact.")
-            try:   # video yang menjalankan final dibuang paling akhir (finStatus dah siap)
-                self.w.ed_clean(self.sheet, self.vid, None)
+            try:   # video yang menjalankan final dibuang paling akhir (finStatus dah siap); gagal = salinan kerja kekal untuk Cuba lagi
+                if mine:
+                    self.w.ed_clean(self.sheet, self.vid, None)
             except Exception as e:
                 self.say("Buang salinan kerja Editor gagal (tak kritikal):", self.vid, e)
             self.say("SIAP dalam %d s: %s | token caption %s" % (time.time() - T0, ", ".join(names), tok))
@@ -410,7 +450,7 @@ class Final:
         except Stop as e:
             self.say("BERHENTI:", e)
             if not self.dry:
-                self.w._fin(self.sheet, self.vid, finStatus="error", finStep=str(e)[:160])
+                self.w._fin(self.sheet, self.vid, finStatus="error", finStep=str(e)[:160], finRes=self.res_all())
             raise
         except Exception as e:
             self.w.log.exception("FINAL %s gagal", self.vid)
