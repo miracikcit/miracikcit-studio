@@ -38,19 +38,19 @@ function ytShortsView(){const sv=sheetView();const files=ytFiles(sv);
   const card=y=>{const x=esc(y.id);const f=ytPick(y,files);
     const lang=ytEn(y)?'<span class="ytl en">EN captions ✓</span>':y.en&&y.en.drive?'<span class="ytl ms">Malay (switched back)</span>':'<span class="ytl ms">Malay only</span>';
     const when=y.date?esc(ytDay(y.date)+' · '+ytTime(y.time)):'No date';
-    const watch=f&&f.drive?`<a class="btn sm" href="${esc(ytDriveUrl(f))}" target="_blank" rel="noopener">Watch</a>`:`<button class="btn sm" disabled>Video not in Drive</button>`;
-    const sw=y.en&&y.en.drive&&!y.done?`<button class="btn sm" data-act="ytLang" data-id="${x}">${y.ms?'Use English':'Back to Malay'}</button>`:'';
+    const sw=y.en&&y.en.drive&&!y.done?`<button class="btn sm" data-act="ytLang" data-id="${x}">${y.ms?'Use English video':'Back to Malay video'}</button>`:'';
     const sk=!y.en&&!y.done?`<button class="btn sm" data-act="ytSkip" data-id="${x}">${y.skip?'Undo skip':'Skip'}</button>`:'';
     const st=y.done?`<button class="btn sm ytok" data-act="ytUndo" data-id="${x}">✓ Posted</button>`:'';
     const live=!y.done&&!y.skip;
-    const apv=live&&!ytOk(y)?`<button class="btn solid ytapv" data-act="ytApprove" data-id="${x}"${f&&f.drive?'':' disabled'}>✓ Approve</button><button class="btn sm" data-act="ytFix" data-id="${x}">✎ Needs fix</button>`
+    const apv=live&&!ytOk(y)?`<button class="btn solid ytapv" data-act="ytApprove" data-id="${x}"${f&&f.drive&&ytReady(y)?'':' disabled'}>✓ Approve all</button><button class="btn sm" data-act="ytFix" data-id="${x}">✎ Needs fix</button>`
       :live&&ytOk(y)?`<button class="btn sm ytok" data-act="ytUnapprove" data-id="${x}">✓ Approved</button>`:'';
-    const fixn=live&&y.fix?`<div class="ytfix"><b>Needs fix:</b> ${esc(y.fix)}</div>`:'';
-    return `<div class="card glass ytc${y.done?' done':''}${y.skip?' skip':''}"><div class="rowh"><div style="min-width:0"><h3 style="font-size:14px;overflow-wrap:anywhere">${esc(ytName(y.id))}</h3>
-      <div class="meta">${when} · ${lang}</div></div></div>
-      ${y.done||y.skip?`<div class="yttl">${esc(String(y.title||'').trim()||'No title')}</div>`:`<input class="inp" data-yt="${x}" value="${esc(y.title||'')}" placeholder="YouTube title (type here)" maxlength="91">`}
-      ${fixn}<div class="btns ytbtns">${watch}${apv}${sw}${sk}${st}</div></div>`};
-  return (wait.length?`<p class="tpday ytwh" id="ytwait" style="margin-top:14px">Check first · ${wait.length}</p><p class="meta" style="margin:0 4px 8px">Watch each Short. Only approved Shorts go into the schedule and YouTube today.</p><div class="list">${wait.map(card).join('')}</div>`:'')
+    const notyet=live&&!ytOk(y)&&f&&f.drive&&!ytReady(y)?'<div class="meta ytone">Approve unlocks when the thumbnail, title and description are ready.</div>':'';
+    const fixn=(live&&y.fix?`<div class="ytfix"><b>Needs fix:</b> ${esc(y.fix)}</div>`:'')+notyet;
+    const top=`<div class="ytmtop">${ytThumbEl('short',y,f&&f.drive?ytDriveUrl(f):'')}<div style="min-width:0;flex:1"><h3 style="font-size:14px;overflow-wrap:anywhere">${esc(ytName(y.id))}</h3>
+      <div class="meta">${when}<br>${lang}</div>${live?'':`<div class="yttl">${esc(String(y.title||'').trim()||'No title')}</div>`}</div></div>`;
+    return `<div class="card glass ytc${y.done?' done':''}${y.skip?' skip':''}">${top}${live?ytMetaEd('short',y):''}
+      ${fixn}<div class="btns ytbtns">${apv}${sw}${sk}${st}</div>${live&&!ytOk(y)?'<div class="meta ytone">One ✓ approves the video, thumbnail, title and description</div>':''}</div>`};
+  return ytStyleLine()+(wait.length?`<p class="tpday ytwh" id="ytwait" style="margin-top:14px">Check first · ${wait.length}</p><p class="meta" style="margin:0 4px 8px">Watch each Short. Only approved Shorts go into the schedule and YouTube today.</p><div class="list">${wait.map(card).join('')}</div>`:'')
     +(fix.length?`<p class="tpday" style="margin-top:18px">Needs fix · ${fix.length}</p><p class="meta" style="margin:0 4px 8px">Tell Claude "semak fix YouTube" and it fixes these from your notes.</p><div class="list">${fix.map(card).join('')}</div>`:'')
     +`<p class="tpday" style="margin-top:18px">Schedule · ${up.length}</p><div class="list">${up.map(card).join('')||'<div class="empty">'+(wait.length?'Nothing approved yet.':'Nothing waiting.')+'</div>'}</div>`
     +(skip.length?`<p class="tpday" style="margin-top:18px">Skipped · ${skip.length}</p><div class="list">${skip.map(card).join('')}</div>`:'')
@@ -65,6 +65,69 @@ A.ytFix=el=>{const y=get('ytplan',el.dataset.id);if(!y)return;const t=prompt('Wh
 A.ytSkip=el=>{const y=get('ytplan',el.dataset.id);if(!y)return;if(y.skip){save('ytplan',Object.assign({},y,{skip:false}));return}
   confirmBox('Skip this Short? It will not show in To Publish.',()=>{save('ytplan',Object.assign({},y,{skip:true}));ytSettleOf(y)},'Yes, skip')};
 
+/* ---- Thumbnail + tajuk + description (5 Dis 2026, Mira lulus lakaran https://claude.ai/artifact/4vWmwqtz78D6hrQzoFigAA) ----
+   Mac mini (ytmeta.py) sendiri: 6 frame terbaik (tm.frames), Claude Sonnet tulis title / desc / hook (ai = versi Claude), lukis thumbnail (thumb).
+   Mira: pilih frame (fsel), ubah hook / title / desc, tukar EN / BM (lang). Suntingan Mira vs ai = bahan belajar gaya (settings.ytStyle). */
+const ytImg=(id,w)=>id?`https://drive.google.com/thumbnail?id=${encodeURIComponent(id)}&sz=w${w||480}`:'';
+const ytReady=d=>!!(String(d.title||'').trim()&&(d.thumb||(d.tm&&d.tm.err)));
+const ytCol=k=>k==='long'?'ytlong':'ytplan';
+const YTJ={};   /* kerja yt_thumb yang sedang jalan: key kind|id -> label */
+function ytThumbEl(kind,d,url){const tm=d.tm||{};const img=d.thumb?ytImg(d.thumb,kind==='long'?720:420):tm.frames&&tm.frames.length?ytImg(tm.frames[d.fsel||0]):'';
+  const busy=YTJ[kind+'|'+d.id];
+  const inner=img?`<img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:`<span class="ytph">${tm.err?'No thumbnail':'Making thumbnail…'}</span>`;
+  const play=url?'<span class="ytplay">▶</span>':'';
+  const b=busy?`<span class="ytbusy"><i class="spin"></i></span>`:'';
+  return url?`<a class="ytth ${kind}" href="${esc(url)}" target="_blank" rel="noopener" aria-label="Watch">${inner}${play}${b}</a>`:`<div class="ytth ${kind}">${inner}${b}</div>`}
+function ytMetaEd(kind,d){const k=esc(kind+'|'+d.id),tm=d.tm||{},lang=d.lang||(kind==='long'||d.en?'en':'ms'),busy=YTJ[kind+'|'+d.id];
+  const fr=tm.frames&&tm.frames.length?`<div class="ytfr${kind==='long'?' wide':''}">${tm.frames.map((f,i)=>`<button type="button" class="${i===(d.fsel||0)?'on':''}" data-act="ytFrame" data-k="${k}" data-i="${i}" aria-label="Frame ${i+1}"><img src="${esc(ytImg(f,200))}" alt="" loading="lazy" referrerpolicy="no-referrer"></button>`).join('')}</div>`
+    :tm.err?`<div class="meta ytst">${esc(tm.err)}</div>`:`<div class="meta ytst">The Mac mini is picking the best frames (about 10 min)…</div>`;
+  const wait=!d.ai?`<div class="meta ytst">Claude is writing the title and description…</div>`:'';
+  return `<div class="ytmeta"><p class="ytlb">Thumbnail frame ${tok(0)}<button type="button" class="ytlnk" data-act="ytNewFr" data-k="${k}"${busy?' disabled':''}>New frames</button></p>${fr}
+    <p class="ytlb">Thumbnail text</p><input class="inp" data-ytm="${k}|hook" value="${esc(d.hook||'')}" placeholder="2–4 big words" maxlength="40">
+    <p class="ytlb">Title<span class="ytsw" role="group" aria-label="Language">${['en','ms'].map(l=>`<button type="button" class="${lang===l?'on':''}" data-act="ytLangTx" data-k="${k}" data-l="${l}"${busy?' disabled':''}>${l==='en'?'EN':'BM'}</button>`).join('')}</span></p>
+    <input class="inp" data-ytm="${k}|title" value="${esc(d.title||'')}" placeholder="YouTube title" maxlength="${kind==='long'?100:91}">
+    <p class="ytlb">Description</p><textarea class="inp" rows="4" data-ytm="${k}|desc" placeholder="Description">${esc(d.desc||'')}</textarea>
+    ${wait}${busy?`<div class="meta ytst"><i class="spin"></i> ${esc(busy)}</div>`:''}<div class="meta ytone">${d.ai?'Written by Claude first. Your edits teach Claude how you write.':''} ${tok(2500,'Switching EN / BM rewrites title, description and thumbnail text (Sonnet)','Sonnet')}</div></div>`}
+function ytDocOf(k){const [kind,...r]=String(k).split('|');const id=r.join('|');const d=kind==='long'?(S.ytlong||[]).find(x=>x.id===id):get('ytplan',id);return {kind,id,d}}
+async function ytJob(kind,d,act,lab,extra){const key=kind+'|'+d.id;if(YTJ[key])return;if(!window.studioJob){toast('Needs Studio connection');return}
+  YTJ[key]=lab;render(true);
+  const over={};['fsel','hook','lang','title','desc'].forEach(k=>{if(d[k]!=null)over[k]=d[k]});
+  try{await window.studioJob('yt_thumb',Object.assign({kind,id:d.id,act,over},extra||{}),8*60000);if(typeof pull==='function')await pull().catch(()=>{})}
+  catch(e){toast('Mac mini: '+String(e&&e.message||e).slice(0,90))}
+  finally{delete YTJ[key];render(true)}}
+A.ytFrame=el=>{const {kind,d}=ytDocOf(el.dataset.k);if(!d)return;const i=+el.dataset.i;if((d.fsel||0)===i&&d.thumb)return;
+  save(ytCol(kind),Object.assign({},d,{fsel:i,ok:kind==='long'?d.ok:false,okAt:kind==='long'?d.okAt:0}),true);ytJob(kind,Object.assign({},d,{fsel:i}),'draw','Drawing thumbnail')};
+A.ytNewFr=el=>{const {kind,d}=ytDocOf(el.dataset.k);if(d)ytJob(kind,d,'frames','Picking new frames')};
+A.ytLangTx=el=>{const {kind,d}=ytDocOf(el.dataset.k);const l=el.dataset.l;if(!d)return;
+  const go=()=>{save(ytCol(kind),Object.assign({},d,{lang:l},kind!=='long'?{ok:false,okAt:0}:{}),true);ytJob(kind,Object.assign({},d,{lang:l}),'text',l==='en'?'Rewriting in English':'Rewriting in Malay',{keep:1})};
+  confirmBox('Rewrite title, description and thumbnail text in '+(l==='en'?'English':'Malay')+'? Claude keeps your meaning (Sonnet, ~2.5k tokens).',go,'Yes, rewrite')};
+document.addEventListener('change',e=>{const i=e.target.closest&&e.target.closest('[data-ytm]');if(!i)return;const p=i.dataset.ytm.split('|');const f=p.pop();const {kind,d}=ytDocOf(p.join('|'));if(!d)return;
+  const v=f==='hook'?i.value.trim().toUpperCase():i.value.trim();if(String(d[f]||'')===v)return;
+  const nd=Object.assign({},d,{[f]:v});if(kind!=='long'&&ytOk(d)){nd.ok=false;nd.okAt=0;toast('Changed after approval. Approve it again')}if(d.ai&&(f==='title'||f==='desc'))nd.edAt=Date.now();save(ytCol(kind),nd,true);
+  if(f==='hook')ytJob(kind,nd,'draw','Drawing thumbnail');else ytAutoStudy()});
+/* belajar gaya: setiap 5 suntingan baru (title / desc Mira ≠ versi Claude), Claude tulis nota "how Mira writes" (macam Threads thStyle) */
+const ytStyle=()=>(S.settings&&S.settings.ytStyle)||{};
+function ytEdited(){return [...(S.ytplan||[]),...(S.ytlong||[])].filter(d=>d.ai&&(String(d.title||'').trim()!==String(d.ai.title||'').trim()||String(d.desc||'').trim()!==String(d.ai.desc||'').trim()))}
+let ytStudyBusy=false;
+function ytAutoStudy(){const last=ytStyle().learnedAt||0;if(ytStudyBusy||ytEdited().filter(d=>(d.edAt||0)>last).length<5)return;ytStudy()}
+async function ytStudy(){if(ytStudyBusy||!window.studioJob)return;const ed=ytEdited().sort((a,b)=>(b.edAt||0)-(a.edAt||0)).slice(0,15);if(ed.length<3)return;const st=ytStyle();ytStudyBusy=true;
+  const prompt=`Analyse how Mira (@miracikcit, Malaysian home / family creator) rewrites YouTube titles and descriptions. Each example has Claude's DRAFT and MIRA'S FINAL.
+${st.summary?'Previous notes (update, keep what is still true):\n'+st.summary+'\n'+(st.notes||[]).join('\n')+'\n':''}
+${ed.map((d,i)=>`[${i+1}] (${d.lang||'en'})\nDRAFT title: ${d.ai.title}\nMIRA title: ${d.title}\nDRAFT desc: ${d.ai.desc}\nMIRA desc: ${d.desc}`).join('\n\n')}
+
+Reply JSON only: {"summary":"2-3 sentences on her voice (length, tone, emoji, words she likes)","notes":["5-8 concrete rules a writer can follow, including what she always removes or changes from Claude's drafts"]}`;
+  try{const o=await window.studioJob('ai',{prompt},6*60000);const j=o&&o.json;if(!j||!j.summary)throw new Error('empty');
+    saveSettings({ytStyle:{summary:String(j.summary),notes:(j.notes||[]).map(String).slice(0,8),examples:ed.slice(0,4).map(d=>d.title+' | '+String(d.desc||'').split('\n')[0]),learnedAt:Date.now(),n:ed.length}});toast('Claude learned your YouTube writing style')}
+  catch(e){}finally{ytStudyBusy=false}}
+function ytStyleLine(){const st=ytStyle(),n=ytEdited().filter(d=>(d.edAt||0)>(st.learnedAt||0)).length;
+  return `<p class="meta ytstyle">${st.learnedAt?'Claude follows your style (learned from '+st.n+' edits).':'Claude learns your style after 5 edits.'}${n?' '+n+'/5 new edits.':''}</p>`}
+/* simpan thumbnail ke Photos (phone: helaian kongsi > Save Image; komputer: buka gambar) */
+A.ytSaveTh=async el=>{const {d}=ytDocOf(el.dataset.k);if(!d||!d.thumb)return;const u='https://lh3.googleusercontent.com/d/'+d.thumb+'=w2000';
+  if(!rpPhone()){window.open(u,'_blank','noopener');return}
+  try{el.disabled=true;const r=await fetch(u,{referrerPolicy:'no-referrer'});if(!r.ok)throw new Error('http');const b=await r.blob();const f=new File([b],'thumbnail.jpg',{type:'image/jpeg'});
+    await navigator.share({files:[f]});toast('Pick "Save Image", then choose it in YouTube')}catch(e){if(!(e&&e.name==='AbortError'))toast('Could not get the thumbnail')}finally{el.disabled=false}};
+A.ytCopyDesc=el=>{const {d}=ytDocOf(el.dataset.k);if(d&&String(d.desc||'').trim())copyText(d.desc,'Description copied');else toast('No description yet')};
+
 /* ---- Kotak merah YOUTUBE TODAY dalam To Publish: Shorts bertarikh hari ni / lewat yang belum post (+ yang dipost hari ni) ---- */
 function ytDue(all){const today=ymd(new Date());return (S.ytplan||[]).filter(y=>!y.skip&&(all||ytOk(y)||y.done)&&y.date&&y.date<=today&&(!y.done||ymd(new Date(y.doneAt||0))===today))
   .sort((a,b)=>((a.date||'')+(a.time||'')).localeCompare((b.date||'')+(b.time||'')))}
@@ -77,6 +140,7 @@ function ytToday(sv){const L=ytDue(),W=ytNeedOk();if(!L.length&&!W.length)return
     const main=y.done?`<button type="button" class="rpb yt on" data-act="ytUndo" data-id="${x}">✓ Posted on YouTube</button>`:ask+ytMainBtn(y,f);
     return `<div class="ytrow"><div class="ythd"><b>${esc(ytName(y.id))}</b><span>Short · ${esc(ytTime(y.time))}${ytEn(y)?' · English':' · Malay'}</span>${late}</div>
       <button type="button" class="yttap" data-act="ytCopy" data-id="${x}" title="Copy title">${esc(ytT(y))}</button>
+      ${y.done?'':`<div class="ytxtra"><button type="button" class="btn sm" data-act="ytCopyDesc" data-k="short|${x}">Copy description</button>${y.thumb?`<button type="button" class="btn sm" data-act="ytSaveTh" data-k="short|${x}">Save thumbnail</button>`:''}</div>`}
       <div class="rpg ytg">${main}${y.done?'':`<button type="button" class="rps" data-act="ytYes" data-id="${x}">✓ Dah post</button>`}</div></div>`}).join('')}</div>`}
 /* butang Post: phone = ambil video (sekeping-sekeping, macam kad posting) lalu helaian kongsi + tajuk dicopy; komputer = buka Drive + copy tajuk */
 function ytMainBtn(y,f){const x=esc(y.id);
@@ -130,10 +194,10 @@ function ytlCard(c){const d=c.d||{},st=d.st||'',s=ytlStep(st),x=esc(c.id),jk='yt
   else if(st==='build')main=chat+`<button class="btn sm" data-act="ytlSet" data-id="${x}" data-st="clips">Clips are ready</button><button class="btn sm" data-act="ytlGo" data-id="${x}" data-m="build" data-r="1">Open session again</button>`;
   else if(st==='clips')main=`<button class="btn solid" data-act="ytlGo" data-id="${x}" data-m="learn">I'm done in CapCut</button>${tok(20000,'Claude reads your export, notes what you changed, writes title, description, chapters and tags','Opus')}`;
   else if(st==='learn')main=chat+`<button class="btn sm" data-act="ytlGo" data-id="${x}" data-m="learn" data-r="1">Open session again</button>`;
-  else if(st==='export')main=`<button class="btn sm" data-act="ytlCopy" data-id="${x}" data-f="title">Copy title</button><button class="btn sm" data-act="ytlCopy" data-id="${x}" data-f="desc">Copy description + chapters</button>${d.tags?`<button class="btn sm" data-act="ytlCopy" data-id="${x}" data-f="tags">Copy tags</button>`:''}<button class="btn solid ytpost" data-act="ytlSet" data-id="${x}" data-st="posted">✓ Posted</button>`;
+  else if(st==='export')main=`<button class="btn sm" data-act="ytlCopy" data-id="${x}" data-f="title">Copy title</button><button class="btn sm" data-act="ytlCopy" data-id="${x}" data-f="desc">Copy description + chapters</button>${d.tags?`<button class="btn sm" data-act="ytlCopy" data-id="${x}" data-f="tags">Copy tags</button>`:''}${d.thumb?`<button class="btn sm" data-act="ytSaveTh" data-k="long|${x}">Save thumbnail</button>`:''}<button class="btn solid ytpost" data-act="ytlSet" data-id="${x}" data-st="posted">✓ Posted</button>`;
   else if(st==='posted')main=`${d.title?`<button class="btn sm" data-act="ytlCopy" data-id="${x}" data-f="title">Copy title</button>`:''}${d.desc?`<button class="btn sm" data-act="ytlCopy" data-id="${x}" data-f="desc">Copy description</button>`:''}<button class="btn sm" data-act="ytlSet" data-id="${x}" data-st="export">Not posted</button>`;
   return `<div class="card glass ytc ytl${st==='posted'?' done':''}" id="ytl-${x}"><div class="rowh"><div style="min-width:0"><h3 style="font-size:14px">${esc(d.title&&st==='posted'?d.title:c.name||c.id)}</h3>
-    <div class="meta">${no?esc(no)+' · ':''}${esc(meta)}</div></div></div>${st==='posted'?'':track}${st==='export'&&d.title?`<div class="yttl">${esc(d.title)}</div>`:''}${busy}
+    <div class="meta">${no?esc(no)+' · ':''}${esc(meta)}</div></div></div>${st==='posted'?'':track}${st==='export'?`<div class="ytmtop">${ytThumbEl('long',Object.assign({id:c.id},d),'')}</div>`+ytMetaEd('long',Object.assign({id:c.id},d)):''}${busy}
     ${jbFail(jk,'Session did not open','ytlGo',c.id,st==='clips'||st==='learn'?'learn':'build')}<div class="btns ytbtns">${main}</div></div>`}
 JB_DONE.yt_long=()=>toast('Claude session opened on the Mac mini. Open the Claude app on your phone to follow it');
 A.ytlGo=el=>{const c=ytlCards().find(c=>c.id===el.dataset.id);if(!c||!c.folder)return;const mode=el.dataset.m||el.dataset.x||'build';

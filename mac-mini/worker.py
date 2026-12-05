@@ -2476,6 +2476,9 @@ def studio_jobs(sheet, cfg):
                 outp = getattr(sbhs, "job_" + j["type"])(inp, sheet, cfg, sys.modules[__name__])
             elif j["type"] == "edit_now":
                 outp = run_edit_now(inp, sheet, cfg)
+            elif j["type"] == "yt_thumb":   # 5 Dis: YouTube thumbnail / frame baru / tulis semula tajuk (ytmeta.py; hanya act=text guna Sonnet)
+                import ytmeta
+                outp = ytmeta.job_yt_thumb(inp, sheet, cfg, sys.modules[__name__])
             elif j["type"] == "yt_long":
                 outp = run_yt_long(inp, sheet, cfg)
             elif j["type"] == "anim_go":   # 3 Dis: footage tak cukup, Mira pilih gaya animasi dalam app Editor (anim.py; buka sesi Claude Opus M)
@@ -2612,6 +2615,11 @@ def main():
             trial.quick(sheet, sys.modules[__name__])   # Trial Reels IG: versi zoom + hook baru setiap final (thread sendiri, 0 token render)
         except Exception as e:
             log.warning("trial gagal: %s", e)
+        try:
+            import ytmeta
+            ytmeta.quick(sheet, sys.modules[__name__], cfg)   # 5 Dis: YouTube frame + tajuk/description (Sonnet, satu setiap 10 min) + thumbnail
+        except Exception as e:
+            log.warning("ytmeta gagal: %s", e)
         try:
             import igpost
             igpost.quick(sheet, sys.modules[__name__])  # Trial Reels Auto (30 Nov): post trial ke IG, stats, soalan komen, laporan mingguan
