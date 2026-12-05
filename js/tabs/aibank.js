@@ -11,6 +11,30 @@ const bkDrop=id=>!!(get('aibanksel',id)||{}).drop;
 const bkList=()=>bkAllL().filter(d=>!bkDrop(d.id)).sort((a,b)=>(a.ord||0)-(b.ord||0));
 const bkSel=id=>get('aibanksel',id)||{id,img:{}};
 const bkDone=d=>{const s=bkSel(d.id);return d.imgs.filter(im=>(s.img||{})[im.k]).length};
+/* 5 Dis 2026 (Mira): 3 gambar ✓ = masuk Flow (3 yang pertama). ✕ sampai tinggal < 3 ✓ = Claude jana baru sendiri ikut nota.
+   Claude / runner tulis d.tr dalam aibank/<id>: {regen:{st,at,n}, flow:{st:'giliran'|'jalan'|'siap', n, at}, sb:{st:'tunggu'|'lulus'}, muse:{st,n,of}, draf:{st}} */
+const bkOk=d=>{const s=bkSel(d.id);return d.imgs.filter(im=>(s.img||{})[im.k]==='ok')};
+const bkFlow3=d=>bkOk(d).slice(0,3).map(im=>im.k);
+const bkMarked=d=>{const s=bkSel(d.id);return d.imgs.every(im=>(s.img||{})[im.k])};
+function bkStage(d){const t=d.tr||{},ok=bkOk(d).length;
+  const st=[];
+  st.push(ok>=3?['ok','3 ✓']:(t.regen&&t.regen.st==='jalan')?['run','Claude jana gambar baru']:bkMarked(d)?['run','Tunggu gambar baru']:['you',`Tanda gambar (${ok}/3 ✓)`]);
+  const f=t.flow||{};st.push(ok<3?['off','Flow']:f.st==='siap'?['ok','Flow siap']:f.st==='jalan'?['run',`Flow ${f.n||0}/3`]:['run','Giliran Flow']);
+  const b=t.sb||{};st.push(f.st!=='siap'?['off','Storyboard']:b.st==='lulus'?['ok','Storyboard lulus']:b.st==='tunggu'?['you','Storyboard tunggu kau']:['run','Claude buat storyboard']);
+  const m=t.muse||{};st.push(b.st!=='lulus'?['off','MuseTalk']:m.st==='siap'?['ok','MuseTalk siap']:['run',`MuseTalk ${m.n||0}/${m.of||'?'}`]);
+  const r=t.draf||{};st.push(m.st!=='siap'?['off','Draf']:r.st==='lulus'?['ok','Final']:r.st==='tunggu'?['you','Draf tunggu kau']:['run','Claude buat draf']);
+  return st}
+const BK_ST=['Gambar','Flow','Storyboard','MuseTalk','Draf'];
+A.bkNote=el=>{const s=bkSel(el.dataset.id);const v=el.value.slice(0,600);if(v===(s.note||''))return;s.note=v;s.at=Date.now();save('aibanksel',s);toast('Nota disimpan')};
+document.addEventListener('change',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('bk-note'))A.bkNote(t)});
+function bkTracker(){const L=bkList();if(!L.length)return '<div class="empty">Belum ada produk.</div>';
+  const now=L.map(d=>[d,bkStage(d)]);const cur=x=>{const i=x[1].findIndex(s=>s[0]!=='ok');return i<0?9:i};
+  now.sort((a,b)=>cur(a)-cur(b)||(a[0].ord||0)-(b[0].ord||0));
+  const you=now.filter(x=>x[1].some(s=>s[0]==='you')).length;
+  return `<p class="bk-prog"><b>${you}</b> produk tunggu kau · ${L.length} produk</p><div class="bk-tr">${now.map(([d,st])=>{const i=st.findIndex(s=>s[0]!=='ok'),c=i<0?['ok','Siap']:st[i];
+   return `<button type="button" class="card glass bk-trr" data-act="bkOpen" data-id="${esc(d.id)}"><span class="bk-trn"><b>${esc(d.name)}</b><small class="bk-trs ${c[0]}">${esc(c[1])}</small></span>
+    <span class="bk-dots" aria-label="${esc(st.map((s,j)=>BK_ST[j]+': '+s[1]).join(', '))}">${st.map((s,j)=>`<i class="${s[0]}" title="${BK_ST[j]}"></i>`).join('')}</span></button>`}).join('')}</div>
+   <p class="meta bk-leg"><i class="ok"></i> siap <i class="run"></i> Claude buat <i class="you"></i> tunggu kau <i class="off"></i> belum</p>`}
 function bkCounts(){let left=0,prod=0,done=0;bkList().forEach(d=>{const n=d.imgs.length-bkDone(d);left+=n;prod++;if(!n)done++});return {left,prod,done}}
 
 A.bkTab=el=>{const u=aiUi();u.tab=el.dataset.x;u.bk='';render(true);window.scrollTo(0,0)};
@@ -24,9 +48,10 @@ A.bkAll=el=>{const d=get('aibank',el.dataset.id);if(!d)return;const s=bkSel(d.id
 A.bkNext=el=>{const L=bkList(),i=L.findIndex(d=>d.id===el.dataset.id);const nx=L.slice(i+1).concat(L.slice(0,i+1)).find(d=>bkDone(d)<d.imgs.length);
   if(!nx){toast('Semua produk dah ditanda');aiUi().bk='';render(true);return}aiUi().bk=nx.id;render(true);window.scrollTo(0,0)};
 
-const bkSeg=tab=>`<div class="seg bk-seg" role="tablist"><button type="button" role="tab" aria-selected="${tab!=='bank'}" class="${tab!=='bank'?'on':''}" data-act="bkTab" data-x="">Projek</button><button type="button" role="tab" aria-selected="${tab==='bank'}" class="${tab==='bank'?'on':''}" data-act="bkTab" data-x="bank">Bank gambar</button></div>`;
+const bkSeg=tab=>`<div class="seg bk-seg" role="tablist">${[['','Projek'],['track','Tracker'],['bank','Bank gambar']].map(([x,l])=>`<button type="button" role="tab" aria-selected="${(tab||'')===x}" class="${(tab||'')===x?'on':''}" data-act="bkTab" data-x="${x}">${l}</button>`).join('')}</div>`;
 
 function bkView(){const u=aiUi();const d=u.bk&&get('aibank',u.bk);if(d)return bkDetail(d);
+  if(u.tab==='track')return head('Video lama jadi video AI')+bkSeg('track')+bkTracker();
   const L=bkList(),c=bkCounts();
   return head('Video lama jadi video AI')+bkSeg('bank')+
   `<p class="meta ai-intro">Sementara: gambar AI dari Codex untuk produk pilihan kau. Tengok video asal, kemudian ✓ atau ✕ setiap gambar. Nak tukar sesuatu? Beritahu Claude dalam chat.</p>`+
@@ -42,16 +67,19 @@ function bkCard(d){const n=d.imgs.length,dn=bkDone(d),s=bkSel(d.id),x=d.imgs.fil
    <span class="ai-ct"><b>${esc(d.name)}</b><small>gambar ${dn}/${n}${x?` · ${x} ✕`:''}</small>
    <span class="pill" style="--pc:${dn===n?'var(--ok)':'var(--warn)'}">${dn===n?'Siap':'Tunggu kau'}</span></span></button>`}
 
-function bkDetail(d){const s=bkSel(d.id),dn=bkDone(d),n=d.imgs.length;
+function bkDetail(d){const s=bkSel(d.id),dn=bkDone(d),n=d.imgs.length,f3=bkFlow3(d);
   return `<div class="head"><div><p class="eyebrow"><button type="button" class="ai-bk" data-act="bkBack">‹ Bank gambar</button></p><h1>${esc(d.name)}</h1></div>
    <div class="btns"><span class="pill" style="--pc:${dn===n?'var(--ok)':'var(--warn)'}">${dn}/${n}</span></div></div>
   <section class="ai-sec"><h3 class="ai-h">Video asal</h3>
    ${d.video?`<video class="bk-vid" data-src="${esc(d.video)}" src="${esc(blobUrl(d.video))}" controls playsinline preload="metadata"></video>
    <p class="meta">${esc(d.src||'')} · <a href="${esc(studioFileView(d.video))}" target="_blank" rel="noopener">Tak main? Buka di Drive</a></p>`:'<p class="meta">Video asal tiada.</p>'}</section>
+  <div class="bk-dots big">${bkStage(d).map((s,j)=>`<span class="${s[0]}"><i></i>${esc(s[1])}</span>`).join('')}</div>
   <section class="ai-sec"><h3 class="ai-h">Gambar AI</h3><p class="meta">Semak baju dan tudung sama macam video, muka kau, produk betul, latar sesuai. ✓ masuk Flow, ✕ tak guna.</p>
    <div class="ai-imgs bk-imgs">${d.imgs.map(im=>{const st=(s.img||{})[im.k]||'';
-     return `<figure class="ai-im ${st==='ok'||st==='x'?st:''}"><img src="${esc(blobUrl(im.id))}" alt="Gambar AI ${esc(im.k)}" loading="lazy"><figcaption><b>${esc(im.k)}</b></figcaption>
+     return `<figure class="ai-im ${st==='ok'||st==='x'?st:''}"><img src="${esc(blobUrl(im.id))}" alt="Gambar AI ${esc(im.k)}" loading="lazy"><figcaption><b>${esc(im.k)}</b>${f3.includes(im.k)?' <span class="bk-fl">Flow</span>':''}</figcaption>
       <span class="ai-yn"><button type="button" class="btn sm${st==='x'?' solid bad':''}" data-act="bkImg" data-id="${esc(d.id)}" data-k="${esc(im.k)}" data-v="x" aria-label="Tolak gambar ${esc(im.k)}">${IC.x}</button><button type="button" class="btn sm${st==='ok'?' solid':''}" style="--bc:${AI_C}" data-act="bkImg" data-id="${esc(d.id)}" data-k="${esc(im.k)}" data-v="ok" aria-label="Lulus gambar ${esc(im.k)}">✓</button></span></figure>`}).join('')}</div></section>
+  <section class="ai-sec"><h3 class="ai-h">Nota untuk gambar baru</h3><p class="meta">Kalau kau ✕ sampai tinggal kurang 3 ✓, Claude jana gambar baru sendiri ikut nota ni. Flow hanya jalan bila ada 3 ✓.</p>
+   <textarea class="inp bk-note" rows="3" data-id="${esc(d.id)}" placeholder="Cth: muka tak sama, tudung patut coklat, nak dapur kampung">${esc(s.note||'')}</textarea></section>
   <div class="ai-foot bk-foot"><button type="button" class="btn bad" data-act="bkDropP" data-id="${esc(d.id)}">${IC.x} Tak nak video AI produk ni</button>${dn<n?`<button type="button" class="btn" data-act="bkAll" data-id="${esc(d.id)}">Yang belum ditanda: semua ✓</button>`:''}<button type="button" class="btn solid" style="--bc:${AI_C}" data-act="bkNext" data-id="${esc(d.id)}">Produk seterusnya ›</button></div>`}
 
 /* Codex 5 Dis: undi ✓/✕ dan sync render semula #main; kekalkan elemen <video> yang sama supaya video tak bermula semula */
@@ -59,3 +87,17 @@ let bkVidEl=null;
 {const prev=AFTER.aied;AFTER.aied=()=>{prev&&prev();const n=document.querySelector('.bk-vid');
   if(!n){bkVidEl=null;return}
   if(bkVidEl&&bkVidEl!==n&&bkVidEl.dataset.src===n.dataset.src){n.replaceWith(bkVidEl)}else bkVidEl=n}}
+
+/* Gaya tracker (5 Dis 2026): dalam JS sebab app.css sedang diubah sesi lain; pindah ke app.css bila senang */
+{const st=document.createElement('style');st.textContent=`
+.bk-tr{display:flex;flex-direction:column;gap:8px}
+.bk-trr{display:flex;align-items:center;gap:10px;padding:10px 12px;text-align:left;width:100%}
+.bk-trn{flex:1;min-width:0;display:flex;flex-direction:column}.bk-trn b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bk-trs{font-size:12px;opacity:.85}.bk-trs.you{color:#d1495b;font-weight:600}.bk-trs.run{color:#5E7F6E}.bk-trs.ok{color:var(--ok)}
+.bk-dots{display:flex;gap:5px;flex:none}.bk-dots i,.bk-leg i{width:10px;height:10px;border-radius:50%;display:inline-block;background:rgba(127,127,127,.25)}
+.bk-dots i.ok,.bk-leg i.ok{background:var(--ok)}.bk-dots i.run,.bk-leg i.run{background:#5E7F6E;box-shadow:0 0 0 2px rgba(94,127,110,.25)}
+.bk-dots i.you,.bk-leg i.you{background:#d1495b}.bk-leg{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:10px}.bk-leg i{margin-left:8px}
+.bk-dots.big{flex-wrap:wrap;gap:6px;margin:0 0 12px}.bk-dots.big span{display:flex;align-items:center;gap:5px;font-size:12px;padding:4px 9px;border-radius:999px;background:rgba(127,127,127,.12)}
+.bk-dots.big span i{width:8px;height:8px;border-radius:50%;background:rgba(127,127,127,.4)}.bk-dots.big .ok i{background:var(--ok)}.bk-dots.big .run i{background:#5E7F6E}.bk-dots.big .you i{background:#d1495b}.bk-dots.big .you{font-weight:600}
+.bk-fl{font-size:10px;padding:1px 6px;border-radius:999px;background:#5E7F6E;color:#fff;vertical-align:middle}
+.bk-note{width:100%}`;document.head.appendChild(st)}

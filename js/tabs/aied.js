@@ -79,7 +79,7 @@ function aiHome(){const c=aiCounts(),b=typeof bkCounts==='function'?bkCounts():{
    <span class="aist"><b>${c.n}</b><small>produk</small></span>
    <span class="ailn${c.img||c.sb?' due':''}">${c.img||c.sb?'<i></i>':''}${esc(line)}</span></div>`}
 
-V.aied=()=>{const u=aiUi();if(u.tab==='bank'&&typeof bkView==='function')return bkView();const d=u.open&&get('aied',u.open);if(d)return aiDetail(d);
+V.aied=()=>{const u=aiUi();if((u.tab==='bank'||u.tab==='track')&&typeof bkView==='function')return bkView();const d=u.open&&get('aied',u.open);if(d)return aiDetail(d);
   const L=aiList();
   return head('Video lama jadi video AI')+(typeof bkSeg==='function'&&bkList().length?bkSeg(''):'')+`<p class="meta ai-intro">Pilih gambar AI, hook dan ayat untuk setiap produk. Kerja edit tetap dalam app Editor.</p>`+
   (L.length?`<div class="ai-list">${L.map(aiCard).join('')}</div>`:`<div class="empty">Belum ada produk. Claude akan masukkan produk pertama di sini.</div>`)};
