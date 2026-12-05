@@ -404,3 +404,7 @@ body.edapp input,body.edapp textarea,body.edapp select{font-size:16px!important}
 .sb-del svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2.4}
 .sb-del::after{content:"";position:absolute;inset:-9px}
 .sb-offs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}
+/* 5 Dis 2026: kotak lewat boleh dilipat */
+body.edapp .el-due .h { cursor: pointer; }
+body.edapp .el-due .h .chv { width: 18px; height: 18px; margin-left: auto; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: .7; transition: transform .2s; flex: none; }
+body.edapp .el-due.open .h .chv { transform: rotate(180deg); }

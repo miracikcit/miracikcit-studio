@@ -109,7 +109,10 @@
     const row = x => { const l = x.left, tone = l < 0 ? 'late' : l === 0 ? 'now' : 'soon', go = dueGo(x.it), tag = go ? 'a' : 'div';
       return `<${tag} class="el-due-r ${tone}"${go ? ` href="${go}"` : ''}><span class="d"><b>${l < 0 ? -l : l === 0 ? '!' : l}</b><i>${l < 0 ? 'hari lewat' : l === 0 ? 'hari ni' : 'hari lagi'}</i></span><span class="n"><b>${esc(x.it.title || '')}</b><i>${esc(STG[x.it.stage])} · post sebelum ${esc(String(x.it.sample.postBy).split('-').reverse().slice(0, 2).join('/'))}</i></span>${go ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>' : ''}</${tag}>`; };
     const show = T.dueAll ? L : L.slice(0, 3);
-    return `<section class="el-due" aria-label="Video yang dah due"><div class="h"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="7.5"/><path d="M12 9v4.5l2.5 1.5M9 3h6"/></svg></span><b>${late ? late + ' video dah lewat' : 'Hampir due'}</b><span>${L.length > late && late ? (L.length - late) + ' lagi hampir due' : ''}</span></div>${show.map(row).join('')}${L.length > 3 ? `<button class="el-due-m" data-act="dueAll">${T.dueAll ? 'Tunjuk sikit' : 'Tunjuk semua ' + L.length}</button>` : ''}</section>`; }
+    return `<section class="el-due${T.dueOpen ? ' open' : ''}" aria-label="Video yang dah due"><div class="h" role="button" tabindex="0" data-act="dueTog" aria-expanded="${!!T.dueOpen}"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="7.5"/><path d="M12 9v4.5l2.5 1.5M9 3h6"/></svg></span><b>${late ? late + ' video dah lewat' : 'Hampir due'}</b><span>${L.length > late && late ? (L.length - late) + ' lagi hampir due' : ''}</span><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></div>${T.dueOpen ? show.map(row).join('') + (L.length > 3 ? `<button class="el-due-m" data-act="dueAll">${T.dueAll ? 'Tunjuk sikit' : 'Tunjuk semua ' + L.length}</button>` : '') : ''}</section>`; }
+  /* 5 Dis 2026 (Mira): kotak "video dah lewat" boleh dilipat (lalai tertutup, diingat) */
+  try { T.dueOpen = localStorage.getItem('ms:elDueOpen') === '1'; } catch (e) {}
+  A.dueTog = () => { T.dueOpen = !T.dueOpen; try { localStorage.setItem('ms:elDueOpen', T.dueOpen ? '1' : '0'); } catch (e) {} render(true); };
 
   function render(force) {
     if (!root) return; const ae = document.activeElement;
@@ -120,7 +123,7 @@
     if (window.EdSb && EdSb.route()) { const y0 = scrollY; root.innerHTML = EdSb.view(); if (window.EdAnim) EdAnim.after(root); scrollTo(0, y0); return; }
     if (window.EdFt && EdFt.route()) { const y0 = scrollY; root.innerHTML = EdFt.view(); scrollTo(0, y0); return; }   /* 1 Dis: tapis footage (ed-ft.js) */
     const all = items(), sets = { all, own: all.filter(it => it.own), claude: all.filter(it => !it.own) }, F = T.F, q = T.q.trim();
-    const cont = F === 'all' && !q ? all.find(ready) : null, list = (sets[F] || []).filter(it => it !== cont);
+    const cont = null, list = all;   /* 5 Dis 2026 (Mira): Sambung edit + cip penapis dibuang */
     const chip = (k, l, n) => `<button class="el-chip" data-act="filt" data-f="${k}" aria-pressed="${F === k}">${l}<i>${n}</i></button>`;
     const y = scrollY;
     root.innerHTML = `<div class="edlist">
@@ -129,11 +132,9 @@
       ${dueBox()}
       <div class="el-tabs2 t3" role="tablist" aria-label="Senarai"><button role="tab" data-act="view" data-v="vid" aria-selected="${T.view !== 'sb' && T.view !== 'ft'}">Video<i>${all.length}</i></button><button role="tab" data-act="view" data-v="sb" aria-selected="${T.view === 'sb'}">Storyboard<i>${window.EdSb ? EdSb.count() : 0}</i></button><button role="tab" data-act="view" data-v="ft" aria-selected="${T.view === 'ft'}">Footage<i>${window.EdFt ? EdFt.count() : 0}</i></button></div>
       ${T.view === 'ft' ? `${window.EdFt ? EdFt.section() : ''}` : T.view === 'sb' ? `${window.EdSb ? EdSb.section() : ''}` : `${runBox()}${window.EdAnim ? EdAnim.listBox() : ''}
-      <button class="el-new" data-act="nwOpen"><span class="p">${IC.plus}</span><span><b>New Video</b><span>Tambah video dari phone, atau pilih folder di Mac mini</span></span></button>
-      <div class="el-chips">${chip('all', 'Semua', all.length)}${chip('own', 'Edit sendiri', sets.own.length)}${chip('claude', 'Dari Claude', sets.claude.length)}</div>
       ${cont ? `<p class="el-eye">Sambung edit</p><div class="el-cont">${thumb(cont)}</span><div class="inf"><h3>${esc(cont.name)}</h3><span class="el-meta">${esc([cont.e && cont.e.style, cont.at ? 'diedit ' + ago(cont.at) : ''].filter(Boolean).join(' · '))}</span>
         <div class="el-btns"><a class="el-btn go" href="./?v=${encodeURIComponent(cont.pw.id)}">${IC.cut}Buka editor</a>${draftUrl(cont) ? `<a class="el-btn" href="${draftUrl(cont)}" target="_blank" rel="noopener">${IC.play}Draf</a>` : ''}<button class="el-btn" data-act="menu" data-k="${esc(cont.k)}" aria-label="Lagi">${IC.dots}</button></div></div></div>${xtra(cont)}` : ''}
-      ${cont && list.length ? '<p class="el-eye">Semua video</p>' : ''}${list.length ? `<div class="el-grid">${list.map(card).join('')}</div>` : (cont ? '' : `<div class="el-empty">${!T.loaded ? 'Memuatkan video…' : q ? 'Tiada video sepadan dengan carian.' : 'Tiada video lagi. Ketik New Video untuk mula.'}</div>`)}`}
+      ${cont && list.length ? '<p class="el-eye">Semua video</p>' : ''}${list.length ? `<div class="el-grid">${list.map(card).join('')}</div>` : (cont ? '' : `<div class="el-empty">${!T.loaded ? 'Memuatkan video…' : q ? 'Tiada video sepadan dengan carian.' : 'Tiada video lagi.'}</div>`)}`}
       <p class="el-foot el-meta">App Editor berasingan dari Studio. Tukar antara dua app dengan app switcher.</p>
       ${T.nw ? sheetNew() : T.menu ? sheetMenu() : window.EdAnim && T.view !== 'sb' && T.view !== 'ft' ? EdAnim.sheet() : ''}</div>`;
     scrollTo(0, y); if (window.EdAnim) EdAnim.after(root);
