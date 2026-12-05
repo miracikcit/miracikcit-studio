@@ -68,5 +68,6 @@ A.todoGo=el=>{const o=(ui.todoL||[])[+el.dataset.id];if(!o)return;
   /* tab To Publish melukis semula selepas data sampai (kad beralih / tatal lancar terhenti): semak 5 kali, tatal semula kalau kad belum di skrin */
   const keep=n=>setTimeout(()=>{const c=find();if(!c)return;const r=c.getBoundingClientRect();
     if(r.top<60||r.bottom>innerHeight-90)c.scrollIntoView({block:'center'});if(n<4)keep(n+1)},700);
-  const f=(n)=>{const c=find();if(c){tpFlash(c);keep(0);return}if(n<8)setTimeout(()=>f(n+1),250);else toast('Kad tak jumpa. Cuba tatal dalam tab ni')};
-  if(location.hash.replace('#','')===o.go)f(0);else{go(o.go);setTimeout(()=>f(0),450)}};
+  /* 5 Dis 2026 (Mira: butang deadline tak jalan): kad dalam <details> tertutup dibuka dulu; phone lambat lukis = tunggu sampai ~8 s */
+  const f=(n)=>{const c=find();if(c){let d=c.parentElement;while(d){if(d.tagName==='DETAILS')d.open=true;d=d.parentElement}tpFlash(c);keep(0);return}if(n===12)render(true);if(n<32)setTimeout(()=>f(n+1),250);else toast('Kad tak jumpa. Cuba tatal dalam tab ni')};
+  if(location.hash.replace('#','')===o.go){render(true);setTimeout(()=>f(0),150)}else{go(o.go);setTimeout(()=>f(0),450)}};
