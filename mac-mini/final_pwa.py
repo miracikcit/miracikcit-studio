@@ -23,6 +23,44 @@ import argparse, json, os, re, shutil, subprocess, sys, time, urllib.request
 HOME = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.expanduser("~/Desktop/WORK 2026/CLAUDE EDITS")
 TOPOST = os.path.join(ROOT, "00. SIAP POST")
+
+
+def _pwa_final(nm):
+    """5 Dis 2026: final dari butang Editor (doc edpwa sendiri dah ditanda siap). worker.editor_autosync abaikan fail ni
+    supaya tak tanda projek LAIN dalam folder sama sebagai siap."""
+    with _reserve():
+        p = os.path.join(HOME, "cache", "pwa_finals.json")
+        try:
+            L = json.load(open(p))
+        except Exception:
+            L = []
+        L = (L + [nm])[-500:]
+        json.dump(L, open(p + ".tmp", "w")); os.replace(p + ".tmp", p)
+
+
+class _reserve:
+    """5 Dis 2026: tempahan nama final (cache/final_names.json, kunci fcntl) supaya final serentak tak dapat nama sama. Luput 6 jam."""
+    def __enter__(self):
+        import fcntl
+        os.makedirs(os.path.join(HOME, "cache"), exist_ok=True)
+        self.p = os.path.join(HOME, "cache", "final_names.json")
+        self.fh = open(self.p + ".lock", "w")
+        fcntl.flock(self.fh, fcntl.LOCK_EX)
+        try:
+            self.d = {k: v for k, v in json.load(open(self.p)).items() if time.time() - v < 6 * 3600}
+        except Exception:
+            self.d = {}
+        return self.d
+
+    def __exit__(self, *a):
+        import fcntl
+        try:
+            tmp = self.p + ".tmp"
+            json.dump(self.d, open(tmp, "w"))
+            os.replace(tmp, self.p)
+        finally:
+            fcntl.flock(self.fh, fcntl.LOCK_UN)
+            self.fh.close()
 RENDER = os.path.expanduser("~/.claude/assets/reel-page-template/render_draft.py")
 _FULL = "/opt/homebrew/opt/ffmpeg-full/bin/ffprobe"
 FFPROBE = _FULL if os.path.exists(_FULL) else (shutil.which("ffprobe") or "ffprobe")
@@ -147,7 +185,17 @@ class Final:
     # ------------------------------------------------------------ nama fail
     def names(self, parts, product):
         os.makedirs(TOPOST, exist_ok=True)
-        taken = {f.lower() for f in os.listdir(TOPOST)}
+        if self.dry:
+            return self._names(parts, product, {f.lower() for f in os.listdir(TOPOST)})
+        with _reserve() as rsv:   # 5 Dis 2026: 4 final Awana serentak semua dapat GentingAwana_1 (fail belum wujud masa nama dipilih)
+            taken = {f.lower() for f in os.listdir(TOPOST)} | set(rsv)
+            out = self._names(parts, product, taken)
+            now = time.time()
+            for nm in out:
+                rsv[nm.lower()] = now
+        return out
+
+    def _names(self, parts, product, taken):
         out = []
         for p in parts:
             tok = token(product if product else short_title(p["title"]))
@@ -158,6 +206,16 @@ class Final:
             taken.add(nm.lower())
             out.append(nm)
         return out
+
+    def _free(self, d, nm):
+        b = re.sub(r"_\d+\.mp4$", "", nm, flags=re.I)
+        with _reserve() as rsv:
+            n = 1
+            while os.path.exists(os.path.join(d, "%s_%d.mp4" % (b, n))) or ("%s_%d.mp4" % (b, n)).lower() in rsv:
+                n += 1
+            nm = "%s_%d.mp4" % (b, n)
+            rsv[nm.lower()] = time.time()
+        return nm
 
     # ------------------------------------------------------------ 2-3. render + sahkan
     def probe(self, path):
@@ -180,7 +238,8 @@ class Final:
         os.makedirs(build, exist_ok=True)
         ef = os.path.join(build, "edits.json")
         json.dump(p["edits"], open(ef, "w"), ensure_ascii=False)
-        env = dict(os.environ, PATH="/opt/homebrew/bin:/usr/local/bin:" + os.environ.get("PATH", ""))
+        # 5 Dis 2026: ffmpeg-full dulu (zscale untuk footage HDR iPhone); ffmpeg biasa homebrew tiada zscale -> Awana 3 gagal
+        env = dict(os.environ, PATH="/opt/homebrew/opt/ffmpeg-full/bin:/opt/homebrew/bin:/usr/local/bin:" + os.environ.get("PATH", ""))
         self.step(15 + 55 * (k - 1) / T, "Render part %d daripada %d: %s" % (k, T, name))
         r = subprocess.run([sys.executable, RENDER, p.get("render_project") or p["project"], ef, build, "--final", name],
                            capture_output=True, text=True, timeout=5400, env=env)
@@ -361,8 +420,13 @@ class Final:
                 try:
                     src = self.render(p, nm, k, T)
                     dst = os.path.join(dest_dir, nm)
-                    if os.path.exists(dst):
-                        raise Stop("Fail dah wujud: " + nm)
+                    while True:   # 5 Dis: nama dah dipakai video lain = nombor kosong seterusnya; O_EXCL supaya tiada final ditimpa
+                        try:
+                            os.close(os.open(dst, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
+                            break
+                        except FileExistsError:
+                            nm = self._free(dest_dir, nm)
+                            dst = os.path.join(dest_dir, nm)
                     try:
                         shutil.copy2(src, dst)
                         infos.append(self.probe(dst))
@@ -371,6 +435,8 @@ class Final:
                             os.remove(dst)
                         raise
                     placed.append(dst); okp.append(p); okn.append(nm)
+                    if not self.dry:
+                        _pwa_final(nm)
                     self.res.append({"n": p["n"], "ok": 1, "name": nm})
                 except Exception as e:
                     self.w.log.exception("FINAL part %s gagal", p["vid"]) if not isinstance(e, Stop) else None

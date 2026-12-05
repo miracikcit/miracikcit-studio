@@ -1554,7 +1554,7 @@ def _ok_vo(ctx, plan, folder, v, k, pi, hs):
     vp = v["plan"]
     ed = os.path.join(folder, "editor", _slug(k))
     os.makedirs(ed, exist_ok=True)
-    env = dict(os.environ, PATH="/opt/homebrew/bin:/usr/local/bin:" + os.environ.get("PATH", ""))
+    env = dict(os.environ, PATH="/opt/homebrew/opt/ffmpeg-full/bin:/opt/homebrew/bin:/usr/local/bin:" + os.environ.get("PATH", ""))
     r = subprocess.run([sys.executable, os.path.join(TPL, "reel-page-template/prep_vo.py"), os.path.join(folder, vp["vo"]), ed],
                        capture_output=True, text=True, timeout=1800, env=env)
     if r.returncode != 0:
@@ -1679,7 +1679,7 @@ def _ok_run(ctx, plan, folder, ks, hooks, sel):
                 else:
                     ed, pj, acc = _ok_talk(ctx, plan, folder, v, k, pi, hs, hi, sb, part)
                 ctx.vid(k, pct=22, step="Sediakan video untuk editor")
-                env = dict(os.environ, EDPWA="0", PATH="/opt/homebrew/bin:/usr/local/bin:" + os.environ.get("PATH", ""))
+                env = dict(os.environ, EDPWA="0", PATH="/opt/homebrew/opt/ffmpeg-full/bin:/opt/homebrew/bin:/usr/local/bin:" + os.environ.get("PATH", ""))
                 page = os.path.join(ed, "page")   # page berasingan dari project.json (make_page salin br/ dari folder project ke page)
                 r = subprocess.run([sys.executable, os.path.join(TPL, "reel-page-template/make_page.py"), pj, page], capture_output=True, text=True, timeout=3600, env=env)
                 if r.returncode != 0:

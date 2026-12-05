@@ -141,7 +141,7 @@ def _run(sheet, W, key):
         cache = os.path.join(folder, "tapis")
         os.makedirs(cache, exist_ok=True)
         _merge(sheet, i, v=1, key=key, stage=key.split("/")[0], name=key.split("/", 1)[1], status="proses", pct=2, step="Mula tapis %d footage" % len(vs), msg="", t0=_now())
-        env = dict(os.environ, PATH="/opt/homebrew/bin:/usr/local/bin:" + os.environ.get("PATH", ""))
+        env = dict(os.environ, PATH="/opt/homebrew/opt/ffmpeg-full/bin:/opt/homebrew/bin:/usr/local/bin:" + os.environ.get("PATH", ""))
         pr = subprocess.Popen([VENV, TOOL, cache] + [os.path.join(folder, f) for f in vs], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=env)
         last = 0
         for line in pr.stdout:

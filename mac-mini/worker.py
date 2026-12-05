@@ -897,7 +897,17 @@ def editor_autosync(sheet, files):
                 log.info("Tab Editor: %s siap (%s)", pth, fn)
         elif pth.startswith("edpwa/") and d.get("files") and d.get("final") != "siap" and d.get("finStatus") != "proses":
             proj = (re.search(r"CLAUDE EDITS/[^/]+/([^/]+)", str(d.get("dir") or "")) or [None, ""])[1]
-            fn = hit(proj, (d.get("created") or 0))
+            # 5 Dis 2026 (Mira: Awana / SkyWorlds tak masuk schedule): satu final GentingAwana_1 dulu tanda SEMUA 6 projek GENTING siap
+            # dan salinan kerja dibuang. Kini hanya bila projek tu satu-satunya edpwa aktif dalam folder, dan final lebih baru dari edit terakhir.
+            pkey = lambda q: (re.search(r"CLAUDE EDITS/([^/]+/[^/]+)", str(q.get("dir") or "")) or [None, ""])[1]
+            sib = [q for k2, q in _edsync["docs"].items() if k2.startswith("edpwa/") and q.get("files") and q.get("final") != "siap" and pkey(q) == pkey(d)]
+            try:   # final dari butang Editor PWA milik doc lain (doc tu dah siap sendiri): jangan guna untuk doc ni
+                pwaf = set(json.load(open(os.path.join(HOME, "cache", "pwa_finals.json"))))
+            except Exception:
+                pwaf = set()
+            files_k, files = files, [f for f in files if f["name"] not in pwaf]
+            fn = hit(proj, max(d.get("created") or 0, d.get("updated") or 0)) if len(sib) <= 1 and pkey(d) else None
+            files = files_k
             if fn:   # 3 Dis 2026 (Mira): final dari sesi Claude (tanpa finAt/draf PWA) pun keluar dari senarai
                 d = dict(d, final="siap")
                 sheet.call("dset", path=pth, data=d); _edsync["docs"][pth] = d
@@ -2229,7 +2239,7 @@ def _ed_draft_run(sheet, vid, doc):
         if ed:
             json.dump(ed, open(edits, "w"), ensure_ascii=False)
         tpl = os.path.expanduser("~/.claude/assets/reel-page-template/render_draft.py")
-        env = dict(os.environ, PATH="/opt/homebrew/bin:/usr/local/bin:" + os.environ.get("PATH", ""))
+        env = dict(os.environ, PATH="/opt/homebrew/opt/ffmpeg-full/bin:/opt/homebrew/bin:/usr/local/bin:" + os.environ.get("PATH", ""))
         r = subprocess.run([sys.executable, tpl, doc["project"], edits if ed else "none", build], capture_output=True, text=True, timeout=5400, env=env)
         mp4 = os.path.join(build, "draft", "draft_540.mp4")
         if r.returncode != 0 or not os.path.isfile(mp4):
