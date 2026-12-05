@@ -168,12 +168,12 @@
   /* Fasa 1B: minta phone jangan buang storan editor, dan suruh service worker buang media projek yang dah final / published / tiada lagi.
      Hanya selepas tarikan pertama berjaya (senarai edpwa terkini); projek yang sedang dibuka sentiasa dikekalkan. */
   /* p67: video lain dalam siri yang sama (id <keluarga>-p1..pN), ikut nombor part */
-  const FAM = VID.replace(/-p\d+$/, ''), PARTN = +((VID.match(/-p(\d+)$/) || [])[1] || 0);
+  const FAM = VID.replace(/-(?:p|hs)\d+$/, ''), PARTN = +((VID.match(/-(?:p|hs)(\d+)$/) || [])[1] || 0);
   let SIBS = [];
   window.ED_SIBS = () => SIBS.slice();
   function sibsFrom(docs) {
     if (!PARTN) return;
-    SIBS = docs.map(d => ({ id: d.id, n: +((d.id.match(/-p(\d+)$/) || [])[1] || 0), x: d.data() || {} })).filter(q => q.n && q.id.replace(/-p\d+$/, '') === FAM && q.x.files).sort((a, b) => a.n - b.n);
+    SIBS = docs.map(d => ({ id: d.id, n: +((d.id.match(/-(?:p|hs)(\d+)$/) || [])[1] || 0), x: d.data() || {} })).filter(q => q.n && q.id.replace(/-(?:p|hs)\d+$/, '') === FAM && q.x.files).sort((a, b) => a.n - b.n);
   }
   let warmed = false;
   function warmSibs() {   // selepas video ni terbuka: muat turun data + video bahagian lain di belakang (satu fail pada satu masa)
