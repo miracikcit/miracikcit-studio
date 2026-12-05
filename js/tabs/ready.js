@@ -149,6 +149,9 @@ const rpPls=acc=>RP_PL.filter(p=>!(acc==='miracikcitjuga'&&p[0]==='sv'));
 const YT_I=9,YT_P=['yt',YT_I,'YT Shorts'];
 const ytDoc=f=>f&&get('ytplan',f.name);
 const ytOf=r=>{const sv=sheetView();return ytDoc(sv&&rowFile(r,sv))};
+/* 5 Dis 2026 (Mira): YouTube = English. Video Creative VO yang ada salinan caption English (00. SIAP POST/YOUTUBE/SHORTS EN, Drive TO POST FINAL/YOUTUBE/SHORTS EN)
+   bawa ytplan.en {file, drive}: butang Post ke YT Shorts buka fail English, bukan final Melayu. Tiada en = fail asal macam dulu. */
+const ytFile=(y,f)=>y&&y.en&&y.en.drive?{name:y.en.file,drive:y.en.drive}:f;
 const ytWait=r=>{if(!freshData())return true;const y=ytOf(r);return !!y&&!y.done};   /* data belum sedia = anggap tunggu YT (semakan Codex) */
 const ytWhen=y=>{if(!y||!y.date)return '';const d=new Date(y.date+'T00:00');const [h,m]=String(y.time||'20:00').split(':').map(Number);
   return d.getDate()+' '+['Jan','Feb','Mac','Apr','Mei','Jun','Jul','Ogo','Sep','Okt','Nov','Dis'][d.getMonth()]+' · '+((h%12)||12)+(m?':'+String(m).padStart(2,'0'):'')+(h<12?' pagi':h<14?' tengah hari':h<19?' petang':' malam')};
@@ -157,15 +160,15 @@ function ytBox(sv){const shown=new Set(sv.ready.map(r=>{const f=rowFile(r,sv);re
   const files=new Map([...(sv.gf||new Map()).values()].flat().concat(sv.unmatched||[]).map(f=>[f.name,f]));
   const ys=(S.ytplan||[]).filter(y=>!shown.has(y.id)&&(!y.done||Date.now()-(y.doneAt||0)<864e5)).sort((a,b)=>(a.date||'').localeCompare(b.date||''));
   if(!ys.length)return '';
-  return `<p class="tpday" style="margin-top:18px">YT Shorts · ${ys.filter(y=>!y.done).length}</p><div class="list">${ys.map(y=>{const f=files.get(y.id);const x=esc(y.id);
+  return `<p class="tpday" style="margin-top:18px">YT Shorts · ${ys.filter(y=>!y.done).length}</p><div class="list">${ys.map(y=>{const f=ytFile(y,files.get(y.id));const x=esc(y.id);
     const main=y.done?`<button type="button" class="rpb yt on" data-act="ytUndo" data-id="${x}">✓ YT Shorts dah post</button>`
       :f&&f.drive?`<a class="rpb yt" href="${esc('https://drive.google.com/file/d/'+encodeURIComponent(f.drive)+'/view')}" target="_blank" rel="noopener" data-ytd="${x}">Post ke YT Shorts</a>`
       :`<button type="button" class="rpb wait" disabled>Video tiada dalam Drive</button>`;
     return `<div class="card glass tpc"><div class="tptitle" style="margin:0 0 4px;overflow-wrap:anywhere">${esc(y.id.replace(/\.(mp4|mov)$/i,'').replace(/_FINAL$/i,'').replace(/[_-]+/g,' '))}</div>
       <input class="inp" data-yt="${x}" value="${esc(y.title||'')}" placeholder="Tajuk YouTube (taip di sini)" maxlength="91">
       <div class="rpg">${main}<button type="button" class="rps" data-act="ytCopy" data-id="${x}">Copy tajuk</button>${y.done?'<span></span>':`<button type="button" class="rps" data-act="ytYes" data-id="${x}">✓ Dah post</button>`}
-      <div class="rpyt">${y.done?'YT Shorts dah dijadualkan':'Schedule dalam YouTube: <b>'+esc(ytWhen(y))+'</b>'}</div></div></div>`}).join('')}</div>`}
-const ytTitle=y=>{const t=String(y.title||'').trim()||y.id.replace(/\.(mp4|mov)$/i,'').replace(/_FINAL$/i,'').replace(/[_-]+/g,' ');return /#shorts/i.test(t)?t:t+' #Shorts'};
+      <div class="rpyt">${y.en&&y.en.drive?'English · ':''}${y.done?'YT Shorts dah dijadualkan':'Schedule dalam YouTube: <b>'+esc(ytWhen(y))+'</b>'}</div></div></div>`}).join('')}</div>`}
+const ytTitle=y=>{const t=String(y.title||'').trim()||y.id.replace(/\.(mp4|mov)$/i,'').replace(/_FINAL$/i,'').replace(/[_-]+/g,' ');return /#shorts/i.test(t)?t.slice(0,100):t.slice(0,91).trim()+' #Shorts'};   /* had tajuk YouTube 100 (semakan Codex 5 Dis) */
 A.ytCopy=el=>{const y=get('ytplan',el.dataset.id);if(y)copyText(ytTitle(y),'Tajuk YT Shorts dicopy')};
 A.ytYes=el=>{const y=get('ytplan',el.dataset.id);if(y)save('ytplan',Object.assign({},y,{done:true,doneAt:Date.now()}))};
 A.ytUndo=el=>{const y=get('ytplan',el.dataset.id);if(y)confirmBox('Tanda YT Shorts BELUM post?',()=>save('ytplan',Object.assign({},y,{done:false,doneAt:0})),'Ya, belum post')};
@@ -179,7 +182,7 @@ const rpAskGet=()=>{const a=rpAskRaw();return a?a.key:''};
 const rpAskFor=(x,r)=>{const a=rpAskRaw();return !!a&&a.key===x&&a.sig===rpSig(r)};
 function rpAskSet(key,r){try{if(key)localStorage.setItem('rpAsk',JSON.stringify({key,sig:r?rpSig(r):'',at:Date.now()}));else localStorage.removeItem('rpAsk')}catch(e){}}
 function rpFind(tab,row){for(const g of parseSheet()||[])for(const r of g.rows)if(r.tab===tab&&r.row===row)return {g,r};return null}
-const rpCap=(h,pl)=>{if(pl==='yt')return ytCap(h.r);const c=capVariants(h.r.caption,h.g.shopee);return pl==='sv'?c.ig:c[pl]};
+const rpCap=(h,pl)=>{if(pl==='yt'){const y=ytOf(h.r);return y&&String(y.title||'').trim()?ytTitle(y):ytCap(h.r)}const c=capVariants(h.r.caption,h.g.shopee);return pl==='sv'?c.ig:c[pl]};
 const rpPlOf=i=>+i===YT_I?YT_P:RP_PL.find(z=>z[1]===+i);
 const rpPhone=()=>typeof trPhone==='function'&&trPhone();
 const rpLive=()=>typeof trLive==='function'&&trLive();
@@ -189,7 +192,7 @@ async function rpQueue(){if(rpRun||!rpPhone()||!rpLive())return;rpRun=1;
   try{for(let n=0;n<12&&RPQ.length;n++){const it=RPQ.shift();const q=RPV[it.key]||{};if(q.file||q.busy)continue;
       await trvGet(it.key,{drive:it.drive,file:it.name},{st:RPV,cn:'ready-vid',paint:rpPaint});trvShow()}
     /* buang simpanan video yang dah tiada dalam 00. SIAP POST (Settled = Drive dibuang) */
-    const sv=sheetView();if(sv&&sv.gf&&window.caches){const keep=new Set([...sv.gf.values()].flat().filter(f=>f.drive).map(f=>'/trv/'+encodeURIComponent(f.drive)));
+    const sv=sheetView();if(sv&&sv.gf&&window.caches){const keep=new Set([...sv.gf.values()].flat().filter(f=>f.drive).map(f=>f.drive).concat((S.ytplan||[]).filter(y=>y.en&&y.en.drive&&!y.done).map(y=>y.en.drive)).map(d=>'/trv/'+encodeURIComponent(d)));
       Object.keys(RPV).forEach(k=>{if(!RPV[k].busy&&!keep.has('/trv/'+encodeURIComponent(k.slice(3))))delete RPV[k]});
       const c=await caches.open('ready-vid');for(const rq of await c.keys()){if(!keep.has(new URL(rq.url).pathname))await c.delete(rq)}}}
   catch(e){}rpRun=0;if(RPQ.length)setTimeout(rpQueue,0)}
@@ -208,12 +211,12 @@ function rpMain(r,v,f,pl,i,lbl,x){const ph=rpPhone();
 function rpBlock(r,v,f){
   const y=ytDoc(f);const pls=rpPls(v.acc).concat(y?[YT_P]:[]);
   return `<div class="rpg">${pls.map(([pl,i,lbl])=>{const x=r.tab+'|'+r.row+'|'+i;const on=i===YT_I?!!y.done:!!r.sched[i];
-    const when=i===YT_I&&y.date?`<div class="rpyt">${on?'YT Shorts dah dijadualkan':'Schedule dalam YouTube: <b>'+esc(ytWhen(y))+'</b>'}</div>`:'';
+    const when=i===YT_I&&y.date?`<div class="rpyt">${y.en&&y.en.drive?'English · ':''}${on?'YT Shorts dah dijadualkan':'Schedule dalam YouTube: <b>'+esc(ytWhen(y))+'</b>'}</div>`:'';
     const cap=`<button type="button" class="rps" data-act="cap" data-x="${r.tab}|${r.row}|${pl}">Copy caption</button>`;
     if(i!==YT_I&&!on&&!plOk(r,i,v.acc))return `<button type="button" class="rpb ${pl} lock" data-act="plLock" data-x="${sellOf(r,v.acc)}">Post ke ${lbl}</button>${cap}<span></span>`;
     const q=!on&&rpAskFor(x,r)?`<div class="rpask" role="group" aria-label="Dah post ke ${lbl}?"><b>Dah post ke ${lbl}?</b><button type="button" class="rps y" data-act="rpYes" data-x="${esc(x)}">✓ Dah</button><button type="button" class="rps" data-act="rpNo">Belum</button><button type="button" class="rpl" data-act="cap" data-x="${r.tab}|${r.row}|${pl}">Copy caption again</button></div>`:'';
     if(on)return q+`<button type="button" class="rpb ${pl} on" data-act="rpUndo" data-x="${esc(x)}" aria-pressed="true" aria-label="${lbl} dah post. Tekan untuk batal">✓ ${lbl} dah post</button>${cap}<span></span>`+when;
-    return q+rpMain(r,v,f,pl,i,lbl,x)+cap+`<button type="button" class="rps" data-act="rpYes" data-x="${esc(x)}">✓ Dah post</button>`+when}).join('')}</div>`}
+    return q+rpMain(r,v,i===YT_I?ytFile(y,f):f,pl,i,lbl,x)+cap+`<button type="button" class="rps" data-act="rpYes" data-x="${esc(x)}">✓ Dah post</button>`+when}).join('')}</div>`}
 /* tekan = salin caption + helaian kongsi DALAM ketikan yang sama (tiada await sebelum share, macam A.trIg) */
 A.rpPost=async el=>{const x=el.dataset.x,q=RPV[el.dataset.k];if(!q||!q.file){render(true);return}
   const [tab,row,i]=x.split('|');const h=rpFind(tab,+row);const p=rpPlOf(i);if(!h||!p)return;
