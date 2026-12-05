@@ -122,6 +122,19 @@ def make_frames(sheet, W, kind, d, jitter=0.0):
     src = src_long(d) if kind == "long" else src_short(d)
     if not src:
         raise RuntimeError("Video not found on the Mac mini" + (" (put your CapCut export in the clips folder)" if kind == "long" else ""))
+    try:   # fail iCloud belum dimuat turun ("Resource deadlock avoided"): minta muat turun dulu
+        with open(src, "rb") as fh:
+            fh.read(1)
+    except OSError:
+        subprocess.run(["brctl", "download", src], timeout=60)
+        for _ in range(90):
+            time.sleep(2)
+            try:
+                with open(src, "rb") as fh:
+                    fh.read(1)
+                break
+            except OSError:
+                pass
     k = key_of(kind, id_)
     out = os.path.join(LOCAL, k)
     new = out + ".new"
