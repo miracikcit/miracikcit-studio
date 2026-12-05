@@ -119,6 +119,8 @@ def _trash_all(key, files):
     gone = []
     # 3 Dis: semak semua salinan sebelum pindah satu pun ke Trash.
     for rel, size, _ in files:
+        if not icloud_local.ensure_local(os.path.join(root, rel)):   # 5 Dis: fail dalam iCloud dimuat turun dulu
+            raise OSError("fail masih dalam iCloud, belum dimuat turun: " + rel)
         if not _same_file(os.path.join(root, rel), _dst(key, rel), size):
             _copy(os.path.join(root, rel), _dst(key, rel))   # 3 Dis: isi lain sama saiz = salin semula sekali
             if not _same_file(os.path.join(root, rel), _dst(key, rel), size):
