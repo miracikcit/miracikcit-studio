@@ -20,6 +20,8 @@ function todoList(){const td=ymd(new Date()),L=[];
   try{if(typeof ytNeedOk==='function'){const W=ytNeedOk();if(W.length)add({k:'yt',t:'',title:'Check '+W.length+' YouTube Short'+(W.length>1?'s':''),sub:'approve before posting',done:false,go:'youtube',ids:['ytwait']})}}catch(e){}
   try{if(typeof ytDue==='function')ytDue().forEach(y=>add({k:'yt',t:y.time||'',title:'YouTube Short · '+ytName(y.id),sub:(ytEn(y)?'English':'Malay')+(y.date<td?' · tertunggak':''),done:!!y.done,
       go:'ready',ids:['yttoday']}))}catch(e){}
+  /* 2c. Video AI (5 Dis 2026): Flow 6:10 + MuseTalk malam mesti ada kerja setiap hari */
+  try{if(typeof aiTodo==='function')aiTodo().forEach(o=>add(o))}catch(e){}
   /* 3. Posting gambar (Photo Editor) hari ni */
   try{if(typeof ppPlanC==='function')ppPlanC().filter(o=>o.date===td||(o.date&&o.date<td&&o.st!=='done')).forEach(o=>{const rows=(o.u&&o.u.rows)||[];const done=ppDone(o.u||{});
     add({k:'photo',t:o.time||'',title:'Post gambar '+ppNo(o.p)+' · '+(o.p.title||'Posting gambar'),sub:done?'semua platform':[...new Set(rows.filter(r=>!r.ok).map(r=>PP_L[r.p]))].join(' + '),done,
@@ -41,7 +43,7 @@ function todoList(){const td=ymd(new Date()),L=[];
   /* susunan: posting hari ni ikut masa dulu (Mira: "publish video hari ni"), kemudian shoot / deadline (lewat dulu), yang siap di bawah */
   const ord=o=>(o.done?'2':/reel|trial|photo/.test(o.k)?'0':'1')+(o.late?'0':'1')+(o.t||'99:99');
   return L.sort((a,b)=>ord(a).localeCompare(ord(b)))}
-const TODO_IC={reel:'Reels',trial:'Trial IG',yt:'YouTube',photo:'Gambar',shoot:'Shoot',proj:'Deadline'};
+const TODO_IC={reel:'Reels',trial:'Trial IG',yt:'YouTube',photo:'Gambar',shoot:'Shoot',proj:'Deadline',ai:'Video AI'};
 function todoOpen(){if(ui.todoOpen==null){try{ui.todoOpen=localStorage.getItem('ms:todoOpen')==='1'}catch(e){ui.todoOpen=false}}return ui.todoOpen}
 function todoHome(){let L=[];try{L=todoList()}catch(e){}const n=L.filter(o=>!o.done).length,open=todoOpen(),D=new Date();
   const hd=`<button type="button" class="tdhd" data-act="todoTog" aria-expanded="${open}" aria-controls="tdpad"><b class="tdn${n?'':' zero'}">${n}</b>
@@ -61,6 +63,7 @@ A.todoGo=el=>{const o=(ui.todoL||[])[+el.dataset.id];if(!o)return;
   if(o.go==='links'){ui.prMain='job';ui.prSeg='all';if(ui.q)ui.q.pr='';try{localStorage.setItem('ms:prMain','job')}catch(e){}}
   if(o.go==='youtube')ui.ytSeg='shorts';
   if(o.go==='to-shoot'){ui.shootTab=o.tab||'job';ui.creF='all';try{localStorage.setItem('ms:shootTab',ui.shootTab)}catch(e){}}
+  if(o.pre){o.pre();if(o.k==='ai'){if(location.hash.replace('#','')===o.go)render(true);else go(o.go);window.scrollTo(0,0);return}}
   const find=()=>{for(const id of o.ids){const c=document.getElementById(id);if(c)return c}return null};
   /* tab To Publish melukis semula selepas data sampai (kad beralih / tatal lancar terhenti): semak 5 kali, tatal semula kalau kad belum di skrin */
   const keep=n=>setTimeout(()=>{const c=find();if(!c)return;const r=c.getBoundingClientRect();

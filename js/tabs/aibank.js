@@ -110,3 +110,19 @@ let bkVidEl=null;
 .bk-dots.big span i{width:8px;height:8px;border-radius:50%;background:rgba(127,127,127,.4)}.bk-dots.big .ok i{background:var(--ok)}.bk-dots.big .run i{background:#5E7F6E}.bk-dots.big .you i{background:#d1495b}.bk-dots.big .you{font-weight:600}
 .bk-fl{font-size:10px;padding:1px 6px;border-radius:999px;background:#5E7F6E;color:#fff;vertical-align:middle}
 .bk-note{width:100%}`;document.head.appendChild(st)}
+/* To Do Home (5 Dis 2026, Mira): "jangan bagi aku bazir satu hari tanpa Flow atau Muse". Kerja Mira untuk Video AI hari ni.
+   Pemerhati Mac mini (bulk.py watch) tulis aibank/_hb {at} setiap 10 min; lebih 30 min = mati. */
+function aiTodo(){const L=[],add=(title,sub,pre,late)=>L.push({k:'ai',title,sub,late:!!late,go:'aied',ids:['bk-top'],pre});
+  const hb=get('aibank','_hb');if(!hb||Date.now()-(hb.at||0)>30*60e3)add('Pemerhati Video AI berhenti','Beritahu Claude "hidupkan pemerhati AI": Flow & MuseTalk tak jalan',()=>{aiUi().tab='track'},true);
+  const P=bkList();if(!P.length)return L;
+  const sbOk=d=>(get('aisel',d.id)||{}).status==='lulus'||((d.tr||{}).sb||{}).st==='lulus';
+  P.forEach(d=>{const f=(d.tr||{}).flow||{};if(f.st==='gagal')add('Flow gagal · '+d.name,(f.err||'').slice(0,80)+' · beritahu Claude',()=>{const u=aiUi();u.tab='track'},true)});
+  const q=P.filter(d=>bkOk(d).length>=3&&((d.tr||{}).flow||{}).st!=='siap');
+  if(!q.length)add('Tanda 3 gambar ✓ satu produk','Flow esok 6:10 pagi tiada kerja',()=>{const u=aiUi();u.tab='bank';u.bk=''});
+  const wait=P.filter(d=>((d.tr||{}).sb||{}).st==='tunggu'&&!sbOk(d));
+  wait.forEach(d=>add('Luluskan storyboard · '+d.name,'MuseTalk jalan malam ni lepas lulus',()=>{const u=aiUi();u.tab='';u.open=d.id}));
+  const need=P.filter(d=>((d.tr||{}).flow||{}).st==='siap'&&!((d.tr||{}).sb||{}).st&&!bkSel(d.id).sbreq);
+  need.forEach(d=>add('Tekan Buat storyboard · '+d.name,'Klip Flow dah siap',()=>{const u=aiUi();u.tab='bank';u.bk=d.id}));
+  const muse=P.filter(d=>sbOk(d)&&((d.tr||{}).muse||{}).st!=='siap');
+  if(!muse.length&&!wait.length&&!need.length)add('MuseTalk malam ni tiada kerja','Luluskan storyboard satu produk',()=>{const u=aiUi();u.tab='track'});
+  return L}
