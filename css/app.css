@@ -1606,3 +1606,10 @@ button.cp-agenda-label{background:none;border:0;color:inherit;font:inherit;paddi
 .ytone{margin:6px 2px 0;font-size:11px}
 .ytstyle{margin:12px 4px 0}
 .ytxtra{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 4px}
+/* 6 Dis 2026: Shoot › AI (segmen ketiga), hijau AI */
+.seg button.sh-aiseg.on{background:#5E7F6E}
+.sh-ainote{margin:0 0 10px}
+/* 6 Dis 2026: To Publish › kotak Video AI (hijau AI, bukan ungu Trial) */
+.tp-ai{margin-top:18px;padding:12px;border-radius:18px;box-shadow:0 0 0 1.5px #5E7F6E inset;background:rgba(94,127,110,.07)}
+.tp-ai .tpday{color:#5E7F6E;margin:0 0 4px}.tp-ai>.meta{margin:0 0 10px}
+.seg:has(.sh-aiseg) button{min-height:44px}

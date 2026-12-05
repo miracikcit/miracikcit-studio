@@ -13,7 +13,8 @@ V.ready=()=>{const sv=sheetView();const items=appReady(sv);
   const fresh=freshFinals().map(f=>({f,g:matchFile(f.name,sv.groups)}));
   /* 25 Nov (Mira): rupa baru. Tajuk nombor + kalendar mini + cip + jadual dua akaun (jadual.js), kemudian kad posting padat. */
   const allG=sv.groups||parseSheet()||[];
-  return `<div class="tp">`+tpTop(plan,allG,sv.ready,fresh.length)+sheetNote()+(typeof ytToday==='function'?ytToday(sv):'')+prodBox()+tpSched(plan,allG)+freshStrip(fresh)+lsChoice()+`<p class="tpday" style="margin-top:14px">Posting cards</p><div class="list">${groups.map(({g,rows})=>{
+  /* 6 Dis 2026 (Mira): video AI kumpulan sendiri, kotak hijau berasingan di bawah kad biasa */
+  const tpCard=({g,rows})=>{
     const sug=!g.shopee&&S.items.find(it=>it.shopee&&nrm(g.name).startsWith(nrm(it.title).slice(0,8)));
     const isNew=fresh.some(x=>x.g===g);
     return `<div class="card glass tpc" id="rg-${g.tab}-${g.start}"${isNew?' style="box-shadow:0 0 0 1.5px var(--ok) inset"':''}><div class="rowh"><div><h3 style="font-size:14px">${isNew?'<span class="pill" style="--pc:var(--ok);margin-right:6px">New</span>':''}${esc(g.name)}</h3><div class="meta">${g.tab==='PRODUCTS'?'No. '+esc(g.no)+' · ':''}${rows.length} video${rows.length>1?'s':''} waiting</div></div>
@@ -23,7 +24,9 @@ V.ready=()=>{const sv=sheetView();const items=appReady(sv);
       const late=!exc&&v.date&&v.status!=='Scheduled'&&!r.sched.some(Boolean)&&dayDiff(ymd(new Date()),v.date)<=3;const f=rowFile(r,sv);return `<div class="vid" id="rv-${r.tab}-${r.row}">
       <div class="rowh" style="align-items:center;gap:6px"><div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0">${tpLine(k,v,late)}${exc?'':tpMoved(r,v)}<i class="tpbr"></i>${exc||!v.acc?'':tpWho(v.acc)}${exc?'':sellChip(r,v)}${chk(exc,'schExc',k,'Excluded')}${r.group&&r.group.shopee?`<button type="button" class="btn sm shopee tpsl" data-act="copy" data-x="${esc(r.group.shopee)}">Link Shopee</button>`:''}${f&&!f.drive?dlBtn(f,rm.downloaded,rmKey(r),'dl'):''}</div><div class="tptop">${f?(f.drive?vidBtn(f,rm.downloaded,rmKey(r)):''):`<button type="button" class="tpvb off" data-act="rowFileMissing" aria-label="Fail belum ada">❌</button>`}</div></div>
       <div class="tptitle">${r.vid?'VID '+esc(r.vid)+' · ':''}${esc(noEmoji(String(r.caption).split('\n')[0]))}${done?` <span class="pill">Semua dah post</span>`:''}</div>
-      ${rpBlock(r,v,f)}</div>`}).join('')}</div>`}).join('')||(items.length?'':`<div class="empty">All videos settled.</div>`)}</div>
+      ${rpBlock(r,v,f)}</div>`}).join('')}</div>`};
+  const aiG=groups.filter(x=>x.rows.length&&x.rows.every(({r})=>isAiRow(r))),nG=groups.filter(x=>!aiG.includes(x)).map(tpCard).join('');
+  return `<div class="tp">`+tpTop(plan,allG,sv.ready,fresh.length)+sheetNote()+(typeof ytToday==='function'?ytToday(sv):'')+prodBox()+tpSched(plan,allG)+freshStrip(fresh)+lsChoice()+`<p class="tpday" style="margin-top:14px">Posting cards</p><div class="list">${nG||(items.length||aiG.length?'':`<div class="empty">All videos settled.</div>`)}</div>${aiG.length?`<div class="tp-ai"><p class="tpday">Video AI · @miracikcitjuga + @abangwah · ${aiG.length}</p><p class="meta">Video AI tak pernah ke @miracikcit. Jadual auto letak di slot @miracikcitjuga sahaja.</p><div class="list">${aiG.map(tpCard).join('')}</div></div>`:''}
   ${trCards()}${itemReady(items)}
   ${sv.unmatched.length?`<p class="eyebrow" style="margin-top:22px">Ada dalam folder, tiada dalam sheet · ${sv.unmatched.length}</p><div class="list">${sv.unmatched.map(f=>`<div class="card glass"><div class="rowh"><div><h3>${esc(f.name.replace(/\.(mp4|mov|m4v)$/i,'').replace(/_FINAL$/i,'').replace(/[_-]+/g,' '))}</h3><div class="meta">${esc(f.name)}</div></div><button class="btn sm" data-act="filePub" data-x="${esc(f.name)}">${IC.check}Published</button></div>${trk(deadline(f.mtime,7),'Publish dalam 1 minggu')}</div>`).join('')}</div>`:''}
 </div>`};

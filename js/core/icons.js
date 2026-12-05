@@ -41,7 +41,7 @@ const navLabel=l=>l.replace('Ready to Publish','Ready').replace('Confirmed Proje
 const TAB=Object.fromEntries(TABS_.map(t=>[t.k,t]));
 const STAGE_TAB={ideas:'ideas',toshoot:'to-shoot',shot:'shot',toedit:'to-edit',ready:'ready',published:'published'};
 const FCOL={'01':'#9A4F5D','02':'#9C6396','03':'#5A8FB5','04':'#CF8A55','05':'#5E8C6A'};
-const FOLDERS=['01. HARD SELL','02. SOFT SELL VO','03. VLOG & RUMAH','04. MASAK','05. CREATIVE'];   /* 5 Dis 2026 (Mira): 05. CREATIVE = video bukan Hard Sell */   /* 29 Nov 2026: 17 folder jadi 5 */
+const FOLDERS=['01. HARD SELL','02. SOFT SELL VO','03. VLOG & RUMAH','04. MASAK','05. CREATIVE'];   /* 6 Dis 2026: 06. AI sengaja TIADA di sini (video AI tak di-shoot; projek dibuat skrip AI) */   /* 5 Dis 2026 (Mira): 05. CREATIVE = video bukan Hard Sell */   /* 29 Nov 2026: 17 folder jadi 5 */
 const ACCOUNTS=['miracikcit','miracikcitjuga','bondamiracikcit'];
 const ACC_COL={miracikcit:'#9A4F5D',miracikcitjuga:'#5A7FA8',bondamiracikcit:'#B98A2E'};
 const accSel=(attrs,val,ph)=>`<select class="inp acc" style="--ac:${ACC_COL[val]||'transparent'}" ${attrs}><option value="">${ph||'Pilih akaun'}</option>${ACCOUNTS.concat(val&&!ACCOUNTS.includes(val)?[val]:[]).map(a=>`<option ${val===a?'selected':''}>${esc(a)}</option>`).join('')}</select>`;

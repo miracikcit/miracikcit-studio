@@ -2,11 +2,18 @@
 /* 2026-11-23 (Mira): Shoot ada dua tab: Jobs (paid / sample) dan Creative (idea + creative nak shoot). Setiap kad ada butang Edit. */
 const isJob=it=>it.kind?it.kind==='job':!!(it.sample||it.productId||it.brand||it.paid);
 const jobPill=it=>it.sample?`<span class="pill" style="--pc:#5A8FB5">Sample</span>`:it.paid?`<span class="pill" style="--pc:#3E8E5A">Paid${it.paid>0&&it.paid!==true?' RM '+esc(String(it.paid)):''}</span>`:`<span class="pill" style="--pc:#999">Tanpa bayaran</span>`;
-const kindSeg=(k,nj,nc,act)=>`<div class="seg" style="margin-bottom:12px"><button type="button" class="${k==='job'?'on':''}" data-act="${act}" data-id="job">Jobs · ${nj}</button><button type="button" class="${k==='creative'?'on':''}" data-act="${act}" data-id="creative">Creative · ${nc}</button></div>`;
+/* 6 Dis 2026 (Mira: "AI aku nak ada kumpulan shoot sendiri, tak nak campur Jobs dan creative"): segmen ketiga AI = Tracker AI EDITOR
+   (AI tak di-shoot: Gambar → Flow → Storyboard → MuseTalk → Draf). Tekan baris = terus ke produk tu dalam AI EDITOR. */
+const aiShootN=()=>typeof bkList==='function'?bkList().length:0;
+const kindSeg=(k,nj,nc,act)=>`<div class="seg" style="margin-bottom:12px"><button type="button" class="${k==='job'?'on':''}" data-act="${act}" data-id="job">Jobs · ${nj}</button><button type="button" class="${k==='creative'?'on':''}" data-act="${act}" data-id="creative">Creative · ${nc}</button>${act==='shootTab'?`<button type="button" class="${k==='ai'?'on':''} sh-aiseg" data-act="${act}" data-id="ai">AI · ${aiShootN()}</button>`:''}</div>`;
+function aiShoot(){const h=typeof bkTracker==='function'?bkTracker().replace(/data-act="bkOpen"/g,'data-act="shAiOpen"'):'<div class="empty">Belum ada produk AI.</div>';
+  return `<p class="meta sh-ainote">Video AI tak perlu shoot. Setiap produk: Gambar → Flow → Storyboard → MuseTalk → Draf. Post di @miracikcitjuga dan @abangwah sahaja.</p>${h}`}
+A.shAiOpen=el=>{const u=aiUi();u.tab='track';u.bk=el.dataset.id;go('aied');window.scrollTo(0,0)};
 A.shootTab=el=>{ui.shootTab=el.dataset.id;try{localStorage.setItem('ms:shootTab',ui.shootTab)}catch(e){}render(true)};
 V['to-shoot']=()=>{if(!ui.shootTab){try{ui.shootTab=localStorage.getItem('ms:shootTab')||'job'}catch(e){ui.shootTab='job'}}
   const key=it=>it.sample?it.sample.postBy:String(it.shootDate||'9');const all=byStage('toshoot').sort((a,b)=>key(a).localeCompare(key(b)));
   const jobs=all.filter(isJob),cre=all.filter(it=>!isJob(it)),ideas=byStage('ideas');
+  if(ui.shootTab==='ai')return head('Video AI',`<button class="btn sm solid tab" data-act="go" data-id="aied">Buka AI EDITOR</button>`)+kindSeg('ai',jobs.length,cre.length+ideas.length,'shootTab')+aiShoot();
   if(ui.shootTab==='creative')return head('Idea dan video creative',`<button class="btn sm solid tab" data-act="tsNew">${IC.plus}Tambah creative</button>`)+kindSeg('creative',jobs.length,cre.length+ideas.length,'shootTab')+airHome()+creList(cre,ideas);
   const list=jobs;
   return head('Paid job dan sample',`<button class="btn sm" data-act="go" data-id="kalendar">${IC.kalendar}Kalendar</button><button class="btn sm solid tab" data-act="smpAdd">${IC.plus}Tambah sample</button>`)+kindSeg('job',jobs.length,cre.length+ideas.length,'shootTab')+airHome()+`<div class="list alt">${list.map(it=>{

@@ -13,7 +13,7 @@
   const IC = { search: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>', plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>', x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>',
     dots: '<svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="12" cy="19" r="1.2"/></svg>', cut: '<svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><path d="M8.2 7.5 20 18M8.2 16.5 20 6"/></svg>', play: '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l10-6.5z"/></svg>' };
   const MAXMB = 500;
-  const T = { edpwa: [], tracker: [], items: [], view: (() => { try { return ({ sb: 'sb', ft: 'ft' })[localStorage.getItem('edView')] || 'vid'; } catch (e) { return 'vid'; } })(), toedit: null, F: 'all', q: '', qOpen: false, nw: null, menu: null, wait: [], loaded: false };
+  const T = { edpwa: [], tracker: [], items: [], view: (() => { try { return ({ sb: 'sb', ft: 'ft' })[localStorage.getItem('edView')] || 'vid'; } catch (e) { return 'vid'; } })(), toedit: null, F: 'all', G: (() => { try { return ({ job: 'job', cre: 'cre', ai: 'ai' })[localStorage.getItem('edGrp')] || 'all'; } catch (e) { return 'all'; } })(), q: '', qOpen: false, nw: null, menu: null, wait: [], loaded: false };
   let root, pick, pending = false, toastEl, toastH;
   const A = {};
 
@@ -21,6 +21,11 @@
 
   /* ---- data ---- */
   const trackOf = pw => { const n = nrm(pw.title || ''); const d = String(pw.dir || '').toLowerCase(); return T.tracker.find(e => (e.folder && d.includes(String(e.folder).toLowerCase())) || (n.length >= 4 && nrm(e.name || '').length >= 4 && (n.includes(nrm(e.name)) || nrm(e.name).includes(n)))) || null; };
+  /* 6 Dis 2026: kumpulan setiap video (Jobs / Creative / AI), ikut folder utama projek */
+  const grpOf = it => { const d = String((it.pw && it.pw.dir) || '') + ' ' + String((it.e && it.e.folder) || ''), n = String(it.name || '');
+    if (/(^|\/|\s)06\. AI(\/|$|\s)/.test(d) || /^(edit\s+)?ai\s/i.test(n)) return 'ai';
+    if (/(^|\/|\s)0[12]\. (HARD SELL|SOFT SELL)/i.test(d)) return 'job';
+    return 'cre'; };
   function items() {
     /* 1 Dis 2026 (Mira: "clearkan segala drafts yang dah render di editor setiap kali, jangan tinggalkan dalam editor"): video yang final dah siap terus keluar dari senarai
        (dulu hanya selepas published). Projek tak dipadam: link ?v=<id> dan kad Render masih buka. */
@@ -64,7 +69,7 @@
   A.xNo = async el => { const k = el.dataset.k, x = (T.extra || {}).items || {}, keep = x[k]; if (!keep) return; delete x[k]; render(true);
     try { await studioCall('job_add', { type: 'air_wait', input: { extra: k, drop: true } }); toast('Okay, footage kekal dalam folder sahaja'); } catch (err) { x[k] = keep; render(true); toast('Mac mini tak jawab'); } };
   function card(it) { const s = stat(it), ok = ready(it), tag = ok ? 'a' : 'div', href = ok ? ` href="./?v=${encodeURIComponent(it.pw.id)}"` : '';
-    return `<div class="el-card"><${tag} class="lk"${href}>${thumb(it)}<span class="el-pill" style="${s.c ? `--pc:${s.c}` : ''}">${esc(s.t)}</span></span><div class="bd"><h4>${esc(it.name)}</h4>${s.pct ? `<div class="el-bar"><i style="width:${Math.min(100, s.pct)}%"></i></div>` : ''}<span class="el-meta">${esc(s.sub || (it.at ? ago(it.at) : ''))}</span></div></${tag}>${xtra(it)}${it.k[0] === 'w' ? '' : `<button class="el-dots" data-act="menu" data-k="${esc(it.k)}" aria-label="Lagi untuk ${esc(it.name)}">${IC.dots}</button>`}</div>`; }
+    return `<div class="el-card"><${tag} class="lk"${href}>${thumb(it)}<span class="el-pill" style="${s.c ? `--pc:${s.c}` : ''}">${esc(s.t)}</span></span><div class="bd"><h4>${grpOf(it) === 'ai' ? '<span class="el-ai">AI</span>' : ''}${esc(it.name)}</h4>${s.pct ? `<div class="el-bar"><i style="width:${Math.min(100, s.pct)}%"></i></div>` : ''}<span class="el-meta">${esc(s.sub || (it.at ? ago(it.at) : ''))}</span></div></${tag}>${xtra(it)}${it.k[0] === 'w' ? '' : `<button class="el-dots" data-act="menu" data-k="${esc(it.k)}" aria-label="Lagi untuk ${esc(it.name)}">${IC.dots}</button>`}</div>`; }
   function sheetNew() { const n = T.nw, up = n.up, mb = f => f.size >= 1048576 ? Math.round(f.size / 1048576) + ' MB' : Math.max(1, Math.round(f.size / 1024)) + ' KB';
     const st = ((T.toedit || {}).stages) || [], opts = n.src === 'mac' ? st.flatMap(s => (s.items || []).filter(i => i.clips > 0).map(i => `<option value="${esc(s.name + '|' + i.name)}"${n.f === s.name + '|' + i.name ? ' selected' : ''}>${esc(s.name.replace(/^\d+\.\s*/, ''))} / ${esc(i.name)} (${i.clips} klip)</option>`)).join('') : '';
     const body = n.src === 'phone' ? (n.files.length ? `<div class="el-picks">${n.files.map((f, i) => `<div class="el-pk"><video src="${n.urls[i]}#t=0.1" muted playsinline preload="metadata"></video><span class="sz">${mb(f)}</span>${up ? '' : `<button class="rm" data-act="nwRm" data-i="${i}" aria-label="Buang ${esc(f.name)}">${IC.x}</button>`}</div>`).join('')}${up ? '' : `<button class="el-add" data-act="nwPick" aria-label="Tambah video lagi">${IC.plus}</button>`}</div>`
@@ -88,7 +93,8 @@
   /* 1 Dis 2026 (Mira): status render yang sedang berjalan di atas halaman utama (final + draf). Data edpwa/<id> finPct/finStep/finStatus (worker _fin).
      Siap / gagal kekal 30 minit supaya Mira nampak hasilnya. Tekan kad = buka tab Siap video tu. */
   function runs() { const now = Date.now(), out = [];
-    (T.edpwa || []).forEach(d => { if (!d || d.hidden) return; const nm = String(d.title || d.id).replace(/^Edit\s+/i, '').split(' · ')[0];
+    (T.edpwa || []).forEach(d => { if (!d || d.hidden) return; if (T.G !== 'all' && grpOf({ pw: d, e: trackOf(d), name: String(d.title || '').replace(/^Edit\s+/i, '') }) !== T.G) return;   /* 6 Dis: ikut kumpulan dipilih */
+      const nm = String(d.title || d.id).replace(/^Edit\s+/i, '').split(' · ')[0];
       if (d.finAt) { const st = d.finStatus, run = st === 'proses' && now - d.finAt < 90 * 6e4, rec = (st === 'siap' || st === 'error') && now - (d.updated || d.finAt) < 30 * 6e4;
         if (run || rec || (st === 'proses' && now - d.finAt < 3 * 3600e3)) out.push({ id: d.id, nm, k: 'Final', st: run ? 'run' : st === 'siap' ? 'ok' : 'bad', pct: Math.max(0, Math.min(100, +d.finPct || 0)), step: st === 'proses' && !run ? 'Tiada berita lebih 90 minit. Semak Mac mini.' : d.finStep || '', at: d.finAt }); }
       const dr = d.draft; if (dr && dr.at && now - dr.at < 30 * 6e4 && dr.status !== 'sedia' && dr.status !== 'error') out.push({ id: d.id, nm, k: 'Draf', st: 'run', pct: Math.max(0, Math.min(100, +dr.pct || 0)), step: dr.msg || 'Mac mini sedang render draf', at: dr.at }); });
@@ -123,7 +129,11 @@
     if (window.EdSb && EdSb.route()) { const y0 = scrollY; root.innerHTML = EdSb.view(); if (window.EdAnim) EdAnim.after(root); scrollTo(0, y0); return; }
     if (window.EdFt && EdFt.route()) { const y0 = scrollY; root.innerHTML = EdFt.view(); scrollTo(0, y0); return; }   /* 1 Dis: tapis footage (ed-ft.js) */
     const all = items(), sets = { all, own: all.filter(it => it.own), claude: all.filter(it => !it.own) }, F = T.F, q = T.q.trim();
-    const cont = null, list = all;   /* 5 Dis 2026 (Mira): Sambung edit + cip penapis dibuang */
+    /* 6 Dis 2026 (Mira: "AI aku nak ada kumpulan sendiri, tak nak campur Jobs dan creative"): satu jalur kumpulan Semua / Jobs / Creative / AI.
+       AI = folder 06. AI (atau nama mula "AI "), Jobs = 01. HARD SELL / 02. SOFT SELL VO, selebihnya Creative. Pilihan kekal (localStorage edGrp). */
+    const G = T.G, cnt = k => all.filter(it => grpOf(it) === k).length;
+    const cont = null, list = G === 'all' ? all : all.filter(it => grpOf(it) === G);   /* 5 Dis 2026 (Mira): Sambung edit + cip penapis dibuang */
+    const grpBar = `<div class="el-grp" role="tablist" aria-label="Kumpulan">${[['all', 'Semua', all.length], ['job', 'Jobs', cnt('job')], ['cre', 'Creative', cnt('cre')], ['ai', 'AI', cnt('ai')]].map(([k, l, n]) => `<button role="tab" class="g-${k}" data-act="grp" data-g="${k}" aria-selected="${G === k}">${l}<i>${n}</i></button>`).join('')}</div>`;
     const chip = (k, l, n) => `<button class="el-chip" data-act="filt" data-f="${k}" aria-pressed="${F === k}">${l}<i>${n}</i></button>`;
     const y = scrollY;
     root.innerHTML = `<div class="edlist">
@@ -131,10 +141,10 @@
       ${T.qOpen || q ? `<div class="el-search">${IC.search}<input class="inp" id="elQ" value="${esc(T.q)}" placeholder="Cari video" autocomplete="off"></div>` : ''}
       ${dueBox()}
       <div class="el-tabs2 t3" role="tablist" aria-label="Senarai"><button role="tab" data-act="view" data-v="vid" aria-selected="${T.view !== 'sb' && T.view !== 'ft'}">Video<i>${all.length}</i></button><button role="tab" data-act="view" data-v="sb" aria-selected="${T.view === 'sb'}">Storyboard<i>${window.EdSb ? EdSb.count() : 0}</i></button><button role="tab" data-act="view" data-v="ft" aria-selected="${T.view === 'ft'}">Footage<i>${window.EdFt ? EdFt.count() : 0}</i></button></div>
-      ${T.view === 'ft' ? `${window.EdFt ? EdFt.section() : ''}` : T.view === 'sb' ? `${window.EdSb ? EdSb.section() : ''}` : `${runBox()}${window.EdAnim ? EdAnim.listBox() : ''}
+      ${T.view === 'ft' ? `${window.EdFt ? EdFt.section() : ''}` : T.view === 'sb' ? `${window.EdSb ? EdSb.section() : ''}` : `${grpBar}${runBox()}${window.EdAnim ? EdAnim.listBox() : ''}
       ${cont ? `<p class="el-eye">Sambung edit</p><div class="el-cont">${thumb(cont)}</span><div class="inf"><h3>${esc(cont.name)}</h3><span class="el-meta">${esc([cont.e && cont.e.style, cont.at ? 'diedit ' + ago(cont.at) : ''].filter(Boolean).join(' · '))}</span>
         <div class="el-btns"><a class="el-btn go" href="./?v=${encodeURIComponent(cont.pw.id)}">${IC.cut}Buka editor</a>${draftUrl(cont) ? `<a class="el-btn" href="${draftUrl(cont)}" target="_blank" rel="noopener">${IC.play}Draf</a>` : ''}<button class="el-btn" data-act="menu" data-k="${esc(cont.k)}" aria-label="Lagi">${IC.dots}</button></div></div></div>${xtra(cont)}` : ''}
-      ${cont && list.length ? '<p class="el-eye">Semua video</p>' : ''}${list.length ? `<div class="el-grid">${list.map(card).join('')}</div>` : (cont ? '' : `<div class="el-empty">${!T.loaded ? 'Memuatkan video…' : q ? 'Tiada video sepadan dengan carian.' : 'Tiada video lagi.'}</div>`)}`}
+      ${cont && list.length ? '<p class="el-eye">Semua video</p>' : ''}${list.length ? `<div class="el-grid">${list.map(card).join('')}</div>` : (cont ? '' : `<div class="el-empty">${!T.loaded ? 'Memuatkan video…' : q ? 'Tiada video sepadan dengan carian.' : G !== 'all' ? 'Tiada video dalam kumpulan ni.' : 'Tiada video lagi.'}</div>`)}`}
       <p class="el-foot el-meta">App Editor berasingan dari Studio. Tukar antara dua app dengan app switcher.</p>
       ${T.nw ? sheetNew() : T.menu ? sheetMenu() : window.EdAnim && T.view !== 'sb' && T.view !== 'ft' ? EdAnim.sheet() : ''}</div>`;
     scrollTo(0, y); if (window.EdAnim) EdAnim.after(root);
@@ -145,6 +155,7 @@
   const keep = () => { if (T.nw && $('#enN')) T.nw.name = $('#enN').value; if (T.nw && $('#enF')) T.nw.f = $('#enF').value; };   /* 3 Dis (Codex): folder Mac mini yang dipilih kekal bila borang dilukis semula */
   const free = () => { if (T.nw) (T.nw.urls || []).forEach(u => { try { URL.revokeObjectURL(u); } catch (e) {} }); };
   A.filt = el => { T.F = el.dataset.f; render(true); };
+  A.grp = el => { T.G = ({ job: 'job', cre: 'cre', ai: 'ai' })[el.dataset.g] || 'all'; try { localStorage.setItem('edGrp', T.G); } catch (e) {} render(true); };
   A.view = el => { T.view = ({ sb: 'sb', ft: 'ft' })[el.dataset.v] || 'vid'; try { localStorage.setItem('edView', T.view); } catch (e) {} render(true); };
   A.dueAll = () => { T.dueAll = !T.dueAll; render(true); };
   A.search = () => { T.qOpen = !T.qOpen; if (!T.qOpen) T.q = ''; render(true); const i = $('#elQ'); if (i) i.focus(); };

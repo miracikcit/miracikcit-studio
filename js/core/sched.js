@@ -11,7 +11,9 @@ const SCHED_ACC=['miracikcit','miracikcitjuga'];
 const SCHED_DEF=[{t:'07:00',a:'miracikcit',k:'J'},{t:'08:00',a:'miracikcit',k:'C'},{t:'12:00',a:'miracikcit',k:'C'},{t:'16:00',a:'miracikcit',k:'J'},{t:'19:00',a:'miracikcit',k:'J'},
   {t:'07:00',a:'miracikcitjuga',k:'J'},{t:'12:00',a:'miracikcitjuga',k:'C'},{t:'16:00',a:'miracikcitjuga',k:'J'},{t:'19:00',a:'miracikcitjuga',k:'J'}];
 const MIX_GOAL={miracikcit:70,miracikcitjuga:30};   /* matlamat % Creative/Tips seminggu */
-const accDesig=r=>SCHED_ACC.includes(r.acc[0])?r.acc[0]:'';   /* akaun yang ditulis dalam Sheet (bukan pilihan auto) */
+/* 6 Dis 2026 (Mira): video AI TAK PERNAH ke @miracikcit. Kenal pasti: akaun Sheet ada abangwah (final AI tulis "miracikcitjuga + abangwah") atau nama produk mula "AI ". */
+const isAiRow=r=>!!r&&(/abangwah/i.test((r.acc||[]).join(' ')+' '+((r.sch||{}).acc||''))||/^AI\s/.test(String((r.group||{}).name||'')));
+const accDesig=r=>isAiRow(r)?'miracikcitjuga':SCHED_ACC.includes(r.acc[0])?r.acc[0]:'';   /* akaun yang ditulis dalam Sheet (bukan pilihan auto) */
 const SCHED_MIN_BATCH=3;   /* sekurang-kurangnya 3 video produk sama setiap akaun dalam satu batch */
 const schedSlots=()=>{const s=((S.settings||{}).sched||{}).slots;return (Array.isArray(s)&&s.length?s:SCHED_DEF).slice().sort((x,y)=>x.t.localeCompare(y.t))};
 const timeLbl=t=>{const m=String(t||'').match(/^(\d{1,2}):(\d{2})/);if(!m)return t||'';let h=+m[1];const ap=h>=12?'pm':'am';h=h%12||12;return h+(m[2]!=='00'?':'+m[2]:'')+ap};
@@ -36,6 +38,7 @@ function schedPlan(groups,now){now=now||new Date();const today=ymd(now),nowT=pad
     if(/^excluded$/i.test(st)){put(r,Object.assign(base(r),{date:'',time:'',status:'Excluded'}));return}
     /* 25 Nov (Mira): tarikh dah lepas dan belum settled = masuk semula barisan, dapat slot kosong seterusnya */
     if(s.date&&s.date<today&&!r.sched.some(Boolean)){moved.set(schKey(r),s.date);todo.push(r);return}
+    if(isAiRow(r)&&s.acc==='miracikcit'&&!schFixed(st)){todo.push(r);return}   /* 6 Dis: slot auto lama video AI di @miracikcit = cari slot @miracikcitjuga */
     if(s.date&&s.time&&(schFixed(st)||(/^auto$/i.test(st)&&later(s.date,s.time)))){put(r,Object.assign(base(r),{date:s.date,time:s.time,acc:s.acc,status:schFixed(st)?st.charAt(0).toUpperCase()+st.slice(1).toLowerCase():'Auto'}));return}
     todo.push(r)});
   /* barisan setiap produk */
@@ -53,7 +56,8 @@ function schedPlan(groups,now){now=now||new Date();const today=ymd(now),nowT=pad
       SCHED_ACC.forEach(a=>{if(!q.rows.length||prodDay.has(p+'|'+a+'|'+date))return;
         const free=x=>later(date,x.t)&&!occ.has(date+'|'+x.t+'|'+a);
         const s=sales[a].find(free)||(creQ.some(r=>!accDesig(r)||accDesig(r)===a)?null:cre.filter(x=>x.a===a).find(free));if(!s)return;
-        let i=q.rows.findIndex(r=>r.sch.acc===a||r.acc[0]===a);if(i<0)i=q.rows.findIndex(r=>!SCHED_ACC.includes(r.sch.acc)&&!SCHED_ACC.includes(r.acc[0]));if(i<0)i=0;
+        const okA=r=>a!=='miracikcit'||!isAiRow(r);if(!q.rows.some(okA))return;   /* AI: slot @miracikcitjuga sahaja */
+        let i=q.rows.findIndex(r=>okA(r)&&(r.sch.acc===a||r.acc[0]===a));if(i<0)i=q.rows.findIndex(r=>okA(r)&&!SCHED_ACC.includes(r.sch.acc)&&!SCHED_ACC.includes(r.acc[0]));if(i<0)i=q.rows.findIndex(okA);
         const r=q.rows.splice(i,1)[0];put(r,Object.assign(base(r),{date,time:s.t,acc:a,status:'Auto'}));q.started=true})}}
   return out}
 
@@ -66,7 +70,8 @@ function schedWarn(plan,groups,now){now=now||new Date();const today=ymd(now),slo
     days.push({date,empty,quota});if(!empty.length&&!gap)fullUntil=date;else gap=true}
   const soon=[...by.values()].filter(v=>v.status==='Auto'||v.status==='Tetap').filter(v=>dayDiff(today,v.date)<=3);
   const short=[];(groups||[]).filter(g=>g.tab==='PRODUCTS').forEach(g=>{const c={};g.rows.forEach(r=>{const v=plan.get(schKey(r));if(v&&v.status!=='Posted'&&v.status!=='Excluded'&&v.acc)c[v.acc]=(c[v.acc]||0)+1});
-    const n=Object.values(c).reduce((a,b)=>a+b,0);if(n&&SCHED_ACC.some(a=>(c[a]||0)<SCHED_MIN_BATCH))short.push({name:g.name,c})});
+    const n=Object.values(c).reduce((a,b)=>a+b,0);const accs=g.rows.length&&g.rows.every(isAiRow)?['miracikcitjuga']:SCHED_ACC;   /* 6 Dis: produk AI = @miracikcitjuga sahaja */
+    if(n&&accs.some(a=>(c[a]||0)<SCHED_MIN_BATCH))short.push({name:g.name,c})});
   return {days,fullUntil,soon,short}}
 
 /* 3 Dis: baca jadual terkini dan tulis baris yang berubah sahaja. */
