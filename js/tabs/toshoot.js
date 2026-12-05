@@ -78,8 +78,8 @@ function fuStat0(it){const u=(ui.fuUp||{})[it.id],d=get('footin',it.id);
   if(d&&d.air&&d.status==='sedia'&&(d.done||d.have)&&Date.now()-(d.at||0)<7*864e5)return `<div class="stbar" style="--c:var(--ok)"><div class="stt"><span>${IC.check} ${d.done?'Diterima · '+d.done+' fail':'Folder dikemas kini'}</span><span>${esc((d.folder||it.folder||'').replace(/^(\d+)\.\s*/,'$1 · ').replace('/',' › '))}</span></div></div>`+afrRec(it,d);
   if(d&&d.status==='error')return `<p class="meta" style="color:var(--bad);margin:6px 0 0">Upload footage gagal: ${esc(d.msg||'')}</p>`;
   return it.folder?`<p class="meta" style="margin:6px 0 0">📁 ${esc(it.folder.replace(/^(\d+)\.\s*/,'$1 · ').replace('/',' › '))}${d&&d.status==='sedia'&&Date.now()-(d.at||0)<864e5?` · ${d.done} video baru masuk`:''}</p>${sbtThs(d,'afr-ths')}`:''}
-/* 2026-11-25 (Mira): butang Footage (Jobs dan Creative) buka TIGA cara: upload dari iPhone, pilih folder sedia ada dalam
-   CLAUDE EDITS (paut sahaja), atau buat folder baru dalam folder utama (21, 22, 23...) terus dari phone. Semua 0 token. */
+/* 2026-11-25 (Mira): butang Footage (Jobs dan Creative). 5 Dis 2026 (Mira): tinggal DUA cara sahaja: AirDrop ke Mac mini dan
+   Pilih folder dari CLAUDE EDITS (paut sahaja). Upload dari iPhone dan Buat folder baru DIBUANG: jangan pulangkan. 0 token. */
 const fuSafe=t=>String(t||'Footage').replace(/[\\/:*?"<>|]+/g,' ').replace(/\s+/g,' ').trim().slice(0,60);
 function fuMains(){const st=(((S.sync.toedit||{}).stages)||[]).map(x=>x.name);const all=[...new Set(st.concat(FOLDERS))].filter(n=>/^0[1-9]\./.test(n));return all.sort((a,b)=>a.localeCompare(b))}
 const fuMainL=n=>{const m=String(n).match(/^(\d+)\.\s*(.*)$/);if(!m)return n;const t=m[2].replace(/^EDIT\b\s*/i,'').toLowerCase().replace(/(^|\s)([a-z])/g,(x,a,b)=>a+b.toUpperCase()).replace(/\bVo\b/g,'VO');return m[1]+' '+t};
@@ -94,21 +94,12 @@ function fuBody(){const u=ui.fu,it=get('items',u.id);if(!it)return '';
   const body=u.mode==='air'?`${T.stage?`<p class="meta">Masuk folder ${esc(fuMainL(T.stage))} › ${esc(T.name)}</p>`:`<p class="fulab">Folder utama</p><div class="fuchips">${fuMains().map(n=>`<button type="button" class="fuchip${u.main===n?' on':''}" data-act="fuMain" data-id="${esc(n)}">${esc(fuMainL(n))}</button>`).join('')}</div>`}
       ${pn?`<div class="btns fub"><button class="btn" data-act="fuAir" data-id="${it.id}" data-take="1">${IC.check}Masukkan ${pn} video yang dah sampai</button></div>`:''}
       <div class="btns fub"><button class="btn solid tab" data-act="fuAir" data-id="${it.id}">${IC.up}Buka Photos dan AirDrop</button></div>`
-    :u.mode==='up'?`<label class="f"><span>Masuk folder mana</span>${fuSel('fuF',u.sel||T.folder||'',false,it.title)}</label>
-      <p class="meta">Skrin tak akan tidur masa upload; jangan tutup atau tukar app sampai bar habis.</p>
-      <div class="btns fub"><button class="btn solid tab" data-act="fuPick" data-id="${it.id}">${IC.up}Pilih video</button></div>`
     :u.mode==='pick'?`<label class="f"><span>Folder dalam CLAUDE EDITS</span>${fuSel('fuF',u.sel||T.folder||'',false,it.title)}</label>
       <p class="meta">Footage dah ada di Mac mini. Kad dipautkan ke folder tu, tiada upload.</p>
-      <div class="btns fub"><button class="btn solid tab" data-act="fuLink" data-id="${it.id}">${IC.check}Paut folder ni</button></div>`
-    :u.mode==='new'?`<p class="fulab">Folder utama</p><div class="fuchips">${fuMains().map(n=>`<button type="button" class="fuchip${u.main===n?' on':''}" data-act="fuMain" data-id="${esc(n)}">${esc(fuMainL(n))}</button>`).join('')}</div>
-      <label class="f"><span>Nama folder</span><input class="inp" id="fuN" value="${esc(u.name)}" maxlength="60"></label>
-      <p class="meta">Jadi: ${esc(u.main||'pilih folder utama')} › <span id="fuNp">${esc(fuSafe(u.name))}</span></p>
-      <div class="btns fub"><button class="btn" data-act="fuNew" data-id="${it.id}">Buat folder sahaja</button><button class="btn solid tab" data-act="fuNewUp" data-id="${it.id}">${IC.up}Buat + upload</button></div>`:'';
+      <div class="btns fub"><button class="btn solid tab" data-act="fuLink" data-id="${it.id}">${IC.check}Paut folder ni</button></div>`:'';
   return `<h2>Masukkan footage</h2><p class="meta">${esc(it.title||'')}</p>${sbtChips(it,u)}<div class="fuos">
     ${opt('air',IC.next,'AirDrop ke Mac mini','Paling laju. Di rumah, dekat Mac mini.')}
-    ${opt('up',IC.up,'Upload dari iPhone','Di luar rumah. Terus ke Drive, perlu internet.')}
-    ${opt('pick',IC.footage,'Pilih folder dari CLAUDE EDITS','Footage dah ada di Mac mini. Pautkan sahaja.')}
-    ${opt('new',IC.plus,'Buat folder baru','Dalam folder utama 21, 22, 23 dan seterusnya.')}</div>
+    ${opt('pick',IC.footage,'Pilih folder dari CLAUDE EDITS','Footage dah ada di Mac mini. Pautkan sahaja.')}</div>
     <div class="fubody">${body}</div>${tsVoBtn(!!it.vo,'fuVo',it.id)}<div class="btns" style="justify-content:space-between;align-items:center;margin-top:10px">${tok(0)}<button class="btn" data-act="closeModal">Tutup</button></div>`}
 const fuKeep=()=>{const u=ui.fu;if(!u)return;const n=$('#fuN');if(n)u.name=n.value;const f=$('#fuF');if(f)u.sel=f.value};
 A.fuOpen=el=>{const it=get('items',el.dataset.id);if((ui.fuUp||{})[it.id]){toast('Upload sedang berjalan');return}
@@ -193,18 +184,9 @@ A.airIgnore=async()=>{const keep=S.sync.airdrop;S.sync.airdrop={files:[]};render
   try{await studioCall('job_add',{type:'air_ignore',input:{}});toast('Okay, video tu kekal dalam Downloads Mac mini')}catch(e){S.sync.airdrop=keep;render();toast('Mac mini tak jawab')}};
 A.fuMode=el=>{fuKeep();ui.fu.mode=el.dataset.id;modal(fuBody(),TAB['to-shoot'].c)};
 A.fuMain=el=>{fuKeep();ui.fu.main=el.dataset.id;modal(fuBody(),TAB['to-shoot'].c)};
-function fuFiles(done){const inp=document.createElement('input');inp.type='file';inp.accept='video/*';inp.multiple=true;inp.onchange=()=>{const fs=[...inp.files];if(fs.length)done(fs)};inp.click()}
-A.fuPick=el=>{const it=get('items',el.dataset.id),v=($('#fuF')||{}).value||'';if(!v){toast('Pilih folder dulu');return}
-  const stage=v.split('/')[0],name=v.split('/').slice(1).join('/');const T=fuT(it,ui.fu);fuFiles(fs=>{closeModal();sbtSet(it,T.k,v);fuRun({id:T.id},stage,name,fs)})};
 A.fuLink=el=>{const it=get('items',el.dataset.id),v=($('#fuF')||{}).value||'';if(!v){toast('Pilih folder dulu');return}
   const T=fuT(it,ui.fu);if(T.k!=='1'){sbtSet(it,T.k,v);closeModal();toast('Folder dipaut ke '+sbtLab(T.k));return}
   tsVoSync(save('items',Object.assign({},it,{folder:v})),!!it.vo);closeModal();toast('Folder dipaut ke kad')};
-function fuNewVals(){fuKeep();const u=ui.fu,name=fuSafe(u.name);if(!u.main){toast('Pilih folder utama dulu');return null}if(!name){toast('Tulis nama folder');return null}
-  if(fuFolders().some(o=>nrm(o.v)===nrm(u.main+'/'+name))){toast('Folder ni dah ada. Guna "Pilih folder dari CLAUDE EDITS"');return null}return {stage:u.main,name}}
-A.fuNew=async el=>{const it=get('items',el.dataset.id),v=fuNewVals();if(!v)return;const b=el;b.disabled=true;b.innerHTML='<i class="spin"></i>Buat folder';
-  try{const r=await studioJob('mkfolder',{stage:v.stage,name:v.name},2*60000);{const c=get('items',it.id),T=fuT(c,ui.fu),nf=v.stage+'/'+((r&&r.name)||v.name);if(T.k!=='1')sbtSet(c,T.k,nf);else tsVoSync(save('items',Object.assign({},c,{folder:nf})),!!c.vo)}closeModal();toast('Folder dibuat: '+fuMainL(v.stage)+' › '+((r&&r.name)||v.name))}
-  catch(e){b.disabled=false;b.textContent='Buat folder sahaja';toast('Tak dapat buat folder: '+String((e&&(e.message||e.code))||'semak Mac mini hidup').slice(0,80))}};
-A.fuNewUp=el=>{const it=get('items',el.dataset.id),v=fuNewVals();if(!v)return;const T=fuT(it,ui.fu);fuFiles(fs=>{closeModal();sbtSet(it,T.k,v.stage+'/'+v.name);fuRun({id:T.id},v.stage,v.name,fs)})};
 /* 2026-11-26: upload TERUS iPhone -> Drive (tanpa Apps Script di tengah, tanpa base64). Apps Script `ustart` buka sesi dengan
    Origin app, jadi Drive benarkan PUT dari browser. Sekeping 32 MB dengan % hidup. Cara lama (uchunk 8 MB) dibuang dari sini 26 Nov (Mira); gagal = sambung dari bait terakhir, 3 cubaan. */
 function fuPut(url,blob,start,total,onp){return new Promise((res,rej)=>{const x=new XMLHttpRequest();x.open('PUT',url);
@@ -214,23 +196,6 @@ function fuPut(url,blob,start,total,onp){return new Promise((res,rej)=>{const x=
     else if(x.status===200||x.status===201){try{res({id:JSON.parse(x.responseText).id})}catch(e){rej(new Error('Drive jawab pelik'))}}
     else rej(new Error('Drive '+x.status))};
   x.onerror=()=>rej(new Error('Sambungan putus'));x.ontimeout=()=>rej(new Error('Terlalu lama'));x.send(blob||null)})}
-async function fuRun(it,stage,name,fs){
-  const up=[];ui.fuUp=Object.assign({},ui.fuUp);wakeOn();
-  try{for(let k=0;k<fs.length;k++){const f=fs[k];ui.fuUp[it.id]={i:k+1,n:fs.length,name:f.name,pct:0};render();
-      const s=await studioCall('ustart',{origin:location.origin,name:f.name,mime:f.type||'video/mp4',size:f.size});
-      if(!s.direct)throw new Error('Drive tak benarkan upload terus');
-      const DCH=32*1048576;let pos=0,id=null,tries=0;
-      const pct=b=>{const v=Math.min(100,Math.round(b/f.size*100));if(v!==ui.fuUp[it.id].pct){ui.fuUp[it.id].pct=v;render()}};
-      while(pos<f.size&&!id){try{const r=await fuPut(s.url,f.slice(pos,pos+DCH),pos,f.size,l=>pct(pos+l));
-          if(r.id)id=r.id;else pos=r.next;tries=0}
-        catch(e){if(++tries>3)throw e;await new Promise(r=>setTimeout(r,2000*tries));
-          try{const q=await fuPut(s.url,null,0,f.size);if(q.id)id=q.id;else if(q.next!=null)pos=q.next}catch(_){}}
-        pct(id?f.size:pos)}
-      if(!id)throw new Error('Drive tak bagi id fail');up.push({id,name:f.name})}
-    await studioCall('job_add',{type:'foot_in',input:{item:it.id,stage,name,files:up}});
-    toast(fs.length+' video dah upload. Mac mini sedang pindah ke folder')}
-  catch(e){toast('Upload tak jadi: '+String((e&&e.message)||'semak internet').slice(0,80));if(up.length)studioCall('job_add',{type:'foot_in',input:{item:it.id,stage,name,files:up}}).catch(()=>{})}
-  finally{delete ui.fuUp[it.id];if(!Object.keys(ui.fuUp).length&&!VR.on)wakeOff();render()}}
 
 /* 2026-11-23 (Mira): butang Shot dibuang. Satu butang footage: Upload footage -> bila folder ada video jadi "Ada footage · N video"
    + butang Ke Edit (kad pindah ke tab Edit, folder dah terpaut). */

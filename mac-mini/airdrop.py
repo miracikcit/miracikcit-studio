@@ -30,6 +30,9 @@ STATE = os.path.join(HOME, "airdrop_state.json")
 VIDEO = (".mp4", ".mov", ".m4v")
 PHOTO_SUB = "GAMBAR"   # 29 Nov: gambar posting produk dalam <folder kad>/GAMBAR
 IMAGE = (".jpg", ".jpeg", ".heic", ".png")
+AUDIO = (".m4a", ".mp3", ".wav", ".aac", ".caf")   # 5 Dis: Voice Memo AirDrop untuk tab VO (tak pernah masuk folder kad footage)
+VO_QUIET_S = 15
+VO_STAGE = os.path.join(HOME, "cache", "voair")
 WAIT_S = 30 * 60
 PENDING_S = 48 * 3600
 EVERY = 5
@@ -175,7 +178,7 @@ def _candidates(down=None):
         return out
     for n in names:
         low = n.lower()
-        if n.startswith(".") or not low.endswith(VIDEO + IMAGE):
+        if n.startswith(".") or not low.endswith(VIDEO + IMAGE + AUDIO):
             continue
         p = os.path.join(down, n)
         try:
@@ -190,7 +193,7 @@ def _candidates(down=None):
             busy += 1
         if not stable or not _is_airdrop(p, (n, st.st_size, int(st.st_ctime))):
             continue
-        out.append({"name": n, "path": p, "size": st.st_size, "at": st.st_ctime, "video": low.endswith(VIDEO)})
+        out.append({"name": n, "path": p, "size": st.st_size, "at": st.st_ctime, "video": low.endswith(VIDEO), "audio": low.endswith(AUDIO)})
     _sizes.clear()
     _sizes.update(seen)
     _incoming["n"] = busy
@@ -226,6 +229,65 @@ def _move(files, dest):
         shutil.move(f["path"], out)
         done.append(os.path.basename(out))
     return done
+
+
+_notdup = set()   # (nama, saiz, ctime) yang dah disemak bukan salinan
+
+
+def _resent(st, W, cand):
+    """5 Dis 2026 (Mira AirDrop 52 fail DDPAI Batch 2 dua kali; salinan kedua tinggal dalam Downloads):
+    fail AirDrop tanpa kad menunggu yang SAMA (nama + isi) dengan fail yang dah ada dalam folder mana-mana kad = hantar semula.
+    Terus ke Trash, tak ditanya, tak masuk senarai 'video baru sampai'."""
+    if not W or not cand:
+        return cand
+    def _same_file(a, b, size):   # Codex 5 Dis: banding SELURUH isi (rawfoot._same_file hanya hujung depan / belakang)
+        with open(a, "rb") as x, open(b, "rb") as y:
+            if os.fstat(x.fileno()).st_size != size or os.fstat(y.fileno()).st_size != size:
+                return False
+            while True:
+                p, q = x.read(8 << 20), y.read(8 << 20)
+                if p != q:
+                    return False
+                if not p:
+                    return True
+    idx, now = {}, time.time()
+    for c in (st.get("cards") or {}).values():
+        if not c.get("stage") or now - c.get("t", 0) > CARD_S:
+            continue
+        for n in set((c.get("air") or []) + (c.get("seen") or [])):
+            idx.setdefault(os.path.basename(n), []).append((c, n))
+    keep, gone = [], 0
+    for f in cand:
+        key = (f["name"], f["size"], int(f["at"]))
+        hit = None
+        if key not in _notdup:
+            for c, n in idx.get(f["name"], []):
+                try:
+                    p = os.path.join(W._edit_main(c["stage"])[0], c["name"], n)
+                    if os.path.isfile(p) and _same_file(f["path"], p, f["size"]):
+                        hit = p
+                        break
+                except Exception:
+                    pass
+        if not hit:
+            _notdup.add(key)
+            keep.append(f)
+            continue
+        b, e = os.path.splitext(f["name"])
+        tr = os.path.expanduser("~/.Trash")
+        k = int(now * 1000) % 10000000
+        dup = os.path.join(tr, "%s_dup%d%s" % (b, k, e))
+        while os.path.lexists(dup):
+            k += 1
+            dup = os.path.join(tr, "%s_dup%d%s" % (b, k, e))
+        try:
+            shutil.move(f["path"], dup)
+            gone += 1
+        except OSError:
+            keep.append(f)
+    if gone:
+        log.info("AirDrop: %d fail hantar semula (dah ada dalam folder kad) dibuang ke Trash", gone)
+    return keep
 
 
 def _put(sheet, item, **kw):
@@ -326,6 +388,12 @@ def tick(sheet, W, down=None):
         st, now = _load(), time.time()
         _flush(sheet)
         cand = _candidates(down)
+        aud = [f for f in cand if f.get("audio")]
+        cand = [f for f in cand if not f.get("audio")]
+        try:
+            _vo_tick(sheet, W, st, aud, now)
+        except Exception:
+            log.exception("AirDrop VO gagal")
         cand = _listing_tick(sheet, W, st, cand, now)
         w = st.get("wait")
         moved = 0
@@ -391,6 +459,10 @@ def tick(sheet, W, down=None):
             else:
                 st.pop("wait", None)
         ign = set(st.get("ignore") or [])
+        try:
+            cand = [f for f in cand if w and f["at"] >= w["t0"] - 5] + _resent(st, W, [f for f in cand if not (w and f["at"] >= w["t0"] - 5)])
+        except Exception:
+            log.exception("AirDrop: semak hantar semula gagal")
         pend = [f for f in cand if f["video"] and now - f["at"] < PENDING_S and (f["name"] + "|" + str(f["size"])) not in ign
                 and not (w and f["at"] >= w["t0"] - 5)]
         live = {k + "|" + str(v) for k, v in _sizes.items()}   # semua fail dalam Downloads, bukan yang stabil sahaja (elak hilang lepas restart)
@@ -622,6 +694,8 @@ def job_wait(inp, sheet, W):
         return _move_job(inp, sheet, W)
     if inp.get("listing"):
         return _listing_job(inp, sheet, W, item)
+    if inp.get("vo"):
+        return _vo_job(inp, sheet, W)
     if inp.get("cancel"):
         with _lock:
             st = _load()
@@ -664,6 +738,91 @@ def job_wait(inp, sheet, W):
         _card_put(sheet, st, item, status="tunggu", done=keep.get("done", 0), until=int((now + WAIT_S) * 1000), folder=stage + "/" + name, list=keep.get("list", []))
     tick(sheet, W)
     return {"folder": stage + "/" + name, "until": int((now + WAIT_S) * 1000)}
+
+
+# ---- Voice Memo melalui AirDrop untuk tab VO (5 Dis 2026, Mira: "upload vo tak ada option air drop ke mac mini") ----
+# Tab VO › AirDrop ke Mac mini -> job air_wait {vo:<id kad VO>, t0, take?:[nama]} -> st["vowait"] 30 minit.
+# Fail audio AirDrop (m4a / mp3 / wav / aac / caf) yang sampai selepas t0 (atau `take` = memo yang dah sampai) dipindah ke
+# cache/voair/<id>, kemudian terus job vo_memo yang sama macam Upload Voice Memo (transkrip, pecahan; fail asal tak lalu Drive).
+# Memo AirDrop tanpa VO menunggu disenarai dalam sync/airvo {files:[{name,size,at}]} supaya app boleh tawar "Guna memo ni".
+# {vo, cancel:true} = batal. Audio TAK PERNAH masuk folder kad footage.
+_last_vo = {"sig": None}
+
+
+def _vo_doc(sheet, vid, **kw):
+    import vo_split
+    try:
+        vo_split._merge(sheet, vid, **kw)
+    except Exception as e:
+        log.warning("AirDrop VO: Sheet tak jawab (%s)", str(e)[:80])
+
+
+def _vo_tick(sheet, W, st, aud, now):
+    vw = st.get("vowait")
+    rest = aud
+    if vw:
+        take = vw.get("take") or []
+        mine = [f for f in aud if f["name"] in take] if take else [f for f in aud if f["at"] >= vw["t0"] - 5]
+        rest = [f for f in aud if f not in mine]
+        ready = mine and (take or (not _incoming["n"] and now - max(f["at"] for f in mine) >= VO_QUIET_S))
+        if ready:
+            d = os.path.join(VO_STAGE, vw["id"])
+            os.makedirs(d, exist_ok=True)
+            files = []
+            for f in sorted(mine, key=lambda f: f["at"]):
+                out = os.path.join(d, f["name"])
+                shutil.move(f["path"], out)
+                files.append({"path": out, "name": f["name"]})
+            st.pop("vowait", None)
+            _save(st)
+            log.info("AirDrop VO: %d memo untuk %s", len(files), vw["id"])
+            try:
+                import vo_split
+                vo_split.job_vo_memo({"id": vw["id"], "files": files}, sheet, W.load_cfg(), W)
+            except Exception as e:
+                log.exception("AirDrop VO: vo_memo gagal")
+                _vo_doc(sheet, vw["id"], status="error", err="Memo dah sampai tapi tak dapat diproses: " + str(e)[:150])
+        elif mine and not vw.get("seen"):
+            vw["seen"] = 1
+            _vo_doc(sheet, vw["id"], msg="Memo sedang sampai di Mac mini")
+        elif not mine and now > vw["until"]:
+            st.pop("vowait", None)
+            _vo_doc(sheet, vw["id"], status="batal", msg="Tiada memo sampai dalam 30 minit")
+    _last_vo["n"] = _last_vo.get("n", 0) + 1
+    if _last_vo["n"] < 2:   # imbasan pertama selepas worker mula: fail belum 'stabil', jangan kosongkan senarai dalam app
+        return
+    lst = [{"name": f["name"], "size": f["size"], "at": int(f["at"] * 1000)} for f in rest if now - f["at"] < PENDING_S]
+    sig = json.dumps(lst, sort_keys=True)
+    if sig != _last_vo["sig"] and _send(sheet, "sync/airvo", {"files": lst, "updated": int(now * 1000)}):
+        _last_vo["sig"] = sig
+
+
+def _vo_job(inp, sheet, W):
+    vid = re.sub(r"[^a-z0-9-]", "", str(inp.get("vo") or ""))[:70]
+    if not vid:
+        raise RuntimeError("Tiada kad VO")
+    now = time.time()
+    with _lock:
+        st = _load()
+        vw = st.get("vowait")
+        if inp.get("cancel"):
+            if vw and vw.get("id") == vid:
+                st.pop("vowait", None)
+                _save(st)
+                _vo_doc(sheet, vid, status="batal", msg="")
+            return {"ok": True}
+        if vw and vw.get("id") != vid and now <= vw.get("until", 0):
+            _vo_doc(sheet, vid, status="error", err="VO lain masih menunggu AirDrop. Tunggu siap atau Batal dulu.")
+            raise RuntimeError("VO lain masih menunggu AirDrop")
+        t0 = min(now, float(inp.get("t0") or 0) / 1000.0 or now)
+        if now - t0 > WAIT_S:
+            t0 = now
+        take = [str(n) for n in (inp.get("take") or [])][:10]
+        st["vowait"] = {"id": vid, "t0": t0, "until": now + WAIT_S, "take": take}
+        _save(st)
+    _vo_doc(sheet, vid, ack=1, until=int((now + WAIT_S) * 1000))
+    tick(sheet, W)
+    return {"until": int((now + WAIT_S) * 1000)}
 
 
 def _move_job(inp, sheet, W):

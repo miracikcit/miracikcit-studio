@@ -1,5 +1,5 @@
 /* ---------- Tab VO: Upload Voice Memo + Pecahan VO (29 Nov 2026, Mira) ----------
-   Setiap kad VO: Rakam (perakam VR) ATAU Upload Voice Memo (boleh pilih beberapa memo, disambung ikut urutan).
+   Setiap kad VO: Rakam (perakam VR), Upload Voice Memo (boleh pilih beberapa memo, disambung ikut urutan) ATAU AirDrop ke Mac mini (5 Dis).
    Memo terus ke Drive (ustart + fuPut, sama macam footage) -> job vo_memo (Mac mini: transkrip ayat, tanda emm / ulang,
    0 token) -> VO bersih > 2 minit = Claude cadang pecahan (job vo_plan, satu-satunya langkah guna token).
    Skrin Pecahan: ayat berwarna ikut video, tekan ayat = masuk / keluar video, susun ↑↓, betulkan ejaan (caption sahaja),
@@ -24,6 +24,10 @@ function vsBanned(d,t){const b=(d&&d.banned||[]).filter(Boolean);const lo=String
 function vsBlock(d){const x=vsDoc(d.id),up=VS.up[d.id];
   if(up)return `<div class="card glass vsbox"><h3 style="margin:0 0 6px">Upload Voice Memo</h3><p class="meta" style="margin:0 0 8px">Memo ${up.i}/${up.n} · ${esc(up.name)}</p>${vsBar(up.pct)}<p class="meta" style="margin:8px 0 0">Jangan tutup Studio sampai siap.</p></div>`;
   if(!x)return '';
+  if(vsAirWait(x)){const late=!x.ack&&Date.now()-(x.at||0)>40000;
+    return `<div class="card glass vsbox"><div class="rowh" style="align-items:center"><h3 style="margin:0">${late?'Mac mini belum terima':x.ack?'Mac mini sedia · AirDrop memo sekarang':'Beritahu Mac mini'}</h3>${x.ack||late?'':'<i class="spin"></i>'}</div>
+    <p class="meta" style="margin:6px 0 8px">${late?'<span style="color:var(--bad)">Jangan AirDrop dulu. Tekan Cuba lagi.</span>':x.msg?esc(x.msg):'Voice Memos › pilih memo › ⋯ › Share › AirDrop › Mac mini. Mac mini terus dengar bila fail sampai.'}</p>
+    <div class="btns">${late?`<button class="btn sm solid tab" data-act="vsAirNew" data-id="${esc(d.id)}">Cuba lagi</button>`:''}<button class="btn sm" data-act="vsAirCancel" data-id="${esc(d.id)}">Batal</button></div></div>`}
   if(vsBusy(x))return `<div class="card glass vsbox"><div class="rowh" style="align-items:center"><h3 style="margin:0">${x.status==='cadang'?'Claude sedang cadang pecahan':x.status==='potong'?'Sedang potong VO':'Mac mini sedang dengar memo'}</h3><i class="spin"></i></div>
     <p class="meta" style="margin:6px 0 8px">${esc(x.msg||'')}${x.dur?' · memo '+vsT(x.dur):''}</p>${vsBar(x.pct||1)}<p class="meta" style="margin:8px 0 0">Boleh tutup Studio. Notifikasi masuk bila siap.</p></div>`;
   if(x.status==='error')return `<div class="card glass vsbox"><h3 style="margin:0">Memo tak dapat diproses</h3><p style="color:var(--bad);margin:6px 0">${esc(x.err||'Ralat')}</p>
@@ -185,6 +189,30 @@ A.vsUpGo=async()=>{const id=VS.fid,L=(VS.files||[]).slice();if(!L.length)return;
     await studioCall('job_add',{type:'vo_memo',input:{id,files:up}});toast('Memo dah upload. Mac mini sedang dengar')}
   catch(e){toast('Upload tak jadi: '+String((e&&e.message)||'semak internet').slice(0,80));up.forEach(u=>studioCall('dtrash',{id:u.id}).catch(()=>{}))}
   finally{delete VS.up[id];if(!Object.keys(VS.up).length&&!VR.on)wakeOff();render()}};
+/* ---------- AirDrop Voice Memo ke Mac mini (5 Dis 2026, Mira: "upload vo tak ada option air drop ke mac mini") ----------
+   Butang AirDrop dalam kad VO -> doc vosplit status 'airwait' {until, ack, at} + job air_wait {vo:id, t0, take?} -> Mac mini
+   (mac-mini/airdrop.py _vo_tick) tunggu 30 minit fail audio AirDrop (m4a / mp3 / wav / aac / caf), terus vo_memo yang sama macam
+   Upload (tiada Drive). Memo AirDrop yang sampai tanpa kad VO menunggu = sync/airvo {files:[{name,size,at}]} -> pilihan "Guna". */
+const vsAirPend=()=>((S.sync.airvo||{}).files)||[];
+const vsAirWait=x=>!!x&&x.status==='airwait'&&Date.now()<(x.until||0);
+const vsAgo=t=>{const m=Math.round((Date.now()-t)/6e4);return m<2?'baru tadi':m<60?m+' minit lepas':m<1440?Math.round(m/60)+' jam lepas':Math.round(m/1440)+' hari lepas'};
+A.vsAirOpen=el=>{const id=el.dataset.id,d=voAll().find(v=>v.id===id);if(!d)return;const x=vsDoc(id);
+  const go=()=>{const L=vsAirPend();if(!L.length){vsAirGo(id,[]);return}
+    modal(`<h2>AirDrop ke Mac mini</h2><p class="meta">Memo ni dah sampai di Mac mini. Tekan Guna, atau AirDrop memo baru.</p>
+      <div class="clist">${L.map(f=>`<div class="crow glass"><div class="crt" style="min-width:0"><b style="overflow-wrap:anywhere">${esc(f.name)}</b><small>${((f.size||0)/1048576).toFixed(1)} MB · sampai ${vsAgo(f.at)}</small></div><div class="crb"><button class="btn sm solid tab" data-act="vsAirTake" data-id="${esc(id)}" data-x="${esc(f.name)}">Guna</button></div></div>`).join('')}</div>
+      <div class="btns" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-act="closeModal">Batal</button><button class="btn solid tab" data-act="vsAirNew" data-id="${esc(id)}">${IC.next}AirDrop memo baru</button></div>`)};
+  if(x&&(x.status==='semak'||vsBusy(x)))confirmBox('Pecahan yang belum LULUS akan diganti dengan memo baru. Teruskan?',go,'Ya, memo baru');else go()};
+A.vsAirTake=el=>{const n=el.dataset.x;if(n)vsAirGo(el.dataset.id,[n])};
+A.vsAirNew=el=>vsAirGo(el.dataset.id,[]);
+async function vsAirGo(id,take){closeModal();const d=voAll().find(v=>v.id===id);if(d)voEnsure(d);
+  const cur=vsDoc(id),now=Date.now();
+  save('vosplit',Object.assign({id,bank:(cur&&cur.bank)||[]},{status:'airwait',until:now+30*60000,ack:0,at:now,msg:take.length?'Mac mini ambil memo yang dah sampai':'',err:'',S:[],V:[]}));
+  if(take.length)S.sync.airvo={files:vsAirPend().filter(f=>!take.includes(f.name))};render();
+  try{await studioCall('job_add',{type:'air_wait',input:{vo:id,t0:now,take}});
+    toast(take.length?'Mac mini sedang ambil memo':'Tunggu "Mac mini sedia", kemudian AirDrop memo dari Voice Memos')}
+  catch(e){save('vosplit',Object.assign({},vsDoc(id),{status:'error',err:'Mac mini tak jawab: '+String((e&&(e.message||e.code))||'semak internet').slice(0,70)}));toast('Mac mini tak jawab')}}
+A.vsAirCancel=async el=>{const id=el.dataset.id,x=vsDoc(id);if(x)save('vosplit',Object.assign({},x,{status:'batal',msg:''}));
+  try{await studioCall('job_add',{type:'air_wait',input:{vo:id,cancel:true}})}catch(e){}};
 /* VO yang dah dirakam tapi lebih 2 minit: pecah juga (fail asal ke Trash lepas LULUS) */
 A.vsFromV=el=>{const id=el.dataset.id,n=+el.dataset.x;confirmBox('Pecah VO '+n+' jadi beberapa video? Lepas LULUS, fail VO '+n+' asal masuk Trash Mac.',async()=>{closeModal();
   save('vosplit',Object.assign({id,bank:((vsDoc(id)||{}).bank)||[]},{status:'dengar',pct:2,msg:'Hantar ke Mac mini',err:'',S:[],V:[]}));

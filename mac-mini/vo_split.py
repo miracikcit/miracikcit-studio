@@ -201,7 +201,7 @@ def _ticker(sheet, vid, lo, hi, est, stop):
 # ---------------------------------------------------------------- job vo_memo
 def job_vo_memo(inp, sheet, cfg, W):
     vid = _ok_id(str(inp.get("id") or ""))
-    files = [f for f in (inp.get("files") or []) if f.get("id")]
+    files = [f for f in (inp.get("files") or []) if f.get("id") or f.get("path")]   # path = AirDrop (5 Dis, airdrop._vo_tick)
     from_n = int(inp.get("fromN") or 0)
     if not files and not from_n:
         raise RuntimeError("Tiada Voice Memo")
@@ -237,6 +237,17 @@ def _memo_run(vid, files, from_n, sheet, cfg, W):
         for k, f in enumerate(files):
             fn = re.sub(r'[\\/:*?"<>|]+', "_", os.path.basename(str(f.get("name") or "memo.m4a")))
             out = os.path.join(d, "memo", "%02d-%s" % (k + 1, fn))
+            if f.get("path"):   # 5 Dis: memo AirDrop dah ada di Mac mini (cache/voair), tiada Drive
+                if not os.path.isfile(f["path"]):
+                    raise RuntimeError("Memo AirDrop tak jumpa: " + fn)
+                shutil.copy2(f["path"], out)   # Codex 5 Dis: fail asal ke Trash (boleh pulih), bukan hilang bila folder kerja dikosongkan
+                b, e = os.path.splitext(fn)
+                try:
+                    shutil.move(f["path"], os.path.join(os.path.expanduser("~/.Trash"), "%s_vo%d%s" % (b, int(time.time() * 1000) % 10000000, e)))
+                except OSError:
+                    pass
+                srcs.append(out)
+                continue
             start, total = 0, None
             with open(out, "wb") as fh:
                 while total is None or start < total:
