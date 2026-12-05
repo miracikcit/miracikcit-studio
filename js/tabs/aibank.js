@@ -20,7 +20,8 @@ function bkStage(d){const t=d.tr||{},ok=bkOk(d).length;
   const st=[];
   st.push(ok>=3?['ok','3 ✓']:(t.regen&&t.regen.st==='jalan')?['run','Claude jana gambar baru']:bkMarked(d)?['run','Tunggu gambar baru']:['you',`Tanda gambar (${ok}/3 ✓)`]);
   const f=t.flow||{};st.push(ok<3?['off','Flow']:f.st==='siap'?['ok','Flow siap']:f.st==='jalan'?['run',`Flow ${f.n||0}/3`]:['run','Giliran Flow']);
-  const b=t.sb||{};st.push(f.st!=='siap'?['off','Storyboard']:b.st==='lulus'?['ok','Storyboard lulus']:b.st==='tunggu'?['you','Storyboard tunggu kau']:['run','Claude buat storyboard']);
+  const b=t.sb||{};st.push(f.st!=='siap'&&!b.st?['off','Storyboard']:b.st==='lulus'?['ok','Storyboard lulus']:b.st==='tunggu'?['you','Storyboard tunggu kau']:['run','Claude buat storyboard']);
+  if(b.st==='buat'||(bkSel(d.id).sbreq&&!b.st))st[2]=['run','Claude buat storyboard'];
   const m=t.muse||{};st.push(b.st!=='lulus'?['off','MuseTalk']:m.st==='siap'?['ok','MuseTalk siap']:['run',`MuseTalk ${m.n||0}/${m.of||'?'}`]);
   const r=t.draf||{};st.push(m.st!=='siap'?['off','Draf']:r.st==='lulus'?['ok','Final']:r.st==='tunggu'?['you','Draf tunggu kau']:['run','Claude buat draf']);
   return st}
@@ -44,6 +45,10 @@ A.bkImg=el=>{const s=bkSel(el.dataset.id);s.img=s.img||{};const k=el.dataset.k,v
 A.bkDropP=el=>{const id=el.dataset.id,d=get('aibank',id);if(!d)return;confirmBox(`Buang ${d.name}? Tiada video AI untuk produk ni. Boleh Pulih balik dalam senarai Dibuang.`,()=>{const s=bkSel(id);s.drop=1;s.at=Date.now();save('aibanksel',s);aiUi().bk='';render(true);toast('Produk dibuang')},'Ya, buang')};
 A.bkUndrop=el=>{const s=bkSel(el.dataset.id);s.drop=0;s.at=Date.now();save('aibanksel',s);toast('Produk dipulihkan')};
 A.bkDropT=()=>{const u=aiUi();u.bkd=!u.bkd;render(true)};
+/* Butang storyboard (Mira 5 Dis 2026): Mac mini buat sendiri (aisb.py, Opus ~25k token), bukan sesi Claude. bulk.py watch baca sbreq. */
+A.bkSb=el=>{const s=bkSel(el.dataset.id);s.sbreq=Date.now();s.at=Date.now();save('aibanksel',s);toast('Mac mini mula buat storyboard (~2 minit)')};
+const bkPrompt=(d,im)=>/hold|pegang/.test(im.cap||'')||d.mode!=='B'||im.k==='3'?'Malay woman in hijab holding the product in a Malaysian home, small natural movement, warm closed-mouth smile, mouth relaxed, slow gentle camera push-in, product fully visible and centred, natural daylight, no text':'Slow cinematic camera move around the product, soft natural light, product fully visible and centred, no people, no text';
+A.bkCopy=el=>{const d=get('aibank',el.dataset.id),im=d&&d.imgs.find(x=>x.k===el.dataset.k);if(!im)return;const t=bkPrompt(d,im);(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Prompt disalin')).catch(()=>prompt('Salin prompt ni:',t))};
 A.bkAll=el=>{const d=get('aibank',el.dataset.id);if(!d)return;const s=bkSel(d.id);s.img=s.img||{};d.imgs.forEach(im=>{if(!s.img[im.k])s.img[im.k]='ok'});s.at=Date.now();save('aibanksel',s);toast('Semua gambar ditanda ✓')};
 A.bkNext=el=>{const L=bkList(),i=L.findIndex(d=>d.id===el.dataset.id);const nx=L.slice(i+1).concat(L.slice(0,i+1)).find(d=>bkDone(d)<d.imgs.length);
   if(!nx){toast('Semua produk dah ditanda');aiUi().bk='';render(true);return}aiUi().bk=nx.id;render(true);window.scrollTo(0,0)};
@@ -78,6 +83,10 @@ function bkDetail(d){const s=bkSel(d.id),dn=bkDone(d),n=d.imgs.length,f3=bkFlow3
    <div class="ai-imgs bk-imgs">${d.imgs.map(im=>{const st=(s.img||{})[im.k]||'';
      return `<figure class="ai-im ${st==='ok'||st==='x'?st:''}"><img src="${esc(blobUrl(im.id))}" alt="Gambar AI ${esc(im.k)}" loading="lazy"><figcaption><b>${esc(im.k)}</b>${f3.includes(im.k)?' <span class="bk-fl">Flow</span>':''}</figcaption>
       <span class="ai-yn"><button type="button" class="btn sm${st==='x'?' solid bad':''}" data-act="bkImg" data-id="${esc(d.id)}" data-k="${esc(im.k)}" data-v="x" aria-label="Tolak gambar ${esc(im.k)}">${IC.x}</button><button type="button" class="btn sm${st==='ok'?' solid':''}" style="--bc:${AI_C}" data-act="bkImg" data-id="${esc(d.id)}" data-k="${esc(im.k)}" data-v="ok" aria-label="Lulus gambar ${esc(im.k)}">✓</button></span></figure>`}).join('')}</div></section>
+  ${f3.length>=3?`<section class="ai-sec"><h3 class="ai-h">Flow</h3><p class="meta">Mac mini jalankan sendiri setiap pagi. Nak buat sendiri: buka projek Flow "AI ${esc(d.name)}" (akaun miracikcitglobal), simpan gambar, salin prompt, jana (Veo 3.1 Lite, 9:16, x1). Mac mini ambil klip dari projek tu sendiri.</p>
+   ${f3.map(k=>{const im=d.imgs.find(x=>x.k===k);return `<div class="ai-ln"><img src="${esc(blobUrl(im.id))}" alt="" style="width:40px;height:70px;object-fit:cover;border-radius:6px"><span class="ai-tx"><b>Gambar ${esc(k)}</b><small>${esc(bkPrompt(d,im).slice(0,70))}…</small></span>
+    <a class="btn sm" href="${esc(studioFileView(im.id))}" target="_blank" rel="noopener">Gambar</a><button type="button" class="btn sm" data-act="bkCopy" data-id="${esc(d.id)}" data-k="${esc(k)}">Salin prompt</button></div>`}).join('')}</section>
+  <section class="ai-sec"><h3 class="ai-h">Storyboard</h3>${(d.tr&&d.tr.sb&&d.tr.sb.st==='tunggu')?`<p class="meta">Storyboard dah siap. Buka tab Projek untuk luluskan.</p>`:s.sbreq?`<p class="meta">Mac mini sedang buat storyboard…</p>`:`<p class="meta">Mac mini buat storyboard sendiri (Opus, lebih kurang 25k token). Biasanya selepas klip Flow siap.</p><button type="button" class="btn solid" style="--bc:${AI_C}" data-act="bkSb" data-id="${esc(d.id)}">Buat storyboard ${tok(25000,'Storyboard','Opus')}</button>`}</section>`:''}
   <section class="ai-sec"><h3 class="ai-h">Nota untuk gambar baru</h3><p class="meta">Kalau kau ✕ sampai tinggal kurang 3 ✓, Claude jana gambar baru sendiri ikut nota ni. Flow hanya jalan bila ada 3 ✓.</p>
    <textarea class="inp bk-note" rows="3" data-id="${esc(d.id)}" placeholder="Cth: muka tak sama, tudung patut coklat, nak dapur kampung">${esc(s.note||'')}</textarea></section>
   <div class="ai-foot bk-foot"><button type="button" class="btn bad" data-act="bkDropP" data-id="${esc(d.id)}">${IC.x} Tak nak video AI produk ni</button>${dn<n?`<button type="button" class="btn" data-act="bkAll" data-id="${esc(d.id)}">Yang belum ditanda: semua ✓</button>`:''}<button type="button" class="btn solid" style="--bc:${AI_C}" data-act="bkNext" data-id="${esc(d.id)}">Produk seterusnya ›</button></div>`}
