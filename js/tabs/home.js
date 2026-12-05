@@ -104,6 +104,7 @@ V.home=()=>{
   </div>
   ${peHome()}
   ${typeof aiHome==='function'?aiHome():''}
+  ${typeof ytHomeCard==='function'?ytHomeCard():''}
   ${typeof trHomeCard==='function'?trHomeCard():''}
   <p class="hsec">Alat Studio</p>
   <p class="hsub">Idea &amp; Gaya</p><div class="mgrid m3">${['ideas','inspiration','caption'].map(mini).join('')}</div>

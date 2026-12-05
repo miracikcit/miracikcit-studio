@@ -146,3 +146,16 @@ A.ytlSet=el=>{const c=ytlCards().find(c=>c.id===el.dataset.id);if(!c)return;cons
   if(st==='export'&&c.d&&c.d.st==='posted')confirmBox('Mark this long video as NOT posted?',run,'Yes, not posted');else run()};
 A.ytlCopy=el=>{const c=ytlCards().find(c=>c.id===el.dataset.id);const d=c&&c.d;if(!d)return;const f=el.dataset.f;const t=String(d[f]||'').trim();
   if(!t){toast('Nothing to copy yet');return}copyText(f==='title'?t.slice(0,100):t,f==='title'?'Title copied':f==='tags'?'Tags copied':'Description copied')};
+
+/* Kad YouTube di Home (5 Dis 2026, Mira: "Put the youtube Dashboard here"), atas kad Trial Reels. Bulat merah = perlu tindakan
+   (Short belum lulus dalam 2 hari + Short lulus yang perlu dipost hari ni). Tekan = tab YouTube (atau To Publish bila hanya ada posting). */
+function ytHomeCard(){const P=S.ytplan||[];if(!P.length&&!(S.ytlong||[]).length)return '';
+  const need=ytNeedOk(),due=ytDue().filter(y=>!y.done),chk=P.filter(ytWaitOk).length,fx=P.filter(y=>!y.done&&!y.skip&&!ytOk(y)&&y.fix).length,sch=P.filter(y=>!y.done&&!y.skip&&ytOk(y)&&y.date).length;
+  const lv=(S.ytlong||[]).filter(d=>d.st&&d.st!=='posted');const n=need.length+due.length;
+  const today=ymd(new Date());const nx=P.filter(y=>!y.done&&!y.skip&&ytOk(y)&&y.date>today).sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||'')))[0];
+  const head=n?[due.length?due.length+' Short to post today':'',need.length?need.length+' Short'+(need.length>1?'s':'')+' to check':''].filter(Boolean).join(' · '):chk||fx?[chk?chk+' Short'+(chk>1?'s':'')+' waiting for your OK':'',fx?fx+' need'+(fx>1?'':'s')+' fixing':''].filter(Boolean).join(' · '):'All clear';
+  const lvTxt=lv.length?lv.map(d=>esc(d.name)+': '+({build:'Claude building clips',clips:'finish in CapCut',learn:'Claude reading export',export:'ready to post'})[d.st]).join(' · '):'';
+  return `<button type="button" class="card glass ythome${n?'':' ok'}" data-act="ytHome" data-x="${!need.length&&due.length?'ready':'youtube'}">${n?`<span class="ytdot big" aria-hidden="true">${n}</span>`:''}<span class="yttag">YouTube</span><strong>${head}</strong>
+    <span class="ythst"><span><b>${chk}</b>to check</span>${fx?`<span><b>${fx}</b>to fix</span>`:''}<span><b>${sch}</b>scheduled</span><span><b>${lv.length}</b>long video${lv.length===1?'':'s'}</span></span>
+    <em>${nx?'Next Short: '+esc(ytDay(nx.date))+' · '+esc(ytName(nx.id)):lvTxt||'Tap to open YouTube'}</em>${nx&&lvTxt?`<em>${lvTxt}</em>`:''}</button>`}
+A.ytHome=el=>{if(el.dataset.x==='ready'){go('ready');setTimeout(()=>{const c=document.getElementById('yttoday');c&&c.scrollIntoView({block:'center'})},500);return}const P=S.ytplan||[];ui.ytSeg=ytNeedOk().length||P.some(ytWaitOk)||P.some(y=>!y.done&&!y.skip&&y.fix)||!(S.ytlong||[]).some(d=>d.st&&d.st!=='posted')?'shorts':'long';go('youtube')};
