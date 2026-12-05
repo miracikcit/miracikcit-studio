@@ -15,7 +15,7 @@ const aiHookOf=(d,s,v)=>{const h=(s.hook||{})[v.k];return v.hooks.includes(h)?h:
 const aiFmt=x=>Math.floor(x/60)+':'+String(Math.floor(x%60)).padStart(2,'0');
 const aiImgDone=(d,s)=>(d.imgs||[]).filter(im=>(s.img||{})[im.k]).length;
 const aiDupHook=(d,s)=>{const seen={};for(const v of d.vids){const h=aiHookOf(d,s,v);if(seen[h])return [seen[h],v.k];seen[h]=v.k}return null};
-function aiCounts(){let img=0,lulus=0,sb=0;aiList().forEach(d=>{const s=aiSel(d.id);img+=(d.imgs||[]).length-aiImgDone(d,s);if(s.status==='lulus')lulus++;else sb++});return {img,sb,lulus,n:aiList().length}}
+function aiCounts(){let img=0,lulus=0,sb=0;aiList().forEach(d=>{const s=aiSel(d.id);img+=(d.imgs||[]).length-aiImgDone(d,s)+aiFlowLeft(d,s);if(s.status==='lulus')lulus++;else sb++});return {img,sb,lulus,n:aiList().length}}
 
 /* Audio: satu pemain, main satu ayat (s..e) lalu berhenti */
 let aiAud=null,aiStop=0,aiPend=null;
@@ -56,6 +56,21 @@ A.aiOk=el=>{const d=get('aied',el.dataset.id);if(!d)return;const s=aiSel(d.id);c
   if(left)confirmBox(`${left} gambar belum ditanda ✓ / ✕. Luluskan juga? Gambar yang tak ditanda dikira ✓.`,go,'Ya, luluskan');else go()};
 A.aiReopen=el=>{const s=aiSel(el.dataset.id);s.status='';s.at=Date.now();aiSave(s)};
 
+/* Klip Flow (5 Dis 2026, Mira): Claude tulis d.flow [{k,v,img,ayat,desc,prompt}]; Mira ✓/✕ dalam aisel.flow {k:'ok'|'x'}.
+   Bebas dari Luluskan (boleh tanda walaupun storyboard belum lulus). Claude jalankan klip ✓ dalam Flow (kredit percuma sahaja). */
+const aiFlowLeft=(d,s)=>(d.flow||[]).filter(f=>!((s.flow||{})[f.k])).length;
+A.aiFlow=el=>{const s=aiSel(el.dataset.id);s.flow=s.flow||{};const k=el.dataset.k,v=el.dataset.v;s.flow[k]=s.flow[k]===v?'':v;aiSave(s)};
+function aiFlowSec(d,s){const F=d.flow||[];if(!F.length)return '';const im=k=>(d.imgs||[]).find(x=>x.k===k);
+  return `<section class="ai-sec"><h3 class="ai-h">1b · Klip Flow (${F.length})</h3><p class="meta">✓ = Claude jalankan dalam Flow (8 s setiap klip, kredit percuma). ✕ = tak payah. Suara tetap suara asal kau.</p>
+   ${F.map(f=>{const st=(s.flow||{})[f.k]||'',g=im(f.img);
+    return `<div class="card glass ai-fl ${st}" style="--c:${AI_C};display:flex;gap:10px;align-items:flex-start;margin:8px 0;padding:10px">
+     ${g?`<img src="${blobUrl(g.id)}" alt="" loading="lazy" style="width:64px;height:114px;object-fit:cover;border-radius:8px;flex:none">`:''}
+     <span style="flex:1;min-width:0"><b>${esc(f.k)}${f.v?' · '+esc(f.v):''}</b> <small class="meta">gambar ${esc(f.img||'')}</small>
+      <span style="display:block;margin:4px 0"><em>"${esc(f.ayat||'')}"</em></span>
+      <span style="display:block">${esc(f.desc||'')}</span>
+      ${f.prompt?`<details><summary class="meta">Prompt</summary><small>${esc(f.prompt)}</small></details>`:''}</span>
+     <span class="ai-yn" style="display:flex;flex-direction:column;gap:6px"><button type="button" class="btn sm${st==='ok'?' solid':''}" style="--bc:${AI_C}" data-act="aiFlow" data-id="${d.id}" data-k="${f.k}" data-v="ok" aria-label="Lulus klip ${esc(f.k)}">✓</button><button type="button" class="btn sm${st==='x'?' solid bad':''}" data-act="aiFlow" data-id="${d.id}" data-k="${f.k}" data-v="x" aria-label="Tolak klip ${esc(f.k)}">${IC.x}</button></span></div>`}).join('')}</section>`}
+
 /* Kad Home (bawah kotak Photo Editor) */
 function aiHome(){const c=aiCounts(),b=typeof bkCounts==='function'?bkCounts():{left:0,prod:0};c.img+=b.left;c.n+=b.prod;if(!c.n)return '';
   const line=c.img?`${c.img} gambar tunggu kau`:c.sb?`${c.sb} storyboard tunggu lulus`:'Semua dah lulus';
@@ -92,6 +107,8 @@ function aiDetail(d){const u=aiUi(),s=aiSel(d.id),ok=s.status==='lulus',L=d.line
    <div class="ai-imgs">${(d.imgs||[]).map(im=>{const st=(s.img||{})[im.k]||'';
      return `<figure class="ai-im ${st}"><img src="${blobUrl(im.id)}" alt="Gambar AI ${esc(im.k)}" loading="lazy"><figcaption><b>${esc(im.k)}</b> ${esc(im.cap||'')}${im.note?`<small>${esc(im.note)}</small>`:''}</figcaption>
       <span class="ai-yn"><button type="button" class="btn sm${st==='x'?' solid bad':''}" data-act="aiImg" data-id="${d.id}" data-k="${im.k}" data-v="x" ${ok?'disabled':''} aria-label="Tolak ${esc(im.k)}">${IC.x}</button><button type="button" class="btn sm${st==='ok'?' solid':''}" style="--bc:${AI_C}" data-act="aiImg" data-id="${d.id}" data-k="${im.k}" data-v="ok" ${ok?'disabled':''} aria-label="Lulus ${esc(im.k)}">✓</button></span></figure>`}).join('')}</div></section>
+
+  ${aiFlowSec(d,s)}
 
   <section class="ai-sec"><h3 class="ai-h">2 · Video</h3>
    <div class="ai-vs" role="tablist">${d.vids.map(x=>`<button type="button" role="tab" aria-selected="${x.k===v.k}" class="ai-vt${x.k===v.k?' on':''}" data-act="aiV" data-v="${x.k}">${esc(x.k)}</button>`).join('')}</div>
