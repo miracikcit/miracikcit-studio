@@ -17,6 +17,7 @@ function todoList(){const td=ymd(new Date()),L=[];
     add({k:'trial',t:o.time||'',title:trTitle2(o.t),sub:TR_TAG[o.k]+' · IG'+(o.date<td?' · tertunggak':''),done:!!o.posted,
       go:'ready',ids:['trt-'+o.t.id+'-'+o.k,'trv-'+o.t.id+'-'+o.k,'trtoday','trbox']})})}}catch(e){}
   /* 2b. YouTube Shorts (5 Dis 2026): kotak merah YOUTUBE TODAY dalam To Publish */
+  try{if(typeof ytNeedOk==='function'){const W=ytNeedOk();if(W.length)add({k:'yt',t:'',title:'Check '+W.length+' YouTube Short'+(W.length>1?'s':''),sub:'approve before posting',done:false,go:'youtube',ids:['ytwait']})}}catch(e){}
   try{if(typeof ytDue==='function')ytDue().forEach(y=>add({k:'yt',t:y.time||'',title:'YouTube Short · '+ytName(y.id),sub:(ytEn(y)?'English':'Malay')+(y.date<td?' · tertunggak':''),done:!!y.done,
       go:'ready',ids:['yttoday']}))}catch(e){}
   /* 3. Posting gambar (Photo Editor) hari ni */
@@ -58,6 +59,7 @@ A.todoTog=()=>{ui.todoOpen=!todoOpen();try{localStorage.setItem('ms:todoOpen',ui
 A.todoGo=el=>{const o=(ui.todoL||[])[+el.dataset.id];if(!o)return;
   /* buka segmen yang betul dan kosongkan carian / penapis supaya kad tak tersorok */
   if(o.go==='links'){ui.prMain='job';ui.prSeg='all';if(ui.q)ui.q.pr='';try{localStorage.setItem('ms:prMain','job')}catch(e){}}
+  if(o.go==='youtube')ui.ytSeg='shorts';
   if(o.go==='to-shoot'){ui.shootTab=o.tab||'job';ui.creF='all';try{localStorage.setItem('ms:shootTab',ui.shootTab)}catch(e){}}
   const find=()=>{for(const id of o.ids){const c=document.getElementById(id);if(c)return c}return null};
   /* tab To Publish melukis semula selepas data sampai (kad beralih / tatal lancar terhenti): semak 5 kali, tatal semula kalau kad belum di skrin */
