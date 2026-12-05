@@ -70,19 +70,21 @@ function trVerdict(t){const acc=trAcc(t),b=TR_BASE[acc]||3000;let any=0,win=0;TR
 let trPlanC={t:0,v:null};
 function trPlan(){if(Date.now()-trPlanC.t<3000&&trPlanC.v)return trPlanC.v;const today=ymd(new Date());const occ={},out=[];
   const ts=S.trials.filter(t=>t.steps).slice().sort((a,b)=>(b.made||0)-(a.made||0));
-  const take=(acc,from)=>{const T=trTimes(acc);let d=from<today?today:from;for(let i=0;i<400;i++){const n=occ[acc+'|'+d]||0;if(n<T.length){occ[acc+'|'+d]=n+1;return {date:d,time:T[n]}}d=addDays(d,1)}return {date:d,time:T[0]}};
-  const fix=(acc,d)=>{const T=trTimes(acc);const n=occ[acc+'|'+d]||0;occ[acc+'|'+d]=n+1;return T[Math.min(n,T.length-1)]};
+  /* had 3 trial SEHARI untuk semua akaun (5 Dis 2026, Mira); hari terlepas = dijadual ke hari kosong seterusnya */
+  const CAP=3;const take=(acc,from)=>{const T=trTimes(acc);let d=from<today?today:from;for(let i=0;i<400;i++){const n=occ[d]||0;if(n<CAP){occ[d]=n+1;return {date:d,time:T[Math.min(n,T.length-1)]}}d=addDays(d,1)}return {date:d,time:T[0]}};
+  const fix=(acc,d)=>{const T=trTimes(acc);const n=occ[d]||0;occ[d]=n+1;return T[Math.min(n,T.length-1)]};
   const made=t=>ymd(new Date(t.made||Date.now()));
   const keys=trKeys;
   /* langkah yang dah posted / dilangkau / tarikh dipin duduk dulu */
   ts.forEach(t=>keys(t).forEach(k=>{const s=trStep(t.id,k);const g=trIg(t,k);const acc=trAcc(t);
     if(trPosted(t,k)){const d=ymd(new Date(g.st==='posted'?g.at:s.at||Date.now()));out.push({t,k,acc,date:d,time:fix(acc,d),posted:1})}
-    else if(s.skip){out.push({t,k,acc,date:s.date||today,time:'',skip:1})}
-    else if(s.date){const d=s.date<today?today:s.date;out.push({t,k,acc,date:d,time:fix(acc,d)})}}));
-  const has=(t,k)=>out.find(o=>o.t===t&&o.k===k);
+    else if(s.skip){}
+    else if(s.date){out.push(Object.assign({t,k,acc},take(acc,s.date)))}}));
+  /* Skip = buang terus (5 Dis 2026, Mira): tak dijadual, tak keluar di mana-mana */
+  const has=(t,k)=>trStep(t.id,k).skip||out.find(o=>o.t===t&&o.k===k);
   const prev={hook:'zoom',hookb:'hook',hookc:'hookb'};
   ['zoom','hook','hookb','hookc'].forEach(k=>ts.forEach(t=>{if(has(t,k)||!keys(t).includes(k))return;const acc=trAcc(t);
-    const p=prev[k]&&has(t,prev[k]);const e=k==='zoom'?(t.old?TR_START:addDays(made(t),7)):addDays(p?p.date:TR_START,7);out.push(Object.assign({t,k,acc},take(acc,e)))}));
+    const p=prev[k]&&out.find(o=>o.t===t&&o.k===prev[k]);const e=k==='zoom'?(t.old?TR_START:addDays(made(t),7)):addDays(p?p.date:TR_START,7);out.push(Object.assign({t,k,acc},take(acc,e)))}));
   ts.forEach(t=>{if(!keys(t).includes('hookx')||has(t,'hookx'))return;const acc=trAcc(t);const last=out.filter(o=>o.t===t&&o.posted&&o.k!=='feed90').map(o=>o.date).sort().pop()||today;out.push(Object.assign({t,k:'hookx',acc},take(acc,addDays(last,1))))});
   ts.forEach(t=>{const s=trStep(t.id,'feed90');const acc=trAcc(t);const vd=trVerdict(t);const gap=vd==='win'?60:vd==='lose'?120:90;
     const d=s.posted?ymd(new Date(s.at||Date.now())):s.date||addDays(made(t),gap);out.push({t,k:'feed90',acc,date:s.posted?d:(d<today?today:d),time:'',posted:s.posted?1:0})});
@@ -330,7 +332,7 @@ A.trAccSet=el=>{const m=JSON.parse(JSON.stringify(trMeta(el.dataset.id)));m.acc=
 A.trClear=el=>confirmBox('Clear the trial files for this video? Mac files go to Trash, Drive files to Drive bin.',async()=>{if(!window.studioJob)return;toast('Clearing');try{await studioJob('trial_clear',{id:el.dataset.id},60000);toast('Trial files cleared')}catch(e){toast('Mac mini did not answer')}},'Yes, clear');
 /* Trial Reels Auto: butang */
 A.trHold=el=>{const [id,k]=el.dataset.id.split('|');const h=!trStep(id,k).hold;trSave(id,k,{hold:h});trPlanC.t=0;trPushT=0;toast(h?'Held. Mac will not post this one':'Back on auto')};
-A.trSkip=el=>{const [id,k]=el.dataset.id.split('|');const sk=!trStep(id,k).skip;if(trAskGet()===el.dataset.id)trAskSet('');trSave(id,k,{skip:sk,hold:false});trPlanC.t=0;trPushT=0;toast(sk?'Skipped':'Back in the plan')};
+A.trSkip=el=>{const [id,k]=el.dataset.id.split('|');const sk=!trStep(id,k).skip;if(trAskGet()===el.dataset.id)trAskSet('');trSave(id,k,{skip:sk,hold:false});trPlanC.t=0;trPushT=0;toast(sk?'Dibuang dari jadual trial':'Masuk balik jadual')};
 /* 3 Dis: tindakan Trial sendiri. */
 A.igTrialRetry=async el=>{const [id,k]=el.dataset.id.split('|');if(!window.studioJob){toast('Needs Studio connection');return}toast('Trying again on Mac mini');try{await studioJob('ig_retry',{id,k},60000);toast('Mac will try in the next few minutes')}catch(e){toast('Mac mini did not answer')}};
 A.trMine=async el=>{const [id,k]=el.dataset.id.split('|');if(!window.studioJob){toast('Needs Studio connection');return}try{await studioJob('ig_manual',{id,k},60000);trPlanC.t=0;toast('It is in today\'s list now: tap Post ke IG')}catch(e){toast('Mac mini did not answer')}};
