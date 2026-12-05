@@ -15,8 +15,9 @@ function ftState(key){const id=sbIdOf(key),d=get('ftap',id),sel=(get('ftsel',id)
   let rag=0;(d.files||[]).forEach(f=>(f.segs||[]).forEach(sg=>{const k=f.f+'|'+String(+sg[0]);if(!sel[k]&&(sg[2]==='w'||(d.flag||{})[k]))rag++}));
   return {has:true,lab:rag?rag+' perlu kau putuskan':d.nNew?d.nNew+' footage baru':'Siap ✓',ok:!rag,cur:!!rag,rag,id}}
 function brSteps(r,e){const useBr=r.kind==='f'&&BR_VO.test(r.stage||'');const ft=useBr?ftState(r.key):null;const st=String((e&&e.status)||'');
-  const steps=[...(useBr?[['Footage',ft.lab,ft.ok,ft.cur]]:[]),['Edit',e?'Sesi dibuka':'',!!e&&!/sesi/i.test(st),!!e&&/sesi/i.test(st)],['Draf',/draf|semak|render/i.test(st)?st:'',/render|siap/i.test(st)||!!(e&&e.final),/draf|semak/i.test(st)],['Final','',!!(e&&(e.final||/siap/i.test(st))),false]];
-  return `<div class="brsteps">${steps.map(([n,l,ok,cur])=>`<button type="button" class="brs${ok?' ok':''}${cur?' cur':''}"${n==='Footage'?` data-act="edGo" data-u="${esc(EDAPP+'&ft='+ft.id)}"`:n==='Edit'?' data-act="brGo"':' tabindex="-1"'}><i>${ok?IC.check:''}</i><b>${n}</b>${l?`<span>${esc(l)}</span>`:''}</button>`).join('<em></em>')}</div>
+  const vo=useBr&&typeof voState==='function'?voState(r):null;
+  const steps=[...(useBr?[['Footage',ft.lab,ft.ok,ft.cur]]:[]),...(vo?[['VO',vo.lab,vo.ok,vo.cur]]:[]),['Edit',e?'Sesi dibuka':'',!!e&&!/sesi/i.test(st),!!e&&/sesi/i.test(st)],['Draf',/draf|semak|render/i.test(st)?st:'',/render|siap/i.test(st)||!!(e&&e.final),/draf|semak/i.test(st)],['Final','',!!(e&&(e.final||/siap/i.test(st))),false]];
+  return `<div class="brsteps">${steps.map(([n,l,ok,cur])=>`<button type="button" class="brs${ok?' ok':''}${cur?' cur':''}"${n==='Footage'?` data-act="edGo" data-u="${esc(EDAPP+'&ft='+ft.id)}"`:n==='VO'?` data-act="voGo" data-id="${esc(vo.id)}" data-x="${esc(r.stage||'')}" data-n="${esc(r.name)}" aria-label="Buka kad VO"`:n==='Edit'?' data-act="brGo"':' tabindex="-1"'}><i>${ok?IC.check:''}</i><b>${n}</b>${l?`<span>${esc(l)}</span>`:''}</button>`).join('<em></em>')}</div>
 `}
 /* 27 Nov (Mira: "tekan Edit tak jalan apa-apa"): bulatan langkah EDIT nampak macam butang tapi dulu kosong.
    Kini ia tekan butang utama kad tu: EDIT NOW / Sambung kerja, atau Buka chat Claude bila sesi dah ada. */

@@ -2368,7 +2368,43 @@ def studio_jobs(sheet, cfg):
     except Exception as e:
         log.warning("jpoll gagal: %s", e)
         return 0
+    # 5 Dis 2026 (Mira: "simpan tapis tu fail sementara, giliran dia ke belakang, yang tetap masuk dulu"):
+    # ft_save baca pilihan terkini dari Sheet, jadi banyak ft_save untuk projek sama = jalan yang terakhir sahaja.
+    # Semua ft_save di hujung giliran; sebelum setiap ft_save, kerja lain yang baru masuk (EDIT NOW dll) didahulukan.
+    LOW = ("ft_save",)
+    lastj = {}
     for j in jobs:
+        if j["type"] in LOW:
+            lastj[(j["type"], str((j.get("input") or {}).get("id")))] = j["id"]
+    for j in [j for j in jobs if j["type"] in LOW and lastj.get((j["type"], str((j.get("input") or {}).get("id")))) != j["id"]]:
+        try:
+            sheet.call("jdone", id=j["id"], output={"dup": 1})
+            jobs.remove(j)
+        except Exception:
+            pass
+    jobs.sort(key=lambda j: j["type"] in LOW)
+    ids = {j["id"] for j in jobs}
+    shown = False
+    for k, j in enumerate(jobs):
+        left = jobs[k + 1:]
+        if left or shown or j["type"] in MACQ_SLOW:   # 5 Dis (Mira): tanda "Mac mini sibuk" atas tab Edit (doc sync/macq)
+            shown = _macq(sheet, j["type"], left) or shown
+        if j["type"] in LOW:
+            try:
+                fresh = sheet.call("jpoll").get("jobs", [])
+            except Exception:
+                log.info("jpoll semula gagal: simpan Tapis tunggu giliran seterusnya")
+                break
+            if any(f["type"] not in LOW and f["id"] not in ids for f in fresh):
+                log.info("Kerja baru masuk: simpan Tapis tunggu giliran seterusnya")
+                break
+            mykey = str((j.get("input") or {}).get("id"))
+            if any(f["type"] == j["type"] and f["id"] not in ids and str((f.get("input") or {}).get("id")) == mykey for f in fresh):
+                try:   # simpan Tapis lebih baru untuk projek sama dah masuk: yang ni tak perlu
+                    sheet.call("jdone", id=j["id"], output={"dup": 1})
+                except Exception:
+                    pass
+                continue
         try:
             sheet.call("jstart", id=j["id"])
             inp = j.get("input") or {}
@@ -2548,7 +2584,24 @@ def studio_jobs(sheet, cfg):
                 sheet.call("jdone", id=j["id"], error=str(e)[:400])
             except Exception:
                 pass
+    if shown:
+        _macq(sheet, "", [])
     return len(jobs)
+
+
+MACQ_SLOW = ("ft_scan", "ft_sens", "sb_hs", "sb_redo", "gaya_scan", "yt_long", "yt_thumb", "anim_go", "vo_take", "vo_save", "edit_now", "folder_peek")
+
+
+def _macq(sheet, busy, left):
+    cnt = {}
+    for x in left:
+        cnt[x["type"]] = cnt.get(x["type"], 0) + 1
+    try:
+        sheet.call("dset", path="sync/macq", data={"busy": busy, "left": len(left), "types": cnt, "at": int(time.time() * 1000)})
+        return True
+    except Exception as e:
+        log.warning("sync/macq gagal: %s", str(e)[:80])
+        return False
 
 
 # ---------------------------------------------------------------- gelung utama

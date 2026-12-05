@@ -17,7 +17,7 @@ V['to-edit']=()=>{const te=S.sync.toedit;const folders=toEditFolders();
   const off=macOff();
   if(ui.teSeg==='best')return head('Klip terbaik lepas final')+teSegs()+ftBestView();
   return head(te?'Folder sync '+fmtD(te.syncedAt):'Belum sync',`<button class="btn sm" data-act="addEdit">${IC.plus}Tambah</button>`)+teSegs()+airHome()+shotList()+
-  `<p class="eyebrow" style="margin:4px 0 10px">Dalam folder edit · ${rows.length}</p>${off?`<div class="banner glass">Mac mini tak jawab sejak ${esc(off)}. EDIT NOW perlukan Mac mini hidup dan app Claude dibuka.</div>`:''}<div class="list">${rows.map(r=>{const e=r.ed;const busy=ui.edNow&&ui.edNow[r.key];
+  `<p class="eyebrow" style="margin:4px 0 10px">Dalam folder edit · ${rows.length}</p>${off?`<div class="banner glass">Mac mini tak jawab sejak ${esc(off)}. EDIT NOW perlukan Mac mini hidup dan app Claude dibuka.</div>`:macqBox()}<div class="list">${rows.map(r=>{const e=r.ed;const busy=ui.edNow&&ui.edNow[r.key];
     return `<div class="card glass"><div class="rowh">${fnoBadge(r.no)}<div style="flex:1;min-width:0">${r.kind==='r'?`<span class="pill rdp">Video baru #${r.round}</span>`:''}<h3>${esc(r.title||r.name)}</h3>${(b=>b?`<span class="pill sbt-ep" style="--pc:var(--c)">Batch ${b.n}/${b.total}${b.others.length||b.share?' · footage kongsi':''}</span>`:'')(r.kind==='f'?sbtInfo(r.key):null)}<div class="meta">${esc(r.sub)}${r.start?' · masuk '+fmtD(r.start):''}</div></div>${e?`<span class="pill" style="--pc:${edMulti(e)?(edFinN(e)>=edTot(e)?'var(--ok)':'var(--warn)'):edTone(e.status)}">${esc(edMulti(e)?edFinN(e)+'/'+edTot(e)+' siap':e.status||'Draf')}</span>`:''}${voMic(r)}</div>
     ${trk(r.d,r.t)}
     ${brSteps(r,e)}
@@ -58,7 +58,7 @@ function edBtns(r,e,busy,off){if(r.kind==='r'&&!r.clips)return rawBackBtn(String
   const dead=edDead(e),old=!!(e&&isUrl(e.chat)&&!edAlive(e)&&Date.now()-(e.sessionAt||e.updated||0)>864e5);
   /* 5 Dis (Mira: "EDIT NOW tak berfungsi"): dulu butang dimatikan senyap bila Mac mini lambat lapor (>5 min), tekan = tiada apa-apa. Kini tekan = tanya dulu. */
   const f1=ftFirst(r,e);
-  const now=`<button class="btn sm${(e&&!dead)||f1?'':' solid tab'} edgo${dead?' edgd':''}" data-act="esOpen" data-id="${esc(r.key)}" data-x="${esc(r.stage)}" data-n="${esc(r.name)}"${r.round?` data-r="${r.round}"`:''}${busy||!r.stage||esScan(r.key)?' disabled':''}>${esScan(r.key)?'<i class="spin"></i>Analysing '+Math.round(esScan(r.key).pct||0)+'%':busy?'<i class="spin"></i>'+esc(busy):e?(dead?'▶ Sambung kerja':'Buka sesi baru'):f1?'2 · EDIT NOW':'▶ EDIT NOW'}</button>${tok(TOK.edit,'satu sesi edit Claude, ikut panjang video',TOKM.edit)}`;
+  const now=`<button class="btn sm${(e&&!dead)||f1?'':' solid tab'} edgo${dead?' edgd':''}" data-act="esOpen" data-id="${esc(r.key)}" data-x="${esc(r.stage)}" data-n="${esc(r.name)}"${r.round?` data-r="${r.round}"`:''}${busy||!r.stage||esScan(r.key)?' disabled':''}>${esScan(r.key)?'<i class="spin"></i>Analysing '+Math.round(esScan(r.key).pct||0)+'%':busy?'<i class="spin"></i>'+esc(busy):e?(dead?'▶ Sambung kerja':'Buka sesi baru'):f1?'EDIT NOW':'▶ EDIT NOW'}</button>${tok(TOK.edit,'satu sesi edit Claude, ikut panjang video',TOKM.edit)}`;
   if(!e)return now;const st=e.status||'';const stuck=/perlu|tiada link/i.test(st);
   const chat=isUrl(e.chat)?`<a class="btn sm${dead?'':' solid tab'}" href="${esc(e.chat)}" target="_blank" rel="noopener">${IC.ext}${dead?'Chat lama':'Buka chat Claude'}</a>`:'';
   /* 1 Dis 2026 (Mira: "flow edit bersepah, tak ada butang chat, dah lulus storyboard tapi tak boleh render draf"). Satu butang utama ikut langkah:
@@ -110,9 +110,21 @@ function mkEditFolder(stage,name){if(!window.studioJob)return;studioJob('mkfolde
 /* 2026-11-23 (Mira): video yang dah published (semua baris Sheet dah settled) terus keluar dari senarai edit */
 const HELPER_DIR=/^(videos|build|editor|page|render|renders|draft|tmp)$|-(edit|build|draft)$/i;   /* folder kerja Claude, bukan projek */
 function isPublishedName(name){const k=nrm(name);if(k.length<4)return false;const sv=sheetView();return publishedEntries(sv).some(e=>{const n=nrm(e.name);return e.vids>=e.total&&(pMatch(e.name,name)||(k.length>=5&&(n.includes(k)||k.includes(n)&&n.length>=5)))})}
+/* 5 Dis 2026 (Mira): tanda Mac mini sibuk. Worker tulis sync/macq {busy, left, types, at} bila ada giliran / kerja panjang (worker.py _macq). */
+const MACQ_L={edit_now:'Buka sesi edit',ft_save:'Simpan tapis',ft_scan:'Tapis footage',ft_sens:'Semak footage sensitif',vo_memo:'Dengar VO',vo_take:'Dengar VO',vo_save:'Simpan VO',sb_hs:'Storyboard',sb_redo:'Storyboard',gaya_scan:'Analisis video',yt_long:'Video YouTube',yt_thumb:'Thumbnail YouTube',anim_go:'Animasi',mkfolder:'Buat folder',scan:'Imbas folder'};
+const macqL=t=>MACQ_L[t]||String(t||'').replace(/_/g,' ');
+function macqBox(){const q=S.sync.macq;if(!q||!q.busy||Date.now()-(q.at||0)>20*60000)return '';
+  const by=Object.entries(q.types||{}).map(([t,n])=>n+' '+macqL(t).toLowerCase()).join(', ');
+  return `<div class="banner glass macq"><i class="spin"></i><span><b>Mac mini sibuk: ${esc(macqL(q.busy))}</b>${q.left?` · ${q.left} kerja lagi dalam giliran${by?' ('+esc(by)+')':''}`:''}. Simpan tapis sentiasa di belakang; EDIT NOW didahulukan.</span></div>`}
 /* 2026-11-23 (Mira): butang mic. Merah = folder perlu VO tapi belum ada, hijau = VO dah ada. Tekan = terus ke kad VO. */
 /* 5 Dis (Mira: "VO dalam folder tapi kad tak tahu"): fail audio dalam folder projek (sync/toedit aud) = mic biru "VO dalam folder, belum dibersihkan". */
-function voMic(r){const id=voId(r.name),d=get('vo',id),need=voAuto(r.stage||'')||(d&&d.status!=='buang'),has=d&&(((d.vos||[]).some(v=>v.status==='siap'))||d.status==='siap');
+/* 5 Dis 2026 (Mira lulus): folder VO (02. / 03.) = langkah VO dalam tracker kad (Footage · VO · Edit · Draf · Final); mic atas kad hanya untuk kad lain. */
+const voStepOn=r=>r.kind==='f'&&BR_VO.test(r.stage||'');
+function voState(r){const id=voId(r.name),d=get('vo',id);if(d&&d.status==='buang')return null;
+  const has=!!d&&(((d.vos||[]).some(v=>v.status==='siap'))||d.status==='siap'),x=typeof vsDoc==='function'?vsDoc(id):null;
+  const run=!has&&!!x&&(vsBusy(x)||x.status==='semak'||vsAirWait(x)),raw=!has&&((folderInfo(r.key)||{}).aud||[]).length>0;
+  return {id,ok:has,cur:!has&&(run||raw),lab:has?'Siap ✓':run?(x.status==='semak'?'Semak pecahan':'Mac mini dengar'):raw?'Dalam folder':'Belum ada'}}
+function voMic(r){if(voStepOn(r))return '';const id=voId(r.name),d=get('vo',id),need=voAuto(r.stage||'')||(d&&d.status!=='buang'),has=d&&(((d.vos||[]).some(v=>v.status==='siap'))||d.status==='siap');
   const raw=!has&&r.kind==='f'&&voAuto(r.stage||'')&&((folderInfo(r.key)||{}).aud||[]).length>0;
   if(!need&&!has&&!raw)return '';return `<button class="micb ${has?'ok':raw?'raw':'need'}" data-act="voGo" data-id="${esc(id)}" data-x="${esc(r.stage||'')}" data-n="${esc(r.name)}" aria-label="${has?'VO dah ada':raw?'VO dalam folder, belum dibersihkan':'Perlu rakam VO'}">${IC.mic.replace('<svg ','<svg style="width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8" ')}</button>`}
 A.voGo=el=>{const id=el.dataset.id;if(!get('vo',id))save('vo',{id,folder:el.dataset.x,sub:el.dataset.n,status:'perlu',points:[]},true);ui.voOpen=id;location.hash='#vo'};

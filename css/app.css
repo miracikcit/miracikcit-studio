@@ -256,7 +256,7 @@ audio{width:100%;margin-top:8px}
 .brsteps{display:flex;align-items:flex-start;gap:0;margin-top:12px}
 .brsteps em{flex:1;height:2px;background:rgba(46,39,35,.14);margin-top:11px;min-width:6px}
 .brs{display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;padding:0;font:inherit;color:var(--muted);min-width:0;max-width:86px;text-align:center;cursor:default}
-.brs[data-act]{cursor:pointer}
+.brs[data-act]{cursor:pointer;min-width:44px;min-height:44px}
 .brs i{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.7);border:1.5px solid rgba(46,39,35,.2)}
 .brs i svg{width:13px;height:13px;stroke:#fff;fill:none;stroke-width:2.4}
 .brs b{font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase}
@@ -303,6 +303,7 @@ audio{width:100%;margin-top:8px}
 .micb.need{background:#d33}.micb.ok{background:#3E8E5A}.micb.raw{background:#3F7FB8}
 .essticky{position:sticky;bottom:6px;z-index:3;box-shadow:0 6px 22px rgba(0,0,0,.28)}
 .ftfirst{margin:8px 0 0;color:var(--c)}
+.macq{display:flex;gap:8px;align-items:flex-start;overflow-wrap:anywhere}.macq .spin{flex:0 0 auto;margin-top:3px}
 .eder{margin:8px 0 0;display:flex;flex-direction:column;gap:8px;color:var(--pc);overflow-wrap:anywhere}
 /* kad Shoot kemas (23 Nov) */
 .tsx{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px;align-items:center}
