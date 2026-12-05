@@ -115,7 +115,8 @@ def nrm(x):
 def short_title(t):
     """'Edit TANAM POKOK PART 1 · JOM TANAM...' -> 'TANAM POKOK PART 1'"""
     t = re.sub(r"^\s*edit\s+", "", str(t or ""), flags=re.I).split("·")[0].strip()
-    return re.sub(r"\s+", " ", t).upper()
+    t = re.sub(r"\s*\((?:[^()]*\b(?:padan|pecah|baru|draf|draft|v\d+|versi|test|ujian)\b[^()]*)\)", "", t, flags=re.I)   # 5 Dis: label kerja "(padan baru)" bukan nama video
+    return re.sub(r"\s+", " ", t).strip().upper()
 
 
 def token(name):
