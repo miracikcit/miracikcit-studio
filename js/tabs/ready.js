@@ -32,7 +32,9 @@ const itemReady=items=>items.length?`<p class="eyebrow" style="margin-top:22px">
 /* 2 Dis 2026 (Mira: "kenapa video aku masih tak ada?"): nama final baru = Joybos_1.mp4 (tiada _ selepas nombor), dulu cuma _1_ dipadan jadi semua jadi ❌ */
 /* 3 Dis: padan VID tepat, termasuk nama lama dengan akhiran selepas nombor. */
 const fileVid=name=>/\.(?:mp4|mov|m4v)$/i.test(name)?(name.match(/_(\d+)(?=[_.])/)||[])[1]:undefined;   /* nombor PERTAMA selepas nama (Joybos_2_v2_1080.mp4 = 2) */
-function rowFile(r,sv){const fs=(sv.gf&&sv.gf.get(r.group))||[];
+function rowFile(r,sv){const fs0=(sv.gf&&sv.gf.get(r.group))||[];
+  {const ex=fs0.find(f=>f.sr&&srRow(f.sr,[r.group])===r);if(ex)return ex}   /* 5 Dis: baris Sheet tepat dari Mac mini */
+  const fs=fs0.filter(f=>!f.sr||!srRow(f.sr,sv.groups||[]));   /* sr lapuk (baris tak wujud) = guna padanan nama */
   if(!r.vid)return fs.length===1&&r.group.rows.length===1?fs[0]:null;
   return fs.find(f=>fileVid(f.name)===String(r.vid).trim())||null}
 A.rowFileMissing=()=>toast('Fail belum ada');

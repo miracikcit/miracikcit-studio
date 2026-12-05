@@ -733,6 +733,9 @@ def scan_folders():
                 rec = fin.get(fn) or {}
                 drv = rec.get("id") if rec.get("size") == st.st_size else None
                 rec2 = {"name": fn, "size": st.st_size, "mtime": int(st.st_mtime * 1000), "drive": drv}
+                fr = _frows().get(fn)
+                if fr and (not fr.get("size") or fr["size"] == st.st_size):   # 5 Dis 2026: baris Sheet sebenar dari final_pwa; saiz lain = fail lain
+                    rec2["sr"] = {k: fr[k] for k in ("tab", "row", "vid", "name") if fr.get(k) is not None}
                 mm = re.match(r"(.+?)_(\d+)\.(mp4|mov|m4v)$", fn, re.I)
                 if mm:
                     hk = final_hooks().get(re.sub(r"[^a-z0-9]", "", mm.group(1).lower()) + "|" + mm.group(2))
@@ -773,6 +776,13 @@ def scan_folders():
     if os.path.isdir(base):
         docs["sync/toedit"] = {"path": rel, "syncedAt": now, "stages": stages}
     return docs
+
+
+def _frows():
+    try:
+        return json.load(open(os.path.join(HOME, "cache", "final_rows.json")))
+    except Exception:
+        return {}
 
 
 _scan_last = {"t": 0, "sig": {}}

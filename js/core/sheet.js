@@ -22,12 +22,18 @@ function parseSheet(){
     r.metaKey=seen.has(key)?(g.no?key+'-b'+nrm(g.no):r.tab+'-'+r.row+'-'+key):key;seen.add(key)}));   /* 3 Dis: ikut nombor batch, bukan baris */
   return groups}
 const isPub=r=>r.sched.some(Boolean)?r.sched.every((sc,i)=>!sc||r.posted[i]):r.posted.every(Boolean);
-function matchFile(name,groups){const t=name.replace(/\.(mp4|mov|m4v)$/i,'').split(/[_-]+/);const t1=nrm(t[0]),t2=nrm(t[1]);
-  let c=groups.filter(g=>{const gn=nrm(g.name);return gn&&t1&&(gn.startsWith(t1)||t1.startsWith(gn))});
+/* 5 Dis 2026 (Mira: Awana / Skytropolis tak masuk jadual): 5 video Genting semua dipadan ke kad GENTING AWANA 4 ikut nama.
+   Final dari Mac mini kini bawa baris Sheet sebenar (sync/topost files[].sr {tab,row,vid?}); padan ikut itu dulu. */
+const srRow=(sr,groups)=>{if(!sr)return null;for(const g of groups)for(const r of g.rows){if(r.tab!==sr.tab)continue;if(sr.tab==='NON'?r.row===+sr.row:(String(r.vid)===String(sr.vid)&&!!sr.name&&nrm(g.name)===nrm(sr.name)))return r}return null};   /* PRODUCTS: baris boleh beralih, padan nama produk + VID */
+const fileSr=name=>((((S.sync||{}).topost||{}).files||[]).find(x=>x.name===name)||{}).sr;
+function matchFile(name,groups){{const r=srRow(fileSr(name),groups);if(r)return r.group}
+  const t=name.replace(/\.(mp4|mov|m4v)$/i,'').split(/[_-]+/);const t1=nrm(t[0]),t2=nrm(t[1]);
+  const taken=new Set((((S.sync||{}).topost||{}).files||[]).map(x=>srRow(x.sr,groups)).filter(r=>r&&r.tab==='NON').map(r=>r.group));   /* kad yang dah ada video tepat tak ambil video lain ikut nama */
+  let c=groups.filter(g=>{const gn=nrm(g.name);return gn&&t1&&!taken.has(g)&&(gn.startsWith(t1)||t1.startsWith(gn))});
   if(c.length>1&&t2&&!/^\d+$/.test(t2)){const c2=c.filter(g=>nrm(g.name).includes(t2));if(c2.length)c=c2}
   /* 24 Nov: ayat hook video (dari Mac) lawan nama kad Sheet: Genting_1 "Berapa BAJET sebenar naik Genting" -> "BERAPA BAJET TRIP GENTING" */
   {const f=(((S.sync||{}).topost||{}).files||[]).find(x=>x.name===name);const hw=f&&f.hook?String(f.hook).toLowerCase().normalize('NFKD').replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(w=>w.length>=4):[];
-   if(hw.length){const sc=g=>{const n=' '+String(g.name).toLowerCase()+' ';return hw.filter(w=>n.includes(w)).reduce((t,w)=>t+(w.length>=6?2:1),0)};const pool=groups.filter(g=>sc(g)>=2||(sc(g)>=1&&c.includes(g)));
+   if(hw.length){const sc=g=>{const n=' '+String(g.name).toLowerCase()+' ';return hw.filter(w=>n.includes(w)).reduce((t,w)=>t+(w.length>=6?2:1),0)};const pool=groups.filter(g=>!taken.has(g)&&(sc(g)>=2||(sc(g)>=1&&c.includes(g))));
      if(pool.length){const best=Math.max(...pool.map(sc));c=pool.filter(g=>sc(g)===best)}}}
   /* 24 Nov: TanamPokok_2 -> "TANAM POKOK 2 ..." (nombor dalam nama fail); nama sama berulang (batch baru) -> kad yang belum settled, kalau tiada, yang terbaru */
   if(c.length>1&&t2&&/^\d+$/.test(t2)){const c2=c.filter(g=>nrm(g.name).startsWith(t1+t2));if(c2.length)c=c2}

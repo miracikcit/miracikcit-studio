@@ -25,6 +25,20 @@ ROOT = os.path.expanduser("~/Desktop/WORK 2026/CLAUDE EDITS")
 TOPOST = os.path.join(ROOT, "00. SIAP POST")
 
 
+def _final_rows(m):
+    """cache/final_rows.json {nama fail: {tab, row, vid?}}; worker letak dalam sync/topost (medan sr)."""
+    if not m:
+        return
+    with _reserve():
+        p = os.path.join(HOME, "cache", "final_rows.json")
+        try:
+            d = json.load(open(p))
+        except Exception:
+            d = {}
+        d.update(m)
+        json.dump(d, open(p + ".tmp", "w")); os.replace(p + ".tmp", p)
+
+
 def _pwa_final(nm):
     """5 Dis 2026: final dari butang Editor (doc edpwa sendiri dah ditanda siap). worker.editor_autosync abaikan fail ni
     supaya tak tanda projek LAIN dalam folder sama sebagai siap."""
@@ -368,9 +382,12 @@ class Final:
                 if not st:
                     new_start = r.get("row")
                 done.append("PRODUCTS baris %s (VID %s)" % (r.get("row"), r.get("vid")))
+                getattr(self, "rowkeys", []).append({"tab": "PRODUCTS", "row": r.get("row"), "vid": str(r.get("vid") or "")})
             else:
                 self.sheet.call("update_values", range=a["range"], values=a["values"])
                 done.append("NON PRODUCT " + a["info"])
+                m = re.search(r"!A(\d+):", a["range"])
+                getattr(self, "rowkeys", []).append({"tab": "NON", "row": int(m.group(1))} if m else None)
         return done
 
     # ------------------------------------------------------------ 6. fail asal
@@ -479,7 +496,17 @@ class Final:
                 self.say("DRY-RUN: tiada tulis Sheet / Studio / pindah fail")
                 return self.plan
             self.step(85, "Tulis Sheet " + ("PRODUCTS" if prod_tab else "NON PRODUCT"))
-            done = self.sheet_write(acts)
+            self.rowkeys = []
+            try:
+                with _reserve():   # 5 Dis 2026: final serentak tak boleh tulis baris Sheet yang sama; rancang semula dalam kunci
+                    acts = self.sheet_plan(prod_tab and product, rows)
+                    done = self.sheet_write(acts)
+            finally:
+                try:   # 5 Dis 2026 (Mira: Awana / Skytropolis tak masuk jadual): ingat baris Sheet sebenar setiap fail (walaupun separuh gagal)
+                    _final_rows({nm: dict(rk, size=os.path.getsize(os.path.join(dest_dir, nm)), name=(product or None))
+                                 for nm, rk in zip(names, self.rowkeys) if rk and os.path.exists(os.path.join(dest_dir, nm))})
+                except Exception as e:
+                    self.say("Baris Sheet final tak dapat diingat: %s" % e)
             self.step(88, "Sheet siap: " + "; ".join(done)[:120])
             for v in dict.fromkeys(p["vid"] for p in parts):
                 cur = self.get("edpwa/" + v) or {}
