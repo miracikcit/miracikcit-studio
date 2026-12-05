@@ -16,6 +16,9 @@ function todoList(){const td=ymd(new Date()),L=[];
     if(!o.posted&&!due.has(o.t.id+'|'+o.k))return;
     add({k:'trial',t:o.time||'',title:trTitle2(o.t),sub:TR_TAG[o.k]+' · IG'+(o.date<td?' · tertunggak':''),done:!!o.posted,
       go:'ready',ids:['trt-'+o.t.id+'-'+o.k,'trv-'+o.t.id+'-'+o.k,'trtoday','trbox']})})}}catch(e){}
+  /* 2b. YouTube Shorts (5 Dis 2026): kotak merah YOUTUBE TODAY dalam To Publish */
+  try{if(typeof ytDue==='function')ytDue().forEach(y=>add({k:'yt',t:y.time||'',title:'YouTube Short · '+ytName(y.id),sub:(ytEn(y)?'English':'Malay')+(y.date<td?' · tertunggak':''),done:!!y.done,
+      go:'ready',ids:['yttoday']}))}catch(e){}
   /* 3. Posting gambar (Photo Editor) hari ni */
   try{if(typeof ppPlanC==='function')ppPlanC().filter(o=>o.date===td||(o.date&&o.date<td&&o.st!=='done')).forEach(o=>{const rows=(o.u&&o.u.rows)||[];const done=ppDone(o.u||{});
     add({k:'photo',t:o.time||'',title:'Post gambar '+ppNo(o.p)+' · '+(o.p.title||'Posting gambar'),sub:done?'semua platform':[...new Set(rows.filter(r=>!r.ok).map(r=>PP_L[r.p]))].join(' + '),done,
@@ -37,7 +40,7 @@ function todoList(){const td=ymd(new Date()),L=[];
   /* susunan: posting hari ni ikut masa dulu (Mira: "publish video hari ni"), kemudian shoot / deadline (lewat dulu), yang siap di bawah */
   const ord=o=>(o.done?'2':/reel|trial|photo/.test(o.k)?'0':'1')+(o.late?'0':'1')+(o.t||'99:99');
   return L.sort((a,b)=>ord(a).localeCompare(ord(b)))}
-const TODO_IC={reel:'Reels',trial:'Trial IG',photo:'Gambar',shoot:'Shoot',proj:'Deadline'};
+const TODO_IC={reel:'Reels',trial:'Trial IG',yt:'YouTube',photo:'Gambar',shoot:'Shoot',proj:'Deadline'};
 function todoOpen(){if(ui.todoOpen==null){try{ui.todoOpen=localStorage.getItem('ms:todoOpen')==='1'}catch(e){ui.todoOpen=false}}return ui.todoOpen}
 function todoHome(){let L=[];try{L=todoList()}catch(e){}const n=L.filter(o=>!o.done).length,open=todoOpen(),D=new Date();
   const hd=`<button type="button" class="tdhd" data-act="todoTog" aria-expanded="${open}" aria-controls="tdpad"><b class="tdn${n?'':' zero'}">${n}</b>

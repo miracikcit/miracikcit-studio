@@ -1796,6 +1796,78 @@ def run_edit_now(inp, sheet, cfg):
     return {"editor": ed_id, "folder": key}
 
 
+YT_LONG_BUILD = (
+    "YOUTUBE LONG VIDEO untuk {no}/{name} (rekod Studio: ytlong/{yid}). Baca CLAUDE.md folder ni bahagian 'Mod YouTube Vlog 16:9' dan ikut "
+    "'Aliran akhir' langkah (1): pilih + susun klip ikut timeline, mockup + suara asal + hook JOM, klip bernombor dari raw PENUH ke folder Desktop "
+    "'<NAMA PROJEK> YOUTUBE KLIP', bina projek CapCut, buka folder tu. Builder contoh: GENTING/build/yt-long/ (salin ke {name}/build/yt-long/ dan "
+    "sesuaikan; JANGAN ubah fail GENTING). Raw dah dipindah ke PERTAMA = salin balik dulu (rawfoot.py), jangan cari dalam video yang dah post. "
+    "Tak pasti folder / batch mana masuk = tanya Mira dulu. Bila klip + projek CapCut siap: "
+    "python3 ~/MiracikcitTranscribe/studio.py merge ytlong/{yid} '{{\"st\":\"clips\",\"clips\":<bilangan klip>,\"dir\":\"<folder Desktop>\"}}' "
+    "kemudian beritahu Mira buka CapCut.")
+YT_LONG_LEARN = (
+    "YOUTUBE LONG VIDEO: Mira dah siap dalam CapCut untuk {no}/{name} (rekod Studio: ytlong/{yid}). Ikut 'Mod YouTube Vlog 16:9' langkah (3) dalam "
+    "CLAUDE.md folder: cari export CapCut terbaru sendiri, banding dengan draf (klip dibuang, susunan, tulisan, font, perkataan), tulis pembelajaran "
+    "dalam 'Gaya & pembelajaran'. Kemudian tulis untuk YouTube dalam English santai (suara Mira, bukan bunyi AI): title (maks 100 aksara), description "
+    "(2-4 perenggan pendek, kemudian chapters ikut tempat dengan masa dari export akhir, baris pertama 00:00), tags (10-15, dipisah koma). Simpan: "
+    "python3 ~/MiracikcitTranscribe/studio.py merge ytlong/{yid} '{{\"st\":\"export\",\"title\":\"...\",\"desc\":\"...\",\"tags\":\"...\",\"export\":\"<path export>\"}}'. "
+    "JANGAN upload ke YouTube; Mira upload sendiri.")
+
+
+def _yt_merge(sheet, yid, fields):
+    try:
+        cur = sheet.call("dget", path="ytlong/" + yid).get("doc") or {"id": yid}
+        if cur.get("st") not in ("build", "learn"):
+            fields.pop("status", None)              # sesi dah tulis st baru (clips / export): jangan timpa
+        cur.update(fields)
+        cur["updated"] = int(time.time() * 1000)
+        sheet.call("dset", path="ytlong/" + yid, data=cur)
+    except Exception as e:
+        log.warning("Tak dapat kemas kini ytlong %s: %s", yid, e)
+
+
+def run_yt_long(inp, sheet, cfg):
+    """Tab YouTube › Long videos (5 Dis 2026): Build YouTube version (mode build) / I'm done in CapCut (mode learn).
+    Buka sesi Claude Code dalam Terminal Mac mini (folder utama projek, Opus 5.5 medium, Remote Control), macam EDIT NOW."""
+    mode = str(inp.get("mode") or "")
+    if mode not in ("build", "learn"):
+        raise RuntimeError("mode tak sah")
+    stage, _, nm = str(inp.get("folder") or "").partition("/")
+    main, no = _edit_main(stage)
+    name = _safe_name(nm)
+    if not os.path.isdir(os.path.join(main, name)):
+        raise RuntimeError("Folder projek tak dijumpai: " + name)
+    ensure_edit_settings(main)
+    cli = find_tool("claude", [cfg.get("claude_cli")])
+    if not cli:
+        raise RuntimeError("Claude Code tak dijumpai dalam Mac mini.")
+    key = os.path.basename(main) + "/" + name
+    yid = "yt-" + re.sub(r"[^a-z0-9]+", "", key.lower())[:40]
+    prompt = (YT_LONG_BUILD if mode == "build" else YT_LONG_LEARN).format(no=no, name=name, yid=yid)
+    q = lambda x: "'" + str(x).replace("'", "'\\''") + "'"
+    d = os.path.join(HOME, "edit-now")
+    os.makedirs(d, exist_ok=True)
+    slug = "yt-" + re.sub(r"[^A-Za-z0-9]+", "-", key)[:56]
+    cmdf, logf = os.path.join(d, slug + ".command"), os.path.join(d, slug + ".log")
+    title = f"YT · {name}"
+    if os.path.exists(logf):
+        os.remove(logf)
+    with open(cmdf, "w", encoding="utf-8") as fh:
+        fh.write("#!/bin/zsh -l\n# Dibuat oleh tab YouTube dalam Miracikcit Studio\n"
+                 f"cd {q(main)} || exit 1\n"
+                 f"exec /usr/bin/script -q {q(logf)} {q(rc_cli(cli))} --model {EDIT_MODEL} --effort {EDIT_EFFORT} -n {q(title)} --remote-control {q(title)} {q(prompt)}\n")
+    os.chmod(cmdf, 0o755)
+    r = subprocess.run(["/usr/bin/open", "-a", "Terminal", cmdf], capture_output=True, text=True, timeout=30)
+    if r.returncode != 0:
+        raise RuntimeError("Tak dapat buka Terminal: " + (r.stderr or "")[-200:])
+    now = int(time.time() * 1000)
+    cur = sheet.call("dget", path="ytlong/" + yid).get("doc") or {"created": now}
+    cur.update({"id": yid, "name": name, "folder": key, "st": mode, "status": "Sesi dibuka", "updated": now, "sessionAt": now})
+    cur.pop("chat", None)
+    sheet.call("dset", path="ytlong/" + yid, data=cur)
+    threading.Thread(target=_watch_session, args=(sheet, yid, logf), kwargs={"put": lambda f: _yt_merge(sheet, yid, f)}, daemon=True).start()
+    return {"ytlong": yid, "folder": key}
+
+
 def run_ed_send(inp, sheet, cfg):
     """Butang Siap dalam Editor PWA: buka sesi Claude Code dalam folder utama projek (gaya folder tu), Opus 5.5 medium,
     Remote Control hidup, dengan arahan yang sama macam butang Siap artifact + di mana edit disimpan."""
@@ -2404,6 +2476,8 @@ def studio_jobs(sheet, cfg):
                 outp = getattr(sbhs, "job_" + j["type"])(inp, sheet, cfg, sys.modules[__name__])
             elif j["type"] == "edit_now":
                 outp = run_edit_now(inp, sheet, cfg)
+            elif j["type"] == "yt_long":
+                outp = run_yt_long(inp, sheet, cfg)
             elif j["type"] == "anim_go":   # 3 Dis: footage tak cukup, Mira pilih gaya animasi dalam app Editor (anim.py; buka sesi Claude Opus M)
                 import anim
                 outp = anim.job_anim_go(inp, sheet, cfg, sys.modules[__name__])

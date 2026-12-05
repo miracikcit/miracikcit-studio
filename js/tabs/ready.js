@@ -13,7 +13,7 @@ V.ready=()=>{const sv=sheetView();const items=appReady(sv);
   const fresh=freshFinals().map(f=>({f,g:matchFile(f.name,sv.groups)}));
   /* 25 Nov (Mira): rupa baru. Tajuk nombor + kalendar mini + cip + jadual dua akaun (jadual.js), kemudian kad posting padat. */
   const allG=sv.groups||parseSheet()||[];
-  return `<div class="tp">`+tpTop(plan,allG,sv.ready,fresh.length)+sheetNote()+prodBox()+tpSched(plan,allG)+freshStrip(fresh)+lsChoice()+`<p class="tpday" style="margin-top:14px">Posting cards</p><div class="list">${groups.map(({g,rows})=>{
+  return `<div class="tp">`+tpTop(plan,allG,sv.ready,fresh.length)+sheetNote()+(typeof ytToday==='function'?ytToday(sv):'')+prodBox()+tpSched(plan,allG)+freshStrip(fresh)+lsChoice()+`<p class="tpday" style="margin-top:14px">Posting cards</p><div class="list">${groups.map(({g,rows})=>{
     const sug=!g.shopee&&S.items.find(it=>it.shopee&&nrm(g.name).startsWith(nrm(it.title).slice(0,8)));
     const isNew=fresh.some(x=>x.g===g);
     return `<div class="card glass tpc" id="rg-${g.tab}-${g.start}"${isNew?' style="box-shadow:0 0 0 1.5px var(--ok) inset"':''}><div class="rowh"><div><h3 style="font-size:14px">${isNew?'<span class="pill" style="--pc:var(--ok);margin-right:6px">New</span>':''}${esc(g.name)}</h3><div class="meta">${g.tab==='PRODUCTS'?'No. '+esc(g.no)+' · ':''}${rows.length} video${rows.length>1?'s':''} waiting</div></div>
@@ -24,7 +24,7 @@ V.ready=()=>{const sv=sheetView();const items=appReady(sv);
       <div class="rowh" style="align-items:center;gap:6px"><div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0">${tpLine(k,v,late)}${exc?'':tpMoved(r,v)}<i class="tpbr"></i>${exc||!v.acc?'':tpWho(v.acc)}${exc?'':sellChip(r,v)}${chk(exc,'schExc',k,'Excluded')}${r.group&&r.group.shopee?`<button type="button" class="btn sm shopee tpsl" data-act="copy" data-x="${esc(r.group.shopee)}">Link Shopee</button>`:''}${f&&!f.drive?dlBtn(f,rm.downloaded,rmKey(r),'dl'):''}</div><div class="tptop">${f?(f.drive?vidBtn(f,rm.downloaded,rmKey(r)):''):`<button type="button" class="tpvb off" data-act="rowFileMissing" aria-label="Fail belum ada">❌</button>`}</div></div>
       <div class="tptitle">${r.vid?'VID '+esc(r.vid)+' · ':''}${esc(noEmoji(String(r.caption).split('\n')[0]))}${done?` <span class="pill">Semua dah post</span>`:''}</div>
       ${rpBlock(r,v,f)}</div>`}).join('')}</div>`}).join('')||(items.length?'':`<div class="empty">All videos settled.</div>`)}</div>
-  ${ytBox(sv)}${trCards()}${itemReady(items)}
+  ${trCards()}${itemReady(items)}
   ${sv.unmatched.length?`<p class="eyebrow" style="margin-top:22px">Ada dalam folder, tiada dalam sheet · ${sv.unmatched.length}</p><div class="list">${sv.unmatched.map(f=>`<div class="card glass"><div class="rowh"><div><h3>${esc(f.name.replace(/\.(mp4|mov|m4v)$/i,'').replace(/_FINAL$/i,'').replace(/[_-]+/g,' '))}</h3><div class="meta">${esc(f.name)}</div></div><button class="btn sm" data-act="filePub" data-x="${esc(f.name)}">${IC.check}Published</button></div>${trk(deadline(f.mtime,7),'Publish dalam 1 minggu')}</div>`).join('')}</div>`:''}
 </div>`};
 const itemReady=items=>items.length?`<p class="eyebrow" style="margin-top:22px">Dari app, belum dalam sheet · ${items.length}</p><div class="list">${items.map(it=>`<div class="card glass"><div class="rowh"><div><h3>${esc(it.title)}</h3><div class="meta">${esc([it.account,it.note].filter(Boolean).join(' · '))}</div></div>${dlBtn(itemFile(it),it.downloaded,it.id,'dlItem')}</div>${it.sample?sampleBlock(it):trk(deadline((it.stageAt&&it.stageAt.ready)||it.created,7),'Publish dalam 1 minggu')}<div class="btns" style="margin-top:12px"><button class="btn sm solid tab" data-act="itemPub" data-id="${it.id}">${IC.check}Settled</button><button class="btn icon sm bad" data-act="delItem" data-id="${it.id}" aria-label="Padam">${IC.trash}</button></div></div>`).join('')}</div>`:'';
@@ -151,29 +151,16 @@ const ytDoc=f=>f&&get('ytplan',f.name);
 const ytOf=r=>{const sv=sheetView();return ytDoc(sv&&rowFile(r,sv))};
 /* 5 Dis 2026 (Mira): YouTube = English. Video Creative VO yang ada salinan caption English (00. SIAP POST/YOUTUBE/SHORTS EN, Drive TO POST FINAL/YOUTUBE/SHORTS EN)
    bawa ytplan.en {file, drive}: butang Post ke YT Shorts buka fail English, bukan final Melayu. Tiada en = fail asal macam dulu. */
-const ytFile=(y,f)=>y&&y.en&&y.en.drive?{name:y.en.file,drive:y.en.drive}:f;
-const ytWait=r=>{if(!freshData())return true;const y=ytOf(r);return !!y&&!y.done};   /* data belum sedia = anggap tunggu YT (semakan Codex) */
+const ytFile=(y,f)=>y&&y.en&&y.en.drive&&!y.ms?{name:y.en.file,drive:y.en.drive}:f;
+const ytWait=r=>{if(!freshData())return true;const y=ytOf(r);return !!y&&!y.done&&!y.skip};   /* data belum sedia = anggap tunggu YT (semakan Codex) */
 const ytWhen=y=>{if(!y||!y.date)return '';const d=new Date(y.date+'T00:00');const [h,m]=String(y.time||'20:00').split(':').map(Number);
   return d.getDate()+' '+['Jan','Feb','Mac','Apr','Mei','Jun','Jul','Ogo','Sep','Okt','Nov','Dis'][d.getMonth()]+' · '+((h%12)||12)+(m?':'+String(m).padStart(2,'0'):'')+(h<12?' pagi':h<14?' tengah hari':h<19?' petang':' malam')};
-/* Kotak YT Shorts: video dalam ytplan yang tiada kad posting aktif (dah Settled / tak padan baris Sheet). Tajuk boleh ditukar (ytplan.title). */
-function ytBox(sv){const shown=new Set(sv.ready.map(r=>{const f=rowFile(r,sv);return f&&f.name}).filter(Boolean));
-  const files=new Map([...(sv.gf||new Map()).values()].flat().concat(sv.unmatched||[]).map(f=>[f.name,f]));
-  const ys=(S.ytplan||[]).filter(y=>!shown.has(y.id)&&(!y.done||Date.now()-(y.doneAt||0)<864e5)).sort((a,b)=>(a.date||'').localeCompare(b.date||''));
-  if(!ys.length)return '';
-  return `<p class="tpday" style="margin-top:18px">YT Shorts · ${ys.filter(y=>!y.done).length}</p><div class="list">${ys.map(y=>{const f=ytFile(y,files.get(y.id));const x=esc(y.id);
-    const main=y.done?`<button type="button" class="rpb yt on" data-act="ytUndo" data-id="${x}">✓ YT Shorts dah post</button>`
-      :f&&f.drive?`<a class="rpb yt" href="${esc('https://drive.google.com/file/d/'+encodeURIComponent(f.drive)+'/view')}" target="_blank" rel="noopener" data-ytd="${x}">Post ke YT Shorts</a>`
-      :`<button type="button" class="rpb wait" disabled>Video tiada dalam Drive</button>`;
-    return `<div class="card glass tpc"><div class="tptitle" style="margin:0 0 4px;overflow-wrap:anywhere">${esc(y.id.replace(/\.(mp4|mov)$/i,'').replace(/_FINAL$/i,'').replace(/[_-]+/g,' '))}</div>
-      <input class="inp" data-yt="${x}" value="${esc(y.title||'')}" placeholder="Tajuk YouTube (taip di sini)" maxlength="91">
-      <div class="rpg">${main}<button type="button" class="rps" data-act="ytCopy" data-id="${x}">Copy tajuk</button>${y.done?'<span></span>':`<button type="button" class="rps" data-act="ytYes" data-id="${x}">✓ Dah post</button>`}
-      <div class="rpyt">${y.en&&y.en.drive?'English · ':''}${y.done?'YT Shorts dah dijadualkan':'Schedule dalam YouTube: <b>'+esc(ytWhen(y))+'</b>'}</div></div></div>`}).join('')}</div>`}
+/* 5 Dis 2026: kotak YT Shorts lama (ytBox) + baris YT dalam kad posting dibuang. Jadual penuh = tab YouTube › Shorts (youtube.js); hari ni = kotak merah YOUTUBE TODAY (ytToday). */
 const ytTitle=y=>{const t=String(y.title||'').trim()||y.id.replace(/\.(mp4|mov)$/i,'').replace(/_FINAL$/i,'').replace(/[_-]+/g,' ');return /#shorts/i.test(t)?t.slice(0,100):t.slice(0,91).trim()+' #Shorts'};   /* had tajuk YouTube 100 (semakan Codex 5 Dis) */
 A.ytCopy=el=>{const y=get('ytplan',el.dataset.id);if(y)copyText(ytTitle(y),'Tajuk YT Shorts dicopy')};
-A.ytYes=el=>{const y=get('ytplan',el.dataset.id);if(y)save('ytplan',Object.assign({},y,{done:true,doneAt:Date.now()}))};
 A.ytUndo=el=>{const y=get('ytplan',el.dataset.id);if(y)confirmBox('Tanda YT Shorts BELUM post?',()=>save('ytplan',Object.assign({},y,{done:false,doneAt:0})),'Ya, belum post')};
 document.addEventListener('change',e=>{const i=e.target.closest&&e.target.closest('input[data-yt]');if(!i)return;const y=get('ytplan',i.dataset.yt);if(y&&y.title!==i.value.trim())save('ytplan',Object.assign({},y,{title:i.value.trim()}),true)});
-document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[data-ytd]');if(!a)return;const y=get('ytplan',a.dataset.ytd);if(y)copyText(ytTitle(y),'Tajuk dicopy. Video dibuka di Drive: Share › YouTube')});
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[data-ytd]');if(!a)return;const y=get('ytplan',a.dataset.ytd);if(y)copyText(typeof ytT==='function'?ytT(y):ytTitle(y),'Tajuk dicopy. Video dibuka di Drive: Share › YouTube')});
 const ytCap=r=>{const t=noEmoji(String(r.caption||'').split('\n')[0]).replace(/\s+/g,' ').trim();return (t.length>90?t.slice(0,89).trim()+'…':t)+' #Shorts'};
 /* rpAsk simpan juga awal caption: baris Sheet boleh beralih, jadi soalan hanya keluar pada video yang SAMA (semakan Codex 4 Dis) */
 const rpSig=r=>noEmoji(String(r.caption||'')).replace(/\s+/g,' ').trim().slice(0,40);
@@ -192,7 +179,7 @@ async function rpQueue(){if(rpRun||!rpPhone()||!rpLive())return;rpRun=1;
   try{for(let n=0;n<12&&RPQ.length;n++){const it=RPQ.shift();const q=RPV[it.key]||{};if(q.file||q.busy)continue;
       await trvGet(it.key,{drive:it.drive,file:it.name},{st:RPV,cn:'ready-vid',paint:rpPaint});trvShow()}
     /* buang simpanan video yang dah tiada dalam 00. SIAP POST (Settled = Drive dibuang) */
-    const sv=sheetView();if(sv&&sv.gf&&window.caches){const keep=new Set([...sv.gf.values()].flat().filter(f=>f.drive).map(f=>f.drive).concat((S.ytplan||[]).filter(y=>y.en&&y.en.drive&&!y.done).map(y=>y.en.drive)).map(d=>'/trv/'+encodeURIComponent(d)));
+    const sv=sheetView();if(sv&&sv.gf&&window.caches){const keep=new Set([...sv.gf.values()].flat().filter(f=>f.drive).map(f=>f.drive).concat((S.ytplan||[]).filter(y=>!y.done&&!y.skip).map(y=>y.en&&y.en.drive&&!y.ms?y.en.drive:'').filter(Boolean)).map(d=>'/trv/'+encodeURIComponent(d)));
       Object.keys(RPV).forEach(k=>{if(!RPV[k].busy&&!keep.has('/trv/'+encodeURIComponent(k.slice(3))))delete RPV[k]});
       const c=await caches.open('ready-vid');for(const rq of await c.keys()){if(!keep.has(new URL(rq.url).pathname))await c.delete(rq)}}}
   catch(e){}rpRun=0;if(RPQ.length)setTimeout(rpQueue,0)}
@@ -209,7 +196,7 @@ function rpMain(r,v,f,pl,i,lbl,x){const ph=rpPhone();
   const today=ymd(new Date());if(v.date&&v.date<=today&&v.status!=='Excluded'){rpWant(key,f);setTimeout(rpQueue,0);return `<button type="button" class="rpb wait" disabled data-rvp="${esc(key)}">Video menunggu giliran</button>`}
   return `<button type="button" class="rpb wait" data-act="rpGet" data-k="${esc(key)}" data-d="${esc(f.drive)}" data-n="${esc(f.name)}">Ambil video · ${lbl}</button>`}
 function rpBlock(r,v,f){
-  const y=ytDoc(f);const pls=rpPls(v.acc).concat(y?[YT_P]:[]);
+  const y=null;const pls=rpPls(v.acc);   /* 5 Dis 2026: YT Shorts pindah ke kotak YOUTUBE TODAY */
   return `<div class="rpg">${pls.map(([pl,i,lbl])=>{const x=r.tab+'|'+r.row+'|'+i;const on=i===YT_I?!!y.done:!!r.sched[i];
     const when=i===YT_I&&y.date?`<div class="rpyt">${y.en&&y.en.drive?'English · ':''}${on?'YT Shorts dah dijadualkan':'Schedule dalam YouTube: <b>'+esc(ytWhen(y))+'</b>'}</div>`:'';
     const cap=`<button type="button" class="rps" data-act="cap" data-x="${r.tab}|${r.row}|${pl}">Copy caption</button>`;
