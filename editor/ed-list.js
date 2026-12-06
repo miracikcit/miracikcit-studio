@@ -131,8 +131,8 @@
     const all = items(), sets = { all, own: all.filter(it => it.own), claude: all.filter(it => !it.own) }, F = T.F, q = T.q.trim();
     /* 6 Dis 2026 (Mira: "AI aku nak ada kumpulan sendiri, tak nak campur Jobs dan creative"): satu jalur kumpulan Semua / Jobs / Creative / AI.
        AI = folder 06. AI (atau nama mula "AI "), Jobs = 01. HARD SELL / 02. SOFT SELL VO, selebihnya Creative. Pilihan kekal (localStorage edGrp). */
-    const G = T.G, cnt = k => all.filter(it => grpOf(it) === k).length;
-    const cont = null, list = G === 'all' ? all : all.filter(it => grpOf(it) === G);   /* 5 Dis 2026 (Mira): Sambung edit + cip penapis dibuang */
+    const G = T.G, cnt = k => all.filter(it => String(it.k).startsWith('w:') || grpOf(it) === k).length;
+    const cont = null, list = G === 'all' ? all : all.filter(it => String(it.k).startsWith('w:') || grpOf(it) === G);   /* 6 Dis: kad 'Menunggu Mac mini' (belum ada folder) nampak di semua jalur */   /* 5 Dis 2026 (Mira): Sambung edit + cip penapis dibuang */
     const grpBar = `<div class="el-grp" role="tablist" aria-label="Kumpulan">${[['all', 'Semua', all.length], ['job', 'Jobs', cnt('job')], ['cre', 'Creative', cnt('cre')], ['ai', 'AI', cnt('ai')]].map(([k, l, n]) => `<button role="tab" class="g-${k}" data-act="grp" data-g="${k}" aria-selected="${G === k}">${l}<i>${n}</i></button>`).join('')}</div>`;
     const chip = (k, l, n) => `<button class="el-chip" data-act="filt" data-f="${k}" aria-pressed="${F === k}">${l}<i>${n}</i></button>`;
     const y = scrollY;

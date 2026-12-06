@@ -146,7 +146,7 @@ const ccRow=(name,pill,col,pct)=>`<div class="ccr" style="--sc:${col}"><div clas
    Kad "Footage baru dari phone" (Footage Sorter) dibuang dari Home; ganti dengan senarai video perlu shoot. */
 function tabUse(){try{return JSON.parse(localStorage.getItem('tabUse')||'{}')||{}}catch(e){return {}}}
 /* Kad Home seragam (rupa Posting Schedule): bulatan nombor + tajuk huruf besar + baris .hprow + "Buka" di bawah */
-function hpCard(k,num,title,sub,body,more,tone){return `<div class="card glass tp hpc" style="--c:${TAB[k]?TAB[k].c:'var(--rose)'}"><button type="button" class="hphd" data-act="go" data-id="${k}"><b class="tpn hpn${num?(tone?' '+tone:''):' zero'}">${num}</b><span><strong>${esc(title)}</strong><em>${esc(sub)}</em></span></button>${body}${more?`<button type="button" class="ccmore hpmore" data-act="go" data-id="${k}">${esc(more)} ${IC.next}</button>`:''}</div>`}
+function hpCard(k,num,title,sub,body,more,tone){return `<div class="card glass tp hpc" style="--c:${TAB[k]?TAB[k].c:'var(--rose)'}"><button type="button" class="hphd" data-act="${k==='to-shoot'?'hpShoot':'go'}" data-id="${k}"><b class="tpn hpn${num?(tone?' '+tone:''):' zero'}">${num}</b><span><strong>${esc(title)}</strong><em>${esc(sub)}</em></span></button>${body}${more?`<button type="button" class="ccmore hpmore" data-act="${k==='to-shoot'?'hpShoot':'go'}" data-id="${k}">${esc(more)} ${IC.next}</button>`:''}</div>`}
 function hpRow(left,name,sub,right,attrs){return `<${attrs&&attrs.href?'a':'button type="button"'} class="hprow hpx" ${attrs?Object.entries(attrs).map(([k,v])=>`${k}="${esc(v)}"`).join(' '):''}><span class="tm">${left}</span><span class="nm"><b>${esc(name)}</b>${sub?`<i>${esc(sub)}</i>`:''}</span>${right||''}</${attrs&&attrs.href?'a':'button'}>`}
 const hpPill=(t,c)=>`<span class="pill" style="--pc:${c}">${esc(t)}</span>`;
 function projHp(o){if(o.kind==='sample'&&smpMet(o.it))return hpRow('✓',o.name,'Sample · deadline selesai',hpPill(JSTEPS[o.step+1]||'Siap','var(--ok)'),{'data-act':'go','data-id':'links'});const d=o.kind==='sample'?(o.it.sample||{}).postBy:(jobNext(o.j)||{}).date;const left=d?daysTo(d):null;const col=left===null?'var(--muted)':left>7?'var(--ok)':left>=3?'var(--warn)':'var(--bad)';
@@ -196,6 +196,9 @@ function storeWarnHome(){const st=S.sync.storage||{},G=1073741824;
   const mac=free!=null&&free<30*G?`<b>Mac mini tinggal ${Math.max(0,Math.round(free/G))} GB.</b> ${!R.mounted?'Sambung PERTAMA supaya footage projek siap edit dapat dipindah.':wait?wait+' projek sedang menunggu dipindah ke PERTAMA.':'Footage projek yang siap edit dipindah ke PERTAMA sendiri; Trash boleh dikosongkan.'}`:'';
   if(!L.length&&!mac)return '';
   return `<div class="banner glass" style="margin-top:14px">${mac}${mac&&L.length?'<br>':''}${L.map(x=>`<b>${esc(x[0])}</b> ${Math.round(x[1].used/x[1].total*100)}% penuh (${Math.round(x[1].used/G)} / ${Math.round(x[1].total/G)} GB)`).join(' · ')}${L.length?'. Kosongkan sikit.':''}</div>`}
+/* 6 Dis: tab Shoot terakhir = AI melekat, lompat dari Home / Sample / Idea jatuh ke tracker AI. Lompat ni buka Jobs / Creative. */
+function shootNotAi(t){if(ui.shootTab==='ai'||!ui.shootTab)ui.shootTab=t||'job'}
+A.hpShoot=()=>{shootNotAi('job');go('to-shoot')};
 function shootHome(){const key=it=>it.sample?it.sample.postBy:String(it.shootDate||'9');const L=byStage('toshoot').sort((a,b)=>key(a).localeCompare(key(b)));
   const row=it=>{const d=it.sample?it.sample.postBy:it.shootDate,left=/^\d{4}-\d\d-\d\d$/.test(String(d||''))?daysTo(d):null;
     const col=left===null?'var(--muted)':left>7?'var(--ok)':left>=3?'var(--warn)':'var(--bad)';

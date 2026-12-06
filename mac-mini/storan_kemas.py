@@ -65,6 +65,36 @@ def running(name):
         return True     # tak pasti = anggap sedang jalan (selamat)
 
 
+def sibuk(H):
+    """Mira 6 Dis 2026: sebelum kemas / padam, pastikan tiada kerja berjalan dan app yang failnya dikemas dah tutup.
+    Pulang senarai sebab (kosong = boleh kemas). Ada sebab = kemas malam ni ditangguh ke malam esok."""
+    L = []
+    for pat, nama in (("render_draft.py", "render draf"), ("final_pwa", "render final"), ("hyperframes", "render HyperFrames"),
+                      ("lipsync.py", "MuseTalk"), ("flowbot.py", "Flow"), ("aisb.py", "storyboard AI"), ("codex exec", "Codex"),
+                      ("uji-studio.mjs|uji-editor.mjs|uji-home.mjs|uji-journal.mjs", "ujian app"), ("rawfoot.py|posted.py", "pindah ke PERTAMA")):
+        try:
+            if subprocess.run(["/usr/bin/pgrep", "-f", pat], capture_output=True).returncode == 0:
+                L.append(nama)
+        except Exception:
+            L.append(nama)
+    for exe, nama in (("ffmpeg", "ffmpeg (video sedang diproses)"), ("npm", "npm"), ("pip", "pip"), ("brew", "Homebrew"), ("swiftc", "bina app")):
+        if running(exe):
+            L.append(nama)
+    try:        # worker.py tak tulis log bila melahu: log berubah dalam 5 minit lepas = ada kerja Studio (final, caption, Sheet) sedang jalan
+        if time.time() - os.path.getmtime(os.path.join(H, "MiracikcitTranscribe/logs/worker.log")) < 300:
+            L.append("worker Mac mini sedang bekerja")
+    except OSError:
+        pass
+    try:        # sesi Claude Code yang sedang bekerja (log sesi berubah dalam 10 minit lepas)
+        import glob
+        now = time.time()
+        if any(now - os.path.getmtime(f) < 600 for f in glob.glob(os.path.join(H, ".claude/projects/*/*.jsonl"))):
+            L.append("sesi Claude sedang bekerja")
+    except Exception:
+        pass
+    return L
+
+
 def targets(H, T, chrome_closed, CT="/private/tmp/claude-%d" % os.getuid()):
     """(kumpulan, laluan induk, cara, umur hari, nota). cara:
     anak = setiap anak dalam folder induk yang lebih tua dari umur
@@ -829,6 +859,16 @@ def main():
     if a.jalan and not gate_ok:
         log("langkau kemas: larian lepas %.1f jam lalu (< %d jam)" % ((now - state.get("last_run", 0)) / 3600, GATE_H))
 
+    if gate_ok and a.jalan and real and not a.paksa:
+        sib = sibuk(H)
+        if sib:
+            log("tangguh kemas ke malam esok, masih ada kerja / app jalan: " + ", ".join(sib))
+            state["tangguh"] = {"at": now, "sebab": sib[:6]}
+            save(a.state, state)
+            gate_ok = False
+        else:
+            state.pop("tangguh", None)
+
     dry = a.senarai
     chrome_closed = a.chrome_tutup or not running("Google Chrome")
     moved, failed, purged, cands, skipped = [], [], [], [], []
@@ -888,7 +928,7 @@ def main():
         log("siap: %d item %.2f GB ke Trash/%s, %d gagal, %d padam kekal" %
             (len(moved), tot / 1e9, tdir_name if moved else "-", len(failed), len(purged)))
 
-    if a.jalan:
+    if a.jalan and not (real and not a.paksa and sibuk(H)):   # kerja masih jalan = pindah ke PERTAMA pun tunggu malam esok
         putus_night(H, state, log)   # setiap malam (bukan ikut pintu 44 jam)
     save(a.state, state)
     lk.close()

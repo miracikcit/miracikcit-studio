@@ -37,7 +37,7 @@ function imbangHome(){if(!sheetRaw.PRODUCTS)return '';const groups=parseSheet();
   const accs=SCHED_ACC.map(a=>{const o=W.by[a],n=o.c+o.j,pct=n?Math.round(o.c/n*100):0,tg=imbTarget(a);const need=Math.max(0,Math.ceil(tg*n/100)-o.c);
     return `<div class="imbacc"><div class="imbl"><b>@${esc(a)}</b><span>${o.c} Creative/Tips · ${o.j} jualan</span></div>
       <div class="imbbar" role="img" aria-label="Creative/Tips ${pct}%, sasaran ${tg}%"><i style="width:${pct}%"></i><em style="left:${tg}%"></em></div>
-      <div class="imbs">${n?(need&&pct<tg-5?`<button type="button" class="imbw" data-act="go" data-id="to-shoot">Perlu ${need} lagi Creative/Tips · idea ›</button>`:`<span class="imbok">${pct}% · ikut sasaran ${tg}%</span>`):'<span class="imbok">Belum ada post 7 hari ni</span>'}<span class="imbg">matlamat ${MIX_GOAL[a]}%</span></div></div>`}).join('');
+      <div class="imbs">${n?(need&&pct<tg-5?`<button type="button" class="imbw" data-act="insGoCre">Perlu ${need} lagi Creative/Tips · idea ›</button>`:`<span class="imbok">${pct}% · ikut sasaran ${tg}%</span>`):'<span class="imbok">Belum ada post 7 hari ni</span>'}<span class="imbg">matlamat ${MIX_GOAL[a]}%</span></div></div>`}).join('');
   /* video @miracikcit produk yang belum ditanda, dari hari ni ke depan */
   let untag=0;groups.forEach(g=>g.rows.forEach(r=>{const v=plan.get(schKey(r));if(v&&v.acc==='miracikcit'&&r.tab!=='NON'&&v.status!=='Posted'&&v.date&&v.date>=today&&!sellOf(r,v.acc))untag++}));
   /* peralihan TikTok */

@@ -29,7 +29,7 @@ A.pickPdf=()=>pickFile('.pdf,application/pdf',async f=>{
       if(prod){const id=prod.path.split('/')[1];if(ASSETS){try{const r=await ASSETS.upload(f);prod.data.pdf=r.id;prod.data.pdfName=f.name}catch(e){}}
         save('products',Object.assign({},prod.data,{id}),true);(data.docs||[]).filter(x=>String(x.path||'').startsWith('boards/')).forEach(b=>save('boards',Object.assign({},b.data,{id:b.path.split('/')[1]}),true));
         const now=Date.now();save('items',{title:prod.data.name||f.name,brand:prod.data.brand||'',stage:'toshoot',productId:id,noteAt:now,shootDate:ymd(new Date(now+30*DAY)),stageAt:{toshoot:now},src:{type:'pdf',name:f.name}});
-        toast('Nota masuk To Shoot');go('to-shoot');return}}catch(e){}}
+        toast('Nota masuk To Shoot');ui.shootTab='creative';go('to-shoot');return}}catch(e){}}
   toast('Sedang baca PDF');
   try{await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js');pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
     const pdf=await pdfjsLib.getDocument({data:buf}).promise;let out='';for(let p=1;p<=Math.min(pdf.numPages,30);p++){const pg=await pdf.getPage(p);const c=await pg.getTextContent();out+=c.items.map(i=>i.str+(i.hasEOL?'\n':' ')).join('')+'\n'}
@@ -65,6 +65,6 @@ ${String((it.src&&it.src.text)||it.title||'').slice(0,12000)}`;
     const now=Date.now();const cur=get('items',it.id)||it;
     save('items',Object.assign({},cur,{title:noEmoji(r.tajuk||cur.title).slice(0,80)||cur.title,stage:'toshoot',noteAt:now,shootDate:ymd(new Date(now+30*DAY)),stageAt:Object.assign({},cur.stageAt,{toshoot:now}),
       nota:{usp:arr(r.usp),hook:arr(r.hook),script:noEmoji(Array.isArray(r.skrip)?r.skrip.join('\n'):String(r.skrip||'')),shots:arr(r.shotlist),extra:arr(r.persediaan)}}),true);
-    ui.busy=false;toast('Nota siap. Masuk To Shoot');go('to-shoot')}
+    ui.busy=false;toast('Nota siap. Masuk To Shoot');ui.shootTab='creative';go('to-shoot')}
   catch(e){ui.busy=false;render(true);toast(e&&e.code==='declined'?'Dibatalkan. Idea disimpan':e&&e.code==='timeout'?'Mac mini lambat jawab. Tekan Generate lagi nanti (tiada token tambahan)':e&&e.code==='unavailable'?'Tiada internet. Idea disimpan':e&&e.code==='not_granted'?'Generate tak dibenarkan. Idea disimpan':e&&e.code==='rate_limited'?'Tunggu sekejap, cuba lagi':'Generate gagal. Idea disimpan, cuba lagi')}}
 

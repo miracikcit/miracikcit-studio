@@ -52,6 +52,46 @@ def _pwa_final(nm):
         json.dump(L, open(p + ".tmp", "w")); os.replace(p + ".tmp", p)
 
 
+def _edits_sig(p):
+    import hashlib
+    return hashlib.sha1(json.dumps(p.get("edits"), sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+
+
+def _done_path():
+    return os.path.join(HOME, "cache", "final_done.json")
+
+
+def _done_check(p):
+    """6 Dis 2026: AI Periuk Labu dirender final dua kali tanpa perubahan (AIPeriuk_1/2 = PeriukLabuAI_1/2), jadi dua set
+    masuk To Publish. Edit SAMA dengan final yang failnya masih dalam 00. SIAP POST = tolak. Edit berubah = render macam biasa."""
+    try:
+        d = json.load(open(_done_path())).get("%s|%s" % (os.path.abspath(str(p.get("project"))), p.get("vid")))
+    except Exception:
+        d = None
+    try:
+        rows = json.load(open(os.path.join(HOME, "cache", "final_rows.json")))
+    except Exception:
+        rows = {}
+    if d and d.get("sig") == _edits_sig(p) and os.path.exists(os.path.join(TOPOST, d.get("name") or "-")) and d.get("name") in rows:
+        raise Stop("Dah final: %s (edit tak berubah). Ubah edit dulu kalau nak render semula." % d["name"])
+
+
+def _done_mark(p, nm):
+    with _reserve():
+        try:
+            d = json.load(open(_done_path()))
+        except Exception:
+            d = {}
+        d["%s|%s" % (os.path.abspath(str(p.get("project"))), p.get("vid"))] = {"sig": _edits_sig(p), "name": nm, "at": int(time.time())}
+        json.dump(d, open(_done_path() + ".tmp", "w")); os.replace(_done_path() + ".tmp", _done_path())
+
+
+def _ai_token(p):
+    """Video AI (projek dalam 06. AI/AI <produk>/): nama final MESTI <Produk>AI_<n>.mp4 supaya Studio / trial kenal akaun @miracikcitjuga."""
+    m = re.search(r"/06\. AI/AI\s+([^/]+)/", str(p.get("project") or "") + "/")
+    return (token(m.group(1)) + "AI") if m else ""
+
+
 class _reserve:
     """5 Dis 2026: tempahan nama final (cache/final_names.json, kunci fcntl) supaya final serentak tak dapat nama sama. Luput 6 jam."""
     def __enter__(self):
@@ -213,7 +253,7 @@ class Final:
     def _names(self, parts, product, taken):
         out = []
         for p in parts:
-            tok = token(product if product else short_title(p["title"]))
+            tok = _ai_token(p) or token(product if product else short_title(p["title"]))
             n = p.get("n") or p["k"] if self.pay.get("action") == "render-all" else 1
             while f"{tok}_{n}.mp4".lower() in taken:
                 n += 1
@@ -436,6 +476,8 @@ class Final:
             infos, placed, okp, okn = [], [], [], []
             for k, (p, nm) in enumerate(zip(parts, names), 1):
                 try:
+                    if not self.dry:
+                        _done_check(p)
                     src = self.render(p, nm, k, T)
                     dst = os.path.join(dest_dir, nm)
                     while True:   # 5 Dis: nama dah dipakai video lain = nombor kosong seterusnya; O_EXCL supaya tiada final ditimpa
@@ -455,6 +497,7 @@ class Final:
                     placed.append(dst); okp.append(p); okn.append(nm)
                     if not self.dry:
                         _pwa_final(nm)
+                        _done_mark(p, nm)
                     self.res.append({"n": p["n"], "ok": 1, "name": nm})
                 except Exception as e:
                     self.w.log.exception("FINAL part %s gagal", p["vid"]) if not isinstance(e, Stop) else None

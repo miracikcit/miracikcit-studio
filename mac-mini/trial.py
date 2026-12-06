@@ -213,6 +213,66 @@ def _approved(sheet):
     return _ap["v"]
 
 
+_TX = os.path.join(os.path.dirname(os.path.abspath(__file__)), "cache", "trial_tx.json")
+
+
+def _norm(t):
+    return re.sub(r"[^a-z0-9 ]+", " ", str(t).lower()).split()
+
+
+def transkrip(e, W):
+    """Apa yang Mira SEBUT dalam video final (Whisper Mac mini, 0 token), disimpan dalam cache/trial_tx.json.
+    Hook Trial B mesti datang dari sini (6 Dis 2026: hook 'masak dinner guna AI' untuk video review periuk)."""
+    src = src_of(e.get("src") or "")
+    try:
+        key = "%s|%d" % (e.get("src"), int(os.path.getmtime(src)))
+    except OSError:
+        return ""
+    try:
+        C = json.load(open(_TX))
+    except Exception:
+        C = {}
+    if key in C:
+        return C[key]
+    try:
+        import icloud_local
+        if not icloud_local.ensure_local(src):
+            return ""
+    except ImportError:
+        pass
+    try:
+        with tempfile.TemporaryDirectory(prefix="trial-tx-") as tmp:
+            _, segs = W.transcribe(W.to_wav(src, tmp), W.load_cfg())
+        tx = " ".join(t for _, _, t in segs)[:2500]
+    except Exception as ex:
+        log("transkrip gagal:", e.get("src"), ex)
+        return ""
+    C = {k: v for k, v in C.items() if k.split("|")[0] != e.get("src")}
+    C[key] = tx
+    os.makedirs(os.path.dirname(_TX), exist_ok=True)
+    json.dump(C, open(_TX, "w"), ensure_ascii=False)
+    return tx
+
+
+def hook_sah(hook, bukti, tx, produk=""):
+    """Kod (bukan AI) semak hook Trial B. Lulus hanya bila: (1) bukti = petikan BERTURUT (>= 3 perkataan) dari transkrip;
+    (2) setiap nombor dalam hook ada TEPAT dalam transkrip; (3) sekurang-kurangnya 40% perkataan isi hook (>= 4 huruf)
+    ada dalam transkrip atau nama produk (padan 4 huruf pertama), supaya hook tak lari dari apa yang disebut."""
+    T = _norm(tx)
+    B = _norm(bukti)
+    if len(B) < 3 or (" " + " ".join(B) + " ") not in (" " + " ".join(T) + " "):
+        return False
+    Ts = set(T)
+    for num in re.findall(r"\d+", str(hook)):
+        if num not in Ts:
+            return False
+    kenal = {w[:4] for w in T if len(w) >= 4} | {w[:4] for w in _norm(produk) if len(w) >= 4}
+    isi = [w for w in _norm(hook) if len(w) >= 4]
+    if isi and sum(1 for w in isi if w[:4] in kenal) < 0.4 * len(isi):
+        return False
+    return True
+
+
 def gen_hooks(e, W, n=1, sheet=None, kind="baru"):
     """Claude (Sonnet) tulis n hook baru, suara Mira, berbeza dari semua hook yang dah ada untuk video ni.
     kind 'c' = peluang kedua: ikut gaya hook yang menang."""
@@ -239,15 +299,35 @@ def gen_hooks(e, W, n=1, sheet=None, kind="baru"):
             tambah += f" Projek / produk: {produk} (folder {proj.split('/')[0]})."
         if ai:
             tambah += " Video ni review produk tu. Ia dibuat dengan avatar AI tapi AI BUKAN topik video: jangan sebut AI dalam hook."
-        tambah += " Jangan reka dakwaan, angka, masa atau hasil yang tiada dalam maklumat di sini."
+        tx = transkrip(e, W)
+        if tx:
+            tambah += (" TRANSKRIP (apa yang Mira sebut dalam video ni): <<" + tx + ">>. Hook MESTI berdasarkan satu ayat dalam transkrip: "
+                       "sudut baru boleh, fakta baru tak boleh. Tiada nombor, masa, harga atau hasil yang tak disebut dalam transkrip."
+                       + (f" Transkrip ditaip mesin dan kadang salah dengar: nama produk yang betul ialah '{produk}', eja ikut ni dalam hook." if produk else ""))
+        else:
+            tambah += " Jangan reka dakwaan, angka, masa atau hasil yang tiada dalam maklumat di sini."
         prompt = (f"Tulis {n} teks hook baru (maks 7 perkataan setiap satu) untuk dipapar di 2 saat pertama reel Instagram @" + ("miracikcitjuga" if ai else "miracikcit") + ". "
                   "Suara Mira: rojak Melayu-English santai, punchy, cerita pengalaman sendiri, tak salesy, tiada emoji, tiada hashtag, "
                   "tiada 'anda' / 'korang pernah tak' / 'jom kita'. Setiap hook MESTI lain sudut dari hook yang dah ada dan dari satu sama lain."
                   f"{tambah} Video: {e.get('title')}. Hook yang dah ada: {' | '.join(ada) or '-'}. "
-                  'Jawab JSON sahaja: {"hooks": ["...", "..."]}')
-        j = W.run_claude(prompt, cfg)["json"]
-        hs = j.get("hooks") or ([j["hook"]] if j.get("hook") else [])
-        return [str(h).strip().strip('"')[:70] for h in hs if str(h).strip()][:n]
+                  + ('Jawab JSON sahaja: {"hooks": [{"t": "teks hook", "bukti": "petikan TEPAT dari transkrip yang menyokong hook"}]}' if tx
+                     else 'Jawab JSON sahaja: {"hooks": ["...", "..."]}'))
+        out = []
+        for cuba in range(2 if tx else 1):     # hook tanpa bukti ditolak oleh kod; satu cubaan lagi, kemudian biar kosong (dicuba pusingan depan)
+            j = W.run_claude(prompt, cfg)["json"]
+            hs = j.get("hooks") or ([j["hook"]] if j.get("hook") else [])
+            for h in hs:
+                t, b = (h.get("t"), h.get("bukti")) if isinstance(h, dict) else (h, "")
+                t = str(t or "").strip().strip('"')[:70]
+                if not t or t in out:
+                    continue
+                if tx and not hook_sah(t, b, tx, produk):
+                    log("hook ditolak (tiada bukti dalam transkrip):", e.get("src"), "|", t, "|", str(b)[:80])
+                    continue
+                out.append(t)
+            if len(out) >= n:
+                break
+        return out[:n]
     except Exception as ex:
         log("hook Claude gagal:", ex)
         return []

@@ -68,11 +68,16 @@ def _batch(sheet, W):
     for name in sorted(candidates, key=lambda n: (tried.get(n, 0), n)):
         if attempts >= 8:
             break
+        if time.monotonic() - tried.get(name, -1e9) < 3600:
+            continue          # 6 Dis: yang gagal dicuba sejam sekali, bukan setiap 10 minit (831 baris ralat sehari)
         attempts += 1
         tried[name] = time.monotonic()
         src = candidates[name]
         try:
             size = src.stat().st_size
+            import icloud_local       # fail final lama dipindah macOS ke iCloud ("Resource deadlock avoided"): tarik balik dulu
+            if not icloud_local.ensure_local(str(src), timeout=180):
+                raise RuntimeError("masih dalam iCloud, cuba lagi sejam")
             with tempfile.TemporaryDirectory(prefix="iggrid-") as folder:
                 jpg = Path(folder) / (name + ".jpg")
                 _frame(src, jpg)
