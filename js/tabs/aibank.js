@@ -14,12 +14,14 @@ const bkDone=d=>{const s=bkSel(d.id);return d.imgs.filter(im=>(s.img||{})[im.k])
 /* 5 Dis 2026 (Mira): 3 gambar ✓ = masuk Flow (3 yang pertama). ✕ sampai tinggal < 3 ✓ = Claude jana baru sendiri ikut nota.
    Claude / runner tulis d.tr dalam aibank/<id>: {regen:{st,at,n}, flow:{st:'giliran'|'jalan'|'siap', n, at}, sb:{st:'tunggu'|'lulus'}, muse:{st,n,of}, draf:{st}} */
 const bkOk=d=>{const s=bkSel(d.id);return d.imgs.filter(im=>(s.img||{})[im.k]==='ok')};
-const bkFlow3=d=>bkOk(d).slice(0,3).map(im=>im.k);
+/* 6 Dis 2026 (Mira): Flow guna 2 gambar ✓ (Mod B = 3), d.need ditulis bulk.py */
+const bkNeed=d=>d.need||3;
+const bkFlow3=d=>bkOk(d).slice(0,bkNeed(d)).map(im=>im.k);
 const bkMarked=d=>{const s=bkSel(d.id);return d.imgs.every(im=>(s.img||{})[im.k])};
 function bkStage(d){const t=d.tr||{},ok=bkOk(d).length;
   const st=[];
-  st.push(ok>=3?['ok','3 ✓']:(t.regen&&t.regen.st==='jalan')?['run','Claude jana gambar baru']:bkMarked(d)?['run','Tunggu gambar baru']:['you',`Tanda gambar (${ok}/3 ✓)`]);
-  const f=t.flow||{};st.push(ok<3?['off','Flow']:f.st==='siap'?['ok','Flow siap']:f.st==='jalan'?['run',`Flow ${f.n||0}/3`]:['run','Giliran Flow']);
+  const nd=bkNeed(d);st.push(ok>=nd?['ok',nd+' ✓']:(t.regen&&t.regen.st==='jalan')?['run','Claude jana gambar baru']:bkMarked(d)?['run','Tunggu gambar baru']:['you',`Tanda gambar (${ok}/${nd} ✓)`]);
+  const f=t.flow||{};st.push(ok<nd?['off','Flow']:f.st==='siap'?['ok','Flow siap']:f.st==='jalan'?['run',`Flow ${f.n||0}/${f.of||nd}`]:['run','Giliran Flow']);
   const b=t.sb||{};st.push(f.st!=='siap'&&!b.st?['off','Storyboard']:b.st==='lulus'?['ok','Storyboard lulus']:b.st==='tunggu'?['you','Storyboard tunggu kau']:['run','Claude buat storyboard']);
   if(b.st==='buat'||(bkSel(d.id).sbreq&&!b.st))st[2]=['run','Claude buat storyboard'];
   const m=t.muse||{};st.push(b.st!=='lulus'?['off','MuseTalk']:m.st==='siap'?['ok','MuseTalk siap']:['run',`MuseTalk ${m.n||0}/${m.of||'?'}`]);
@@ -83,11 +85,11 @@ function bkDetail(d){const s=bkSel(d.id),dn=bkDone(d),n=d.imgs.length,f3=bkFlow3
    <div class="ai-imgs bk-imgs">${d.imgs.map(im=>{const st=(s.img||{})[im.k]||'';
      return `<figure class="ai-im ${st==='ok'||st==='x'?st:''}"><img src="${esc(blobUrl(im.id))}" alt="Gambar AI ${esc(im.k)}" loading="lazy"><figcaption><b>${esc(im.k)}</b>${f3.includes(im.k)?' <span class="bk-fl">Flow</span>':''}</figcaption>
       <span class="ai-yn"><button type="button" class="btn sm${st==='x'?' solid bad':''}" data-act="bkImg" data-id="${esc(d.id)}" data-k="${esc(im.k)}" data-v="x" aria-label="Tolak gambar ${esc(im.k)}">${IC.x}</button><button type="button" class="btn sm${st==='ok'?' solid':''}" style="--bc:${AI_C}" data-act="bkImg" data-id="${esc(d.id)}" data-k="${esc(im.k)}" data-v="ok" aria-label="Lulus gambar ${esc(im.k)}">✓</button></span></figure>`}).join('')}</div></section>
-  ${f3.length>=3?`<section class="ai-sec"><h3 class="ai-h">Flow</h3><p class="meta">Mac mini jalankan sendiri setiap pagi. Nak buat sendiri: buka projek Flow "AI ${esc(d.name)}" (akaun miracikcitglobal), simpan gambar, salin prompt, jana (Veo 3.1 Lite, 9:16, x1). Mac mini ambil klip dari projek tu sendiri.</p>
+  ${f3.length>=bkNeed(d)?`<section class="ai-sec"><h3 class="ai-h">Flow</h3><p class="meta">Mac mini jalankan sendiri setiap pagi. Nak buat sendiri: buka projek Flow "AI ${esc(d.name)}" (akaun miracikcitglobal), simpan gambar, salin prompt, jana (Veo 3.1 Lite, 9:16, x1). Mac mini ambil klip dari projek tu sendiri.</p>
    ${f3.map(k=>{const im=d.imgs.find(x=>x.k===k);return `<div class="ai-ln"><img src="${esc(blobUrl(im.id))}" alt="" style="width:40px;height:70px;object-fit:cover;border-radius:6px"><span class="ai-tx"><b>Gambar ${esc(k)}</b><small>${esc(bkPrompt(d,im).slice(0,70))}…</small></span>
     <a class="btn sm" href="${esc(studioFileView(im.id))}" target="_blank" rel="noopener">Gambar</a><button type="button" class="btn sm" data-act="bkCopy" data-id="${esc(d.id)}" data-k="${esc(k)}">Salin prompt</button></div>`}).join('')}</section>
   <section class="ai-sec"><h3 class="ai-h">Storyboard</h3>${(d.tr&&d.tr.sb&&d.tr.sb.st==='tunggu')?`<p class="meta">Storyboard dah siap. Buka tab Projek untuk luluskan.</p>`:s.sbreq?`<p class="meta">Mac mini sedang buat storyboard…</p>`:`<p class="meta">Mac mini buat storyboard sendiri (Opus, lebih kurang 25k token). Biasanya selepas klip Flow siap.</p><button type="button" class="btn solid" style="--bc:${AI_C}" data-act="bkSb" data-id="${esc(d.id)}">Buat storyboard ${tok(25000,'Storyboard','Opus')}</button>`}</section>`:''}
-  <section class="ai-sec"><h3 class="ai-h">Nota untuk gambar baru</h3><p class="meta">Kalau kau ✕ sampai tinggal kurang 3 ✓, Claude jana gambar baru sendiri ikut nota ni. Flow hanya jalan bila ada 3 ✓.</p>
+  <section class="ai-sec"><h3 class="ai-h">Nota untuk gambar baru</h3><p class="meta">Kalau kau ✕ sampai tak cukup ✓, Claude jana gambar baru sendiri ikut nota ni. Flow jalan bila ada ${bkNeed(d)} ✓.</p>
    <textarea class="inp bk-note" rows="3" data-id="${esc(d.id)}" placeholder="Cth: muka tak sama, tudung patut coklat, nak dapur kampung">${esc(s.note||'')}</textarea></section>
   <div class="ai-foot bk-foot"><button type="button" class="btn bad" data-act="bkDropP" data-id="${esc(d.id)}">${IC.x} Tak nak video AI produk ni</button>${dn<n?`<button type="button" class="btn" data-act="bkAll" data-id="${esc(d.id)}">Yang belum ditanda: semua ✓</button>`:''}<button type="button" class="btn solid" style="--bc:${AI_C}" data-act="bkNext" data-id="${esc(d.id)}">Produk seterusnya ›</button></div>`}
 
@@ -117,8 +119,8 @@ function aiTodo(){const L=[],add=(title,sub,pre,late)=>L.push({k:'ai',title,sub,
   const P=bkList();if(!P.length)return L;
   const sbOk=d=>(get('aisel',d.id)||{}).status==='lulus'||((d.tr||{}).sb||{}).st==='lulus';
   P.forEach(d=>{const f=(d.tr||{}).flow||{};if(f.st==='gagal')add('Flow gagal · '+d.name,(f.err||'').slice(0,80)+' · beritahu Claude',()=>{const u=aiUi();u.tab='track'},true)});
-  const q=P.filter(d=>bkOk(d).length>=3&&((d.tr||{}).flow||{}).st!=='siap');
-  if(!q.length)add('Tanda 3 gambar ✓ satu produk','Flow esok 6:10 pagi tiada kerja',()=>{const u=aiUi();u.tab='bank';u.bk=''});
+  const q=P.filter(d=>bkOk(d).length>=bkNeed(d)&&((d.tr||{}).flow||{}).st!=='siap');
+  if(!q.length)add('Tanda gambar ✓ satu produk (2 ✓)','Flow esok 6:10 pagi tiada kerja',()=>{const u=aiUi();u.tab='bank';u.bk=''});
   const wait=P.filter(d=>((d.tr||{}).sb||{}).st==='tunggu'&&!sbOk(d));
   wait.forEach(d=>add('Luluskan storyboard · '+d.name,'MuseTalk jalan malam ni lepas lulus',()=>{const u=aiUi();u.tab='';u.open=d.id}));
   const need=P.filter(d=>((d.tr||{}).flow||{}).st==='siap'&&!((d.tr||{}).sb||{}).st&&!bkSel(d.id).sbreq);
@@ -130,14 +132,14 @@ function aiTodo(){const L=[],add=(title,sub,pre,late)=>L.push({k:'ai',title,sub,
 /* Giliran harian (6 Dis 2026, Mira): "nak Flow dan MuseTalk jalan setiap hari". Berapa produk menunggu setiap mesin. */
 function bkQueue(){const P=bkList(),T=d=>d.tr||{};
   const sbOk=d=>(get('aisel',d.id)||{}).status==='lulus'||(T(d).sb||{}).st==='lulus';
-  const fq=P.filter(d=>bkOk(d).length>=3&&(T(d).flow||{}).st!=='siap');
+  const fq=P.filter(d=>bkOk(d).length>=bkNeed(d)&&(T(d).flow||{}).st!=='siap');
   const sbq=P.filter(d=>(T(d).flow||{}).st==='siap'&&!sbOk(d));
   const mq=P.filter(d=>sbOk(d)&&(T(d).muse||{}).st!=='siap');
   const md=P.filter(d=>(T(d).muse||{}).st==='siap');
-  const days=Math.ceil(fq.reduce((n,d)=>n+3-Math.min(3,(T(d).flow||{}).n||0),0)/5);
+  const days=Math.ceil(fq.reduce((n,d)=>n+bkNeed(d)-Math.min(bkNeed(d),(T(d).flow||{}).n||0),0)/5);
   const box=(n,l,sub,cls)=>`<div class="bk-q ${cls}"><b>${n}</b><span><strong>${l}</strong><small>${sub}</small></span></div>`;
   return `<div class="card glass bk-qs">
-    ${box(fq.length,'Giliran Flow',fq.length?`6:10 pagi · cukup ~${days} hari`:'KOSONG: tanda 3 gambar ✓',fq.length?'ok':'bad')}
+    ${box(fq.length,'Giliran Flow',fq.length?`6:10 pagi · cukup ~${days} hari`:'KOSONG: tanda gambar ✓',fq.length?'ok':'bad')}
     ${box(sbq.length,'Tunggu storyboard',sbq.length?'tekan Buat storyboard / luluskan':'tiada',sbq.length?'you':'ok')}
     ${box(mq.length,'Giliran MuseTalk',mq.length?'1 pagi malam ni':'KOSONG: luluskan storyboard',mq.length?'ok':'bad')}
     ${box(md.length,'MuseTalk siap',md.length?'sedia untuk draf':'belum ada','ok')}</div>`}
