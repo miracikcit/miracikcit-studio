@@ -19,8 +19,8 @@ function render(force){
   const on=$('#nav a.on');if(on&&force)on.scrollIntoView({inline:'center',block:'nearest'});
   const d=new Date();$('#today').textContent=HARI[d.getDay()]+', '+d.getDate()+' '+BULAN[d.getMonth()];
   const m=$('#main');m.style.setProperty('--c',t.c);
-  m.innerHTML=banner()+V[ui.view]();
-  AFTER[ui.view]&&AFTER[ui.view]();
+  /* 6 Dis 2026: satu render = Sheet / jadual dikira SEKALI (dulu schedPlan 8x, sheetView 1000x+ setiap render; iPhone beku) */
+  window.__rm={};try{m.innerHTML=banner()+V[ui.view]();AFTER[ui.view]&&AFTER[ui.view]()}finally{window.__rm=null}
   typeof todoSyncSoon==='function'&&todoSyncSoon()}
 function banner(){
   if(mode==='local')return `<div class="banner glass">Disimpan pada peranti ni sahaja buat masa ni. Semak internet supaya data sync.</div>`;

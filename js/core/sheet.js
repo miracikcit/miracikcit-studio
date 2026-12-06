@@ -8,7 +8,8 @@ const sheetRaw={PRODUCTS:null,NON:null};
 /* 3 Dis 2026: data Sheet dari cache phone (storedAt 0) belum segar; autoSheet tulis ikut nombor baris, jadi tunggu data dari internet */
 const sheetLive={};const sheetIsLive=()=>Object.keys(sheetRaw).every(k=>!sheetRaw[k]||sheetLive[k]);let sheetState='off',sheetErr=null,sheetAt=0;
 const isT=v=>v===true||String(v).toUpperCase()==='TRUE';
-function parseSheet(){
+function parseSheet(){const M=window.__rm;if(M){if(!('ps' in M))M.ps=parseSheet0();return M.ps}return parseSheet0()}
+function parseSheet0(){
   if(!sheetRaw.PRODUCTS&&!sheetRaw.NON)return null;
   const groups=[];let g=null,seq=0;
   (sheetRaw.PRODUCTS||[]).forEach((r,i)=>{const rn=i+1;if(rn<5)return;r=r||[];
@@ -39,7 +40,8 @@ function matchFile(name,groups){{const r=srRow(fileSr(name),groups);if(r)return 
   if(c.length>1&&t2&&/^\d+$/.test(t2)){const c2=c.filter(g=>nrm(g.name).startsWith(t1+t2));if(c2.length)c=c2}
   if(c.length>1){const open=c.filter(g=>g.rows.some(r=>!isSettled(r)));c=open.length?open:[c[c.length-1]]}
   return c.length?c[0]:null}
-function sheetView(){
+function sheetView(){const M=window.__rm;if(M){if(!('sv' in M))M.sv=sheetView0();return M.sv}return sheetView0()}
+function sheetView0(){
   const groups=parseSheet();if(!groups)return null;
   const files=((S.sync.topost||{}).files)||[];const gf=new Map();const unmatched=[];
   files.forEach(f=>{const g=matchFile(f.name,groups);if(g){if(!gf.has(g))gf.set(g,[]);gf.get(g).push(f)}else unmatched.push(f)});

@@ -25,7 +25,8 @@ function schedPrio(g){/* deadline sample paling dekat dulu */
   const it=(typeof activeSamples==='function'?activeSamples():[]).find(x=>itMatch(x,g.name));return it&&it.sample&&it.sample.postBy||'9999-99-99'}
 
 /* Pelan penuh: kekalkan slot Tetap/Scheduled/Auto yang masih akan datang, isi baris lain ke slot kosong seterusnya. */
-function schedPlan(groups,now){now=now||new Date();const today=ymd(now),nowT=pad(now.getHours())+':'+pad(now.getMinutes());
+function schedPlan(groups,now){const M=window.__rm;if(M&&!now&&groups===M.ps){if(!M.sp)M.sp=schedPlan0(groups);return M.sp}return schedPlan0(groups,now)}
+function schedPlan0(groups,now){now=now||new Date();const today=ymd(now),nowT=pad(now.getHours())+':'+pad(now.getMinutes());
   const slots=schedSlots(),sales={},cre=slots.filter(s=>s.k==='C');SCHED_ACC.forEach(a=>sales[a]=slots.filter(s=>s.k==='J'&&s.a===a));
   const out=new Map(),occ=new Map(),last={},prodDay=new Set(),moved=new Map();const later=(d,t)=>d>today||(d===today&&t>nowT);
   const rows=[];groups.forEach(g=>g.rows.forEach(r=>{if(g.tab==='PRODUCTS'&&!r.vid)return;rows.push(r)}));

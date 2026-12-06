@@ -3,6 +3,9 @@
    posting reels hari ni (platform yang belum), Trial Reels IG, posting gambar, shoot bertarikh hari ni, deadline sample / paid job.
    Tick datang sendiri bila kerja dibuat dalam kad asal (tiada tick manual). Setiap baris belum siap ada butang DO NOW ke kad projek.
    Bukan notifikasi luar: hanya dalam Studio. 0 token. */
+function smpNext(it){try{const g=parseSheet();if(!g)return null;const pl=schedPlan(g);const L=[];
+  g.forEach(x=>{if(x.tab==='PRODUCTS'&&itMatch(it,x.name))x.rows.forEach(r=>{if(isSettled(r))return;const v=pl.get(schKey(r))||{};if(v.status==='Excluded')return;L.push({r,k:(v.date||'9999')+(v.time||'')})})});
+  L.sort((a,b)=>a.k.localeCompare(b.k));return L.length?L[0].r:null}catch(e){return null}}
 function todoList(){const td=ymd(new Date()),L=[];
   const add=o=>L.push(Object.assign({t:'',sub:'',done:false},o));
   /* 1. Reels dalam jadual posting hari ni (kad posting To Publish) */
@@ -35,7 +38,9 @@ function todoList(){const td=ymd(new Date()),L=[];
   /* 5. Deadline hari ni / lewat: akhir post sample, tarikh paid job (kad Projects) */
   /* satu video produk dah post = deadline selesai, tak masuk (smpMet, sample.js) */
   try{S.items.filter(it=>it.sample&&it.sample.postBy&&it.sample.postBy<=td&&!smpMet(it)).sort((a,b)=>a.sample.postBy.localeCompare(b.sample.postBy)).forEach(it=>{const late=it.sample.postBy<td;
-    add({k:'proj',title:it.title||'Sample',sub:'Akhir post sample · '+(late?'lewat '+(-daysTo(it.sample.postBy))+' hari':'hari ni'),late,go:'links',ids:['pc-'+it.id]})})}catch(e){}
+    /* 6 Dis (Mira): Do Now terus ke kad posting video pertama yang belum post (macam kad Reels), bukan tracker produk. Tiada video dalam Sheet lagi = tracker. */
+    const nx=smpNext(it);add({k:'proj',title:it.title||'Sample',sub:'Akhir post sample · '+(late?'lewat '+(-daysTo(it.sample.postBy))+' hari':'hari ni'),late,
+      go:nx?'ready':'links',ids:nx?['rv-'+nx.tab+'-'+nx.row,'pc-'+it.id]:['pc-'+it.id]})})}catch(e){}
   /* langkah job dikira siap ikut status (Draf dihantar = Draf siap, Siap post = Posting / Submission siap) */
   const JSTEP={draftDate:2,postDate:3,submitDate:3,deadline:5};
   try{S.jobs.filter(j=>j.paid!==false).forEach(j=>JDATES.forEach(([k,l])=>{if(j[k]!==td)return;const done=jobDone(j)||jobStep(j)>=(JSTEP[k]||5);
