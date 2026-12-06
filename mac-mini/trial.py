@@ -227,7 +227,20 @@ def gen_hooks(e, W, n=1, sheet=None, kind="baru"):
             tambah += " ELAK corak ni (kalah): " + " | ".join(ap["avoid"][-4:]) + "."
         if kind == "c":
             tambah += " Video ni kalah dalam trial sebelum ni: tulis hook yang SANGAT berbeza, ikut gaya hook yang menang."
-        prompt = (f"Tulis {n} teks hook baru (maks 7 perkataan setiap satu) untuk dipapar di 2 saat pertama reel Instagram @" + ("miracikcitjuga" if re.search(r"AI(?:[_-]\d+)?\.(mp4|mov|m4v)$", e.get("src") or "") else "miracikcit") + ". "
+        # 6 Dis 2026: nama fail sahaja buat Claude reka cerita ("masak guna AI"). Beri projek + larang dakwaan rekaan.
+        proj = ""
+        try:
+            proj = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "finals_src.json"))).get(e.get("src") or "") or ""
+        except Exception:
+            pass
+        ai = bool(re.search(r"AI(?:[_-]\d+)?\.(mp4|mov|m4v)$", e.get("src") or "")) or proj.startswith("06. AI/")
+        produk = re.sub(r"^AI\s+", "", os.path.basename(proj))
+        if produk:
+            tambah += f" Projek / produk: {produk} (folder {proj.split('/')[0]})."
+        if ai:
+            tambah += " Video ni review produk tu. Ia dibuat dengan avatar AI tapi AI BUKAN topik video: jangan sebut AI dalam hook."
+        tambah += " Jangan reka dakwaan, angka, masa atau hasil yang tiada dalam maklumat di sini."
+        prompt = (f"Tulis {n} teks hook baru (maks 7 perkataan setiap satu) untuk dipapar di 2 saat pertama reel Instagram @" + ("miracikcitjuga" if ai else "miracikcit") + ". "
                   "Suara Mira: rojak Melayu-English santai, punchy, cerita pengalaman sendiri, tak salesy, tiada emoji, tiada hashtag, "
                   "tiada 'anda' / 'korang pernah tak' / 'jom kita'. Setiap hook MESTI lain sudut dari hook yang dah ada dan dari satu sama lain."
                   f"{tambah} Video: {e.get('title')}. Hook yang dah ada: {' | '.join(ada) or '-'}. "

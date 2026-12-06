@@ -171,7 +171,7 @@ function kemasHome(){const k=S.sync.storan;if(!k||!k.total)return '';const G=107
   const trB=jbOf('stk-trash')?jbBtn('stk-trash','Kosongkan'):`<button class="btn sm" data-act="stTrash">Kosongkan</button>`;
   const row=b=>{const key='stk-'+b.id,run=jbOf(key),wait=b.st&&b.msg,col=b.st==='ralat'?'var(--bad)':'var(--muted)';
     return `<div class="stk-row"><div class="stk-t"><b>${esc(b.t)}</b> <span class="stk-sz">${sz(b.bytes)}</span><i style="color:${col}">${esc(wait?b.msg:b.nota)}</i></div>${run?jbBtn(key,b.act==='pertama'?'Pindah':'Buang'):
-      `<button class="stk-yn ok" data-act="stPutus" data-id="${esc(b.id)}" data-x="ok" aria-label="Ya: ${esc(b.act==='pertama'?'pindah ke PERTAMA':'buang ke Trash')}"${b.st==='siap'?' disabled':''}>✓</button><button class="stk-yn no" data-act="stPutus" data-id="${esc(b.id)}" data-x="x" aria-label="Simpan, jangan tanya lagi">✕</button>`}</div>${jbFail(key,'Tak jadi','stPutus',b.id,(ui.stkK||{})[b.id]||'ok')}`};
+      `<button class="stk-yn ok" data-act="stPutus" data-id="${esc(b.id)}" data-x="ok" aria-label="Ya: ${esc(b.act==='pertama'?'pindah ke PERTAMA':'buang ke Trash')}"${b.st==='siap'?' disabled':''}>✓</button><button class="stk-yn no" data-act="stPutus" data-id="${esc(b.id)}" data-x="x" aria-label="Simpan, jangan tanya lagi">✕</button>`}</div>${jbFail(key,'Tak jadi','stPutus',b.id,stkPilih()[b.id]||'ok')}`};
   return `<div class="stk${k.low?' low':''}">
     ${k.low?`<div class="stk-red">Mac tinggal ${sz(k.free)} kosong. Tekan ✓ pada benda besar atau kosongkan Trash.</div>`:''}
     <div class="stk-hd"><b>Kemas Mac</b><span class="stk-chip">Auto</span>${jbOf('stk-ref')?jbBtn('stk-ref','Semak'):`<button class="stk-ref" data-act="stRef" aria-label="Semak sekarang">↻</button>`}</div>
@@ -182,9 +182,11 @@ function kemasHome(){const k=S.sync.storan;if(!k||!k.total)return '';const G=107
     ${c.at?`<p class="stk-pc" style="color:${c.ok?'var(--ok)':'var(--bad)'}">${c.ok?'PERTAMA sihat':'PERTAMA: '+esc(c.msg)} · semak ${esc(tm(c.at).replace(/ \d+:\d+$/,''))}</p>`:''}
   </div>`}
 A.stRef=()=>jobGo('stk-ref','storan',{op:'refresh'},{est:40,lab:'Semak storan'}).catch(e=>toast('Tak dapat hantar: '+e.message));
-A.stPutus=el=>{const id=el.dataset.id,x=el.dataset.x==='x'?'x':'ok';(ui.stkK=ui.stkK||{})[id]=x;   /* Cuba lagi hantar pilihan yang SAMA (semakan Codex) */
+/* Pilihan ✓ / ✕ disimpan dalam phone (bukan memori sahaja): app dimuat semula pun Cuba lagi hantar pilihan yang SAMA, bukan balik ke ✓ (6 Dis) */
+function stkPilih(){try{return Object.assign({},JSON.parse(localStorage.getItem('stkK')||'{}'),ui.stkK)}catch(e){return ui.stkK||{}}}
+A.stPutus=el=>{const id=el.dataset.id,x=el.dataset.x==='x'?'x':'ok';(ui.stkK=ui.stkK||{})[id]=x;const K=stkPilih();try{localStorage.setItem('stkK',JSON.stringify(K))}catch(e){}
   jobGo('stk-'+id,'storan',{op:'putus',id,k:x},{est:x==='x'?25:40,lab:'Storan'}).catch(e=>toast('Tak dapat hantar: '+e.message))};
-A.stTrash=()=>confirmBox('Kosongkan Trash Mac mini? Semua dalam Trash dipadam terus, tak boleh pulih.',()=>jobGo('stk-trash','storan',{op:'trash_empty'},{est:60,lab:'Kosongkan Trash'}).catch(e=>toast('Tak dapat hantar: '+e.message)),'Ya, kosongkan');
+A.stTrash=()=>confirmBox('Kosongkan Trash Mac mini (dan Trash PERTAMA kalau dicucuk)? Semua dalam Trash dipadam terus, tak boleh pulih.',()=>jobGo('stk-trash','storan',{op:'trash_empty'},{est:60,lab:'Kosongkan Trash'}).catch(e=>toast('Tak dapat hantar: '+e.message)),'Ya, kosongkan');
 JB_DONE.storan=(key,out)=>{if(out&&out.msg)toast(out.msg)};
 
 function storeWarnHome(){const st=S.sync.storage||{},G=1073741824;

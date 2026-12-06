@@ -286,10 +286,7 @@ TRASH_CACHE = os.path.join(HERE, "storan_trash.json")   # saiz Trash dari widget
 
 # Benda besar yang perlu keputusan Mira. act: trash = ke Trash; pertama = salin ke PERTAMA (malam), sah, baru asal ke Trash.
 BESAR = [
-    {"id": "musetalk", "t": "MuseTalk + model AI", "paths": ["MiracikcitTranscribe/musetalk", ".cache/huggingface"],
-     "act": "trash", "nota": "Alat muka bercakap AI. ✓ = buang kalau dah tak guna."},
-    {"id": "genting-klip", "t": "GENTING YOUTUBE KLIP", "paths": ["Desktop/GENTING YOUTUBE KLIP"],
-     "act": "pertama", "dest": "WORK 2026/GENTING YOUTUBE KLIP", "nota": "Klip CapCut YouTube. ✓ = pindah ke PERTAMA malam nanti."},
+    # musetalk + huggingface (musenight.py) dan GENTING YOUTUBE KLIP: Mira guna (6 Dis 2026), JANGAN tawar buang / pindah.
     {"id": "chrome-cache", "t": "Cache Chrome", "paths": ["Library/Caches/Google/Chrome/*/Cache", "Library/Caches/Google/Chrome/*/Code Cache"],
      "act": "trash", "chrome": 1, "nota": "Chrome muat semula sendiri. Dibuang bila Chrome tertutup."},
     {"id": "codex-gambar", "t": "Gambar Codex", "paths": [".codex/generated_images"],
@@ -573,6 +570,11 @@ def trash_finder():
 def trash_empty():
     """Kosongkan Trash (KEKAL). Dipanggil HANYA bila Mira tekan butang (widget / Studio)."""
     before = load(TRASH_CACHE, {}).get("bytes")
+    # Finder kosongkan Trash SEMUA disk yang dicucuk. PERTAMA dibenarkan (butang sebut); disk lain (cth KEDUA) = tolak.
+    lain = [v for v in sorted(os.listdir("/Volumes")) if v not in (os.path.basename(DISK), "Recovery")
+            and not os.path.islink(os.path.join("/Volumes", v)) and os.path.ismount(os.path.join("/Volumes", v))]
+    if lain:
+        raise RuntimeError("Disk %s sedang dicucuk; Trash dia akan ikut dipadam. Eject dulu, atau kosongkan dari Finder sendiri." % ", ".join(lain))
     r = subprocess.run(["/usr/bin/osascript", "-e", 'tell application "Finder" to empty trash'],
                        capture_output=True, text=True, timeout=600)
     if r.returncode != 0:
