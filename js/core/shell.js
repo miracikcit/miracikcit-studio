@@ -20,7 +20,8 @@ function render(force){
   const d=new Date();$('#today').textContent=HARI[d.getDay()]+', '+d.getDate()+' '+BULAN[d.getMonth()];
   const m=$('#main');m.style.setProperty('--c',t.c);
   m.innerHTML=banner()+V[ui.view]();
-  AFTER[ui.view]&&AFTER[ui.view]()}
+  AFTER[ui.view]&&AFTER[ui.view]();
+  typeof todoSyncSoon==='function'&&todoSyncSoon()}
 function banner(){
   if(mode==='local')return `<div class="banner glass">Disimpan pada peranti ni sahaja buat masa ni. Semak internet supaya data sync.</div>`;
   if(mode==='slow')return `<div class="banner glass">Masih menyambung. Perubahan terbaru mungkin belum nampak.</div>`;

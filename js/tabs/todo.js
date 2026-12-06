@@ -50,10 +50,13 @@ function todoOpen(){if(ui.todoOpen==null){try{ui.todoOpen=localStorage.getItem('
 /* Ditangguh 4 s (render terakhir menang): data Studio sempat masuk penuh, sheetView() tak dikira setiap render.
    Tanda tangan disimpan hanya bila DB ada (tanpa DB saveDoc simpan lokal sahaja, jadi cuba lagi kemudian). */
 let TODO_SYNC_T=0;
-function todoSync(L){clearTimeout(TODO_SYNC_T);TODO_SYNC_T=setTimeout(()=>{try{if(typeof DB==='undefined'||!DB||!sheetView())return;const td=ymd(new Date());
+function todoSync(L,wait){clearTimeout(TODO_SYNC_T);TODO_SYNC_T=setTimeout(()=>{try{if(typeof DB==='undefined'||!DB||!sheetView())return;const td=ymd(new Date());
   const items=L.map(o=>({k:o.k,t:o.t||'',title:o.title,sub:o.sub||'',done:!!o.done,late:!!o.late}));
   const sig=td+JSON.stringify(items);if(localStorage.getItem('ms:todosync')===sig)return;
-  saveDoc('sync/todo',{d:td,items,at:Date.now()});localStorage.setItem('ms:todosync',sig)}catch(e){}},4000)}
+  saveDoc('sync/todo',{d:td,items,at:Date.now()});localStorage.setItem('ms:todosync',sig)}catch(e){}},wait==null?4000:wait)}
+/* 6 Dis 2026 (Mira: pop-out Mac kena terkini): render() tab lain pun hantar senarai (tick di To Publish / phone tanpa buka Home).
+   todoList() dikira sekali selepas 6 s senyap sahaja; Home guna todoSync(L) terus macam dulu. */
+function todoSyncSoon(){if(ui.view==='home')return;clearTimeout(TODO_SYNC_T);TODO_SYNC_T=setTimeout(()=>{let L=null;try{L=todoList()}catch(e){}if(L)todoSync(L,0)},3000)}
 /* 6 Dis 2026: butang DO NOW dalam pop-out Maskot (Mac) buka Studio dengan ?todo=<jenis>&tt=<tajuk>&tn=<ke-berapa>
    (tn = baris ke-n yang sama jenis + tajuk dalam senarai, supaya dua job sama jenama tak tertukar).
    Bila Sheet dah dimuat (senarai lengkap), cari baris tu dan jalankan DO NOW macam ditekan di Home. Param dibuang dari URL terus.
