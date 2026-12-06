@@ -25,7 +25,7 @@ SRCMAP = os.path.join(HOME, "finals_src.json")
 WAIT_DAYS = 7
 OTHER = "00. SIAP POST"     # projek tak dikenal: CLAUDE EDITS/00. SIAP POST/<produk>
 HELPER = re.compile(r"^(videos|build|editor|page|render|renders|draft|tmp|br|cut)$|-(edit|build|draft)$", re.I)
-MAINS = re.compile(r"^0[1-4]\. ")
+MAINS = re.compile(r"^0[1-6]\. ")   # 6 Dis 2026: + 05. CREATIVE, 06. AI
 _lock = threading.Lock()
 
 
@@ -48,7 +48,7 @@ def _norm(t):
 
 
 def projects():
-    """Semua "<folder utama>/<projek>" dalam CLAUDE EDITS 01-04 (bukan folder kerja Claude)."""
+    """Semua "<folder utama>/<projek>" dalam CLAUDE EDITS 01-06 (bukan folder kerja Claude)."""
     out = []
     for m in sorted(os.listdir(ROOT)) if os.path.isdir(ROOT) else []:
         if not MAINS.match(m) or not os.path.isdir(os.path.join(ROOT, m)):
@@ -60,7 +60,7 @@ def projects():
 
 
 def proj_guess(name, keys=None):
-    """Teka projek dari nama fail final (cth PeriukLabuAI_2.mp4 -> 01. HARD SELL/AI Periuk Labu). Tiada padanan = None."""
+    """Teka projek dari nama fail final (cth PeriukLabuAI_2.mp4 -> 06. AI/AI Periuk Labu). Tiada padanan = None."""
     stem = re.sub(r"\.[a-z0-9]+$", "", os.path.basename(str(name)), flags=re.I)
     head = _norm(re.split(r"_", stem)[0])
     if len(head) < 3:

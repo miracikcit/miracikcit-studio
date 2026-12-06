@@ -392,7 +392,8 @@ def quick(sheet):
     def run():
         _busy.set()
         try:
-            for f in (storage, disk_run):   # 3 Dis 2026: refresh_broll / publish_library (Picker) dibuang
+            import malam   # 6 Dis 2026: salinan latar ke PERTAMA 2-4 pagi sahaja (butang Simpan sekarang tetap serta-merta)
+            for f in (storage, disk_run) if malam.ok() else (storage,):   # 3 Dis 2026: refresh_broll / publish_library (Picker) dibuang
                 try:
                     f(sheet)
                 except Exception:

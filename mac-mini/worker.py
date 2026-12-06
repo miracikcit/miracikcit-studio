@@ -939,8 +939,9 @@ def push_scan(sheet, force=False):
         log.warning("Scan folder disekat macOS: beri Python akses folder Desktop (Full Disk Access).")
         return None
     try:
-        import posted
-        posted.run()   # video dah post menunggu PERTAMA disambung
+        import posted, malam
+        if malam.ok():
+            posted.run()   # video dah post menunggu PERTAMA disambung (6 Dis: 2-4 pagi sahaja, cakera tidur siang)
     except Exception:
         log.exception("posted.run gagal")
     finals_sync(sheet)
@@ -2525,6 +2526,9 @@ def studio_jobs(sheet, cfg):
             elif j["type"] == "ed_cut":   # cutout: tukar latar + "Belakang saya" dalam Editor PWA (0 token)
                 import edcut
                 outp = edcut.run(inp, sheet, cfg, sys.modules[__name__])
+            elif j["type"] == "storan":   # 6 Dis 2026: kad Storan Studio (refresh / keputusan ✓ ✕ / Kosongkan Trash bila Mira tekan), 0 token
+                import storan_kemas
+                outp = storan_kemas.job(inp, sheet, cfg, sys.modules[__name__])
             elif j["type"] == "ed_still":   # satu gambar HD pegun untuk panel Adjust dalam Editor PWA (0 token, 4 Dis 2026)
                 import edstill
                 outp = edstill.run(inp, sheet, cfg, sys.modules[__name__])
@@ -2684,14 +2688,16 @@ def main():
         except Exception as e:
             log.warning("ftapis gagal: %s", e)
         try:
-            import pertama, gambar
-            pertama.quick(sheet)                      # 3 Dis: peta PERTAMA sejam sekali (thread sendiri)
-            gambar.quick(sheet, sys.modules[__name__])   # 3 Dis: grid gambar bulan lepas (1 hb), salin auto (7 hb)
+            import pertama, gambar, malam
+            if malam.ok():   # 6 Dis 2026: kerja latar PERTAMA 2-4 pagi sahaja (butang Studio tetap serta-merta)
+                pertama.quick(sheet)                      # 3 Dis: peta PERTAMA sejam sekali (thread sendiri)
+                gambar.quick(sheet, sys.modules[__name__])   # 3 Dis: grid gambar bulan lepas (1 hb), salin auto (7 hb)
         except Exception as e:
             log.warning("pertama/gambar gagal: %s", e)
         try:
-            import rawfoot
-            rawfoot.quick(sheet)        # raw footage projek published: salin ke PERTAMA, buang dari Mac lepas 30 hari (thread sendiri)
+            import rawfoot, malam
+            if malam.ok():   # 6 Dis 2026: 2-4 pagi sahaja; butang raw_now / raw_back tetap serta-merta
+                rawfoot.quick(sheet)        # raw footage projek published: salin ke PERTAMA, buang dari Mac lepas 30 hari (thread sendiri)
         except Exception as e:
             log.warning("rawfoot gagal: %s", e)
         try:

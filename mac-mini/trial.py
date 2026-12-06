@@ -227,7 +227,7 @@ def gen_hooks(e, W, n=1, sheet=None, kind="baru"):
             tambah += " ELAK corak ni (kalah): " + " | ".join(ap["avoid"][-4:]) + "."
         if kind == "c":
             tambah += " Video ni kalah dalam trial sebelum ni: tulis hook yang SANGAT berbeza, ikut gaya hook yang menang."
-        prompt = (f"Tulis {n} teks hook baru (maks 7 perkataan setiap satu) untuk dipapar di 2 saat pertama reel Instagram @miracikcit. "
+        prompt = (f"Tulis {n} teks hook baru (maks 7 perkataan setiap satu) untuk dipapar di 2 saat pertama reel Instagram @" + ("miracikcitjuga" if re.search(r"AI(?:[_-]\d+)?\.(mp4|mov|m4v)$", e.get("src") or "") else "miracikcit") + ". "
                   "Suara Mira: rojak Melayu-English santai, punchy, cerita pengalaman sendiri, tak salesy, tiada emoji, tiada hashtag, "
                   "tiada 'anda' / 'korang pernah tak' / 'jom kita'. Setiap hook MESTI lain sudut dari hook yang dah ada dan dari satu sama lain."
                   f"{tambah} Video: {e.get('title')}. Hook yang dah ada: {' | '.join(ada) or '-'}. "

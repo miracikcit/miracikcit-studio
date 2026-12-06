@@ -1613,3 +1613,20 @@ button.cp-agenda-label{background:none;border:0;color:inherit;font:inherit;paddi
 .tp-ai{margin-top:18px;padding:12px;border-radius:18px;box-shadow:0 0 0 1.5px #5E7F6E inset;background:rgba(94,127,110,.07)}
 .tp-ai .tpday{color:#5E7F6E;margin:0 0 4px}.tp-ai>.meta{margin:0 0 10px}
 .seg:has(.sh-aiseg) button{min-height:44px}
+
+/* 6 Dis 2026: Kemas Mac dalam kad Storan Home (kemasHome, home.js) */
+.stk{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.stk-red{background:var(--bad);color:#fff;border-radius:12px;padding:9px 11px;font-size:12.5px;font-weight:600;line-height:1.35;margin-bottom:10px}
+.stk-hd{display:flex;align-items:center;gap:8px}.stk-hd b{font-size:14px;font-weight:600}
+.stk-chip{font-size:9px;font-weight:700;color:#fff;background:#D97757;border-radius:6px;padding:1px 6px;letter-spacing:.04em}
+.stk-ref{margin-left:auto;width:36px;height:36px;border-radius:18px;border:1px solid var(--line);background:var(--white);color:var(--ink);font-size:14px}
+.stk-hd .btn{margin-left:auto}
+.stk-l{margin:6px 0 0;font-size:12.5px}.stk-l span{color:var(--muted)}
+.stk-s{margin:2px 0 0;font-size:10.5px;color:var(--muted)}
+.stk-sub{margin:12px 0 0;font-size:12px;font-weight:600}
+.stk-row{display:flex;align-items:center;gap:10px;margin-top:9px}.stk-row .btn.sm{min-height:36px}
+.stk-t{flex:1;min-width:0;font-size:12.5px;line-height:1.3}.stk-t b{font-weight:600}.stk-t i{display:block;font-style:normal;font-size:10.5px;color:var(--muted)}
+.stk-sz{color:var(--muted);white-space:nowrap}
+.stk-yn{flex:none;width:36px;height:36px;border-radius:18px;background:var(--white);font-size:13px;font-weight:700;border:1px solid}
+.stk-yn.ok{color:#5E7F6E;border-color:#5E7F6E}.stk-yn.no{margin-left:4px}.stk-yn.no{color:var(--rose);border-color:var(--rose)}.stk-yn:disabled{opacity:.35}
+.stk-pc{margin:12px 0 0;font-size:12px;font-weight:600}

@@ -159,7 +159,34 @@ function storeHome(){const st=S.sync.storage||{},G=1073741824,d=st.disk||null;
   const bar=([n,o,note])=>{if(!o||!o.total)return `<div class="hstor"><div class="hstt"><b>${n}</b><span>${note||'belum ada bacaan'}</span></div><div class="hstb"></div></div>`;
     const pct=Math.round(o.pct!=null?o.pct:o.used/o.total*100),col=pct>85?'var(--bad)':pct>70?'var(--warn)':'var(--ok)';
     return `<div class="hstor" style="--sc:${col}"><div class="hstt"><b>${n}${note?' · '+note:''}</b><span>${pct}% · ${sz(o.used)} / ${sz(o.total)}</span></div><div class="hstb"><i style="width:${Math.max(2,Math.min(100,pct))}%"></i></div></div>`};
-  return `<div class="card glass hpc"><p class="eyebrow" style="margin:0">Storan</p>${rows.map(bar).join('')}</div>`}
+  return `<div class="card glass hpc"><p class="eyebrow" style="margin:0">Storan</p>${rows.map(bar).join('')}${kemasHome()}</div>`}
+/* 6 Dis 2026 (Mira, Storan Kemas Fasa 2): kemas malam Mac mini, Trash, perlu keputusan ✓ ✕, semakan PERTAMA sebulan sekali.
+   Data sync/storan (~/MiracikcitTranscribe/storan_kemas.py, launchd 2 pagi + kerja `storan`). Kosongkan Trash HANYA bila Mira tekan (dengan pengesahan). 0 token. */
+function kemasHome(){const k=S.sync.storan;if(!k||!k.total)return '';const G=1073741824;
+  const sz=b=>{const g=(b||0)/G;return g>=10?Math.round(g)+' GB':g.toFixed(1)+' GB'};
+  const tm=t=>{if(!t)return '';const d=new Date(t*1000),dd=Math.round((new Date(d.toDateString())-new Date(new Date().toDateString()))/864e5),H=['Ahad','Isnin','Selasa','Rabu','Khamis','Jumaat','Sabtu'];
+    return (dd===0?'hari ni':dd===1?'esok':dd===-1?'semalam':H[d.getDay()]+' '+d.getDate()+'/'+(d.getMonth()+1))+' '+d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')};
+  const m=k.malam||{},t=k.trash||{},c=(k.pertama||{}).check||{};
+  const mm=m.masa?`${+m.masa.slice(8,10)}/${+m.masa.slice(5,7)} ${m.masa.slice(11)}`:'';
+  const trB=jbOf('stk-trash')?jbBtn('stk-trash','Kosongkan'):`<button class="btn sm" data-act="stTrash">Kosongkan</button>`;
+  const row=b=>{const key='stk-'+b.id,run=jbOf(key),wait=b.st&&b.msg,col=b.st==='ralat'?'var(--bad)':'var(--muted)';
+    return `<div class="stk-row"><div class="stk-t"><b>${esc(b.t)}</b> <span class="stk-sz">${sz(b.bytes)}</span><i style="color:${col}">${esc(wait?b.msg:b.nota)}</i></div>${run?jbBtn(key,b.act==='pertama'?'Pindah':'Buang'):
+      `<button class="stk-yn ok" data-act="stPutus" data-id="${esc(b.id)}" data-x="ok" aria-label="Ya: ${esc(b.act==='pertama'?'pindah ke PERTAMA':'buang ke Trash')}"${b.st==='siap'?' disabled':''}>✓</button><button class="stk-yn no" data-act="stPutus" data-id="${esc(b.id)}" data-x="x" aria-label="Simpan, jangan tanya lagi">✕</button>`}</div>${jbFail(key,'Tak jadi','stPutus',b.id,(ui.stkK||{})[b.id]||'ok')}`};
+  return `<div class="stk${k.low?' low':''}">
+    ${k.low?`<div class="stk-red">Mac tinggal ${sz(k.free)} kosong. Tekan ✓ pada benda besar atau kosongkan Trash.</div>`:''}
+    <div class="stk-hd"><b>Kemas Mac</b><span class="stk-chip">Auto</span>${jbOf('stk-ref')?jbBtn('stk-ref','Semak'):`<button class="stk-ref" data-act="stRef" aria-label="Semak sekarang">↻</button>`}</div>
+    <p class="stk-l">${m.masa?`<b>${sz(m.bytes)}</b> ke Trash · ${m.n||0} fail sementara <span>· ${esc(mm)}</span>`:'Belum pernah jalan'}</p>
+    <p class="stk-s">Kemas seterusnya: ${esc(tm(k.next))} · dibaca ${esc(tm(k.at))}</p>
+    <div class="stk-row"><div class="stk-t"><b>Trash</b> <span class="stk-sz">${t.bytes==null?'–':sz(t.bytes)}</span><i>${t.kemas?sz(t.kemas)+' dari kemas auto, dipadam sendiri lepas 7 hari':t.bytes==null?'Saiz dibaca oleh widget Storan di Mac':'Kosongkan bila perlu ruang'}</i></div>${trB}</div>${jbFail('stk-trash','Trash tak dikosongkan','stTrash','x')}
+    ${(k.besar||[]).length?`<p class="stk-sub">Perlu keputusan</p>${k.besar.map(row).join('')}`:''}
+    ${c.at?`<p class="stk-pc" style="color:${c.ok?'var(--ok)':'var(--bad)'}">${c.ok?'PERTAMA sihat':'PERTAMA: '+esc(c.msg)} · semak ${esc(tm(c.at).replace(/ \d+:\d+$/,''))}</p>`:''}
+  </div>`}
+A.stRef=()=>jobGo('stk-ref','storan',{op:'refresh'},{est:40,lab:'Semak storan'}).catch(e=>toast('Tak dapat hantar: '+e.message));
+A.stPutus=el=>{const id=el.dataset.id,x=el.dataset.x==='x'?'x':'ok';(ui.stkK=ui.stkK||{})[id]=x;   /* Cuba lagi hantar pilihan yang SAMA (semakan Codex) */
+  jobGo('stk-'+id,'storan',{op:'putus',id,k:x},{est:x==='x'?25:40,lab:'Storan'}).catch(e=>toast('Tak dapat hantar: '+e.message))};
+A.stTrash=()=>confirmBox('Kosongkan Trash Mac mini? Semua dalam Trash dipadam terus, tak boleh pulih.',()=>jobGo('stk-trash','storan',{op:'trash_empty'},{est:60,lab:'Kosongkan Trash'}).catch(e=>toast('Tak dapat hantar: '+e.message)),'Ya, kosongkan');
+JB_DONE.storan=(key,out)=>{if(out&&out.msg)toast(out.msg)};
+
 function storeWarnHome(){const st=S.sync.storage||{},G=1073741824;
   const L=[['PERTAMA',st.disk],['iCloud',st.icloud]].filter(x=>x[1]&&x[1].total&&x[1].used/x[1].total>.85);
   /* 4 Dis 2026 (Mira): amaran bila Mac mini tinggal bawah 30 GB, supaya tak tunggu penuh baru perasan */
