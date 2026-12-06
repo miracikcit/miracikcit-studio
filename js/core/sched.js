@@ -32,15 +32,35 @@ function schedPlan(groups,now){now=now||new Date();const today=ymd(now),nowT=pad
   const pkey=r=>r.tab==='NON'?'':nrm(r.group.name);
   const put=(r,v)=>{if(moved.has(schKey(r)))v.moved=moved.get(schKey(r));out.set(schKey(r),v);if(v.date&&v.time){occ.set(v.date+'|'+v.time+'|'+v.acc,r);const p=pkey(r);if(p){prodDay.add(p+'|'+v.acc+'|'+v.date);if(!last[p]||last[p]<v.date)last[p]=v.date}}};
   const base=r=>({acc:r.sch.acc,kind:r.tab==='NON'?'Creative':'Jualan',prod:r.tab==='NON'?r.group.name:r.group.name});
-  const todo=[],aiOff=new Set();   /* aiOff: video AI slot Auto @miracikcit yang kena cari slot @miracikcitjuga */
+  const todo=[],aiOff=new Set(),keep=[];   /* aiOff: video AI slot Auto @miracikcit yang kena cari slot @miracikcitjuga */
   rows.forEach(r=>{const s=r.sch,st=s.status;
     if(isSettled(r)){put(r,Object.assign(base(r),{date:s.date,time:s.time,status:'Posted'}));return}
     if(/^excluded$/i.test(st)){put(r,Object.assign(base(r),{date:'',time:'',status:'Excluded'}));return}
     /* 25 Nov (Mira): tarikh dah lepas dan belum settled = masuk semula barisan, dapat slot kosong seterusnya */
     if(s.date&&s.date<today&&!r.sched.some(Boolean)){moved.set(schKey(r),s.date);todo.push(r);return}
     if(isAiRow(r)&&s.acc==='miracikcit'&&!schFixed(st)){if(/^auto$/i.test(st))aiOff.add(schKey(r));todo.push(r);return}   /* 6 Dis: slot auto lama video AI di @miracikcit = cari slot @miracikcitjuga */
+    if(s.date&&s.time&&/^auto$/i.test(st)&&later(s.date,s.time)&&!schFixed(st)){keep.push(r);return}   /* 6 Dis: Auto disimpan dulu, video urgent boleh ambil slotnya */
     if(s.date&&s.time&&(schFixed(st)||(/^auto$/i.test(st)&&later(s.date,s.time)))){put(r,Object.assign(base(r),{date:s.date,time:s.time,acc:s.acc,status:schFixed(st)?st.charAt(0).toUpperCase()+st.slice(1).toLowerCase():'Auto'}));return}
     todo.push(r)});
+  /* 6 Dis 2026 (Mira): produk yang deadline sample dah sampai (postBy <= esok) dan belum ada video dipost = video PERTAMA
+     masuk slot paling awal yang ada (atas sekali jadual), tolak video Auto lain ke belakang. Tetap / Scheduled tak disentuh. */
+  const urgent=new Set();const rowsOf=new Map();rows.forEach(r=>{const p=pkey(r);if(p){if(!rowsOf.has(p))rowsOf.set(p,[]);rowsOf.get(p).push(r)}});
+  rowsOf.forEach((rs,p)=>{const pr=schedPrio(rs[0].group);if(pr>addDays(today,1))return;
+    if(rs.some(r=>isSettled(r)||r.sched.some(Boolean)))return;
+    const cand=rs.filter(r=>!/^excluded$/i.test(r.sch.status)&&!out.has(schKey(r))||keep.includes(r));if(!cand.length)return;
+    if(rs.some(r=>out.has(schKey(r))&&schFixed(r.sch.status)&&r.sch.date<=today))return;   /* Mira dah tetapkan hari ni */
+    urgent.add(p);const r=cand.sort((a,b)=>(a.vid||0)-(b.vid||0)||a.row-b.row)[0];const des=accDesig(r);
+    const accs=isAiRow(r)?['miracikcitjuga']:des?[des]:SCHED_ACC.includes(r.sch.acc)?[r.sch.acc]:SCHED_ACC;   /* kekal akaun asal (Hard = @miracikcitjuga) */
+    for(let d=0;d<14;d++){const date=addDays(today,d);
+      const s=slots.filter(x=>accs.includes(x.a)&&later(date,x.t)&&!occ.has(date+'|'+x.t+'|'+x.a)).sort((x,y)=>x.t.localeCompare(y.t))[0];
+      if(!s)continue;const ki=keep.indexOf(r);if(ki>=0)keep.splice(ki,1);const ti=todo.indexOf(r);if(ti>=0)todo.splice(ti,1);
+      /* slot ni mungkin dipegang video Auto lain: lepaskan dia ke barisan */
+      const j=keep.findIndex(k=>k.sch.date===date&&k.sch.time===s.t&&k.sch.acc===s.a);
+      if(j>=0){const bk=keep.splice(j,1)[0];const os=ki>=0?r.sch:null;   /* tukar tempat: video yang ditolak ambil slot lama video urgent */
+        if(os&&os.acc===s.a&&!(os.date===date&&os.time===s.t))keep.push(Object.assign({},bk,{sch:Object.assign({},bk.sch,{date:os.date,time:os.time})}));else todo.push(bk)}
+      put(r,Object.assign(base(r),{date,time:s.t,acc:s.a,status:'Auto'}));break}});
+  keep.forEach(r=>{const s=r.sch;if(occ.has(s.date+'|'+s.time+'|'+s.acc)||prodDay.has(pkey(r)+'|'+s.acc+'|'+s.date)){todo.push(r);return}
+    put(r,Object.assign(base(r),{date:s.date,time:s.time,acc:s.acc,status:'Auto'}))});
   /* barisan setiap produk */
   const Q=new Map(),creQ=[];
   todo.forEach(r=>{if(r.tab==='NON'){creQ.push(r);return}const p=pkey(r);if(!Q.has(p))Q.set(p,{g:r.group,rows:[],prio:schedPrio(r.group),started:!!last[p]});Q.get(p).rows.push(r)});
