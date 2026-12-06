@@ -2088,8 +2088,8 @@ body > .fbpill { position: fixed; right: 10px; top: 10px; z-index: 60; padding: 
 .clashbox { background: rgba(255,90,80,.16); border: 1px solid var(--red); color: var(--fg); border-radius: 12px; padding: 9px 12px; font-size: 14px; margin-bottom: 8px; }
 .tab.clash::after { content: ""; position: absolute; top: 4px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--red); }
 </style>
-<link rel="stylesheet" href="../../ed-capcut.css?v=d0305f1473">
-<link rel="stylesheet" href="../../../fonts/own.css?v=d0305f1473">
+<link rel="stylesheet" href="../../ed-capcut.css?v=2da0b24b5b">
+<link rel="stylesheet" href="../../../fonts/own.css?v=2da0b24b5b">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="i-fback" viewBox="0 0 24 24"><path d="M15 6L7 12l8 6z" fill="currentColor"/><path d="M18 5v14"/></symbol>
@@ -2209,9 +2209,9 @@ body > .fbpill { position: fixed; right: 10px; top: 10px; z-index: 60; padding: 
 <audio id="vo" preload="metadata"></audio>
 <audio id="bgm" loop preload="none"></audio>
 
-<script src="../../../js/config.js?v=d0305f1473"></script>
-<script src="../../../js/runtime.js?v=d0305f1473"></script>
-<script src="../../ed-boot.js?v=d0305f1473"></script>
+<script src="../../../js/config.js?v=2da0b24b5b"></script>
+<script src="../../../js/runtime.js?v=2da0b24b5b"></script>
+<script src="../../ed-boot.js?v=2da0b24b5b"></script>
 <script>
 const T0 = performance.now(), DIAG = { id: Date.now().toString(36), ua: navigator.userAgent.slice(0, 120), w: innerWidth, marks: {}, long: [], taps: [] };
 const mark = n => { DIAG.marks[n] = Math.round(performance.now() - T0); };
@@ -2620,7 +2620,7 @@ function effectHTML(x, url) {
   }
   if (x.k.startsWith("e-hook")) {   // hooks H1-H4 (2026-11-08), same layout as the v7 build; items[0] = product-name pill
     const n = x.k.slice(-1), pill = (x.items || [])[0] || "";
-    return `<div class="e-hook h${n}${x.al ? " al-" + x.al : ""}${x.ol ? " ol" : ""}${x.fx && x.fx !== "pop" ? " hf-" + x.fx : ""}" style="--ty:${((+x.ty || 0) / 10.8).toFixed(2)}cqw"><div class="hs"></div><div class="st">${(hd => hxOrd(x).map(k => k === "a" ? `<span class="eu a" style="--d:${hd.a}s;${ffOf(x, "a")}">${esc(x.a || "")}</span>` : k === "b" ? `<span class="eu b" style="--d:${hd.b}s;${ffOf(x, "b")}">${esc(x.text || "")}</span>` : `<span class="eu c" style="--d:${hd.c}s;${ffOf(x, "c")}">${esc(x.b || "")}</span>`).join(""))(perD(x))}${pill ? `<span class="eu" style="--d:1.3s"><span class="pl">${esc(pill)}</span></span>` : ""}</div></div>`;
+    return `<div class="e-hook h${n}${x.al ? " al-" + x.al : ""}${x.ol ? " ol" : ""}${x.fx && x.fx !== "pop" ? " hf-" + x.fx : ""}" style="--ty:${((+x.ty || 0) / 10.8).toFixed(2)}cqw"><div class="hs"></div><div class="st">${(hd => hxOrd(x).map(k => k === "a" ? `<span class="eu a" style="--d:${hd.a}s;${esc(ffOf(x, "a"))}">${esc(x.a || "")}</span>` : k === "b" ? `<span class="eu b" style="--d:${hd.b}s;${esc(ffOf(x, "b"))}">${esc(x.text || "")}</span>` : `<span class="eu c" style="--d:${hd.c}s;${esc(ffOf(x, "c"))}">${esc(x.b || "")}</span>`).join(""))(perD(x))}${pill ? `<span class="eu" style="--d:1.3s"><span class="pl">${esc(pill)}</span></span>` : ""}</div></div>`;
   }
   if (x.k.startsWith("e-usp")) {   // USP scenes from her editor references (2026-11-08): full frame, close-up photo behind
     const pu = i => url((x.photos || [])[i] || ((D.photos || [])[i] || {}).id), it = x.items || [], key = t => esc(t).replace(/([A-Z][A-Z0-9&;]+)/g, "<em>$1</em>");
