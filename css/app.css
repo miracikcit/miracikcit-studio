@@ -1630,3 +1630,8 @@ button.cp-agenda-label{background:none;border:0;color:inherit;font:inherit;paddi
 .stk-yn{flex:none;width:36px;height:36px;border-radius:18px;background:var(--white);font-size:13px;font-weight:700;border:1px solid}
 .stk-yn.ok{color:#5E7F6E;border-color:#5E7F6E}.stk-yn.no{margin-left:4px}.stk-yn.no{color:var(--rose);border-color:var(--rose)}.stk-yn:disabled{opacity:.35}
 .stk-pc{margin:12px 0 0;font-size:12px;font-weight:600}
+
+/* 6 Dis: loader % ambil video (bar isi butang) */
+.ldbar{position:relative;background:linear-gradient(90deg,rgba(201,143,102,.32) var(--p,0%),rgba(255,255,255,.6) var(--p,0%))!important;border-style:solid!important;color:var(--ink,#5a4636)!important;transition:background .3s}
+.ldbar.go{--p:100%}
+.rpb .spin,.trpost .spin{width:9px;height:9px;border-width:1.5px;margin-right:5px}

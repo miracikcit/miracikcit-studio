@@ -149,7 +149,7 @@ function ytMainBtn(y,f){const x=esc(y.id);
   if(!rpLive())return `<button type="button" class="rpb wait" disabled>Perlu sambungan Studio</button>`;
   const key='rv|'+f.drive,q=RPV[key]||{};
   if(q.file)return `<button type="button" class="rpb yt" data-act="ytPost" data-id="${x}" data-k="${esc(key)}">Post ke YouTube</button>`;
-  if(q.busy)return `<button type="button" class="rpb wait" disabled data-rvp="${esc(key)}">Ambil video ${q.pct||0}%</button>`;
+  if(q.busy)return `<button type="button" class="rpb wait ldbar" style="--p:${q.pct||0}%" disabled data-rvp="${esc(key)}">${ldTxt(q)}</button>`;
   if(q.err)return `<button type="button" class="rpb wait" data-act="rpGet" data-k="${esc(key)}" data-d="${esc(f.drive)}" data-n="${esc(f.name)}">Video gagal · Cuba lagi</button>`;
   rpWant(key,f);setTimeout(rpQueue,0);return `<button type="button" class="rpb wait" disabled data-rvp="${esc(key)}">Video menunggu giliran</button>`}
 function ytAskGet(){try{const a=JSON.parse(localStorage.getItem('ytAsk')||'null');return a&&Date.now()-a.at<6*36e5?a.id:''}catch(e){return ''}}

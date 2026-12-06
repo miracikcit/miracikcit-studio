@@ -143,18 +143,22 @@ function trAskSet(key){try{if(key)localStorage.setItem('trAsk',JSON.stringify({k
 /* langkah yang perlu dipost hari ni (termasuk yang terlepas: pelan dah pindahkan ke hari ni), tak kira fail dah sedia atau belum */
 function trDue(){if(!S.trials.length)return [];const today=ymd(new Date());
   return trPlan().filter(o=>o.k!=='feed90'&&o.date<=today&&!o.posted&&!o.skip&&!trFile(o.t,o.k).purged&&trIg(o.t,o.k).st!=='posting')}
-function trvPaint(key){const q=TRV[key]||{};document.querySelectorAll('[data-trvp]').forEach(b=>{if(b.dataset.trvp===key)b.textContent='Ambil video '+(q.pct||0)+'%'})}
+/* 6 Dis (Mira): tracker + loader % — bar isi butang, pusing, MB diambil / jumlah */
+const mb=n=>(n/1e6).toFixed(n<1e7?1:0);
+function ldTxt(q){return '<i class="spin"></i>'+(q.total?'Ambil video '+(q.pct||0)+'% · '+mb(q.got||0)+'/'+mb(q.total)+' MB':'Menyambung ke Drive…')}
+function ldPaint(sel,key,q){document.querySelectorAll('['+sel+']').forEach(b=>{if(b.getAttribute(sel)===key){b.classList.add('ldbar');b.style.setProperty('--p',(q.pct||0)+'%');b.innerHTML=ldTxt(q)}})}
+function trvPaint(key){ldPaint('data-trvp',key,TRV[key]||{})}
 const trvOf=(key,s)=>{const q=TRV[key];if(q&&q.drive&&q.drive!==s.drive&&!q.busy){delete TRV[key];return {}}return q||{}};
 /* 4 Dis: o = {st, cn, paint} supaya kad posting To Publish (ready.js rpQueue) guna pengambil sama dengan simpanan + Cache sendiri */
 async function trvGet(key,s,o){const ST=(o&&o.st)||TRV,cn=(o&&o.cn)||'trial-vid',paint=(o&&o.paint)||trvPaint;
-  if(ST===TRV?trvOf(key,s).file:ST[key]&&ST[key].file)return;const q=ST[key]=ST[key]||{};if(q.busy)return;q.busy=1;q.err=0;q.pct=0;q.drive=s.drive;
+  if(ST===TRV?trvOf(key,s).file:ST[key]&&ST[key].file)return;const q=ST[key]=ST[key]||{};if(q.busy)return;q.busy=1;q.err=0;q.pct=0;q.got=0;q.total=0;q.drive=s.drive;paint(key);
   try{const c=window.caches?await caches.open(cn):null;const u='/trv/'+encodeURIComponent(s.drive);let r=c&&await c.match(u);
     if(!r){/* 3 Dis: kepingan 10 MB, 4 serentak (satu keping ~8 s melalui Apps Script; berturut-turut = 3 minit untuk 134 MB) */
       const LEN=10000000;const dec=j=>{const bin=atob(j.b64||'');const a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return a};
       const one=async st=>{for(let n=0;;n++){try{return await studioChunk(s.drive,st,LEN)}catch(e){if(n>=2)throw e;await new Promise(r=>setTimeout(r,1500))}}};
       const j0=await one(0);const total=+j0.total||0;if(!total)throw new Error('empty');const parts=[dec(j0)];let got=parts[0].length;
       const offs=[];for(let st=LEN;st<total;st+=LEN)offs.push(st);let nx=0;
-      const tick=()=>{q.pct=Math.min(99,Math.round(got/total*100));paint(key)};tick();
+      q.total=total;const tick=()=>{q.got=got;q.pct=Math.min(99,Math.round(got/total*100));paint(key)};tick();
       await Promise.all([0,1,2,3].map(async()=>{while(nx<offs.length){const i=nx++;const a=dec(await one(offs[i]));parts[i+1]=a;got+=a.length;tick()}}));
       if(got!==total)throw new Error('short');
       const blob=new Blob(parts,{type:'video/mp4'});
@@ -189,7 +193,7 @@ function trPostBtn(o){const t=o.t,k=o.k,key=t.id+'|'+k;const id=esc(key);const s
   if(!trLive())return `<div class="trpb"><span class="pill tpnf">Needs Studio connection</span></div>`;
   if(q.file)return `<div class="trpb"><button type="button" class="btn solid trb trpost" data-act="trIg" data-id="${id}">Post ke IG</button><button type="button" class="btn sm trcap" data-act="trCapAgain" data-id="${id}">Copy caption</button><button type="button" class="btn sm" data-act="trYes" data-id="${id}">✓ Dah post</button>${skip}</div>`;
   if(q.err)return `<div class="trpb"><button type="button" class="btn trpost" data-act="trGet" data-id="${id}">Video failed · Try again</button>${skip}</div>`;
-  return `<div class="trpb"><button type="button" class="btn trpost" disabled data-trvp="${id}">${q.busy?'Ambil video '+(q.pct||0)+'%':'Video menunggu giliran'}</button><button type="button" class="btn sm trcap" data-act="trCapAgain" data-id="${id}">Copy caption</button>${skip}</div>`}
+  return `<div class="trpb"><button type="button" class="btn trpost" disabled data-trvp="${id}"${q.busy?` class="ldbar" style="--p:${q.pct||0}%"`:''}>${q.busy?ldTxt(q):'<i class="spin"></i>Video menunggu giliran'}</button><button type="button" class="btn sm trcap" data-act="trCapAgain" data-id="${id}">Copy caption</button>${skip}</div>`}
 /* Senarai "Trial hari ni" (atas kad Trial): satu kad kecil setiap trial, satu butang */
 function trToday(){const L=trDue();const today=ymd(new Date());const done=trPlan().filter(o=>o.k!=='feed90'&&o.posted&&o.date===today).length;
   if(!L.length)return done?`<p class="tpday" id="trtoday" style="margin-top:14px">Trial hari ni</p><div class="empty">All ${done} trial${done>1?'s':''} posted today ✓</div>`:'';

@@ -178,7 +178,10 @@ const rpCap=(h,pl)=>{if(pl==='yt'){const y=ytOf(h.r);return y&&String(y.title||'
 const rpPlOf=i=>+i===YT_I?YT_P:RP_PL.find(z=>z[1]===+i);
 const rpPhone=()=>typeof trPhone==='function'&&trPhone();
 const rpLive=()=>typeof trLive==='function'&&trLive();
-function rpPaint(key){const q=RPV[key]||{};document.querySelectorAll('[data-rvp]').forEach(b=>{if(b.dataset.rvp===key)b.textContent='Ambil video '+(q.pct||0)+'%'})}
+function rpPaint(key){ldPaint('data-rvp',key,RPV[key]||{});rpQPaint()}
+/* nombor giliran pada butang yang menunggu */
+const rpPos=key=>{const i=RPQ.findIndex(x=>x.key===key);return i<0?'':' · giliran '+(i+1+(Object.values(RPV).some(q=>q.busy)?1:0))};
+function rpQPaint(){document.querySelectorAll('[data-rvq]').forEach(b=>{b.innerHTML='<i class="spin"></i>Video menunggu'+rpPos(b.dataset.rvq)})}
 function rpWant(key,f,front){if(RPQ.some(x=>x.key===key))return;const it={key,drive:f.drive,name:f.name};if(front)RPQ.unshift(it);else RPQ.push(it)}
 async function rpQueue(){if(rpRun||!rpPhone()||!rpLive())return;rpRun=1;
   try{for(let n=0;n<12&&RPQ.length;n++){const it=RPQ.shift();const q=RPV[it.key]||{};if(q.file||q.busy)continue;
@@ -196,9 +199,10 @@ function rpMain(r,v,f,pl,i,lbl,x){const ph=rpPhone();
   if(!rpLive())return `<button type="button" class="rpb wait" disabled>Perlu sambungan Studio</button>`;
   const key='rv|'+f.drive,q=RPV[key]||{};
   if(q.file)return `<button type="button" class="rpb ${pl}" data-act="rpPost" data-x="${esc(x)}" data-k="${esc(key)}">Post ke ${lbl}</button>`;
-  if(q.busy)return `<button type="button" class="rpb wait" disabled data-rvp="${esc(key)}">Ambil video ${q.pct||0}%</button>`;
+  if(q.busy)return `<button type="button" class="rpb wait ldbar" style="--p:${q.pct||0}%" disabled data-rvp="${esc(key)}">${ldTxt(q)}</button>`;
+  if(RPQ.some(x=>x.key===key))return `<button type="button" class="rpb wait" disabled data-rvp="${esc(key)}" data-rvq="${esc(key)}"><i class="spin"></i>Video menunggu${rpPos(key)}</button>`;
   if(q.err)return `<button type="button" class="rpb wait" data-act="rpGet" data-k="${esc(key)}" data-d="${esc(f.drive)}" data-n="${esc(f.name)}">Video gagal · Cuba lagi</button>`;
-  const today=ymd(new Date());if(v.date&&v.date<=today&&v.status!=='Excluded'){rpWant(key,f);setTimeout(rpQueue,0);return `<button type="button" class="rpb wait" disabled data-rvp="${esc(key)}">Video menunggu giliran</button>`}
+  const today=ymd(new Date());if(v.date&&v.date<=today&&v.status!=='Excluded'){rpWant(key,f);setTimeout(rpQueue,0);return `<button type="button" class="rpb wait" disabled data-rvp="${esc(key)}" data-rvq="${esc(key)}"><i class="spin"></i>Video menunggu${rpPos(key)}</button>`}
   return `<button type="button" class="rpb wait" data-act="rpGet" data-k="${esc(key)}" data-d="${esc(f.drive)}" data-n="${esc(f.name)}">Ambil video · ${lbl}</button>`}
 function rpBlock(r,v,f){
   const y=null;const pls=rpPls(v.acc);   /* 5 Dis 2026: YT Shorts pindah ke kotak YOUTUBE TODAY */
@@ -214,7 +218,7 @@ A.rpPost=async el=>{const x=el.dataset.x,q=RPV[el.dataset.k];if(!q||!q.file){ren
   const [tab,row,i]=x.split('|');const h=rpFind(tab,+row);const p=rpPlOf(i);if(!h||!p)return;
   const d={files:[q.file]};if(!navigator.canShare(d)){toast('Phone ni tak boleh kongsi video. Update iOS');return}
   let copied=true;const cp=navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(rpCap(h,p[0])).catch(()=>{copied=false}):(copied=false,Promise.resolve());
-  const sh=navigator.share(d);rpAskSet(x,h.r);
+  const sh=navigator.share(d);rpAskSet(x,h.r);el.classList.add('ldbar','go');el.innerHTML='<i class="spin"></i>Buka helaian kongsi…';
   try{await sh;await cp;toast(copied?'Caption '+p[2]+' dicopy. Dalam '+p[2]+': Paste':'Tekan Copy caption, kemudian paste')}
   catch(e){await cp;rpAskSet('');toast(e&&e.name==='AbortError'?'Dibatalkan':'Tak dapat buka helaian kongsi. Cuba lagi')}
   render(true)};
