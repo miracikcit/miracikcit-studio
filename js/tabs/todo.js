@@ -54,7 +54,18 @@ function todoSync(L){clearTimeout(TODO_SYNC_T);TODO_SYNC_T=setTimeout(()=>{try{i
   const items=L.map(o=>({k:o.k,t:o.t||'',title:o.title,sub:o.sub||'',done:!!o.done,late:!!o.late}));
   const sig=td+JSON.stringify(items);if(localStorage.getItem('ms:todosync')===sig)return;
   saveDoc('sync/todo',{d:td,items,at:Date.now()});localStorage.setItem('ms:todosync',sig)}catch(e){}},4000)}
-function todoHome(){let L=[];try{L=todoList()}catch(e){}todoSync(L);const n=L.filter(o=>!o.done).length,open=todoOpen(),D=new Date();
+/* 6 Dis 2026: butang DO NOW dalam pop-out Maskot (Mac) buka Studio dengan ?todo=<jenis>&tt=<tajuk>&tn=<ke-berapa>
+   (tn = baris ke-n yang sama jenis + tajuk dalam senarai, supaya dua job sama jenama tak tertukar).
+   Bila Sheet dah dimuat (senarai lengkap), cari baris tu dan jalankan DO NOW macam ditekan di Home. Param dibuang dari URL terus.
+   Pemasa "tiada" bermula hanya selepas Sheet siap dimuat (phone / net lambat tak tersilap luput). */
+let TODO_DEEP=null;
+try{const u=new URL(location.href),k=u.searchParams.get('todo');if(k){TODO_DEEP={k,tt:u.searchParams.get('tt')||'',tn:+u.searchParams.get('tn')||0,at:0};
+  ['todo','tt','tn'].forEach(x=>u.searchParams.delete(x));history.replaceState(null,'',u.pathname+u.search+u.hash)}}catch(e){}
+function todoDeep(L){const D=TODO_DEEP;if(!D)return;try{if(!sheetView())return}catch(e){return}
+  if(!D.at){D.at=Date.now();setTimeout(()=>{if(TODO_DEEP===D){TODO_DEEP=null;toast('Task tu dah tiada dalam To Do hari ni')}},10000)}
+  let n=-1;const i=L.findIndex(o=>o.k===D.k&&o.title===D.tt&&++n===D.tn);if(i<0||L[i].done)return;
+  TODO_DEEP=null;ui.todoL=L;setTimeout(()=>A.todoGo({dataset:{id:String(i)}}),0)}
+function todoHome(){let L=[];try{L=todoList()}catch(e){}todoSync(L);todoDeep(L);const n=L.filter(o=>!o.done).length,open=todoOpen(),D=new Date();
   const hd=`<button type="button" class="tdhd" data-act="todoTog" aria-expanded="${open}" aria-controls="tdpad"><b class="tdn${n?'':' zero'}">${n}</b>
     <span class="tdtt"><strong>To Do</strong><em>${n?n+' task perlu settle hari ni':L.length?'Semua settle hari ni':'Tiada task hari ni'}</em></span><i class="tdch" aria-hidden="true">${IC.next}</i></button>`;
   if(!open)return `<div class="card glass tdc">${hd}</div>`;
