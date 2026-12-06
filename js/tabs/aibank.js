@@ -56,7 +56,7 @@ A.bkNext=el=>{const L=bkList(),i=L.findIndex(d=>d.id===el.dataset.id);const nx=L
 const bkSeg=tab=>`<div class="seg bk-seg" role="tablist">${[['','Projek'],['track','Tracker'],['bank','Bank gambar']].map(([x,l])=>`<button type="button" role="tab" aria-selected="${(tab||'')===x}" class="${(tab||'')===x?'on':''}" data-act="bkTab" data-x="${x}">${l}</button>`).join('')}</div>`;
 
 function bkView(){const u=aiUi();const d=u.bk&&get('aibank',u.bk);if(d)return bkDetail(d);
-  if(u.tab==='track')return head('Video lama jadi video AI')+bkSeg('track')+bkTracker();
+  if(u.tab==='track')return head('Video lama jadi video AI')+bkSeg('track')+bkQueue()+bkTracker();
   const L=bkList(),c=bkCounts();
   return head('Video lama jadi video AI')+bkSeg('bank')+
   `<p class="meta ai-intro">Sementara: gambar AI dari Codex untuk produk pilihan kau. Tengok video asal, kemudian ✓ atau ✕ setiap gambar. Nak tukar sesuatu? Beritahu Claude dalam chat.</p>`+
@@ -126,3 +126,22 @@ function aiTodo(){const L=[],add=(title,sub,pre,late)=>L.push({k:'ai',title,sub,
   const muse=P.filter(d=>sbOk(d)&&((d.tr||{}).muse||{}).st!=='siap');
   if(!muse.length&&!wait.length&&!need.length)add('MuseTalk malam ni tiada kerja','Luluskan storyboard satu produk',()=>{const u=aiUi();u.tab='track'});
   return L}
+
+/* Giliran harian (6 Dis 2026, Mira): "nak Flow dan MuseTalk jalan setiap hari". Berapa produk menunggu setiap mesin. */
+function bkQueue(){const P=bkList(),T=d=>d.tr||{};
+  const sbOk=d=>(get('aisel',d.id)||{}).status==='lulus'||(T(d).sb||{}).st==='lulus';
+  const fq=P.filter(d=>bkOk(d).length>=3&&(T(d).flow||{}).st!=='siap');
+  const sbq=P.filter(d=>(T(d).flow||{}).st==='siap'&&!sbOk(d));
+  const mq=P.filter(d=>sbOk(d)&&(T(d).muse||{}).st!=='siap');
+  const md=P.filter(d=>(T(d).muse||{}).st==='siap');
+  const days=Math.ceil(fq.reduce((n,d)=>n+3-Math.min(3,(T(d).flow||{}).n||0),0)/5);
+  const box=(n,l,sub,cls)=>`<div class="bk-q ${cls}"><b>${n}</b><span><strong>${l}</strong><small>${sub}</small></span></div>`;
+  return `<div class="card glass bk-qs">
+    ${box(fq.length,'Giliran Flow',fq.length?`6:10 pagi · cukup ~${days} hari`:'KOSONG: tanda 3 gambar ✓',fq.length?'ok':'bad')}
+    ${box(sbq.length,'Tunggu storyboard',sbq.length?'tekan Buat storyboard / luluskan':'tiada',sbq.length?'you':'ok')}
+    ${box(mq.length,'Giliran MuseTalk',mq.length?'1 pagi malam ni':'KOSONG: luluskan storyboard',mq.length?'ok':'bad')}
+    ${box(md.length,'MuseTalk siap',md.length?'sedia untuk draf':'belum ada','ok')}</div>`}
+(function(){const st=document.createElement('style');st.textContent=`.bk-qs{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px;margin-bottom:12px}
+.bk-q{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.05)}
+.bk-q b{font-size:26px;line-height:1;min-width:30px;text-align:center}.bk-q span{display:flex;flex-direction:column}.bk-q strong{font-size:13px}.bk-q small{font-size:11px;opacity:.75}
+.bk-q.bad{background:rgba(220,60,60,.18)}.bk-q.bad b{color:#ff7a7a}.bk-q.you{background:rgba(240,170,40,.16)}.bk-q.you b{color:#f2b33d}.bk-q.ok b{color:#7fd1a0}`;document.head.appendChild(st)})();
