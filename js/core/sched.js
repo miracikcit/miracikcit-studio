@@ -32,13 +32,13 @@ function schedPlan(groups,now){now=now||new Date();const today=ymd(now),nowT=pad
   const pkey=r=>r.tab==='NON'?'':nrm(r.group.name);
   const put=(r,v)=>{if(moved.has(schKey(r)))v.moved=moved.get(schKey(r));out.set(schKey(r),v);if(v.date&&v.time){occ.set(v.date+'|'+v.time+'|'+v.acc,r);const p=pkey(r);if(p){prodDay.add(p+'|'+v.acc+'|'+v.date);if(!last[p]||last[p]<v.date)last[p]=v.date}}};
   const base=r=>({acc:r.sch.acc,kind:r.tab==='NON'?'Creative':'Jualan',prod:r.tab==='NON'?r.group.name:r.group.name});
-  const todo=[];
+  const todo=[],aiOff=new Set();   /* aiOff: video AI slot Auto @miracikcit yang kena cari slot @miracikcitjuga */
   rows.forEach(r=>{const s=r.sch,st=s.status;
     if(isSettled(r)){put(r,Object.assign(base(r),{date:s.date,time:s.time,status:'Posted'}));return}
     if(/^excluded$/i.test(st)){put(r,Object.assign(base(r),{date:'',time:'',status:'Excluded'}));return}
     /* 25 Nov (Mira): tarikh dah lepas dan belum settled = masuk semula barisan, dapat slot kosong seterusnya */
     if(s.date&&s.date<today&&!r.sched.some(Boolean)){moved.set(schKey(r),s.date);todo.push(r);return}
-    if(isAiRow(r)&&s.acc==='miracikcit'&&!schFixed(st)){todo.push(r);return}   /* 6 Dis: slot auto lama video AI di @miracikcit = cari slot @miracikcitjuga */
+    if(isAiRow(r)&&s.acc==='miracikcit'&&!schFixed(st)){if(/^auto$/i.test(st))aiOff.add(schKey(r));todo.push(r);return}   /* 6 Dis: slot auto lama video AI di @miracikcit = cari slot @miracikcitjuga */
     if(s.date&&s.time&&(schFixed(st)||(/^auto$/i.test(st)&&later(s.date,s.time)))){put(r,Object.assign(base(r),{date:s.date,time:s.time,acc:s.acc,status:schFixed(st)?st.charAt(0).toUpperCase()+st.slice(1).toLowerCase():'Auto'}));return}
     todo.push(r)});
   /* barisan setiap produk */
@@ -60,8 +60,9 @@ function schedPlan(groups,now){now=now||new Date();const today=ymd(now),nowT=pad
         let i=q.rows.findIndex(r=>okA(r)&&(r.sch.acc===a||r.acc[0]===a));if(i<0)i=q.rows.findIndex(r=>okA(r)&&!SCHED_ACC.includes(r.sch.acc)&&!SCHED_ACC.includes(r.acc[0]));if(i<0)i=q.rows.findIndex(okA);
         const r=q.rows.splice(i,1)[0];put(r,Object.assign(base(r),{date,time:s.t,acc:a,status:'Auto'}));q.started=true})}}
   /* 6 Dis: video AI yang tadi di slot auto @miracikcit tapi tiada slot @miracikcitjuga kosong = kosongkan slot lama dalam Sheet.
-     Tanpa ni baris kekal tertulis @miracikcit (autoSched kekalkan nilai lama bila baris tiada dalam pelan). Kosong = cuba lagi pusingan seterusnya. */
-  [...[...Q.values()].flatMap(q=>q.rows),...creQ].forEach(r=>{if(isAiRow(r)&&r.sch.acc==='miracikcit'&&!out.has(schKey(r)))put(r,Object.assign(base(r),{date:'',time:'',acc:'',status:''}))});
+     Tanpa ni baris kekal tertulis @miracikcit (autoSched kekalkan nilai lama bila baris tiada dalam pelan). Kosong = cuba lagi pusingan seterusnya.
+     Hanya slot Auto (aiOff); Tetap / Scheduled / tarikh lepas tak disentuh. */
+  [...[...Q.values()].flatMap(q=>q.rows),...creQ].forEach(r=>{if(aiOff.has(schKey(r))&&!out.has(schKey(r)))put(r,Object.assign(base(r),{date:'',time:'',acc:'',status:''}))});
   return out}
 
 /* Amaran + stok: slot kosong, kuota akaun, belum schedule dalam 3 hari, produk kurang dari 3 video setiap akaun */
