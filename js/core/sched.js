@@ -59,6 +59,9 @@ function schedPlan(groups,now){now=now||new Date();const today=ymd(now),nowT=pad
         const okA=r=>a!=='miracikcit'||!isAiRow(r);if(!q.rows.some(okA))return;   /* AI: slot @miracikcitjuga sahaja */
         let i=q.rows.findIndex(r=>okA(r)&&(r.sch.acc===a||r.acc[0]===a));if(i<0)i=q.rows.findIndex(r=>okA(r)&&!SCHED_ACC.includes(r.sch.acc)&&!SCHED_ACC.includes(r.acc[0]));if(i<0)i=q.rows.findIndex(okA);
         const r=q.rows.splice(i,1)[0];put(r,Object.assign(base(r),{date,time:s.t,acc:a,status:'Auto'}));q.started=true})}}
+  /* 6 Dis: video AI yang tadi di slot auto @miracikcit tapi tiada slot @miracikcitjuga kosong = kosongkan slot lama dalam Sheet.
+     Tanpa ni baris kekal tertulis @miracikcit (autoSched kekalkan nilai lama bila baris tiada dalam pelan). Kosong = cuba lagi pusingan seterusnya. */
+  [...[...Q.values()].flatMap(q=>q.rows),...creQ].forEach(r=>{if(isAiRow(r)&&r.sch.acc==='miracikcit'&&!out.has(schKey(r)))put(r,Object.assign(base(r),{date:'',time:'',acc:'',status:''}))});
   return out}
 
 /* Amaran + stok: slot kosong, kuota akaun, belum schedule dalam 3 hari, produk kurang dari 3 video setiap akaun */

@@ -45,7 +45,16 @@ function todoList(){const td=ymd(new Date()),L=[];
   return L.sort((a,b)=>ord(a).localeCompare(ord(b)))}
 const TODO_IC={reel:'Reels',trial:'Trial IG',yt:'YouTube',photo:'Gambar',shoot:'Shoot',proj:'Deadline',ai:'Video AI'};
 function todoOpen(){if(ui.todoOpen==null){try{ui.todoOpen=localStorage.getItem('ms:todoOpen')==='1'}catch(e){ui.todoOpen=false}}return ui.todoOpen}
-function todoHome(){let L=[];try{L=todoList()}catch(e){}const n=L.filter(o=>!o.done).length,open=todoOpen(),D=new Date();
+/* 6 Dis 2026: salinan senarai ke sync/todo untuk widget Maskot di Mac mini (collector baca dengan studio.py get, 0 token).
+   Ditulis hanya bila Sheet dah dimuat (senarai lengkap) dan isinya berubah. */
+/* Ditangguh 4 s (render terakhir menang): data Studio sempat masuk penuh, sheetView() tak dikira setiap render.
+   Tanda tangan disimpan hanya bila DB ada (tanpa DB saveDoc simpan lokal sahaja, jadi cuba lagi kemudian). */
+let TODO_SYNC_T=0;
+function todoSync(L){clearTimeout(TODO_SYNC_T);TODO_SYNC_T=setTimeout(()=>{try{if(typeof DB==='undefined'||!DB||!sheetView())return;const td=ymd(new Date());
+  const items=L.map(o=>({k:o.k,t:o.t||'',title:o.title,sub:o.sub||'',done:!!o.done,late:!!o.late}));
+  const sig=td+JSON.stringify(items);if(localStorage.getItem('ms:todosync')===sig)return;
+  saveDoc('sync/todo',{d:td,items,at:Date.now()});localStorage.setItem('ms:todosync',sig)}catch(e){}},4000)}
+function todoHome(){let L=[];try{L=todoList()}catch(e){}todoSync(L);const n=L.filter(o=>!o.done).length,open=todoOpen(),D=new Date();
   const hd=`<button type="button" class="tdhd" data-act="todoTog" aria-expanded="${open}" aria-controls="tdpad"><b class="tdn${n?'':' zero'}">${n}</b>
     <span class="tdtt"><strong>To Do</strong><em>${n?n+' task perlu settle hari ni':L.length?'Semua settle hari ni':'Tiada task hari ni'}</em></span><i class="tdch" aria-hidden="true">${IC.next}</i></button>`;
   if(!open)return `<div class="card glass tdc">${hd}</div>`;
