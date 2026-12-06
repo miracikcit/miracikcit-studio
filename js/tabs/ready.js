@@ -147,7 +147,8 @@ function postedFile(r,sv){return rowFile(r,sv)}
    Video: trvGet (trial.js) sekeping-sekeping, Cache `ready-vid`. Auto ambil hanya video bertarikh hari ni / lewat; yang lain tekan "Ambil video". */
 const RP_PL=[['tt',0,'TikTok'],['ig',1,'IG'],['fb',2,'FB'],['sv',3,'Shopee Video']];
 const RPV={},RPQ=[];let rpRun=0;
-const rpPls=acc=>RP_PL.filter(p=>!(acc==='miracikcitjuga'&&p[0]==='sv'));
+/* 6 Dis 2026 (Mira): Shopee satu akaun sahaja, jadi SEMUA video (dua-dua akaun) dapat Shopee Video */
+const rpPls=acc=>RP_PL;
 /* YouTube Shorts (4 Dis 2026, Mira): video creative @miracikcit yang ada pelan dalam koleksi `ytplan` (id = nama fail) dapat baris "Post ke YT Shorts".
    Indeks 9 bukan lajur Sheet: tick disimpan dalam ytplan.done. Upload API dikunci Private oleh Google, jadi Mira upload sendiri dari app YouTube
    (helaian kongsi) dan pilih Schedule ikut tarikh di baris. Auto-Settled tunggu YT supaya video tak dibuang dari Drive sebelum masuk Shorts. */
