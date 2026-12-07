@@ -25,7 +25,7 @@ function todoList(){const td=ymd(new Date()),L=[];
       go:'ready',ids:['yttoday']}))}catch(e){}
   /* 2b2. Klip POV (7 Dis 2026): final siap, tunggu Mira semak */
   try{if(typeof pvBy==='function')pvBy('semak').forEach(d=>add({k:'pov',t:'',title:'Semak video POV · '+d.f,sub:'lulus atau minta baiki',done:false,go:'pov',ids:['pv-'+d.id]}))}catch(e){}
-  /* 2c. Video AI (5 Dis 2026): Flow 6:10 + MuseTalk malam mesti ada kerja setiap hari */
+  /* 2c. Video AI (5 Dis 2026): Flow 22:00 + MuseTalk malam mesti ada kerja setiap hari */
   try{if(typeof aiTodo==='function')aiTodo().forEach(o=>add(o))}catch(e){}
   /* 3. Posting gambar (Photo Editor) hari ni */
   try{if(typeof ppPlanC==='function')ppPlanC().filter(o=>o.date===td||(o.date&&o.date<td&&o.st!=='done')).forEach(o=>{const rows=(o.u&&o.u.rows)||[];const done=ppDone(o.u||{});

@@ -120,7 +120,7 @@ function aiTodo(){const L=[],add=(title,sub,pre,late)=>L.push({k:'ai',title,sub,
   const sbOk=d=>(get('aisel',d.id)||{}).status==='lulus'||((d.tr||{}).sb||{}).st==='lulus';
   P.forEach(d=>{const f=(d.tr||{}).flow||{};if(f.st==='gagal')add('Flow gagal · '+d.name,(f.err||'').slice(0,80)+' · beritahu Claude',()=>{const u=aiUi();u.tab='track'},true)});
   const q=P.filter(d=>bkOk(d).length>=bkNeed(d)&&((d.tr||{}).flow||{}).st!=='siap');
-  if(!q.length)add('Tanda gambar ✓ satu produk (2 ✓)','Flow esok 6:10 pagi tiada kerja',()=>{const u=aiUi();u.tab='bank';u.bk=''});
+  if(!q.length)add('Tanda gambar ✓ satu produk (2 ✓)','Flow 10 malam tiada kerja',()=>{const u=aiUi();u.tab='bank';u.bk=''});
   const wait=P.filter(d=>((d.tr||{}).sb||{}).st==='tunggu'&&!sbOk(d));
   wait.forEach(d=>add('Luluskan storyboard · '+d.name,'MuseTalk jalan malam ni lepas lulus',()=>{const u=aiUi();u.tab='';u.open=d.id}));
   const need=P.filter(d=>((d.tr||{}).flow||{}).st==='siap'&&!((d.tr||{}).sb||{}).st&&!bkSel(d.id).sbreq);
@@ -139,9 +139,9 @@ function bkQueue(){const P=bkList(),T=d=>d.tr||{};
   const days=Math.ceil(fq.reduce((n,d)=>n+bkNeed(d)-Math.min(bkNeed(d),(T(d).flow||{}).n||0),0)/5);
   const box=(n,l,sub,cls)=>`<div class="bk-q ${cls}"><b>${n}</b><span><strong>${l}</strong><small>${sub}</small></span></div>`;
   return `<div class="card glass bk-qs">
-    ${box(fq.length,'Giliran Flow',fq.length?`6:10 pagi · cukup ~${days} hari`:'KOSONG: tanda gambar ✓',fq.length?'ok':'bad')}
+    ${box(fq.length,'Giliran Flow',fq.length?`10 malam · cukup ~${days} hari`:'KOSONG: tanda gambar ✓',fq.length?'ok':'bad')}
     ${box(sbq.length,'Tunggu storyboard',sbq.length?'tekan Buat storyboard / luluskan':'tiada',sbq.length?'you':'ok')}
-    ${box(mq.length,'Giliran MuseTalk',mq.length?'1 pagi malam ni':'KOSONG: luluskan storyboard',mq.length?'ok':'bad')}
+    ${box(mq.length,'Giliran MuseTalk',mq.length?'12 malam ni':'KOSONG: luluskan storyboard',mq.length?'ok':'bad')}
     ${box(md.length,'MuseTalk siap',md.length?'sedia untuk draf':'belum ada','ok')}</div>`}
 (function(){const st=document.createElement('style');st.textContent=`.bk-qs{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px;margin-bottom:12px}
 .bk-q{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.05)}
