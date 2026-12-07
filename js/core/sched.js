@@ -5,15 +5,15 @@
    Status Sheet: Auto (app pilih) | Tetap (Mira ubah manual) | Scheduled (dah schedule) | Excluded (post cepat, tak dikira) | Posted.
    0 token: semua kiraan dalam app. */
 const SCHED_ACC=['miracikcit','miracikcitjuga'];
-/* 29 Nov 2026 (Mira, Imbang Dua Akaun): Creative/Tips naik sikit-sikit ke matlamat 70% @miracikcit / 30% @miracikcitjuga.
-   Langkah 1: @miracikcit 2 creative + 3 jualan (40%), @miracikcitjuga 1 creative + 3 jualan (25%). Bilangan post sehari kekal 9.
+/* 29 Nov 2026 (Mira, Imbang Dua Akaun): Creative/Tips naik sikit-sikit ke matlamat 70% @miracikcit.
+   8 Dis 2026 (Mira, ganti 70/30): Creative @miracikcit SAHAJA (2 creative + 3 jualan), @miracikcitjuga hard sell sahaja (4 jualan). Bilangan post sehari kekal 9.
    Slot creative kosong (tiada stok creative) boleh diisi video jualan akaun yang sama, supaya tiada slot terbiar. */
 const SCHED_DEF=[{t:'07:00',a:'miracikcit',k:'J'},{t:'08:00',a:'miracikcit',k:'C'},{t:'12:00',a:'miracikcit',k:'C'},{t:'16:00',a:'miracikcit',k:'J'},{t:'19:00',a:'miracikcit',k:'J'},
-  {t:'07:00',a:'miracikcitjuga',k:'J'},{t:'12:00',a:'miracikcitjuga',k:'C'},{t:'16:00',a:'miracikcitjuga',k:'J'},{t:'19:00',a:'miracikcitjuga',k:'J'}];
-const MIX_GOAL={miracikcit:70,miracikcitjuga:30};   /* matlamat % Creative/Tips seminggu */
+  {t:'07:00',a:'miracikcitjuga',k:'J'},{t:'12:00',a:'miracikcitjuga',k:'J'},{t:'16:00',a:'miracikcitjuga',k:'J'},{t:'19:00',a:'miracikcitjuga',k:'J'}];
+const MIX_GOAL={miracikcit:70,miracikcitjuga:0};   /* matlamat % Creative/Tips seminggu */
 /* 6 Dis 2026 (Mira): video AI TAK PERNAH ke @miracikcit. Kenal pasti: akaun Sheet ada abangwah (final AI tulis "miracikcitjuga + abangwah") atau nama produk mula "AI ". */
 const isAiRow=r=>!!r&&(/abangwah/i.test((r.acc||[]).join(' ')+' '+((r.sch||{}).acc||''))||/^AI\s/.test(String((r.group||{}).name||'')));
-const accDesig=r=>isAiRow(r)?'miracikcitjuga':SCHED_ACC.includes(r.acc[0])?r.acc[0]:'';   /* akaun yang ditulis dalam Sheet (bukan pilihan auto) */
+const accDesig=r=>isAiRow(r)?'miracikcitjuga':r.tab==='NON'?'miracikcit':SCHED_ACC.includes(r.acc[0])?r.acc[0]:'';   /* akaun yang ditulis dalam Sheet (bukan pilihan auto) */
 const SCHED_MIN_BATCH=3;   /* sekurang-kurangnya 3 video produk sama setiap akaun dalam satu batch */
 const schedSlots=()=>{const s=((S.settings||{}).sched||{}).slots;return (Array.isArray(s)&&s.length?s:SCHED_DEF).slice().sort((x,y)=>x.t.localeCompare(y.t))};
 const timeLbl=t=>{const m=String(t||'').match(/^(\d{1,2}):(\d{2})/);if(!m)return t||'';let h=+m[1];const ap=h>=12?'pm':'am';h=h%12||12;return h+(m[2]!=='00'?':'+m[2]:'')+ap};
@@ -27,19 +27,21 @@ function schedPrio(g){/* deadline sample paling dekat dulu */
 /* Pelan penuh: kekalkan slot Tetap/Scheduled/Auto yang masih akan datang, isi baris lain ke slot kosong seterusnya. */
 function schedPlan(groups,now){const M=window.__rm;if(M&&!now&&groups===M.ps){if(!M.sp)M.sp=schedPlan0(groups);return M.sp}return schedPlan0(groups,now)}
 function schedPlan0(groups,now){now=now||new Date();const today=ymd(now),nowT=pad(now.getHours())+':'+pad(now.getMinutes());
-  const slots=schedSlots(),sales={},cre=slots.filter(s=>s.k==='C');SCHED_ACC.forEach(a=>sales[a]=slots.filter(s=>s.k==='J'&&s.a===a));
+  const slots=schedSlots(),sales={},cre=slots.filter(s=>s.k==='C'&&s.a==='miracikcit');SCHED_ACC.forEach(a=>sales[a]=slots.filter(s=>s.k==='J'&&s.a===a));
   const out=new Map(),occ=new Map(),last={},prodDay=new Set(),moved=new Map();const later=(d,t)=>d>today||(d===today&&t>nowT);
   const rows=[];groups.forEach(g=>g.rows.forEach(r=>{if(g.tab==='PRODUCTS'&&!r.vid)return;rows.push(r)}));
   const pkey=r=>r.tab==='NON'?'':nrm(r.group.name);
   const put=(r,v)=>{if(moved.has(schKey(r)))v.moved=moved.get(schKey(r));out.set(schKey(r),v);if(v.date&&v.time){occ.set(v.date+'|'+v.time+'|'+v.acc,r);const p=pkey(r);if(p){prodDay.add(p+'|'+v.acc+'|'+v.date);if(!last[p]||last[p]<v.date)last[p]=v.date}}};
   const base=r=>({acc:r.sch.acc,kind:r.tab==='NON'?'Creative':'Jualan',prod:r.tab==='NON'?r.group.name:r.group.name});
   const todo=[],aiOff=new Set(),keep=[];   /* aiOff: video AI slot Auto @miracikcit yang kena cari slot @miracikcitjuga */
+  const creMis=r=>r.tab==='NON'&&!isAiRow(r)&&r.sch.acc==='miracikcitjuga'&&/^auto$/i.test(r.sch.status)&&!isSettled(r),creFix=rows.some(creMis);
   rows.forEach(r=>{const s=r.sch,st=s.status;
     if(isSettled(r)){put(r,Object.assign(base(r),{date:s.date,time:s.time,status:'Posted'}));return}
     if(/^excluded$/i.test(st)){put(r,Object.assign(base(r),{date:'',time:'',status:'Excluded'}));return}
     /* 25 Nov (Mira): tarikh dah lepas dan belum settled = masuk semula barisan, dapat slot kosong seterusnya */
     if(s.date&&s.date<today&&!r.sched.some(Boolean)){moved.set(schKey(r),s.date);todo.push(r);return}
     if(isAiRow(r)&&s.acc==='miracikcit'&&!schFixed(st)){if(/^auto$/i.test(st))aiOff.add(schKey(r));todo.push(r);return}   /* 6 Dis: slot auto lama video AI di @miracikcit = cari slot @miracikcitjuga */
+    if(creFix&&r.tab==='NON'&&!isAiRow(r)&&!schFixed(st)){if(creMis(r))aiOff.add(schKey(r));todo.push(r);return}   /* 8 Dis: ada creative Auto di @miracikcitjuga = susun semula semua creative Auto di @miracikcit ikut turutan asal */
     if(s.date&&s.time&&/^auto$/i.test(st)&&later(s.date,s.time)&&!schFixed(st)){keep.push(r);return}   /* 6 Dis: Auto disimpan dulu, video urgent boleh ambil slotnya */
     if(s.date&&s.time&&(schFixed(st)||(/^auto$/i.test(st)&&later(s.date,s.time)))){put(r,Object.assign(base(r),{date:s.date,time:s.time,acc:s.acc,status:schFixed(st)?st.charAt(0).toUpperCase()+st.slice(1).toLowerCase():'Auto'}));return}
     todo.push(r)});
@@ -65,6 +67,7 @@ function schedPlan0(groups,now){now=now||new Date();const today=ymd(now),nowT=pa
   /* barisan setiap produk */
   const Q=new Map(),creQ=[];
   todo.forEach(r=>{if(r.tab==='NON'){creQ.push(r);return}const p=pkey(r);if(!Q.has(p))Q.set(p,{g:r.group,rows:[],prio:schedPrio(r.group),started:!!last[p]});Q.get(p).rows.push(r)});
+  creQ.sort((a,b)=>String((a.sch.date||'9')+a.sch.time).localeCompare(String((b.sch.date||'9')+b.sch.time))||a.row-b.row);   /* 8 Dis: kekal turutan tarikh asal */
   const left=()=>[...Q.values()].some(q=>q.rows.length)||creQ.length;
   for(let d=0;d<90&&left();d++){const date=addDays(today,d);
     cre.forEach(s=>{if(!creQ.length||!later(date,s.t)||occ.has(date+'|'+s.t+'|'+s.a))return;

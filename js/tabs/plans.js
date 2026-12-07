@@ -47,7 +47,7 @@ function cpIdeas(reels,includeUnscheduled=false){
       if(i.st==='buang'||!i.date)return false;
       const it=get('items','pl-'+month+'-'+i.k)||get('items',i.item);
       return !(i.st==='ok'&&it&&(creativeNames.has(nrm(it.title))||(!includeUnscheduled&&['ready','published'].includes(it.stage))));
-    }).map(i=>({type:'idea',kind:'Creative',month,key:i.k,date:i.date,acc:i.acc||'miracikcit',
+    }).map(i=>({type:'idea',kind:'Creative',month,key:i.k,date:i.date,acc:'miracikcit',
       title:i.title,ig:(i.plat||[]).includes('ig'),status:i.st==='ok'?'Lulus':'Tunggu semak'}));
   });
 }

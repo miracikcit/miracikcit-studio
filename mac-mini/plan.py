@@ -15,7 +15,7 @@ MAKE_MODEL, MAKE_EFFORT = "claude-opus-5-5", "medium"
 FIX_MODEL, FIX_EFFORT = "claude-sonnet-5-5", "low"
 BULAN = ["Januari", "Februari", "Mac", "April", "Mei", "Jun", "Julai", "Ogos", "September", "Oktober", "November", "Disember"]
 PLAT = {"tt", "ig", "fb", "th", "yt"}
-ACC = {"miracikcit", "miracikcitjuga"}
+ACC = {"miracikcit"}   # 8 Dis 2026 (Mira): creative @miracikcit sahaja, @miracikcitjuga hard sell sahaja
 
 SUARA = """Suara Mira (@miracikcit, ibu, content creator Malaysia): rojak Melayu-English santai macam cakap dengan kawan,
 ayat pendek, jujur, tiada bunyi iklan / AI (elak "jom kita", "rahsia", "wajib tahu", "game changer"), tiada emoji, tiada hashtag.
@@ -25,8 +25,7 @@ MAKE_PROMPT = """Kau rancang pelan content CREATIVE (bukan video jual produk) un
 
 {suara}
 
-Akaun: @miracikcit (utama: vlog rumah, masak, tips ibu, cerita) dan @miracikcitjuga (sikit sahaja creative/tips).
-Matlamat Creative/Tips: @miracikcit lebih banyak, @miracikcitjuga sedikit (lebih kurang 70/30 dari semua idea).
+Akaun: @miracikcit (utama: vlog rumah, masak, tips ibu, cerita). Semua idea creative untuk @miracikcit sahaja.
 
 DATA INSIGHT (90 hari terakhir, dari akaun Mira sendiri):
 {insight}
@@ -50,7 +49,7 @@ Balas JSON sahaja:
 {{"dates":[{{"d":"YYYY-MM-DD","l":"label pendek"}}],
  "ideas":[{{"date":"YYYY-MM-DD","media":"video|gambar","cat":"Vlog & Rumah|Masak|Tips|Cerita|Lain","title":"tajuk pendek (maks 60 aksara)",
    "why":"1-2 ayat","hook":"ayat hook","fmt":["panjang / jenis, cth 30-45 s","VO / talking / carousel 5 slide"],
-   "plat":["tt","ig","fb","th"],"acc":"miracikcit|miracikcitjuga","prio":"p1|p2|p3"}}]}}"""
+   "plat":["tt","ig","fb","th"],"acc":"miracikcit","prio":"p1|p2|p3"}}]}}"""
 
 FIX_PROMPT = """Tulis semula SATU idea content creative Mira ikut nota dia.
 
