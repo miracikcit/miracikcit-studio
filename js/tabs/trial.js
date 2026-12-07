@@ -66,6 +66,11 @@ function trAcc(t){if(/AI(?:[_-]\d+)?\.(mp4|mov|m4v)$/.test(t.src||''))return 'mi
 /* keputusan video: 'win' = mana-mana trial >= biasa selepas 3 hari, 'lose' = semua trial yang dah ada stats kalah, '' = belum tahu */
 function trVerdict(t){const acc=trAcc(t),b=TR_BASE[acc]||3000;let any=0,win=0;TR_KEYS.forEach(k=>{if(!trPosted(t,k))return;const v=trViews(t,k);if(!v)return;any++;if(v>=b)win=1});
   return win?'win':any>=4||trPot(t)==='no'?'lose':''}
+/* 7 Dis 2026 (Mira): butang Start / Stop posting trial dalam Bank Trial. Berhenti = tiada trial dijadual (yang dah post kekal nampak);
+   Start = jadual dikira semula dari hari ni. Posting sahaja, TAK hidupkan production (trauto/prod). */
+const trOff=()=>!!trSet().postOff;
+/* fail dibuang tanpa dipost (gaya lama / Skip) = tak dijadual */
+const trGone=(t,k)=>!!((t.steps||{})[k]||{}).purged&&!trPosted(t,k);
 /* Pelan semua langkah: [{t, k, acc, date, time, posted, skip}] */
 let trPlanC={t:0,v:null};
 function trPlan(){if(Date.now()-trPlanC.t<3000&&trPlanC.v)return trPlanC.v;const today=ymd(new Date());const occ={},out=[];
@@ -78,17 +83,18 @@ function trPlan(){if(Date.now()-trPlanC.t<3000&&trPlanC.v)return trPlanC.v;const
   /* langkah yang dah posted / dilangkau / tarikh dipin duduk dulu */
   ts.forEach(t=>keys(t).forEach(k=>{const s=trStep(t.id,k);const g=trIg(t,k);const acc=trAcc(t);
     if(trPosted(t,k)){const d=ymd(new Date(g.st==='posted'?g.at:s.at||Date.now()));out.push({t,k,acc,date:d,time:fix(acc,d),posted:1})}
-    else if(s.skip){}
+    else if(s.skip||trGone(t,k)){}
     else if(s.date){out.push(Object.assign({t,k,acc},take(acc,s.date)))}}));
   /* Skip = buang terus (5 Dis 2026, Mira): tak dijadual, tak keluar di mana-mana */
-  const has=(t,k)=>trStep(t.id,k).skip||out.find(o=>o.t===t&&o.k===k);
+  const has=(t,k)=>trStep(t.id,k).skip||trGone(t,k)||out.find(o=>o.t===t&&o.k===k);
   const prev={hook:'zoom',hookb:'hook',hookc:'hookb'};
   ['zoom','hook','hookb','hookc'].forEach(k=>ts.forEach(t=>{if(has(t,k)||!keys(t).includes(k))return;const acc=trAcc(t);
     const p=prev[k]&&out.find(o=>o.t===t&&o.k===prev[k]);const e=k==='zoom'?(t.old?TR_START:addDays(made(t),7)):addDays(p?p.date:TR_START,7);out.push(Object.assign({t,k,acc},take(acc,e)))}));
   ts.forEach(t=>{if(!keys(t).includes('hookx')||has(t,'hookx'))return;const acc=trAcc(t);const last=out.filter(o=>o.t===t&&o.posted&&o.k!=='feed90').map(o=>o.date).sort().pop()||today;out.push(Object.assign({t,k:'hookx',acc},take(acc,addDays(last,1))))});
   ts.forEach(t=>{const s=trStep(t.id,'feed90');const acc=trAcc(t);const vd=trVerdict(t);const gap=vd==='win'?60:vd==='lose'?120:90;
     const d=s.posted?ymd(new Date(s.at||Date.now())):s.date||addDays(made(t),gap);out.push({t,k:'feed90',acc,date:s.posted?d:(d<today?today:d),time:'',posted:s.posted?1:0})});
-  out.sort((a,b)=>(a.date+(a.time||'99')).localeCompare(b.date+(b.time||'99')));trPlanC={t:Date.now(),v:out};setTimeout(trPush,0);return out}
+  const v=trOff()?out.filter(o=>o.posted||o.k==='feed90'):out;
+  v.sort((a,b)=>(a.date+(a.time||'99')).localeCompare(b.date+(b.time||'99')));trPlanC={t:Date.now(),v};setTimeout(trPush,0);return v}
 const trTitle=t=>{const {r}=trRow(t);const h=r&&noEmoji(String(r.caption||'').split('\n')[0]).trim();return t.hook0||h||t.title||t.src};
 const trTitle2=t=>noEmoji(trTitle(t));
 /* caption IG untuk satu langkah: caption Sheet, baris pertama = hook baru (langkah hook) */
@@ -314,10 +320,12 @@ function trBankBox(){const B=trBank(),ok=B.filter(o=>o.ok),bad=B.length-ok.lengt
   const rows=[...by].sort((a,b)=>String(a[0].title||a[0].src).localeCompare(String(b[0].title||b[0].src),undefined,{numeric:true}));
   const ty=(f,n,x,d)=>`<button type="button" class="trbt" aria-pressed="${trbF===f}" data-act="trBankF" data-x="${f}"><b>${n}</b><span>${x}<small>${d}</small></span></button>`;
   return `<div class="card glass tpc tr" id="trbank"><div class="rowh"><div><h3 style="font-size:14px">Bank Trial · ${ok.length} sedia post</h3><div class="meta">Dari ${new Set(ok.map(o=>o.t)).size} video asal. Belum post sahaja.${sk?' '+sk+' lagi kau dah Skip, tak dikira.':''}</div></div>${trPaused()?'<span class="pill" style="--pc:var(--warn)">Production berhenti</span>':''}</div>
-    <div class="trbg">${TRB.map(([f,x,d])=>{const n=ok.filter(o=>o.ty===f).length;return n||f!=='hookx'?ty(f,n,x,d):''}).join('')}${bad?ty('bad',bad,'Belum naik Drive','Ada di Mac, belum boleh post'):''}</div>
+    <div class="trbg">${TRB.map(([f,x,d])=>{const n=ok.filter(o=>o.ty===f).length;return n||f==='zoom'||f==='new'?ty(f,n,x,d):''}).join('')}${bad?ty('bad',bad,'Belum naik Drive','Ada di Mac, belum boleh post'):''}</div>
+    <div class="trpb" style="margin:0 0 12px"><button type="button" class="btn trpost${trOff()?' solid trb':''}" data-act="trPostSw">${trOff()?'▶ Start posting trial':'❚❚ Stop posting trial'}</button><span class="meta" style="flex:1 1 100%">${trOff()?'Posting berhenti. Tekan Start, jadual mula semula dari hari ni.':'Posting jalan, paling banyak 3 trial sehari.'}</span></div>
     <button type="button" class="btn sm" data-act="trBankT" aria-expanded="${trbOpen}">${trbOpen?'Tutup senarai':'Tengok senarai'}</button>
     ${trbOpen?`<div class="trbl">${rows.map(([t,os])=>`<div class="trbr"><span>${esc(t.title||t.src)}${os.filter(o=>o.k!=='zoom'&&trHookTxt(o.t,o.k)).map(o=>`<small>${TRB_S[o.k]}: ${esc(trHookTxt(o.t,o.k))}</small>`).join('')}</span><span class="trbk">${os.map(o=>`<i class="${o.ok?o.ty:'bad'}">${TRB_S[o.k]}${!o.ok?' · Mac':o.ty==='new'?' · baru':o.ty==='old'?' · lama':''}</i>`).join('')}</span></div>`).join('')||'<div class="empty">Tiada video jenis ni.</div>'}</div>`:''}
     <p class="meta" style="margin-top:10px">Simpan di Mac mini: CLAUDE EDITS › 00. SIAP POST › TRIAL REELS. Salinan untuk phone: Google Drive › TO POST FINAL › TRIAL REELS. Lepas ditanda Dah post, dua-dua dibuang.</p></div>`}
+A.trPostSw=()=>{const off=!trOff();trSetSave({postOff:off});trPushT=0;toast(off?'Posting trial berhenti':'Posting trial jalan semula');render(true)};
 A.trBankT=()=>{trbOpen=!trbOpen;if(!trbOpen)trbF='';render(true)};
 A.trBankF=el=>{const f=el.dataset.x;trbF=trbF===f?'':f;trbOpen=true;render(true)};
 /* Kad Trial di bawah Posting cards: satu kad setiap video (macam kad produk), video yang ada langkah 7 hari ni atau perlu semak views */
@@ -343,9 +351,10 @@ function trHomeChip(){if(!S.trials.length)return '';const set=trSet();const st=t
 function trHomeCard(){if(!S.trials.length)return '';let n=0,done=0,nx=null;
   try{n=trDue().length;const today=ymd(new Date());const P=trPlan().filter(o=>o.k!=='feed90'&&!o.skip);done=P.filter(o=>o.posted&&o.date===today).length;nx=P.find(o=>!o.posted&&o.date>today)||null}catch(e){}
   /* 3 Dis malam (Mira: "pastikan ada di home"): kad SENTIASA ada di Home. Bulat merah hanya bila ada yang belum post. */
+  if(trOff())return `<button type="button" class="card glass trhome ok" data-act="trGo"><span class="trtag">Trial Reels</span><strong>Posting berhenti</strong><em>${trBank().filter(o=>o.ok).length} dalam bank · tekan untuk Start semula</em></button>`;
   if(n)return `<button type="button" class="card glass trhome" data-act="trGo"><span class="trdot big" aria-hidden="true">${n}</span><span class="trtag">Trial Reels</span><strong>${n} belum post hari ni</strong><em>Tekan untuk senarai hari ni</em></button>`;
   return `<button type="button" class="card glass trhome ok" data-act="trGo"><span class="trtag">Trial Reels</span><strong>${done?'Semua '+done+' trial hari ni dah post ✓':'Tiada trial hari ni'}</strong><em>${nx?'Seterusnya: '+esc(tpDayLbl(nx.date)):'Tekan untuk tengok kad trial'}</em></button>`}
-A.trGo=()=>{const f=()=>{const c=document.getElementById('trtoday')||document.getElementById('trbox');if(c)c.scrollIntoView({behavior:'smooth',block:'start'})};
+A.trGo=()=>{const f=()=>{const c=document.getElementById(trOff()?'trbank':'trtoday')||document.getElementById('trbox');if(c)c.scrollIntoView({behavior:'smooth',block:'start'})};
   if(location.hash.replace('#','')==='ready')f();else{go('ready');setTimeout(f,450)}};
 /* Post ke IG: salin caption + buka helaian kongsi DALAM ketikan yang sama (tiada await sebelum share) */
 A.trIg=async el=>{const key=el.dataset.id;const [id,k]=key.split('|');const t=S.trials.find(x=>x.id===id);const q=t&&trvOf(key,trFile(t,k));if(!t||!q||!q.file){render(true);return}

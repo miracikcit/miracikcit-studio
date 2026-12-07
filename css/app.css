@@ -1664,3 +1664,4 @@ button.cp-agenda-label{background:none;border:0;color:inherit;font:inherit;paddi
 .trbk{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end;align-content:flex-start;flex:0 0 112px}
 .trbk i{font-style:normal;font-size:10.5px;font-weight:700;padding:3px 7px;border-radius:999px;background:rgba(222,212,255,.9);color:#5B3FC4;white-space:nowrap;height:max-content}
 .trbk i.new{background:#5B3FC4;color:#fff}.trbk i.old{background:rgba(122,78,45,.14);color:#6B4A33}.trbk i.bad{background:#F6D9D3;color:#8A2F1C}
+#trbank{scroll-margin-top:90px}

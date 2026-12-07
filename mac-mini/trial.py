@@ -535,6 +535,8 @@ def work(sheet, W=None):
                     break
                 if s.get("purged") or not os.path.exists(src):
                     continue
+                if k != "zoom" and not open_of(eid, k):
+                    continue   # 7 Dis 2026 (Mira: gaya kabur "burok sungguh"): tiada resipi pembukaan baru = JANGAN render
                 if k in LAZY and ("%s|%s" % (eid, k)) not in _planned(sheet) and s.get("st") != "ready":
                     continue
                 if k == "hookx" and not e.get("needC"):
@@ -575,10 +577,9 @@ def work(sheet, W=None):
                 else:
                     r = open_of(eid, k)
                     _set(sheet, eid, k, look="baru" if r else None)
-                    if r:
-                        render_open(src, tmp_out, r, hook_of(e, k))
-                    else:
-                        render_hook(src, tmp_out, hook_of(e, k))
+                    if not r:
+                        raise RuntimeError("Tiada resipi pembukaan baru")
+                    render_open(src, tmp_out, r, hook_of(e, k))
                 old = (load()[eid]["steps"].get(k) or {})
                 if old.get("drive") and not NOUP:
                     try:
