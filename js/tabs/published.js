@@ -79,7 +79,8 @@ A.pubStart=el=>{const e=pubEntry(el.dataset.id);if(!e)return;const key=pubFolder
    status `sync/rawfoot`. `hold` = footage masih diguna (kad Shoot / Edit / Video baru), kiraan berhenti. `sync/rawhold` = masa tamat "Tahan 7 hari". */
 /* 4 Dis 2026 (Mira): raw pindah ke PERTAMA SEBAIK semua video projek siap render final (tak tunggu post / 30 hari).
    Dulu regex hanya terima folder lama 20–49, jadi sejak folder jadi 01–04 (29 Nov) tiada satu projek pun dihantar. */
-const RAWKEY=/^(0[1-4]|[2-4]\d)\. [^\/]+\/[^\/]+$/;
+/* 7 Dis 2026: + 05. CREATIVE. Folder "POV ..." dikecualikan: klipnya salinan raw yang asalnya dah di PERTAMA. */
+const RAWKEY=/^(0[1-5]|[2-4]\d)\. [^\/]+\/(?!POV )[^\/]+$/;
 const edFin=t=>edMulti(t)?((edParts(t).length||t.finals)?edFinN(t)>=edTot(t):!!(t.final||/siap/i.test(t.status||''))):!!(t.final||/siap/i.test(t.status||''));
 function rawPlan(){const sv=sheetView();if(!sv||!S.sync.toedit)return null;const by={},old=((S.sync.rawplan||{}).folders)||{},hd=S.sync.rawhold||{};
   const mk=key=>by[key]||(by[key]={names:[],since:0,open:false});

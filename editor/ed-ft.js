@@ -1,5 +1,5 @@
 /* Tapis footage dalam app Editor (1 Dis 2026, Mira lulus lakaran claude.ai/artifact/SbNiZu6AqQYS9oCtGZFLkx).
-   Tab "Footage" di halaman utama + skrin #ft/<id>. Footage folder VO (02. / 03.) ditapis IKUT BAHAGIAN oleh Mac mini (0 token):
+   Tab "Footage" di halaman utama + skrin #ft/<id>. Footage folder VO (02. / 03.) dan 05. CREATIVE ditapis IKUT BAHAGIAN oleh Mac mini (0 token):
    hijau = elok, kuning = Mac mini ragu (sebab ditulis), merah = Mira buang. Tekan satu bahagian untuk tukar.
    Satu tapisan, dua gaya: Laju (semua yang lulus, dicepatkan) / Potong klip (bahagian berbintang).
    Data: ftap/<id> (worker mac-mini/ftapis.py SAHAJA) + ftsel/<id> (app SAHAJA: dec, gaya). Kerja: ft_scan / ft_save (0 token), ft_sens (Claude, pilihan).
@@ -37,8 +37,8 @@
     return `background-image:url(${u});background-size:${cols * 100}% ${rows * 100}%;background-position:${cols > 1 ? c / (cols - 1) * 100 : 0}% ${rows > 1 ? r / (rows - 1) * 100 : 0}%`; }
 
   /* ---- tab Footage ---- */
-  const VO = /^0[23]\. /;
-  const untap = () => { const have = new Set(docs().map(d => d.key)); const out = []; (((E.T.toedit || {}).stages) || []).forEach(s => { if (!VO.test(s.name)) return; (s.items || []).forEach(i => { const k = s.name + '/' + i.name; if (i.clips > 0 && !have.has(k)) out.push({ key: k, name: i.name, stage: s.name, clips: i.clips }); }); }); return out; };
+  const VO = /^0[235]\. /;   /* 05. CREATIVE ditapis juga (7 Dis 2026); folder "POV ..." tak */
+  const untap = () => { const have = new Set(docs().map(d => d.key)); const out = []; (((E.T.toedit || {}).stages) || []).forEach(s => { if (!VO.test(s.name)) return; (s.items || []).forEach(i => { const k = s.name + '/' + i.name; if (!/^POV /i.test(i.name) && i.clips > 0 && !have.has(k)) out.push({ key: k, name: i.name, stage: s.name, clips: i.clips }); }); }); return out; };
   const count = () => docs().filter(d => d.status === 'proses' || d.status === 'error' || tally(d).rag || d.nNew).length;
   function section() { const L = docs().sort((a, b) => (b.updated || 0) - (a.updated || 0)), N = untap();
     const row = d => { const t = d.status === 'sedia' ? tally(d) : null;
@@ -46,7 +46,7 @@
         `${(d.files || []).length} footage · ${mmss(t.ok)} lulus${t.rag ? ' · ' + t.rag + ' perlu kau putuskan' : ''}${d.nNew ? ' · ' + d.nNew + ' baru' : ''}`;
       return `<a class="sb-row ft" href="#ft/${esc(d.id)}"><span class="inf"><b>${esc(d.name || d.key)}</b><span class="el-meta" style="color:${d.status === 'error' ? 'var(--el-bad)' : t && t.rag ? 'var(--el-warn)' : ''}">${esc(sub)}</span>${d.status === 'proses' ? `<span class="el-bar"><i style="width:${Math.max(3, d.pct || 0)}%"></i></span>` : ''}</span>${IC.chev}</a>`; };
     const nrow = x => { const busy = U.err['n' + x.key] === 'send'; return `<div class="sb-row ft no"><span class="inf"><b>${esc(x.name)}</b><span class="el-meta">${esc(x.stage.replace(/^\d+\.\s*/, ''))} · ${x.clips} klip · belum ditapis</span></span><button class="el-btn" data-act="ftScan" data-k="${esc(x.key)}"${busy ? ' disabled' : ''}>${busy ? '<i class="sb-spin"></i>Menghantar' : 'Tapis footage'} ${tk(0)}</button></div>`; };
-    if (!L.length && !N.length) return `<div class="el-empty">${E.T.loaded ? 'Tiada footage folder VO lagi. Masukkan footage ke folder 02 atau 03, Mac mini tapis sendiri.' : 'Memuatkan…'}</div>`;
+    if (!L.length && !N.length) return `<div class="el-empty">${E.T.loaded ? 'Tiada footage lagi. Masukkan footage ke 02. SOFT SELL VO, 03. VLOG & RUMAH atau 05. CREATIVE, Mac mini tapis sendiri.' : 'Memuatkan…'}</div>`;
     return `<div class="sb-rows">${L.map(row).join('')}</div>${N.length ? `<p class="el-eye">Projek lama, belum ditapis</p><div class="sb-rows">${N.map(nrow).join('')}</div>` : ''}`; }
 
   /* ---- skrin satu projek ---- */

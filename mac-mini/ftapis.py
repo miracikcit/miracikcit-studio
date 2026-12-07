@@ -1,4 +1,4 @@
-"""ftapis.py (1 Dis 2026, Mira lulus lakaran claude.ai/artifact/SbNiZu6AqQYS9oCtGZFLkx): tapis footage IKUT BAHAGIAN untuk folder VO (02. / 03.).
+"""ftapis.py (1 Dis 2026, Mira lulus lakaran claude.ai/artifact/SbNiZu6AqQYS9oCtGZFLkx): tapis footage IKUT BAHAGIAN untuk folder VO (02. / 03.) dan 05. CREATIVE (7 Dis 2026).
 
 Ganti aliran "swipe klip pendek" untuk projek BARU. Footage panjang kekal panjang; setiap footage dipecah jadi bahagian
 (elok / ragu), Mira buang bahagian yang tak patut dalam app Editor (tab Footage), dan yang lulus dipakai untuk dua gaya:
@@ -12,7 +12,7 @@ Data:
   <kad>/tapis/           cache alat cut-tools/tapis.py (json setiap footage, gambar bahagian, sprite.jpg, index.json)
   <kad>/tapis.json       EKSPORT untuk sesi edit: {gaya, files{f: {dur, ok[[a,b]], picks[[a,b]], ragu[[a,b,sebab]], buang[[a,b]]}}}
 Kerja: ft_scan {key} (0 token), ft_save {id} (0 token, tulis tapis.json), ft_sens {id} (Claude Sonnet low tengok gambar bahagian).
-Auto: quick() setiap ~60 s. Projek 02. / 03. yang ada footage BARU (mtime selepas modul dipasang) ditapis sendiri; footage tambahan
+Auto: quick() setiap ~60 s. Projek 02. / 03. / 05. yang ada footage BARU (mtime selepas modul dipasang) ditapis sendiri; footage tambahan
 kemudian = hanya fail baru diproses (cache ikut saiz + mtime). Projek lama: Mira tekan Tapis footage.
 """
 import json
@@ -27,7 +27,7 @@ ROOT = os.path.expanduser("~/Desktop/WORK 2026/CLAUDE EDITS")
 TOOL = os.path.expanduser("~/.claude/assets/cut-tools/tapis.py")
 VENV = os.path.expanduser("~/.claude/venv-edit/bin/python")
 STATE = os.path.join(HOME, "ftapis_state.json")
-VO_STAGE = re.compile(r"^0[23]\. ")
+VO_STAGE = re.compile(r"^0[235]\. ")   # 7 Dis 2026 (Mira): + 05. CREATIVE
 VEXT = (".mov", ".mp4", ".m4v")
 LOCK = threading.Lock()
 BUSY, ST = {}, {"at": 0}
@@ -210,7 +210,7 @@ def quick(sheet, W):
     for st in stages:
         for name in sorted(os.listdir(os.path.join(ROOT, st))):
             folder = os.path.join(ROOT, st, name)
-            if name.startswith(".") or not os.path.isdir(folder):
+            if name.startswith((".", "POV ")) or not os.path.isdir(folder):   # POV = klip pilihan, bukan raw
                 continue
             key = st + "/" + name
             sg = _sig(folder)

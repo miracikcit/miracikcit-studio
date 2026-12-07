@@ -278,7 +278,7 @@ function esBody(){const e=ui.es;const no=fno(e.stage);const lib=csLib(no);const 
 A.esOpen=el=>{
   if(!el.dataset.macok&&typeof macOff==='function'&&macOff()){confirmBox('Mac mini tak lapor sejak '+macOff()+'. Hantar juga? Sesi dibuka sendiri bila Mac mini hidup semula.',()=>{el.dataset.macok='1';A.esOpen(el)},'Hantar juga');return}
   /* 1 Dis 2026: EDIT NOW pada folder VO tanya dulu kalau footage belum habis ditapis (projek lama yang guna Picker, ada doc broll, tak ditanya) */
-  if(!el.dataset.ftok&&/^0[23]\./.test(el.dataset.x||'')&&typeof ftState==='function'){const f=ftState(el.dataset.id),old=!f.has&&brsFor(el.dataset.id).length;
+  if(!el.dataset.ftok&&FT_ON(el.dataset.x,el.dataset.n)&&typeof ftState==='function'){const f=ftState(el.dataset.id),old=!f.has&&brsFor(el.dataset.id).length;
     if(!f.ok&&!old){confirmBox(f.has?'Footage '+el.dataset.n+': '+f.lab+'. Claude hanya guna bahagian hijau; yang kuning tak dipakai. Teruskan EDIT NOW?':'Footage '+el.dataset.n+' belum ditapis. Buka app Editor › tab Footage dulu supaya bahagian yang tak patut tak masuk video. Teruskan EDIT NOW juga?',()=>{el.dataset.ftok='1';A.esOpen(el)},'Teruskan');return}}
   ui.es={key:el.dataset.id,stage:el.dataset.x,name:el.dataset.n,tpl:el.dataset.k||'',looks:[],round:+el.dataset.r||0,jenis:'',nota:''};modal(esBody())};
 const esRe=()=>{const v=$('#esL')?$('#esL').value:'';if($('#esN'))ui.es.nota=$('#esN').value;modal(esBody());if($('#esL'))$('#esL').value=v};

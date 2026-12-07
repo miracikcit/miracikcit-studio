@@ -92,7 +92,7 @@ function fuMains(){const st=(((S.sync.toedit||{}).stages)||[]).map(x=>x.name);co
 const fuMainL=n=>{const m=String(n).match(/^(\d+)\.\s*(.*)$/);if(!m)return n;const t=m[2].replace(/^EDIT\b\s*/i,'').toLowerCase().replace(/(^|\s)([a-z])/g,(x,a,b)=>a+b.toUpperCase()).replace(/\bVo\b/g,'VO');return m[1]+' '+t};
 /* Cadangan folder utama ikut jenis kad; Mira tukar kalau salah */
 function fuGuess(it){const M=fuMains(),has=no=>M.find(n=>n.startsWith(no+'.'));if(it.folder&&has(fno(it.folder)))return has(fno(it.folder));
-  const t=nrm((it.title||'')+' '+(it.details||''));const pick=it.mode==='vo'?'02':isJob(it)?'01':/masak|resipi|recipe|cook/.test(t)?'04':'03';
+  const t=nrm((it.title||'')+' '+(it.details||''));const pick=it.mode==='vo'?'02':isJob(it)?'01':/masak|resipi|recipe|cook/.test(t)?'04':/vlog|trip|cuti|hotel|travel|genting|rumah/.test(t)?'03':'05';   /* 7 Dis 2026 (Mira): Creative baru = 05. CREATIVE, satu folder setiap cerita */
   return has(pick)||M[0]||''}
 function fuBody(){const u=ui.fu,it=get('items',u.id);if(!it)return '';
   const opt=(m,ic,t,d)=>`<button type="button" class="fuo${u.mode===m?' on':''}" data-act="fuMode" data-id="${m}"><i>${ic}</i><span><b>${t}</b><small>${d}</small></span></button>`;

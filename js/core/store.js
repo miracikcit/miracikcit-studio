@@ -41,3 +41,5 @@ function brMerge(a){const m={};a.filter(d=>!d.part).forEach(d=>m[d.place]=Object
  a.filter(d=>d.part).sort((x,y)=>x.part-y.part).forEach(d=>{const t=m[d.place];if(t)t.clips=t.clips.concat(d.clips||[])});return Object.values(m)}
 /* B-roll untuk folder VO: 02 SOFT SELL VO + 03 VLOG & RUMAH (29 Nov; dulu 29. VLOG BATCH sahaja). Folder 01 / 04 tak tunjuk B-roll */
 const BR_VO=/^0[23]\.|VLOG|SOFT SELL VO/i;
+/* 7 Dis 2026 (Mira: footage 05. CREATIVE ditapis juga): folder yang footagenya ditapis ikut bahagian. Folder "POV ..." = klip yang dah dipilih, tak ditapis. */
+const FT_ON=(stage,name)=>/^0[235]\./.test(stage||'')&&!/^POV /i.test(name||'');

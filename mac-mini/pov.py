@@ -26,6 +26,7 @@ TAMBAH = (" IDEA: baca `python3 ~/MiracikcitTranscribe/studio.py list pov`. Juml
           "'{\"f\":\"<nama footage>\",\"t\":\"<ayat POV>\",\"src\":\"<path footage>\",\"q\":\"<soalan untuk Mira, kalau cerita perlu disahkan>\"}'.")
 BUILD = ("KLIP POV MINGGUAN (rekod Studio: pov/{id}). Baca CLAUDE.md folder ni bahagian 'Mod Klip POV mingguan' dan ikut semuanya. "
          "Ayat yang Mira LULUS, jangan ubah, ada dalam `python3 ~/MiracikcitTranscribe/studio.py get pov/{id}` medan t; footage medan f / src. "
+         "Footage: ikut 'Nota footage' dalam CLAUDE.md (kapsyen.py tempat dulu; belum ada nota = kapsyen.py raw sekali, cari klip ikut nota, kemudian semak frame klip yang dipilih). "
          "{extra}TIADA Editor, TIADA draf: terus final. Lapor langkah: python3 ~/MiracikcitTranscribe/pov.py pct {id} <0-99> \"<langkah>\". "
          "Selepas semak grid frame + bunyi: salin ke <projek>/final/, tulis caption bukan produk (hook, ayat kedua yang tutup dengan SOALAN kepada penonton, 2 hashtag, skill caption-mira; emoji muka gelak / muka berkaitan sahaja, ikut 'Caption POV' dalam CLAUDE.md) ke fail teks, kemudian "
          "python3 ~/MiracikcitTranscribe/pov.py semak {id} \"<mp4>\" \"<fail caption>\". JANGAN salin ke 00. SIAP POST atau tulis Sheet: itu jalan bila Mira tekan Lulus dalam Studio." + TAMBAH)

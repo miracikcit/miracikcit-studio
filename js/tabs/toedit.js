@@ -36,11 +36,11 @@ function sbBtn(r){if(!/^01\./.test(r.stage||'')||r.kind==='r')return '';const d0
   const bad=d&&(d.status==='error'||d.status==='proses');
   if(!sk||sk.mode==='vo')return `<button class="btn sm" disabled title="Perlu skrip HARD SELL dalam kad Shoot">Storyboard auto</button>`;
   return `<button class="btn sm" data-act="sbGo" data-id="${esc(r.key)}" data-x="${esc(r.stage)}" data-n="${esc(r.name)}"${run||off2()?' disabled':''}>${run?'<i class="spin"></i>Menghantar':bad?'Cuba lagi storyboard':'Storyboard auto'}</button>${tok(TOK.sbhs,'Mac mini dengar take, Claude susun 4 video Hard Sell',TOKM.sbhs)}${bad?`<div class="banner" style="--pc:var(--bad);width:100%;margin:6px 0 0;color:var(--bad)">Storyboard tak siap: ${esc(d.status==='proses'?'Mac mini senyap lebih 20 minit':d.msg||'gagal')}</div>`:''}`}
-/* 1 Dis 2026: folder VO (02. / 03.) = footage ditapis ikut bahagian dalam app Editor › tab Footage (ed-ft.js, worker ftapis.py) */
+/* 1 Dis 2026: folder VO (02. / 03.) dan 05. CREATIVE (7 Dis) = footage ditapis ikut bahagian dalam app Editor › tab Footage (ed-ft.js, worker ftapis.py) */
 /* 5 Dis 2026 (Mira: "Tapis footage patut ada reminder tekan dulu sebelum EDIT NOW"): footage belum siap ditapis = Tapis footage jadi
    butang utama di DEPAN (langkah 1), EDIT NOW di belakang (langkah 2). Dah siap ditapis = EDIT NOW utama, Tapis footage butang kecil. */
-const ftBtn=(r,first)=>r.kind==='f'&&/^0[23]\./.test(r.stage||'')?`<button class="btn sm${first?' solid tab':''}" data-act="edGo" data-u="${esc(EDAPP+'&ft='+sbIdOf(r.key))}">${IC.ext}${first?'1 · ':''}Tapis footage</button>`:'';
-const ftFirst=(r,e)=>!e&&r.kind==='f'&&/^0[23]\./.test(r.stage||'')&&typeof ftState==='function'&&!ftState(r.key).ok&&!(!ftState(r.key).has&&brsFor(r.key).length);
+const ftBtn=(r,first)=>r.kind==='f'&&FT_ON(r.stage,r.name)?`<button class="btn sm${first?' solid tab':''}" data-act="edGo" data-u="${esc(EDAPP+'&ft='+sbIdOf(r.key))}">${IC.ext}${first?'1 · ':''}Tapis footage</button>`:'';
+const ftFirst=(r,e)=>!e&&r.kind==='f'&&FT_ON(r.stage,r.name)&&typeof ftState==='function'&&!ftState(r.key).ok&&!(!ftState(r.key).has&&brsFor(r.key).length);
 const off2=()=>typeof macOff==='function'&&!!macOff();
 /* 1 Dis 2026 (Mira: storyboard bag sampah yang dah lulus diganti storyboard lain): Storyboard auto TANYA dulu bila projek dah ada storyboard dengan Claude. */
 const sbHas=key=>{const e=S.editor.find(x=>x.id===sbIdOf(key));return e&&!e.final&&isUrl(e.url)&&!isEdUrl(e.url)&&(/storyboard|lulus/i.test(e.status||'')||edParts(e).some(p=>!p.final&&/storyboard|lulus/i.test(p.status||'')))?e:null};
