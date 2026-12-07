@@ -1495,6 +1495,7 @@ body.edapp .totop,body:has(#main .edlist) .totop{background:rgba(30,30,40,.9);bo
 .bk-imgs{grid-template-columns:repeat(2,minmax(0,1fr))}
 .bk-foot{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 .tpsl{padding:4px 10px;font-size:12px;min-height:0}
+.tpcol{flex-direction:column;gap:9px}.tpcol .tpvb{margin-right:0}   /* 7 Dis (Mira): Settled di bawah bulat video, Link Shopee sebelah tarikh */
 
 /* Creative Plans */
 .cp-wrap,.cp-home,.cp-entry,.cp-modal{--cp-rose:#9A4F5D;--cp-beige:#F5EDE5;min-width:0;overflow-wrap:anywhere}

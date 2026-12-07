@@ -29,7 +29,7 @@ V.ready=()=>{const sv=sheetView();const items=appReady(sv);
     ${g.tab==='PRODUCTS'&&!g.shopee?`<div class="btns" style="margin-top:8px;flex-wrap:nowrap"><input class="inp" id="rs-${g.start}" data-lk="${g.start}|s" value="${esc(sug?sug.shopee:'')}" placeholder="Paste link Shopee di sini" inputmode="url"><button class="btn solid shopee" data-act="lkSave" data-id="${g.start}">Simpan</button></div>`:''}
     ${rows.map(({r,d})=>{const rm=get('readymeta',rmKey(r))||{};const done=isPub(r);const k=schKey(r);const v=plan.get(k)||{};const exc=v.status==='Excluded';
       const late=!exc&&v.date&&v.status!=='Scheduled'&&!r.sched.some(Boolean)&&dayDiff(ymd(new Date()),v.date)<=3;const f=rowFile(r,sv);return `<div class="vid" id="rv-${r.tab}-${r.row}">
-      <div class="rowh" style="align-items:center;gap:6px"><div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0">${tpLine(k,v,late)}${exc?'':tpMoved(r,v)}<i class="tpbr"></i>${exc||!v.acc?'':tpWho(v.acc)}${exc?'':sellChip(r,v)}${chk(exc,'schExc',k,'Excluded')}${r.group&&r.group.shopee?`<button type="button" class="btn sm shopee tpsl" data-act="copy" data-x="${esc(r.group.shopee)}">Link Shopee</button>`:''}${rows.length>1?chk(false,'settle',rmKey(r),'Settled'):''}${f&&!f.drive?dlBtn(f,rm.downloaded,rmKey(r),'dl'):''}</div><div class="tptop">${f?(f.drive?vidBtn(f,rm.downloaded,rmKey(r)):''):`<button type="button" class="tpvb off" data-act="rowFileMissing" aria-label="Fail belum ada">❌</button>`}</div></div>
+      <div class="rowh" style="align-items:center;gap:6px"><div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0">${tpLine(k,v,late)}${r.group&&r.group.shopee?`<button type="button" class="btn sm shopee tpsl" data-act="copy" data-x="${esc(r.group.shopee)}">Link Shopee</button>`:''}${exc?'':tpMoved(r,v)}<i class="tpbr"></i>${exc||!v.acc?'':tpWho(v.acc)}${exc?'':sellChip(r,v)}${chk(exc,'schExc',k,'Excluded')}${f&&!f.drive?dlBtn(f,rm.downloaded,rmKey(r),'dl'):''}</div><div class="tptop tpcol">${f?(f.drive?vidBtn(f,rm.downloaded,rmKey(r)):''):`<button type="button" class="tpvb off" data-act="rowFileMissing" aria-label="Fail belum ada">❌</button>`}${rows.length>1?chk(false,'settle',rmKey(r),'Settled'):''}</div></div>
       <div class="tptitle">${r.vid?'VID '+esc(r.vid)+' · ':''}${esc(noEmoji(String(r.caption).split('\n')[0]))}${done?` <span class="pill">Semua dah post</span>`:''}</div>
       ${rpBlock(r,v,f)}</div>`}).join('')}</div>`};
   const aiG=groups.filter(x=>x.rows.length&&x.rows.every(({r})=>isAiRow(r))),nG=groups.filter(x=>!aiG.includes(x)).map(tpCard).join('');
@@ -152,7 +152,7 @@ function postedFile(r,sv){return rowFile(r,sv)}
    Cara sama macam "Post ke IG" Trial (trial.js): satu butang setiap platform. Tekan di iPhone = caption platform tu (dengan #tag) disalin
    + video ke helaian kongsi iPhone, balik ke Studio = "Dah post ke X?" ✓ Dah = tick Scheduled r.sched[i] (data sama dengan baris DAH POST lama).
    Dah post = butang warna penuh "✓ X dah post", tekan = batal (confirm). "Copy caption" + "✓ Dah post" sentiasa ada (soalan hilang bila reload).
-   @miracikcitjuga tiada SV. Caption SV = caption IG (badan + semua #tag, termasuk tag Shopee). Komputer: salin caption + buka video di Drive.
+   Shopee Video (7 Dis): #tag sahaja (svTags) + buka Drive, bukan helaian kongsi. Komputer: salin caption + buka video di Drive.
    Video: trvGet (trial.js) sekeping-sekeping, Cache `ready-vid`. Auto ambil hanya video bertarikh hari ni / lewat; yang lain tekan "Ambil video". */
 const RP_PL=[['tt',0,'TikTok'],['ig',1,'IG'],['fb',2,'FB'],['sv',3,'Shopee Video']];
 const RPV={},RPQ=[];let rpRun=0;
@@ -184,7 +184,10 @@ const rpAskGet=()=>{const a=rpAskRaw();return a?a.key:''};
 const rpAskFor=(x,r)=>{const a=rpAskRaw();return !!a&&a.key===x&&a.sig===rpSig(r)};
 function rpAskSet(key,r){try{if(key)localStorage.setItem('rpAsk',JSON.stringify({key,sig:r?rpSig(r):'',at:Date.now()}));else localStorage.removeItem('rpAsk')}catch(e){}}
 function rpFind(tab,row){for(const g of parseSheet()||[])for(const r of g.rows)if(r.tab===tab&&r.row===row)return {g,r};return null}
-const rpCap=(h,pl)=>{if(pl==='yt'){const y=ytOf(h.r);return y&&String(y.title||'').trim()?ytTitle(y):ytCap(h.r)}const c=capVariants(h.r.caption,h.g.shopee);return pl==='sv'?c.ig:c[pl]};
+/* 7 Dis 2026 (Mira): caption Shopee Video = #tag sahaja (tiada ayat, tiada @). Caption tanpa #tag = #tag Shopee biasa */
+const svTags=cap=>{const t=String(cap||'').match(/#[\p{L}\p{N}\p{M}_]+/gu)||[];const seen=new Set();
+  return (t.length?t:CAP_SHOPEE.split(' ').filter(w=>w[0]==='#')).filter(w=>{const k=w.toLowerCase();return !seen.has(k)&&seen.add(k)}).join(' ')};
+const rpCap=(h,pl)=>{if(pl==='yt'){const y=ytOf(h.r);return y&&String(y.title||'').trim()?ytTitle(y):ytCap(h.r)}const c=capVariants(h.r.caption,h.g.shopee);return pl==='sv'?svTags(h.r.caption):c[pl]};
 const rpPlOf=i=>+i===YT_I?YT_P:RP_PL.find(z=>z[1]===+i);
 const rpPhone=()=>typeof trPhone==='function'&&trPhone();
 const rpLive=()=>typeof trLive==='function'&&trLive();
@@ -212,6 +215,8 @@ async function rpQueue(){if(rpRun||!rpPhone()||!rpLive())return;rpRun=1;
 function rpMain(r,v,f,pl,i,lbl,x){const ph=rpPhone();
   if(!f)return `<button type="button" class="rpb ${pl} wait" data-act="rowFileMissing">Post ke ${lbl}</button>`;
   if(!f.drive){const st=upState(f);return `<button type="button" class="rpb wait" disabled>${esc(st.pct!=null?'Upload '+st.pct+'%':st.t)}</button>`}
+  /* 7 Dis 2026 (Mira): Shopee Video tak terima helaian kongsi. Tiada ambil video; buka Drive, download, post dalam app Shopee */
+  if(pl==='sv')return `<a class="rpb sv" href="${esc('https://drive.google.com/file/d/'+encodeURIComponent(f.drive)+'/view')}" target="_blank" rel="noopener" data-rpd="${esc(x)}" title="Copy # + buka video di Drive">Drive · Shopee Video</a>`;
   if(!ph)return `<a class="rpb ${pl}" href="${esc('https://drive.google.com/file/d/'+encodeURIComponent(f.drive)+'/view')}" target="_blank" rel="noopener" data-rpd="${esc(x)}" title="Copy caption ${lbl} + buka video">Post ke ${lbl}</a>`;
   if(!rpLive())return `<button type="button" class="rpb wait" disabled>Perlu sambungan Studio</button>`;
   const key='rv|'+f.drive,q=RPV[key]||{};
@@ -225,7 +230,7 @@ function rpBlock(r,v,f){
   const y=null;const pls=rpPls(v.acc);   /* 5 Dis 2026: YT Shorts pindah ke kotak YOUTUBE TODAY */
   return `<div class="rpg">${pls.map(([pl,i,lbl])=>{const x=r.tab+'|'+r.row+'|'+i;const on=i===YT_I?!!y.done:!!r.sched[i];
     const when=i===YT_I&&y.date?`<div class="rpyt">${y.en&&y.en.drive?'English · ':''}${on?'YT Shorts dah dijadualkan':'Schedule dalam YouTube: <b>'+esc(ytWhen(y))+'</b>'}</div>`:'';
-    const cap=`<button type="button" class="rps" data-act="cap" data-x="${r.tab}|${r.row}|${pl}">Copy caption</button>`;
+    const cap=`<button type="button" class="rps" data-act="cap" data-x="${r.tab}|${r.row}|${pl}">${pl==='sv'?'Copy #':'Copy caption'}</button>`;
     if(i!==YT_I&&!on&&!plOk(r,i,v.acc))return `<button type="button" class="rpb ${pl} lock" data-act="plLock" data-x="${sellOf(r,v.acc)}">Post ke ${lbl}</button>${cap}<span></span>`;
     const q=!on&&rpAskFor(x,r)?`<div class="rpask" role="group" aria-label="Dah post ke ${lbl}?"><b>Dah post ke ${lbl}?</b><button type="button" class="rps y" data-act="rpYes" data-x="${esc(x)}">✓ Dah</button><button type="button" class="rps" data-act="rpNo">Belum</button><button type="button" class="rpl" data-act="cap" data-x="${r.tab}|${r.row}|${pl}">Copy caption again</button></div>`:'';
     if(on)return q+`<button type="button" class="rpb ${pl} on" data-act="rpUndo" data-x="${esc(x)}" aria-pressed="true" aria-label="${lbl} dah post. Tekan untuk batal">✓ ${lbl} dah post</button>${cap}<span></span>`+when;
@@ -246,7 +251,7 @@ A.rpGet=async el=>{const key=el.dataset.k;if(RPV[key]&&RPV[key].busy)return;cons
 let rpWarmAt=0;
 function rpWarm(){if(!rpPhone()||!rpLive()||!freshData()||document.hidden||Date.now()-rpWarmAt<6e5)return false;
   let L=[];window.__rm={};try{const sv=sheetView();if(!sv||!sv.gf||!sv.gf.size)return false;const plan=schedPlan(sv.groups||parseSheet()||[]),today=ymd(new Date()),tmr=addDays(today,1);
-    sv.ready.forEach(r=>{const v=plan.get(schKey(r));if(!v||!v.date||v.date>tmr||v.status==='Excluded'||rpPls(v.acc).every(p=>r.sched[p[1]]))return;const f=rowFile(r,sv);if(f&&f.drive)L.push([f,v.date===today?0:v.date<today?1:3])})}
+    sv.ready.forEach(r=>{const v=plan.get(schKey(r));if(!v||!v.date||v.date>tmr||v.status==='Excluded'||rpPls(v.acc).every(p=>p[0]==='sv'||r.sched[p[1]]))return;const f=rowFile(r,sv);if(f&&f.drive)L.push([f,v.date===today?0:v.date<today?1:3])})}
   catch(e){return false}finally{window.__rm=null}
   rpWarmAt=Date.now();L.forEach(([f,rk])=>rpWant('rv|'+f.drive,f,rk));rpQueue();return true}
 (function(){let n=0;const t=setInterval(()=>{if(rpWarm()||++n>30)clearInterval(t)},4000)})();
