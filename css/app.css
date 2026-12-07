@@ -1654,3 +1654,13 @@ button.cp-agenda-label{background:none;border:0;color:inherit;font:inherit;paddi
 
 /* 7 Dis 2026: kad tanpa link Shopee */
 .tpc .btn.shopee.lkadd{background:rgba(255,255,255,.6);border:1px dashed #C9825F}
+/* ---------- Bank Trial (7 Dis 2026, trial.js): kiraan ikut jenis + senarai ---------- */
+.trbg{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin:12px 0}
+.trbt{display:flex;align-items:center;gap:10px;text-align:left;padding:10px 12px;min-height:58px;border-radius:14px;border:1px solid rgba(91,63,196,.18);background:rgba(255,255,255,.5);color:inherit;font:inherit;cursor:pointer}
+.trbt[aria-pressed=true]{background:rgba(222,212,255,.8);border-color:#7B5EC4}
+.trbt:focus-visible{outline:2px solid #7B5EC4;outline-offset:2px}
+.trbt b{font-size:22px;font-variant-numeric:tabular-nums}.trbt span{font-size:12px;font-weight:600;line-height:1.3}.trbt small,.trbr small{display:block;font-size:11px;font-weight:400;color:var(--muted)}
+.trbl{margin-top:8px}.trbr{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid rgba(91,63,196,.14);font-size:13px}.trbr>span:first-child{min-width:0;overflow-wrap:anywhere}
+.trbk{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end;align-content:flex-start;flex:0 0 112px}
+.trbk i{font-style:normal;font-size:10.5px;font-weight:700;padding:3px 7px;border-radius:999px;background:rgba(222,212,255,.9);color:#5B3FC4;white-space:nowrap;height:max-content}
+.trbk i.new{background:#5B3FC4;color:#fff}.trbk i.old{background:rgba(122,78,45,.14);color:#6B4A33}.trbk i.bad{background:#F6D9D3;color:#8A2F1C}

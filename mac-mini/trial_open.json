@@ -1,0 +1,94 @@
+{
+ "tanampokok-2|hook": {
+  "h": "Pokok yang aku tak jaga, lagi subur",
+  "a": 75.38,
+  "b": 79.95,
+  "join": 2.567,
+  "l1": "Pokok yang aku tak jaga",
+  "l2": "lagi SUBUR",
+  "c2": "#fff07a",
+  "t2": 1.45,
+  "shots": [
+   [
+    "/Volumes/PERTAMA/WORK 2026/CLAUDE EDITS/03. VLOG & RUMAH/Tanam Pokok/IMG_4128.MOV",
+    61.0,
+    1.6,
+    0.5,
+    0.1,
+    0.32
+   ],
+   [
+    "/Volumes/PERTAMA/WORK 2026/CLAUDE EDITS/03. VLOG & RUMAH/Tanam Pokok/IMG_4125.MOV",
+    588.2,
+    1.4,
+    0.68,
+    0.1,
+    0.24
+   ],
+   [
+    "/Volumes/PERTAMA/WORK 2026/CLAUDE EDITS/03. VLOG & RUMAH/Tanam Pokok/IMG_4127.MOV",
+    695.4,
+    1.57,
+    0.56,
+    0.26,
+    0.22
+   ]
+  ]
+ },
+ "tanampokok-2|hookb": {
+  "h": "Aku tanam pandan, mesti mati",
+  "a": 17.25,
+  "b": 19.74,
+  "join": 2.567,
+  "l1": "Aku tanam pandan,",
+  "l2": "mesti MATI",
+  "c2": "#ff9fd6",
+  "t2": 0,
+  "shots": [
+   [
+    "/Volumes/PERTAMA/WORK 2026/CLAUDE EDITS/03. VLOG & RUMAH/Tanam Pokok/IMG_4125.MOV",
+    302.7,
+    1.25,
+    0.56,
+    0.3,
+    0.28
+   ],
+   [
+    "/Volumes/PERTAMA/WORK 2026/CLAUDE EDITS/03. VLOG & RUMAH/Tanam Pokok/IMG_4125.MOV",
+    479.0,
+    1.24,
+    0.62,
+    0.28,
+    0.22
+   ]
+  ]
+ },
+ "tanampokok-2|hookc": {
+  "h": "Pokok limau dah besar, tak berbuah?",
+  "a": 55.87,
+  "b": 58.42,
+  "join": 2.567,
+  "l1": "Pokok limau dah besar",
+  "l2": "TAK BERBUAH?",
+  "c2": "#fff07a",
+  "t2": 1.2,
+  "shots": [
+   [
+    "/Volumes/PERTAMA/WORK 2026/CLAUDE EDITS/03. VLOG & RUMAH/Tanam Pokok/IMG_4125.MOV",
+    30.0,
+    1.5,
+    0.6,
+    0.27,
+    0.26
+   ],
+   [
+    "/Volumes/PERTAMA/WORK 2026/CLAUDE EDITS/03. VLOG & RUMAH/Tanam Pokok/IMG_4125.MOV",
+    62.0,
+    1.05,
+    0.6,
+    0.27,
+    0.26
+   ]
+  ]
+ }
+}

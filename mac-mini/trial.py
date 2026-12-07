@@ -197,6 +197,88 @@ def render_hook(src, out, text):
         _enc(src, out, extra_in=["-loop", "1", "-framerate", "30", "-t", "2.3", "-i", png], fc=fc)
 
 
+OPEN = os.path.join(HOME, "trial_open.json")
+WM = os.path.expanduser("~/.claude/assets/watermark-miracikcit.png")
+
+
+# 7 Dis 2026 (Mira: "stop dulu production"): fail ni ada = tiada render / hook trial baru. Sambung = buang fail ni. Trial yang dah post tetap dikemas.
+PAUSE = os.path.join(HOME, "trial_pause")
+
+
+def paused():
+    return os.path.exists(PAUSE)
+
+
+def push_pause(sheet):
+    """Beritahu app (trauto/prod) bila status berhenti / sambung berubah."""
+    p = paused()
+    if NOUP or sheet is None or _run.get("pz") == p:
+        return
+    sheet.call("dset", path="trauto/prod", data={"paused": p, "at": int(time.time() * 1000)})
+    _run["pz"] = p
+
+
+def open_of(eid, k):
+    """Resipi pembukaan baru (7 Dis 2026, Mira lulus): trial_open.json["<id>|<langkah>"]. Tiada = None (cara lama, kabur)."""
+    try:
+        return json.load(open(OPEN)).get("%s|%s" % (eid, k))
+    except Exception:
+        return None
+
+
+def _open_png(text, size, col, y, path):
+    from PIL import Image, ImageDraw, ImageFilter, ImageFont
+    fp = os.path.expanduser("~/.claude/assets/capcut-fonts/Poppins-800.ttf")
+    im = Image.new("RGBA", (1080, 1920), (0, 0, 0, 0))
+    sh = im.copy()
+    a, b = ImageDraw.Draw(im), ImageDraw.Draw(sh)
+    f = ImageFont.truetype(fp, size)
+    while a.textlength(text, font=f) > 820:
+        size -= 2
+        f = ImageFont.truetype(fp, size)
+    x = (1080 - a.textlength(text, font=f)) / 2
+    b.text((x, y + 5), text, font=f, fill=(0, 0, 0, 210), stroke_width=5, stroke_fill=(0, 0, 0, 150))
+    a.text((x, y), text, font=f, fill=col)
+    Image.alpha_composite(sh.filter(ImageFilter.GaussianBlur(9)), im).save(path)
+
+
+def render_open(src, out, r, text):
+    """Pembukaan lama (0..join) DIGANTI: shot bersih dari raw + ayat kuat VO final (a..b) + hook 2 baris, kemudian video asal.
+    r = {h, a, b, join, l1, l2, c2, t2, shots: [[fail, saat, panjang, crop, x, y], ...]}"""
+    l1, l2 = r["l1"], r["l2"]
+    if text != r["h"]:          # Mira tukar teks dalam app: dua perkataan akhir jadi baris besar
+        w = text.split()
+        l1, l2 = " ".join(w[:-2]) or text, " ".join(w[-2:]) if len(w) > 2 else ""
+    a, b, join = r["a"], r["b"], r["join"]
+    D, t2, n = b - a, r.get("t2", 0), len(r["shots"])
+    for s in r["shots"]:
+        if not os.path.exists(s[0]):
+            raise RuntimeError("raw tak dijumpai (sambung PERTAMA): " + s[0])
+    with tempfile.TemporaryDirectory(prefix="trial-") as tmp:
+        p1, p2 = os.path.join(tmp, "1.png"), os.path.join(tmp, "2.png")
+        _open_png(l1, 84, "#ffffff", 240, p1)
+        _open_png(l2 or " ", 150, r.get("c2", "#fff07a"), 335, p2)
+        inp, fc = [], ""
+        for i, (f, t, L, c, x, y) in enumerate(r["shots"], 1):
+            inp += ["-ss", str(t), "-t", "%.3f" % L, "-i", f]
+            fc += (f"[{i}:v]fps=30,crop=iw*{c}:ih*{c}:iw*{x}:ih*{y},scale=1080:1920:flags=lanczos,eq=brightness=0.04:contrast=1.06:saturation=1.3,"
+                   "unsharp=5:5:0.5,scale=w='trunc(1080*(1+0.05*t)/2)*2':h='trunc(1920*(1+0.05*t)/2)*2':eval=frame:flags=bicubic,"
+                   f"crop=1080:1920,setsar=1,format=yuv420p[s{i}];")
+        for q in (p1, p2):
+            inp += ["-loop", "1", "-framerate", "30", "-t", "%.3f" % D, "-i", q]
+        inp += ["-i", WM]
+        fc += "".join(f"[s{i}]" for i in range(1, n + 1)) + f"concat=n={n}:v=1:a=0[o];[{n+3}:v]scale=514:514[w];[o][w]overlay=283:1347[o1];[o1][{n+1}:v]overlay=0:0[o2];"
+        fc += (f"[o2][{n+2}:v]overlay=x=0:y='if(lt(t-{t2},0.16),-40*(1-(t-{t2})/0.16),0)':enable='gte(t,{t2})',trim=0:{D:.3f},setpts=PTS-STARTPTS,format=yuv420p[hv];"
+               f"[0:v]trim=start={join},setpts=PTS-STARTPTS,fps=30,scale=1080:1920,setsar=1,format=yuv420p[mv];[0:a]asplit[p][q];"
+               f"[p]atrim={a}:{b},asetpts=PTS-STARTPTS,afade=t=in:d=0.03,afade=t=out:st={D-0.03:.3f}:d=0.03[ha];"
+               f"[q]atrim=start={join},asetpts=PTS-STARTPTS,afade=t=in:d=0.02[ma];[hv][ha][mv][ma]concat=n=2:v=1:a=1[v][au]")
+        cmd = ["ffmpeg", "-y", "-v", "error", "-i", src, *inp, "-filter_complex", fc, "-map", "[v]", "-map", "[au]", "-c:v", "h264_videotoolbox",
+               "-b:v", "12M", "-maxrate", "16M", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", out]
+        g = subprocess.run(cmd, capture_output=True, text=True)
+        if g.returncode or not os.path.exists(out) or os.path.getsize(out) < 10000:
+            raise RuntimeError("ffmpeg gagal: " + (g.stderr or "")[-300:])
+
+
 _ap = {"t": 0, "v": {}}
 
 
@@ -442,6 +524,8 @@ def work(sheet, W=None):
     os.makedirs(OUT, exist_ok=True)
     for eid in sorted(st, key=lambda k: -st[k]["made"]):   # terbaru dulu, sama macam jadual app
         for k in STEPS:
+            if paused():
+                return
             with _lock:
                 st = load()
                 e = st[eid]
@@ -489,7 +573,12 @@ def work(sheet, W=None):
                 if k == "zoom":
                     render_zoom(src, tmp_out)
                 else:
-                    render_hook(src, tmp_out, hook_of(e, k))
+                    r = open_of(eid, k)
+                    _set(sheet, eid, k, look="baru" if r else None)
+                    if r:
+                        render_open(src, tmp_out, r, hook_of(e, k))
+                    else:
+                        render_hook(src, tmp_out, hook_of(e, k))
                 old = (load()[eid]["steps"].get(k) or {})
                 if old.get("drive") and not NOUP:
                     try:
@@ -554,6 +643,10 @@ def quick(sheet, W):
             except Exception as ex:
                 log("sweep gagal", ex)
             try:
+                push_pause(sheet)
+            except Exception as ex:
+                log("push_pause gagal", ex)
+            try:
                 plan_c(sheet)
             except Exception as ex:
                 log("plan_c gagal", ex)
@@ -577,6 +670,8 @@ def job_trial_hook(inp, sheet, cfg, W):
     eid, h = inp.get("id", ""), str(inp.get("hook", "")).strip()[:90]
     if not h:
         raise RuntimeError("Hook kosong")
+    if paused():
+        raise RuntimeError("Trial production is paused")
     with _lock:
         st = load() or {}
         if eid not in st:
