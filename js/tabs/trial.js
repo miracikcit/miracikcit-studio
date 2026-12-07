@@ -145,27 +145,49 @@ function trDue(){if(!S.trials.length)return [];const today=ymd(new Date());
   return trPlan().filter(o=>o.k!=='feed90'&&o.date<=today&&!o.posted&&!o.skip&&!trFile(o.t,o.k).purged&&trIg(o.t,o.k).st!=='posting')}
 /* 6 Dis (Mira): tracker + loader % — bar isi butang, pusing, MB diambil / jumlah */
 const mb=n=>(n/1e6).toFixed(n<1e7?1:0);
-function ldTxt(q){return '<i class="spin"></i>'+(q.total?'Ambil video '+(q.pct||0)+'% · '+mb(q.got||0)+'/'+mb(q.total)+' MB':'Menyambung ke Drive…')}
+function ldTxt(q){return '<i class="spin"></i>'+(q.total?'Ambil '+(q.pct||0)+'% · '+mb(q.got||0)+'/'+mb(q.total)+' MB':'Menyambung ke Drive…')}
 function ldPaint(sel,key,q){document.querySelectorAll('['+sel+']').forEach(b=>{if(b.getAttribute(sel)===key){b.classList.add('ldbar');b.style.setProperty('--p',(q.pct||0)+'%');b.innerHTML=ldTxt(q)}})}
 function trvPaint(key){ldPaint('data-trvp',key,TRV[key]||{})}
 const trvOf=(key,s)=>{const q=TRV[key];if(q&&q.drive&&q.drive!==s.drive&&!q.busy){delete TRV[key];return {}}return q||{}};
-/* 4 Dis: o = {st, cn, paint} supaya kad posting To Publish (ready.js rpQueue) guna pengambil sama dengan simpanan + Cache sendiri */
-async function trvGet(key,s,o){const ST=(o&&o.st)||TRV,cn=(o&&o.cn)||'trial-vid',paint=(o&&o.paint)||trvPaint;
-  if(ST===TRV?trvOf(key,s).file:ST[key]&&ST[key].file)return;const q=ST[key]=ST[key]||{};if(q.busy)return;q.busy=1;q.err=0;q.pct=0;q.got=0;q.total=0;q.drive=s.drive;paint(key);
-  try{const c=window.caches?await caches.open(cn):null;const u='/trv/'+encodeURIComponent(s.drive);let r=c&&await c.match(u);
-    if(!r){/* 3 Dis: kepingan 10 MB, 4 serentak (satu keping ~8 s melalui Apps Script; berturut-turut = 3 minit untuk 134 MB) */
-      const LEN=10000000;const dec=j=>{const bin=atob(j.b64||'');const a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return a};
-      const one=async st=>{for(let n=0;;n++){try{return await studioChunk(s.drive,st,LEN)}catch(e){if(n>=2)throw e;await new Promise(r=>setTimeout(r,1500))}}};
-      const j0=await one(0);const total=+j0.total||0;if(!total)throw new Error('empty');const parts=[dec(j0)];let got=parts[0].length;
-      const offs=[];for(let st=LEN;st<total;st+=LEN)offs.push(st);let nx=0;
-      q.total=total;const tick=()=>{q.got=got;q.pct=Math.min(99,Math.round(got/total*100));paint(key)};tick();
-      await Promise.all([0,1,2,3].map(async()=>{while(nx<offs.length){const i=nx++;const a=dec(await one(offs[i]));parts[i+1]=a;got+=a.length;tick()}}));
-      if(got!==total)throw new Error('short');
-      const blob=new Blob(parts,{type:'video/mp4'});
-      if(c){try{await c.put(u,new Response(blob,{headers:{'Content-Type':'video/mp4'}}));r=await c.match(u)}catch(e){r=null}}
-      q.file=new File([r?await r.blob():blob],s.file||'trial.mp4',{type:'video/mp4'})}
-    else q.file=new File([await r.blob()],s.file||'trial.mp4',{type:'video/mp4'});
-    q.pct=100}
+/* 7 Dis 2026 (Mira: "kena tunggu giliran, lepas tu lupa"): SATU giliran keping untuk semua video (kad posting, YouTube, trial).
+   Diukur: 59 MB = 28 s (10 MB x 4) lawan 12 s (5 MB x 12). Keutamaan pr: 0 = Mira tekan, 1 = hari ni / lewat, 2 = trial, 3 = esok. Nombor kecil jalan dulu. */
+/* CKTOP: video yang ditekan dapat 8 laluan tambahan, jadi tak tunggu keping video lain habis (Apps Script had 30 serentak) */
+const CKQ=[],CKMAX=12,CKTOP=20,CKLEN=5000000;let ckRun=0;
+function ckPump(){while(CKQ.length){let b=0;for(let i=1;i<CKQ.length;i++)if((CKQ[i].q.pr||0)<(CKQ[b].q.pr||0))b=i;if(ckRun>=(CKQ[b].q.pr?CKMAX:CKTOP))return;const j=CKQ.splice(b,1)[0];ckRun++;
+  Promise.resolve().then(j.fn).then(j.ok,j.no).then(()=>{ckRun--;ckPump()})}}
+const ckAdd=(q,fn)=>new Promise((ok,no)=>{CKQ.push({q,fn,ok,no});ckPump()});
+const trvU=id=>'/trv/'+encodeURIComponent(id);
+/* kunci cache: /trv/<id> = video penuh, /trv/<id>/<mula> = keping (video separuh siap). trvBase = bahagian /trv/<id> */
+const trvBase=u=>new URL(u).pathname.split('/').slice(0,3).join('/');
+/* video yang dah ada penuh dalam phone: terus sedia, tak beratur */
+async function trvHit(key,s,ST,cn){const q=ST[key];if(q&&(q.file||q.busy))return !!q.file;if(!window.caches)return false;
+  try{const r=await(await caches.open(cn)).match(trvU(s.drive));if(!r)return false;const b=await r.blob();if(!b.size||ST[key]&&ST[key].busy)return false;
+    ST[key]={pct:100,drive:s.drive,file:new File([b],s.file||'trial.mp4',{type:'video/mp4'})};return true}catch(e){return false}}
+/* 4 Dis: o = {st, cn, paint, pr} supaya kad posting To Publish (ready.js rpQueue) guna pengambil sama dengan simpanan + Cache sendiri.
+   Setiap keping disimpan sebaik sampai: app ditutup / phone tidur di tengah jalan = sambung dari situ, bukan dari 0. */
+async function trvGet(key,s,o){const ST=(o&&o.st)||TRV,cn=(o&&o.cn)||'trial-vid',paint=(o&&o.paint)||trvPaint,pr=o&&o.pr!=null?o.pr:2;
+  if(ST===TRV)trvOf(key,s);if(ST[key]&&ST[key].busy){ST[key].pr=Math.min(ST[key].pr||0,pr);return}
+  if(ST[key]&&ST[key].file||await trvHit(key,s,ST,cn))return;
+  const q=ST[key]=ST[key]||{};const p0=Math.min(q.pr==null?9:q.pr,pr);if(q.busy||q.file){q.pr=p0;return}Object.assign(q,{busy:1,want:0,err:0,pct:0,got:0,total:0,drive:s.drive,pr:p0});paint(key);
+  try{const c=window.caches?await caches.open(cn).catch(()=>null):null;const u=trvU(s.drive);
+    const dec=j=>{const bin=atob(j.b64||'');const a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return a};
+    const one=(st,len)=>ckAdd(q,async()=>{for(let n=0;;n++){try{return await studioChunk(s.drive,st,len)}catch(e){if(n>=2)throw e;await new Promise(r=>setTimeout(r,1500))}}});
+    const wipe=async()=>{if(c)for(const rq of await c.keys())if(trvBase(rq.url)===u&&new URL(rq.url).pathname!==u)await c.delete(rq)};
+    const run=async total=>{const offs=[];for(let st=0;st<total;st+=CKLEN)offs.push(st);const parts=[];let got=0,bad=0;q.total=total;
+      const tick=()=>{q.got=got;q.pct=Math.min(99,Math.round(got/total*100));paint(key)};tick();
+      await Promise.all(offs.map(async(st,i)=>{const want=Math.min(CKLEN,total-st),ku=u+'/'+st;
+        const h=c&&await c.match(ku).catch(()=>null);if(h&&+h.headers.get('X-Total')===total){const b=await h.blob();if(b.size===want){parts[i]=b;got+=want;tick();return}}
+        if(bad)return;const j=await one(st,CKLEN);if(+j.total!==total){bad=+j.total||-1;return}
+        const a=dec(j);if(a.length!==want)throw new Error('short');parts[i]=a;
+        if(c)try{await c.put(ku,new Response(a,{headers:{'Content-Type':'video/mp4','X-Total':String(total)}}));const r=await c.match(ku);const b=r&&await r.blob();if(b&&b.size===want)parts[i]=b}catch(e){}
+        got+=want;tick()}));
+      return bad?{bad}:{parts}};
+    /* saiz dari Mac mini = semua keping terus jalan; tiada saiz (trial) = tanya dulu dengan 2 bait */
+    let total=+s.size||+(await one(0,2)).total||0;if(!total)throw new Error('empty');
+    let x=await run(total);if(x.bad>0){await wipe();x=await run(total=x.bad)}if(!x.parts)throw new Error('size');
+    const blob=new Blob(x.parts,{type:'video/mp4'});if(blob.size!==total)throw new Error('short');
+    let full=null;if(c){try{await c.put(u,new Response(blob,{headers:{'Content-Type':'video/mp4'}}));const r=await c.match(u);full=r&&await r.blob();if(full&&full.size!==total)full=null}catch(e){full=null}}
+    q.file=new File([full||blob],s.file||'trial.mp4',{type:'video/mp4'});q.pct=100;if(full)await wipe().catch(()=>{})}
   catch(e){q.err=1}
   q.busy=0}
 /* lukis semula hanya bila tab To Publish terbuka dan tiada medan sedang ditaip (jangan ganggu skrin lain) */
@@ -175,11 +197,11 @@ const trStop=o=>/Soft/.test(trBlock(o));
 /* ambil fail semua trial hari ni, satu demi satu; buang simpanan fail yang dah tak perlu */
 const trDueAll=()=>{const today=ymd(new Date());return trDue().concat(trPlan().filter(o=>o.k==='feed90'&&o.date<=today&&!o.posted&&!o.skip))};
 async function trvQueue(){if(trvRun||!trPhone()||!trLive())return;trvRun=1;
-  try{for(let n=0;n<12;n++){const o=trDueAll().find(x=>{const s=trFile(x.t,x.k);const q=trvOf(x.t.id+'|'+x.k,s);return s.st==='ready'&&s.drive&&!q.file&&!q.err&&!trStop(x)});if(!o)break;
+  try{for(let n=0;n<12;n++){const o=trDueAll().find(x=>{const s=trFile(x.t,x.k);const q=trvOf(x.t.id+'|'+x.k,s);return s.st==='ready'&&s.drive&&!q.file&&!q.err&&!q.busy&&!trStop(x)});if(!o)break;
       await trvGet(o.t.id+'|'+o.k,trFile(o.t,o.k));trvShow()}
     const live=new Set(trDueAll().map(o=>o.t.id+'|'+o.k));Object.keys(TRV).forEach(k=>{if(!live.has(k)&&!TRV[k].busy)delete TRV[k]});
     if(window.caches){const keep=new Set(trDueAll().map(o=>'/trv/'+encodeURIComponent(trFile(o.t,o.k).drive||'')));const c=await caches.open('trial-vid');
-      for(const rq of await c.keys()){if(!keep.has(new URL(rq.url).pathname))await c.delete(rq)}}}
+      for(const rq of await c.keys()){if(!keep.has(trvBase(rq.url)))await c.delete(rq)}}}
   catch(e){}trvRun=0}
 /* butang utama satu langkah yang perlu dipost: status fail / ambil video % / Post ke IG / soalan "Dah post?" */
 function trPostBtn(o){const t=o.t,k=o.k,key=t.id+'|'+k;const id=esc(key);const s=trFile(t,k);const q=trvOf(key,s);
@@ -193,7 +215,7 @@ function trPostBtn(o){const t=o.t,k=o.k,key=t.id+'|'+k;const id=esc(key);const s
   if(!trLive())return `<div class="trpb"><span class="pill tpnf">Needs Studio connection</span></div>`;
   if(q.file)return `<div class="trpb"><button type="button" class="btn solid trb trpost" data-act="trIg" data-id="${id}">Post ke IG</button><button type="button" class="btn sm trcap" data-act="trCapAgain" data-id="${id}">Copy caption</button><button type="button" class="btn sm" data-act="trYes" data-id="${id}">✓ Dah post</button>${skip}</div>`;
   if(q.err)return `<div class="trpb"><button type="button" class="btn trpost" data-act="trGet" data-id="${id}">Video failed · Try again</button>${skip}</div>`;
-  return `<div class="trpb"><button type="button" class="btn trpost" disabled data-trvp="${id}"${q.busy?` class="ldbar" style="--p:${q.pct||0}%"`:''}>${q.busy?ldTxt(q):'<i class="spin"></i>Video menunggu giliran'}</button><button type="button" class="btn sm trcap" data-act="trCapAgain" data-id="${id}">Copy caption</button>${skip}</div>`}
+  return `<div class="trpb"><button type="button" class="btn trpost${q.busy?' ldbar':''}" data-act="trNow" data-trvp="${id}"${q.busy?` style="--p:${q.pct||0}%"`:''}>${q.busy?ldTxt(q):'<i class="spin"></i>Ambil dulu'}</button><button type="button" class="btn sm trcap" data-act="trCapAgain" data-id="${id}">Copy caption</button>${skip}</div>`}
 /* Senarai "Trial hari ni" (atas kad Trial): satu kad kecil setiap trial, satu butang */
 function trToday(){const L=trDue();const today=ymd(new Date());const done=trPlan().filter(o=>o.k!=='feed90'&&o.posted&&o.date===today).length;
   if(!L.length)return done?`<p class="tpday" id="trtoday" style="margin-top:14px">Trial hari ni</p><div class="empty">All ${done} trial${done>1?'s':''} posted today ✓</div>`:'';
@@ -312,6 +334,8 @@ A.trIg=async el=>{const key=el.dataset.id;const [id,k]=key.split('|');const t=S.
   try{await sh;await cp;toast(copied?'Caption copied. In IG: Paste, turn on Trial, Schedule':'Tap Copy caption again, then paste in IG')}
   catch(e){await cp;if(e&&e.name==='AbortError'){trAskSet('');toast('Cancelled')}else{trAskSet('');toast('Could not open the share sheet. Try again')}}
   render(true)};
+/* tekan video yang menunggu = ambil SEKARANG, mendahului semua yang lain */
+A.trNow=async el=>{const key=el.dataset.id||el.dataset.trvp;const [id,k]=key.split('|');const t=S.trials.find(x=>x.id===id);if(!t)return;const p=trvGet(key,trFile(t,k),{pr:0});trvPaint(key);await p;trvShow()};
 A.trGet=el=>{const key=el.dataset.id;delete TRV[key];render(true);trvQueue()};
 A.trYes=el=>{const [id,k]=el.dataset.id.split('|');const t=S.trials.find(x=>x.id===id);
   /* acc + baris pertama caption disimpan supaya bacaan views Ahad boleh padankan reel dalam IG */

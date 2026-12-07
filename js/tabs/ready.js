@@ -180,17 +180,24 @@ const rpPlOf=i=>+i===YT_I?YT_P:RP_PL.find(z=>z[1]===+i);
 const rpPhone=()=>typeof trPhone==='function'&&trPhone();
 const rpLive=()=>typeof trLive==='function'&&trLive();
 function rpPaint(key){ldPaint('data-rvp',key,RPV[key]||{});rpQPaint()}
-/* nombor giliran pada butang yang menunggu */
-const rpPos=key=>{const i=RPQ.findIndex(x=>x.key===key);return i<0?'':' · giliran '+(i+1+(Object.values(RPV).some(q=>q.busy)?1:0))};
-function rpQPaint(){document.querySelectorAll('[data-rvq]').forEach(b=>{b.innerHTML='<i class="spin"></i>Video menunggu'+rpPos(b.dataset.rvq)})}
-function rpWant(key,f,front){if(RPQ.some(x=>x.key===key))return;const it={key,drive:f.drive,name:f.name};if(front)RPQ.unshift(it);else RPQ.push(it)}
+/* butang yang menunggu: nombor giliran, dan boleh DITEKAN untuk diambil dulu (7 Dis 2026) */
+const rpPos=key=>{const i=RPQ.findIndex(x=>x.key===key);return i<0?'':' · no. '+(i+1+(Object.values(RPV).some(q=>q.busy)?1:0))};
+const rpWaitT=key=>'<i class="spin"></i>Ambil dulu'+rpPos(key);
+function rpQPaint(){document.querySelectorAll('[data-rvq]').forEach(b=>{const q=RPV[b.dataset.rvq];if(!(q&&q.busy))b.innerHTML=rpWaitT(b.dataset.rvq)})}
+const rpWaitBtn=(key,f)=>`<button type="button" class="rpb wait" data-act="rpGet" data-k="${esc(key)}" data-d="${esc(f.drive)}" data-n="${esc(f.name)}" data-z="${+f.size||0}" data-rvp="${esc(key)}" data-rvq="${esc(key)}">${rpWaitT(key)}</button>`;
+/* rk: 0 = hari ni, 1 = lewat / YouTube, 3 = esok. Giliran disusun ikut rk */
+function rpWant(key,f,rk){rk=rk==null?1:rk;const q=RPV[key];if(q&&(q.file||q.busy||q.want))return;const h=RPQ.find(x=>x.key===key);if(h){if(rk>=h.rk)return;h.rk=rk}else RPQ.push({key,drive:f.drive,name:f.name,size:f.size,rk});RPQ.sort((a,b)=>a.rk-b.rk)}
+const rpGetIt=(it,pr)=>trvGet(it.key,{drive:it.drive,file:it.name,size:it.size},{st:RPV,cn:'ready-vid',paint:rpPaint,pr});
 async function rpQueue(){if(rpRun||!rpPhone()||!rpLive())return;rpRun=1;
-  try{for(let n=0;n<12&&RPQ.length;n++){const it=RPQ.shift();const q=RPV[it.key]||{};if(q.file||q.busy)continue;
-      await trvGet(it.key,{drive:it.drive,file:it.name},{st:RPV,cn:'ready-vid',paint:rpPaint});trvShow()}
+  try{/* yang dah ada dalam phone: semua terus sedia, jangan beratur di belakang muat turun */
+    let hit=0;for(const it of RPQ.slice())if(await trvHit(it.key,{drive:it.drive,file:it.name},RPV,'ready-vid')){const i=RPQ.indexOf(it);if(i>=0)RPQ.splice(i,1);hit=1}
+    if(hit)trvShow();
+    for(let n=0;n<12&&RPQ.length;n++){const it=RPQ.shift();const q=RPV[it.key]||{};if(q.file||q.busy)continue;
+      await rpGetIt(it,it.rk>2?3:1);trvShow()}
     /* buang simpanan video yang dah tiada dalam 00. SIAP POST (Settled = Drive dibuang) */
-    const sv=sheetView();if(sv&&sv.gf&&window.caches){const keep=new Set([...sv.gf.values()].flat().filter(f=>f.drive).map(f=>f.drive).concat((S.ytplan||[]).filter(y=>!y.done&&!y.skip).map(y=>y.en&&y.en.drive&&!y.ms?y.en.drive:'').filter(Boolean)).map(d=>'/trv/'+encodeURIComponent(d)));
+    const sv=sheetView();if(sv&&sv.gf&&sv.gf.size&&freshData()&&window.caches){const keep=new Set([...sv.gf.values()].flat().filter(f=>f.drive).map(f=>f.drive).concat((S.ytplan||[]).filter(y=>!y.done&&!y.skip).map(y=>y.en&&y.en.drive&&!y.ms?y.en.drive:'').filter(Boolean)).map(d=>'/trv/'+encodeURIComponent(d)));
       Object.keys(RPV).forEach(k=>{if(!RPV[k].busy&&!keep.has('/trv/'+encodeURIComponent(k.slice(3))))delete RPV[k]});
-      const c=await caches.open('ready-vid');for(const rq of await c.keys()){if(!keep.has(new URL(rq.url).pathname))await c.delete(rq)}}}
+      const c=await caches.open('ready-vid');for(const rq of await c.keys()){if(keep.size&&!keep.has(trvBase(rq.url)))await c.delete(rq)}}}
   catch(e){}rpRun=0;if(RPQ.length)setTimeout(rpQueue,0)}
 /* butang utama satu platform */
 function rpMain(r,v,f,pl,i,lbl,x){const ph=rpPhone();
@@ -200,11 +207,11 @@ function rpMain(r,v,f,pl,i,lbl,x){const ph=rpPhone();
   if(!rpLive())return `<button type="button" class="rpb wait" disabled>Perlu sambungan Studio</button>`;
   const key='rv|'+f.drive,q=RPV[key]||{};
   if(q.file)return `<button type="button" class="rpb ${pl}" data-act="rpPost" data-x="${esc(x)}" data-k="${esc(key)}">Post ke ${lbl}</button>`;
-  if(q.busy)return `<button type="button" class="rpb wait ldbar" style="--p:${q.pct||0}%" disabled data-rvp="${esc(key)}">${ldTxt(q)}</button>`;
-  if(RPQ.some(x=>x.key===key))return `<button type="button" class="rpb wait" disabled data-rvp="${esc(key)}" data-rvq="${esc(key)}"><i class="spin"></i>Video menunggu${rpPos(key)}</button>`;
-  if(q.err)return `<button type="button" class="rpb wait" data-act="rpGet" data-k="${esc(key)}" data-d="${esc(f.drive)}" data-n="${esc(f.name)}">Video gagal · Cuba lagi</button>`;
-  const today=ymd(new Date());if(v.date&&v.date<=today&&v.status!=='Excluded'){rpWant(key,f);setTimeout(rpQueue,0);return `<button type="button" class="rpb wait" disabled data-rvp="${esc(key)}" data-rvq="${esc(key)}"><i class="spin"></i>Video menunggu${rpPos(key)}</button>`}
-  return `<button type="button" class="rpb wait" data-act="rpGet" data-k="${esc(key)}" data-d="${esc(f.drive)}" data-n="${esc(f.name)}">Ambil video · ${lbl}</button>`}
+  if(q.busy||q.want)return `<button type="button" class="rpb wait ldbar" style="--p:${q.pct||0}%" disabled data-rvp="${esc(key)}">${ldTxt(q)}</button>`;
+  if(RPQ.some(x=>x.key===key))return rpWaitBtn(key,f);
+  if(q.err)return `<button type="button" class="rpb wait" data-act="rpGet" data-k="${esc(key)}" data-d="${esc(f.drive)}" data-n="${esc(f.name)}" data-z="${+f.size||0}">Video gagal · Cuba lagi</button>`;
+  const today=ymd(new Date());if(v.date&&v.date<=today&&v.status!=='Excluded'){rpWant(key,f,v.date===today?0:1);setTimeout(rpQueue,0);return rpWaitBtn(key,f)}
+  return `<button type="button" class="rpb wait" data-act="rpGet" data-k="${esc(key)}" data-d="${esc(f.drive)}" data-n="${esc(f.name)}" data-z="${+f.size||0}">Ambil video · ${lbl}</button>`}
 function rpBlock(r,v,f){
   const y=null;const pls=rpPls(v.acc);   /* 5 Dis 2026: YT Shorts pindah ke kotak YOUTUBE TODAY */
   return `<div class="rpg">${pls.map(([pl,i,lbl])=>{const x=r.tab+'|'+r.row+'|'+i;const on=i===YT_I?!!y.done:!!r.sched[i];
@@ -223,7 +230,20 @@ A.rpPost=async el=>{const x=el.dataset.x,q=RPV[el.dataset.k];if(!q||!q.file){ren
   try{await sh;await cp;toast(copied?'Caption '+p[2]+' dicopy. Dalam '+p[2]+': Paste':'Tekan Copy caption, kemudian paste')}
   catch(e){await cp;rpAskSet('');toast(e&&e.name==='AbortError'?'Dibatalkan':'Tak dapat buka helaian kongsi. Cuba lagi')}
   render(true)};
-A.rpGet=el=>{const key=el.dataset.k;delete RPV[key];rpWant(key,{drive:el.dataset.d,name:el.dataset.n},1);render(true);rpQueue()};
+A.rpGet=async el=>{const key=el.dataset.k;if(RPV[key]&&RPV[key].busy)return;const it={key,drive:el.dataset.d,name:el.dataset.n,size:+el.dataset.z||0};const i=RPQ.findIndex(x=>x.key===key);if(i>=0)RPQ.splice(i,1);
+  if(!(RPV[key]&&RPV[key].file))RPV[key]={want:1,pr:0};const p=rpGetIt(it,0);render(true);await p;trvShow();if(RPV[key]&&RPV[key].file)toast('Video sedia. Tekan Post')};
+/* 7 Dis 2026: siapkan video SEBELUM Mira buka To Publish. Bila Studio dibuka (mana-mana tab) atau dibuka semula: hari ni dulu, lewat, kemudian esok.
+   iPhone tak benarkan muat turun masa app ditutup, sebab tu esok diambil awal. */
+let rpWarmAt=0;
+function rpWarm(){if(!rpPhone()||!rpLive()||!freshData()||document.hidden||Date.now()-rpWarmAt<6e5)return false;
+  let L=[];window.__rm={};try{const sv=sheetView();if(!sv||!sv.gf||!sv.gf.size)return false;const plan=schedPlan(sv.groups||parseSheet()||[]),today=ymd(new Date()),tmr=addDays(today,1);
+    sv.ready.forEach(r=>{const v=plan.get(schKey(r));if(!v||!v.date||v.date>tmr||v.status==='Excluded'||rpPls(v.acc).every(p=>r.sched[p[1]]))return;const f=rowFile(r,sv);if(f&&f.drive)L.push([f,v.date===today?0:v.date<today?1:3])})}
+  catch(e){return false}finally{window.__rm=null}
+  rpWarmAt=Date.now();L.forEach(([f,rk])=>rpWant('rv|'+f.drive,f,rk));rpQueue();return true}
+(function(){let n=0;const t=setInterval(()=>{if(rpWarm()||++n>30)clearInterval(t)},4000)})();
+/* balik ke Studio: video yang terputus masa phone tidur disambung sendiri */
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;let e=0;[RPV,typeof TRV==='object'?TRV:{}].forEach(S0=>Object.keys(S0).forEach(k=>{if(S0[k].err&&!S0[k].busy){delete S0[k];e=1}}));
+  if(e){rpWarmAt=0;trvShow()}setTimeout(rpWarm,1500)});
 const rpTick=(tab,row,i)=>A.tick({dataset:{x:tab+'|'+row+'|sched|'+i}});
 const ytSet=(r,on)=>{const sv=sheetView();const f=sv&&rowFile(r,sv);const y=ytDoc(f);if(!y)return;save('ytplan',Object.assign({},y,{done:on,doneAt:on?Date.now():0}));
   if(on&&typeof ytSettle==='function')ytSettle(r)};
