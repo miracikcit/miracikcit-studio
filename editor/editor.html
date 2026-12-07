@@ -2100,8 +2100,8 @@ body > .fbpill { position: fixed; right: 10px; top: 10px; z-index: 60; padding: 
 .track.tsum, #labels [title="Ringkasan"] { display: none; }
 .tsum u { position: absolute; height: 4px; border-radius: 2px; } .tsum .h { background: #cdb4f2; } .tsum .z { background: #9cc9ff; } .tsum .e { background: #dedcf6; } .tsum .b { background: #5b6cff; } .tsum .s { background: var(--mint); }
 </style>
-<link rel="stylesheet" href="../../ed-capcut.css?v=3e2a779fea">
-<link rel="stylesheet" href="../../../fonts/own.css?v=3e2a779fea">
+<link rel="stylesheet" href="../../ed-capcut.css?v=7ee793046e">
+<link rel="stylesheet" href="../../../fonts/own.css?v=7ee793046e">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="i-fback" viewBox="0 0 24 24"><path d="M15 6L7 12l8 6z" fill="currentColor"/><path d="M18 5v14"/></symbol>
@@ -2221,9 +2221,9 @@ body > .fbpill { position: fixed; right: 10px; top: 10px; z-index: 60; padding: 
 <audio id="vo" preload="metadata"></audio>
 <audio id="bgm" loop preload="none"></audio>
 
-<script src="../../../js/config.js?v=3e2a779fea"></script>
-<script src="../../../js/runtime.js?v=3e2a779fea"></script>
-<script src="../../ed-boot.js?v=3e2a779fea"></script>
+<script src="../../../js/config.js?v=7ee793046e"></script>
+<script src="../../../js/runtime.js?v=7ee793046e"></script>
+<script src="../../ed-boot.js?v=7ee793046e"></script>
 <script>
 const T0 = performance.now(), DIAG = { id: Date.now().toString(36), ua: navigator.userAgent.slice(0, 120), w: innerWidth, marks: {}, long: [], taps: [] };
 const mark = n => { DIAG.marks[n] = Math.round(performance.now() - T0); };
@@ -3234,8 +3234,8 @@ function clipAdj(c) {
   const len = c.out - c.in, max = c.srcMax - c.srcMin, room = max - len;
   setTimeout(paintSlip, 0);   /* p93 */
   return `<div class="cadj" id="clipAdj">
-    <div class="cadjr"><span class="lab cnm">${esc(c.name || "Klip")}</span><span class="ttstep"><button data-clen="-0.5" aria-label="Pendekkan 0.5 saat"${len <= .35 ? " disabled" : ""}>−</button><b id="cUse">${cLen(c).toFixed(1)} s</b><button data-clen="0.5" aria-label="Panjangkan 0.5 saat"${room <= .05 ? " disabled" : ""}>+</button></span><button class="chip" data-clen="max"${room <= .05 ? " disabled" : ""}>Penuh ${(max / (c.sp || 1)).toFixed(1)} s</button></div>
-    ${room > .15 ? `<div class="cslip" id="cslip"><canvas id="slipCv" height="58"></canvas><i class="l"></i><i class="r"></i><s id="slipW"><span>‹ geser ›</span></s><input id="slip" type="range" min="0" max="${room.toFixed(2)}" step="0.01" value="${(c.in - c.srcMin).toFixed(2)}" aria-label="Pilih bahagian footage"></div>` : ""}</div>`;
+    <div class="cadjr"><span class="lab cnm">${esc(c.name || "Klip")}</span><span class="ttstep"><button data-clen="-0.5" aria-label="Pendekkan 0.5 saat"${len <= .35 ? " disabled" : ""}>−</button><b id="cUse">${cLen(c).toFixed(1)} s</b><button data-clen="0.5" aria-label="Panjangkan 0.5 saat"${room <= .05 ? " disabled" : ""}>+</button></span><button class="chip" data-clen="max" aria-pressed="${room <= .05}">${room <= .05 ? "✓ " : ""}Penuh ${(max / (c.sp || 1)).toFixed(1)} s</button></div>
+    ${max > .2 ? `<div class="cslip" id="cslip"><canvas id="slipCv" height="58"></canvas><i class="l"></i><i class="r"></i><s id="slipW"><span>${room > .15 ? "‹ geser ›" : "semua dipakai"}</span></s><input id="slip" type="range" min="0" max="${Math.max(0, room).toFixed(2)}" step="0.01" value="${(c.in - c.srcMin).toFixed(2)}"${room > .15 ? "" : " disabled"} aria-label="Pilih bahagian footage"></div>` : ""}</div>`;
 }
 /* p93: jalur gambar = SELURUH footage klip (gambar kecil timeline yang dah ada, tiada video dimuat). Kotak teal = bahagian yang keluar. */
 function slipWin() {
@@ -3250,11 +3250,11 @@ function paintSlip() {
   const W = Math.round(cv.clientWidth); if (!W) return; cv.width = W;
   const g = cv.getContext("2d"), n = Math.max(1, Math.round(W / 33)), w = W / n;
   for (let k = 0; k < n; k++) { const t = c.srcMin + (k + .5) / n * (c.srcMax - c.srcMin);
-    g.drawImage(tileI(Math.max(0, Math.min(D.stripN * stripF() - 1, Math.floor(proxyT(c, t) * stripF())))), k * w, 0, w + .5, 58); }
+    g.drawImage(tileI(Math.max(Math.ceil(proxyT(c, c.srcMin) * stripF() + .1), Math.min(D.stripN * stripF() - 1, Math.floor(proxyT(c, t) * stripF())))), k * w, 0, w + .5, 58); }
 }
 /* Geser di mana-mana atas jalur: kotak ikut jari (bukan lompat). Nilai dihantar melalui #slip supaya undo, pin effect dan simpanan sama macam dulu. */
-let slipDr = null;
-document.addEventListener("pointerdown", e => { const b = e.target.closest && e.target.closest("#cslip"); if (!b) return; const r = $("slip");
+let slipDr = null; const fullOld = {};   /* p94: panjang sebelum Penuh */
+document.addEventListener("pointerdown", e => { const b = e.target.closest && e.target.closest("#cslip"); if (!b) return; const r = $("slip"); if (r.disabled) return;
   e.preventDefault(); slipDr = { id: e.pointerId, x: e.clientX, v: +r.value, k: (S.clips[sel].srcMax - S.clips[sel].srcMin) / b.clientWidth, mv: 0 }; try { b.setPointerCapture(e.pointerId); } catch (x) {} });
 document.addEventListener("pointermove", e => { const d = slipDr, r = $("slip"); if (!d || !r || e.pointerId !== d.id) return; const dx = e.clientX - d.x; if (!d.mv && Math.abs(dx) < 3) return; d.mv = 1;
   r.value = d.v + dx * d.k; r.dispatchEvent(new Event("input", { bubbles: true })); });
@@ -6782,10 +6782,15 @@ document.addEventListener("click", e => {
   if (d.ttz) { const x = ttOf(+d.tti); if (!x) return; snapshot(); x.hz = { ...(x.hz || {}), [d.ttz]: Math.max(40, Math.min(220, ((x.hz || {})[d.ttz] || 100) + +d.ttzd)) }; x.tn = ttTn(x); touched(); ttShow(x); drawStickers(); return drawPanel(); }
   if (d.clash) return clashDo(d.clash);   /* p73 */
   if (d.tttab) { ttTab = d.tttab; ttOpen = ""; return drawPanel(); }   /* p70 */
-  if (d.clen) { const c = S.clips[sel]; if (!c) return; if (playing) stop(); snapshot();   /* p72 */
+  if (d.clen) { const c = S.clips[sel]; if (!c) return; if (playing) stop();
+    if (d.clen === "max") { const o = fullOld[c.id], full = c.srcMax - c.srcMin - (c.out - c.in) <= .05;   /* p94 */
+      if (full) { if (!o || o.file !== c.file || o.in < c.srcMin || o.out > c.srcMax) return toast(`Footage klip ni ${cLen(c).toFixed(1)} s sahaja, semua dah dipakai`);
+        snapshot(); c.in = o.in; c.out = o.out; delete fullOld[c.id]; touched(); draw(); seek(startOf(sel) + .08); return toast(`Balik ke ${cLen(c).toFixed(1)} s`); }
+      fullOld[c.id] = { file: c.file, in: c.in, out: c.out }; setTimeout(() => toast(`Klip penuh, ${cLen(c).toFixed(1)} s`), 0); }
+    snapshot();   /* p72 */
     const max = c.srcMax - c.srcMin, len = c.out - c.in, nl = d.clen === "max" ? max : Math.max(.3, Math.min(max, len + +d.clen * (c.sp || 1)));
     let a = c.in; if (a + nl > c.srcMax) a = c.srcMax - nl; c.in = +Math.max(c.srcMin, a).toFixed(3); c.out = +Math.min(c.srcMax, c.in + nl).toFixed(3);
-    touched(); draw(); return seek(startOf(sel) + .02); }
+    touched(); draw(); return seek(startOf(sel) + .08); }
   if (d.slamhk !== undefined) { const y0 = S.stickers[stSel], y = y0 && y0.k === "e-slam" ? y0 : slamT(); if (!slamToHook(y, d.slamhk)) toast(hookFx() ? "Video ni dah ada Tajuk" : "Tiada tajuk untuk dipindah"); return; }   /* p71 */
   if (d.tttidy) { const x = ttOf(+d.tttidy); if (!x) return; snapshot(); const ok = ttTidy(x, false); touched(); drawPanel(); return toast(ok ? "Baris dikemas" : "Baris dah kemas"); }
   if (d.ttopen) { ttOpen = ttOpen === d.ttopen ? "" : d.ttopen; if (d.ttopen.startsWith("col:")) ttLine = d.ttopen.slice(4); return drawPanel(); }
@@ -6912,11 +6917,11 @@ document.addEventListener("input", e => {
 document.addEventListener("dblclick", e => { const el = e.target; if (!el.dataset || !el.dataset.gr) return; el.value = 0; el.dispatchEvent(new Event("input", { bubbles: true })); });
 /* p55 (30 Nov 2026, Mira lulus lakaran D): geser bahagian klip. Footage betul tapi bahagian salah: slider anjak in / out serentak dalam footage yang ada, panjang klip dan semua di timeline tak berubah. */
 let slipOn = false, slip0 = null;
-document.addEventListener("change", e => { if (e.target.id !== "slip") return; slipOn = false; { const c = S.clips[sel]; if (slip0 && c && c.id === slip0.id) pinMove(slip0, c); slip0 = null; } touched(); seek(startOf(sel) + .02); drawTimeline(); });
+document.addEventListener("change", e => { if (e.target.id !== "slip") return; slipOn = false; { const c = S.clips[sel]; if (slip0 && c && c.id === slip0.id) pinMove(slip0, c); slip0 = null; } touched(); seek(startOf(sel) + .08); drawTimeline(); });
 document.addEventListener("input", e => {
   if (e.target.id === "slip") { const c = S.clips[sel]; if (!c) return; if (playing) stop(); if (!slipOn) { slipOn = true; snapshot(); slip0 = { id: c.id, file: c.file, in: c.in, out: c.out }; }
     const len = c.out - c.in, a = Math.max(c.srcMin, Math.min(c.srcMax - len, c.srcMin + +e.target.value)); c.in = +a.toFixed(3); c.out = +(a + len).toFixed(3);
-    slipWin(); pos = startOf(sel) + .02; lastPos = pos; curIdx = sel; vSeek(proxyT(c, c.in + .02)); drawHead();
+    slipWin(); pos = startOf(sel) + .08; lastPos = pos; curIdx = sel; vSeek(proxyT(c, c.in + .08 * (c.sp || 1))); drawHead();
     const cv = document.querySelector(`canvas[data-cv="${sel}"]`); if (cv) paintClip(cv, c); return; }
   if (e.target.dataset && e.target.dataset.ttf) return ttInput(e.target);   /* p22 */
   if (e.target.id === "srcTo") { S.final.srcTo = e.target.value; touched(); return drawPanel(); }   /* p23 */
