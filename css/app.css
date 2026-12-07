@@ -276,6 +276,8 @@ audio{width:100%;margin-top:8px}
 .tokn{display:inline-flex;align-items:center;gap:3px;font-size:9.5px;line-height:1;color:var(--muted);white-space:nowrap;vertical-align:middle;letter-spacing:0}
 .tokn svg{width:11px;height:11px;transform:rotate(-90deg)}.tokn circle{fill:none;stroke:rgba(46,39,35,.15);stroke-width:2.4}.tokn circle.a{stroke:var(--tc);stroke-linecap:round}
 .tokn.free circle{stroke:var(--ok);opacity:.55}
+.pvlv{display:inline-flex;align-items:center;gap:3px;font-size:12px;color:var(--muted);white-space:nowrap;--lc:#4E8A5B}.pvlv.medium{--lc:#C98A1B}.pvlv.high{--lc:#C4503C}
+.pvlv i{width:5px;height:12px;border-radius:2px;background:rgba(46,39,35,.15)}.pvlv i:nth-child(3){margin-right:3px}.pvlv i:first-child,.pvlv.medium i:nth-child(2),.pvlv.high i{background:var(--lc)}
 .toknote{display:block;margin-top:4px}
 /* 2026-11-23 senarai ringkas (Shoot Creative, Published Creative) */
 .clist{display:flex;flex-direction:column;gap:6px}

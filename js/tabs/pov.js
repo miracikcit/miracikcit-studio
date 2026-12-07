@@ -1,6 +1,8 @@
 /* ---------- POV (7 Dis 2026, Mira lulus lakaran https://claude.ai/artifact/VPWeKwF1x3RJt5QQy7rms4; kad Home di bawah YouTube, bukan atas) ----------
    Klip POV mingguan: koleksi `pov`, st idea → giliran → buat → semak → siap | buang. TIADA Editor.
    Job: pov_go (sesi Claude, Opus M) dan pov_ok (final ke 00. SIAP POST + Sheet NON PRODUCT, 0 token). Enjin: mac-mini/pov.py; jadual mingguan = quick(). */
+/* Mira 7 Dis: guna Low / Medium / High, bukan angka token atau kos */
+const pvLv=(l,n)=>`<span class="pvlv ${l.toLowerCase()}" title="${n}"><i></i><i></i><i></i>Guna Claude: ${l}</span>`;
 const pvBy=(...s)=>(S.pov||[]).filter(d=>s.includes(d.st));
 const pvWait=()=>pvBy('semak').length+pvBy('idea').length;
 const pvView=d=>'https://drive.google.com/file/d/'+encodeURIComponent(d.drive)+'/view';
@@ -12,11 +14,11 @@ function pvCard(d){const x=esc(d.id),e=ui.pvE||{},jk='pov:'+d.id;let b='';
   const top=`<h3>${esc(d.t)}</h3><div class="meta">Footage: ${esc(d.f)}</div>`;
   const b1=(a,l,c)=>`<button class="btn ${c||''}" data-act="${a}" data-id="${x}">${l}</button>`;
   if(d.st==='idea')b=e.id===d.id?pvEd(d,'Ayat atas video',d.t,'','pvSave','Simpan'):top+(d.q?`<p class="pvq">${esc(d.q)}</p>`:'')+`<div class="btns pvb">${b1('pvOk','Lulus','solid')}${b1('pvE','Ubah')}${b1('pvDel','Buang')}</div>`;
-  else if(d.st==='giliran')b=top+`<div class="meta">Menunggu giliran minggu dia</div>${pvSong(d)}<div class="btns pvb">${jbOf(jk)?jbBtn(jk,'Buka sesi')+jbWait(jk):b1('pvNow','Buat sekarang')+b1('pvBack','Tarik balik')+tok(90000,'Claude pilih klip dan render final','Opus M')}</div>`;
+  else if(d.st==='giliran')b=top+`<div class="meta">Menunggu giliran minggu dia</div>${pvSong(d)}<div class="btns pvb">${jbOf(jk)?jbBtn(jk,'Buka sesi')+jbWait(jk):b1('pvNow','Buat sekarang')+b1('pvBack','Tarik balik')+pvLv('High','Claude pilih klip dan render final')}</div>`;
   else if(d.st==='buat'){const old=Date.now()-(d.updated||0)>45*60000;
     b=top+`<div class="meta">${d.note?'Claude baiki: '+esc(d.note)+' · ':''}${esc(d.status||'Claude sedang buat')} · ${+d.pct||0}%</div><div class="pvbar"><i style="width:${Math.max(2,Math.min(100,+d.pct||0))}%"></i></div>${old?'<p class="pvq">Tiada berita lebih 45 minit. Buka chat, atau buka sesi semula.</p>':''}<div class="btns pvb">${d.chat?`<a class="btn sm" href="${esc(d.chat)}" target="_blank" rel="noopener">Buka chat Claude</a>`:''}${old&&!jbOf(jk)?b1('pvNow','Buka sesi semula'):jbBtn(jk,'Buka sesi')}</div>`}
   else if(d.st==='semak')b=`<div class="pvv">${pvTh(d)}<div>${top}${d.drive?`<a class="btn sm pvplay" href="${esc(pvView(d))}" target="_blank" rel="noopener">Tengok video</a>`:''}</div></div>`
-    +(e.fix===d.id?pvEd(d,'Apa nak dibaiki?',(ui.pvN||{})[d.id]||'','Contoh: tukar klip kedua, teks turun sikit','pvSend','Hantar ke Claude',tok(50000,'Claude baiki dan render semula','Opus M'))
+    +(e.fix===d.id?pvEd(d,'Apa nak dibaiki?',(ui.pvN||{})[d.id]||'','Contoh: tukar klip kedua, teks turun sikit','pvSend','Hantar ke Claude',pvLv('Medium','Claude baiki dan render semula'))
       :`${pvSong(d)}<div class="btns pvb">${jbOf(jk)?jbBtn(jk,'Hantar')+jbWait(jk):b1('pvPass','Lulus, hantar ke To Publish','solid')+b1('pvFix','Minta baiki')}</div>`);
   else if(d.st==='siap')b=top+(d.song?pvSong(d):'')+`<div class="meta">${esc(d.final||'')} · pilih lagu trending masa post</div>`;
   const er=jbErr(jk);
@@ -28,7 +30,7 @@ V.pov=()=>{const s=pvBy('semak'),i=pvBy('idea').sort((a,b)=>(a.created||0)-(b.cr
   return head('Satu klip seminggu')+`<div class="pvst">${[['semak','Semak',s],['idea','Idea',i],['buat','Dibuat',b],['siap','Siap',z]].map(([k,l,a])=>`<button type="button" class="${a.length&&(k==='semak'||k==='idea')?'on':''}" data-act="pvJump" data-id="${k}"><b>${a.length}</b>${l}</button>`).join('')}</div>`
     +g('semak','Semak hasil akhir','Tunggu kau',s,'Tiada video menunggu.')
     +g('idea','Idea','Ubah, lulus atau buang',i,'Semua idea dah disemak.')
-    +`<div class="btns pvb">${jbOf(nj)?jbBtn(nj,'Buka sesi')+jbWait(nj):`<button class="btn sm" data-act="pvNew">Cadang idea baru</button>${tok(30000,'Claude semak Insight dan footage','Opus M')}`}${jbErr(nj)?`<span class="pvq">${esc(jbErr(nj).m)}</span>`:''}</div>`
+    +`<div class="btns pvb">${jbOf(nj)?jbBtn(nj,'Buka sesi')+jbWait(nj):`<button class="btn sm" data-act="pvNew">Cadang idea baru</button>${pvLv('Low','Claude semak Insight dan footage')}`}${jbErr(nj)?`<span class="pvq">${esc(jbErr(nj).m)}</span>`:''}</div>`
     +g('buat','Dibuat Claude','Setiap Isnin, satu idea yang kau lulus',b,'Lulus satu idea untuk mula.')
     +g('siap','Siap','Dalam To Publish',z,'Belum ada.')
     +(del.length?`<details class="pvdel"><summary>Idea dibuang · ${del.length}</summary>${del.map(d=>`<div class="pvdr"><span>${esc(d.t)}</span><button class="btn sm" data-act="pvBack" data-id="${esc(d.id)}">Pulih</button></div>`).join('')}</details>`:'')};
