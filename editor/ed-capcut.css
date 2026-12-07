@@ -639,3 +639,15 @@ html.pwa .ccrun { display: block; margin-top: 4px; padding: 5px 4px 6px; border-
 html.pwa .ccrun[hidden] { display: none; }
 html.pwa .ccrun i { display: block; height: 3px; margin-top: 4px; border-radius: 2px; background: rgba(255,255,255,.15); overflow: hidden; }
 html.pwa .ccrun i b { display: block; height: 100%; background: #58c7d6; }
+
+/* ===== p93 (7 Dis 2026, Mira lulus lakaran): baris timeline tab Cut boleh tutup / buka; baris kosong disorok; baris lebih nipis ===== */
+html.pwa #inner .track.mt, html.pwa #labels > span.mt { display: none !important; }
+html.pwa #inner .track { height: 24px; } html.pwa #labels > span:not(.lv) { height: 24px; }
+html.pwa.edfold #inner .track:not(#sumTrack):not(#voTrack), html.pwa.edfold #labels > span:not([title="Ringkasan"]):not([title="VO"]) { display: none !important; }
+html.pwa.edfold #inner .track.tsum { display: block; cursor: pointer; } html.pwa.edfold #labels > span[title="Ringkasan"] { display: flex; }
+html.pwa .edfoldb { position: absolute; left: 4px; top: 0; z-index: 9; width: 40px; height: 28px; padding: 0; border: 0; background: none; color: #8bdbe8; display: grid; place-items: center; cursor: pointer; }
+html.pwa .edfoldb svg { width: 28px; height: 22px; padding: 3px; box-sizing: border-box; border-radius: 8px; background: rgba(88,199,214,.18); fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+html.pwa:not(.edfold) .edfoldb svg { transform: rotate(180deg); }
+html.pwa.edsheet .edfoldb { display: none; }
+html.pwa #panel .cadj { padding: 12px; border: 1px solid var(--line); border-radius: 16px; background: var(--glass); }
+html.pwa #edph::before { content: none; }   /* satu kepala playhead sahaja (di pembaris) */

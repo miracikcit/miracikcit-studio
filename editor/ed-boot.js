@@ -757,6 +757,15 @@
     const inn = $('inner'); if (inn) new MutationObserver(() => { const j = curTab() === 'Potong' && (G('jnSel') > 0 || !!G('spOpen') || !!G('!!brSel()')); if (curTab() === 'Potong' && H.classList.contains('edsheet') !== j) sync(); else { rows(); pinVideo(); } }).observe(inn, { childList: true });
     const ed = document.querySelector('.ed'), pnl = $('panel');
     if (ed && pnl && !$('edlow')) { const low = document.createElement('div'); low.id = 'edlow'; low.className = 'edlow'; ed.parentNode.insertBefore(low, ed); low.append(ed, pnl); }
+    /* p93 (7 Dis 2026, Mira lulus lakaran): tutup / buka baris timeline tab Cut. Lalai tutup; pilihan diingat dalam device. */
+    const rbx = document.querySelector('.rbar');
+    if (rbx && !$('edFold')) {
+      rbx.insertAdjacentHTML('beforeend', '<button class="edfoldb" id="edFold" type="button"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>');
+      const fold = on => { H.classList.toggle('edfold', on); const b = $('edFold'); b.setAttribute('aria-expanded', !on); b.setAttribute('aria-label', on ? 'Buka semua baris' : 'Tutup baris'); try { localStorage.setItem('edFold', on ? '1' : '0'); } catch (e) {} };
+      let f0 = '1'; try { f0 = localStorage.getItem('edFold') || '1'; } catch (e) {} fold(f0 === '1');
+      $('edFold').onclick = () => fold(!H.classList.contains('edfold'));
+      $('inner').addEventListener('click', e => { if (e.target.closest('#sumTrack')) { e.stopPropagation(); fold(false); } }, true);
+    }
     sync(); timeline();
     return true;
   }
