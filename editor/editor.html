@@ -2099,9 +2099,16 @@ body > .fbpill { position: fixed; right: 10px; top: 10px; z-index: 60; padding: 
 .cslip:focus-within { outline: 2px solid #58c7d6; outline-offset: 2px; }
 .track.tsum, #labels [title="Ringkasan"] { display: none; }
 .tsum u { position: absolute; height: 4px; border-radius: 2px; } .tsum .h { background: #cdb4f2; } .tsum .z { background: #9cc9ff; } .tsum .e { background: #dedcf6; } .tsum .b { background: #5b6cff; } .tsum .s { background: var(--mint); }
+
+/* p95: Pilih scene */
+.scgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.scgrid button { position: relative; aspect-ratio: 9 / 16; border: 0; border-radius: 10px; padding: 0; background-color: #222; background-repeat: no-repeat; cursor: pointer; }
+.scgrid button.now { outline: 3px solid #58c7d6; outline-offset: -3px; } .scgrid button:disabled { opacity: .55; }
+.scgrid b { position: absolute; left: 5px; bottom: 5px; padding: 2px 6px; border-radius: 99px; background: rgba(0, 0, 0, .65); color: #fff; font: 600 11px var(--display); }
+@media (min-width: 900px) { .scgrid { grid-template-columns: repeat(8, minmax(0, 1fr)); } }
 </style>
-<link rel="stylesheet" href="../../ed-capcut.css?v=0ff53a8d5b">
-<link rel="stylesheet" href="../../../fonts/own.css?v=0ff53a8d5b">
+<link rel="stylesheet" href="../../ed-capcut.css?v=c22413b1b9">
+<link rel="stylesheet" href="../../../fonts/own.css?v=c22413b1b9">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="i-fback" viewBox="0 0 24 24"><path d="M15 6L7 12l8 6z" fill="currentColor"/><path d="M18 5v14"/></symbol>
@@ -2221,9 +2228,9 @@ body > .fbpill { position: fixed; right: 10px; top: 10px; z-index: 60; padding: 
 <audio id="vo" preload="metadata"></audio>
 <audio id="bgm" loop preload="none"></audio>
 
-<script src="../../../js/config.js?v=0ff53a8d5b"></script>
-<script src="../../../js/runtime.js?v=0ff53a8d5b"></script>
-<script src="../../ed-boot.js?v=0ff53a8d5b"></script>
+<script src="../../../js/config.js?v=c22413b1b9"></script>
+<script src="../../../js/runtime.js?v=c22413b1b9"></script>
+<script src="../../ed-boot.js?v=c22413b1b9"></script>
 <script>
 const T0 = performance.now(), DIAG = { id: Date.now().toString(36), ua: navigator.userAgent.slice(0, 120), w: innerWidth, marks: {}, long: [], taps: [] };
 const mark = n => { DIAG.marks[n] = Math.round(performance.now() - T0); };
@@ -3278,14 +3285,41 @@ function swapLoad() {   /* minta Mac mini senaraikan folder untuk tab semasa (se
   FB.ctx = swapTab; FB.open = true; FB.after = "";
   fbJob({ vid: window.ED_VID, mode: "list", tri: 1, base: fbBase(), ...(swapTab === "proj" ? { path: "@src", auto: 1 } : { path: FB.fold || "" }) });
 }
+/* p95: Pilih scene. SC.id = klip yang dibuka, SC.d = jawapan Mac mini (ts = saat setiap gambar), SC.pick = sedang cari footage lain */
+let SC = { id: "", d: null, pick: false };
+const scCan = () => !!window.ED_FOOT && !isTalk(), scOn = () => !!(S.clips[sel] && SC.id === S.clips[sel].id);
+function scAsk(x) { const c = S.clips[sel]; if (!c) return; if (FB.st === "proses") return toast("Tunggu kerja Mac mini tadi siap dulu"); SC = { id: c.id, d: null, pick: false }; swapOpen = false; FB.after = "scene"; FB.items = []; FB.ctx = ""; fbJob({ vid: window.ED_VID, mode: "scene", base: fbBase(), ...x }); }
+function scOther(path) { const c = S.clips[sel]; if (!c || FB.st === "proses") return; SC = { id: c.id, d: null, pick: true }; swapOpen = true; swapTab = "proj"; FB.ctx = "proj"; FB.open = true; FB.after = ""; FB.items = []; FB.dirs = []; FB.pick = new Set(); fbJob({ vid: window.ED_VID, mode: "list", tri: 1, base: fbBase(), path }); }
+function scPanel() {
+  if (!scOn() || SC.pick || !scCan()) return "";
+  const d = SC.d, pc = Math.round(FB.pct || 0), busy = FB.st === "proses" && (FB.after === "scene" || FB.after === "add");
+  const bar = busy ? `<div class="fbbusy"><div class="fbprog"><i id="fbBar" style="width:${Math.max(4, pc)}%"></i></div><span id="fbPct">Mac mini sedang ${fbLabel()}… ${pc}%</span></div>` : FB.st === "error" ? `<div class="note warn">${esc(FB.msg || "Gagal")}. Cuba lagi.</div>` : "";
+  if (!d) return bar ? `<div class="row scbox" id="scBox">${bar}</div>` : "";
+  const rows = Math.ceil(d.ts.length / 4), now = d.cur == null ? -1 : d.ts.reduce((a, t, i) => t <= d.cur + .05 ? i : a, -1), hit = now >= 0 && d.cur < d.ts[now] + d.step ? now : -1;
+  return `<div class="row scbox" id="scBox"><span class="lab">${esc(d.name)} · ${(+d.d).toFixed(1)} s</span>${d.blur ? `<div class="note warn">Klip ni ada blur. Footage asal belum diblur.</div>` : ""}${d.multi ? `<div class="note warn">Klip ni gabung beberapa video. Scene baru jadi satu video penuh.</div>` : ""}${bar}
+    <div class="scgrid">${d.ts.map((t, i) => `<button data-sct="${t}"${busy ? " disabled" : ""} class="${i === hit ? "now" : ""}" aria-label="Scene saat ${t}${i === hit ? ", dipakai sekarang" : ""}" style="background-image:url(${d.sheet});background-size:400% ${rows * 100}%;background-position:${i % 4 / 3 * 100}% ${rows > 1 ? Math.floor(i / 4) / (rows - 1) * 100 : 0}%"><b>${fmt(t)}</b></button>`).join("")}</div>
+    <div class="chips">${d.n > d.page ? `<button class="chip" data-scoff="${d.off - d.page}"${d.off > 0 && !busy ? "" : " disabled"} aria-label="Scene sebelum">‹</button><button class="chip" data-scoff="${d.off + d.page}"${d.off + d.page < d.n && !busy ? "" : " disabled"} aria-label="Scene seterusnya">›</button>` : ""}<button class="chip" id="scOther"${busy ? " disabled" : ""}>Footage lain</button><button class="chip" id="scClose">Tutup</button></div></div>`;
+}
+function scShow() { setTimeout(() => { const e = $("scBox"); if (e) e.scrollIntoView({ block: "nearest", behavior: "smooth" }); }, 90); }
+function scUse(t) {
+  const d = SC.d, c = S.clips[sel]; if (!d || !c || c.id !== SC.id || FB.st === "proses") return; const len = c.out - c.in;
+  const go = () => {
+    const has = x => x && x.file && (x.file === d.abs || "@src/" + x.file === d.file) && t >= x.srcMin - .01 && t + len <= x.srcMax + .01;
+    if (has(c)) { const o = { ...c }; snapshot(); c.in = +t.toFixed(3); c.out = +(t + len).toFixed(3); pinMove(o, c); d.cur = t; touched(); draw(); seek(startOf(sel) + .08); return toast("Scene ditukar"); }   /* dah ada dalam klip ni: terus, tak perlu Mac mini */
+    const b = (D.bin || []).find(has); if (b) return doSwap({ c: { ...b, in: t }, src: "d", sc: 1 });
+    FB.after = "add"; FB.swapFor = c.id; FB.swapSc = 1; fbJob({ vid: window.ED_VID, mode: "add", base: fbBase(), files: [d.file], ss: t, len: +len.toFixed(3) }); };
+  if (d.blur || d.multi) return askConfirm(d.blur ? "Klip ni ada blur (plat / maklumat sensitif). Footage asal belum diblur. Tukar juga?" : "Klip ni gabung beberapa video. Scene baru jadi satu video penuh skrin. Tukar juga?", "Tukar", go);
+  go();
+}
 function doSwap(n) {
-  const old = S.clips[sel], q = swapCands()[n]; if (!old || !q) return;
+  const old = S.clips[sel], q = typeof n === "object" ? n : swapCands()[n]; if (!old || !q) return;
   snapshot();
   const len = old.out - old.in, cc = q.c; let a = Math.max(cc.srcMin, Math.min(cc.in ?? cc.srcMin, cc.srcMax - len)); if (a < cc.srcMin) a = cc.srcMin;
   const nw = { ...cc, in: +a.toFixed(3), out: +Math.min(cc.srcMax, a + len).toFixed(3), muted: !!old.muted };
+  if (q.sc) { ["sp", "tr", "trd", "grade"].forEach(k => { if (old[k] !== undefined) nw[k] = old[k]; }); nw.name = old.name; nw.id = "s" + Date.now().toString(36); SC = { id: "", d: null, pick: false }; }   /* p95: kelajuan, sambungan dan warna kekal */
   if (q.src === "bin") S.bin.splice(q.i, 1);
   S.clips[sel] = nw; S.bin.unshift({ ...old }); pinMove(old, nw);   /* p61b */
-  touched(); swapOpen = false; toast(`${old.name || "Klip"} ditukar dengan ${nw.name || "klip"}${nw.out - nw.in < len - .05 ? " (klip ganti lebih pendek)" : ""}. Klip lama masuk Klip simpanan`); draw(); clipAdjShow();   /* p72: klip baru terus boleh dilaras */
+  touched(); swapOpen = false; if (q.sc) { toast("Scene ditukar. Tak suka, tekan undo"); draw(); seek(startOf(sel) + .08); return clipAdjShow(); } toast(`${old.name || "Klip"} ditukar dengan ${nw.name || "klip"}${nw.out - nw.in < len - .05 ? " (klip ganti lebih pendek)" : ""}. Klip lama masuk Klip simpanan`); draw(); clipAdjShow();   /* p72: klip baru terus boleh dilaras */
 }
 /* p21 (2026-11-23, Mira): ambil footage dari folder lain dalam folder utama. Mac mini (job ed_foot, 0 token) senaraikan folder +
    gambar kecil, kemudian sambung video dipilih di hujung proxy; editor muat semula dan klip baru ada dalam Klip simpanan / ⇄ Tukar. */
@@ -3356,7 +3390,7 @@ function fbBox(sw) {   /* sw = dipanggil dari panel ⇄ Tukar; kotak "＋ Tambah
   const grid = FB.items.length ? `<div class="fbgrid${per === 3 ? " fbg3" : ""}">${FB.items.map((x, i) => { const on = FB.pick.has(x.f);
       return `<button class="fbit${x.used ? " used" : ""}" data-fbpick="${esc(x.f)}" aria-pressed="${on}" aria-label="${esc(x.name)}, ${x.d} saat${x.used ? ", dah dipakai" : ""}">${per === 3 ? `<span class="fbf">${[0, 1, 2].map(k => `<i style="${cell(i, k)}"></i>`).join("")}</span>` : `<span class="swi" style="${cell(i, 0)}"></span>`}<small>${x.d} s${x.used ? " · dah dipakai" : ""}</small></button>`; }).join("")}</div>` : (FB.st === "sedia" ? `<span class="legend">Tiada video dalam folder ni.</span>` : "");
   const pg = FB.total > FB.items.length && FB.items.length ? `<div class="chips fbpg"><button class="chip" data-fboff="${Math.max(0, FB.off - FB.page)}" ${FB.off > 0 ? "" : "disabled"} aria-label="Halaman sebelum">‹</button><span>${FB.off + 1}–${FB.off + FB.items.length} / ${FB.total}</span><button class="chip" data-fboff="${FB.off + FB.page}" ${FB.off + FB.items.length < FB.total ? "" : "disabled"} aria-label="Halaman seterusnya">›</button></div>` : "";
-  const act = FB.items.length ? `<div class="chips"><button class="chip up" id="${sw === "br" ? "brUse" : "fbAdd"}" ${FB.pick.size && FB.st !== "proses" ? "" : "disabled"}>${sw === "br" ? "Guna untuk B-roll" : inSwap ? "Ganti klip ni" : `Tambah ${FB.pick.size || ""} video ke projek`}</button>${inSwap ? "" : `<button class="chip" id="fbClose">Tutup</button>`}</div>` : (inSwap ? "" : `<button class="chip" id="fbClose">Tutup</button>`);
+  const act = FB.items.length ? `<div class="chips"><button class="chip up" id="${sw === "br" ? "brUse" : "fbAdd"}" ${FB.pick.size && FB.st !== "proses" ? "" : "disabled"}>${sw === "br" ? "Guna untuk B-roll" : inSwap ? (SC.pick ? "Pilih scene" : "Ganti klip ni") : `Tambah ${FB.pick.size || ""} video ke projek`}</button>${inSwap ? "" : `<button class="chip" id="fbClose">Tutup</button>`}</div>` : (inSwap ? "" : `<button class="chip" id="fbClose">Tutup</button>`);
   return `<div class="row fbbox">${inSwap ? "" : `<span class="lab">📁 Folder lain</span>`}${FB.st === "proses" && !FB.items.length ? "" : `<div class="chips fbcr">${crumbs}</div>`}${busy}
     ${FB.dirs.length ? `<div class="chips">${FB.dirs.map(d => `<button class="chip" data-fbgo="${esc([FB.path, d].filter(Boolean).join("/"))}">📁 ${esc(d)}</button>`).join("")}</div>` : ""}${grid}${pg}${act}</div>`;
 }
@@ -3364,7 +3398,8 @@ function fbBox(sw) {   /* sw = dipanggil dari panel ⇄ Tukar; kotak "＋ Tambah
 function swapAfter() {
   let o = null; try { o = JSON.parse(localStorage.getItem("edSwapAfter") || "null"); localStorage.removeItem("edSwapAfter"); } catch (e) {}
   if (!o || o.v !== window.ED_VID || o.part !== PART || Date.now() - o.at > 15 * 60e3) return;
-  const i = S.clips.findIndex(c => c.id === o.clip), n = swapCands().findIndex(q => q.c.id === o.nid);
+  const i = S.clips.findIndex(c => c.id === o.clip), n = swapCands().findIndex(q => q.c.id === o.nid), sb = o.sc && (D.bin || []).find(c => c.id === o.nid);
+  if (i >= 0 && sb) { tab = "Potong"; sel = i; if (typeof drawTabs === "function") drawTabs(); return doSwap({ c: sb, src: "d", sc: 1 }); }   /* p95: footage yang sama boleh dipakai dua kali */
   if (i < 0 || n < 0) return toast("Video baru ada dalam ⇄ Tukar. Pilih klip, kemudian tekan video tu");
   tab = "Potong"; sel = i; if (typeof drawTabs === "function") drawTabs(); doSwap(n);
 }
@@ -3375,8 +3410,8 @@ function swapAfter() {
    - Mac mini belum jawab 45 s = tulisan bertukar "Menunggu Mac mini jawab"; 5 minit = gagal dengan mesej. Gagal / siap = toast. */
 let fbTk = 0, wakeAt = 0;
 function macWake() { if (!window.ED_FOOT || !window.ED_VID) return; const n = Date.now(); if (n - wakeAt < 150000) return; wakeAt = n; try { const q = window.ED_FOOT.job({ vid: window.ED_VID, mode: "wake" }); if (q && q.catch) q.catch(() => {}); } catch (e) {} }   /* p65 */
-const FB_EXP = { list: 20, brth: 45, bradd: 30, add: 90, hd: 150 };   /* p65: masa biasa selepas Mac mini dipercepat (diukur 1 Dis) */
-const fbLabel = () => FB.after === "br" ? "sediakan B-roll baru" : FB.after === "brth" ? "sediakan klip B-roll" : FB.after === "hd" ? "bina pratonton tajam" : FB.after ? "potong dan sambung video" : "buka folder";
+const FB_EXP = { scene: 15, list: 20, brth: 45, bradd: 30, add: 90, hd: 150 };   /* p65: masa biasa selepas Mac mini dipercepat (diukur 1 Dis) */
+const fbLabel = () => FB.after === "scene" ? "sediakan gambar scene" : FB.after === "add" && FB.swapSc ? "ambil scene tu" : FB.after === "br" ? "sediakan B-roll baru" : FB.after === "brth" ? "sediakan klip B-roll" : FB.after === "hd" ? "bina pratonton tajam" : FB.after ? "potong dan sambung video" : "buka folder";
 /* p72: loader terapung di bawah skrin (nampak walau panel diskrol jauh ke bawah). Dikemas kini oleh fbShow; hilang bila fbPill("") */
 function fbFloat(txt, pc) {
   let f = $("fbFloat"); if (!txt) { if (f) f.remove(); return; }
@@ -3412,13 +3447,17 @@ async function fbJob(input) {
     if (d && d.at >= t0 - 2000 && d.status !== "proses") {
       if (d.status === "error") { toast((d.msg || "Kerja Mac mini gagal") + ". Cuba lagi"); FB.st = "error"; FB.msg = d.msg; FB.after = ""; FB.brFor = null; fbShow(); return drawPanel(); }   /* p59: gagal = toast juga, bukan nota dalam panel sahaja */
       if (d.mode === "hd") { FB.st = ""; FB.after = ""; if (d.same) { toast(d.msg || "Pratonton dah tajam"); return drawPanel(); } toast("Pratonton tajam siap. Muat semula editor…"); try { clearTimeout(saveTimer); flush(); } catch (e) {} return setTimeout(() => location.reload(), 1500); }   /* p56 */
+      if (d.mode === "scene") {   /* p95 */
+        try { await window.ED_FOOT.refresh(t0); } catch (e) {}
+        FB.st = ""; FB.after = ""; fbShow(); if (d.noraw) { if (scOn()) { toast("Footage asal klip ni tak direkod. Pilih video"); return scOther("@src"); } SC.id = ""; return drawPanel(); }
+        if (SC.id) SC.d = d; drawPanel(); return scShow(); }
       if (d.mode === "brth" || d.mode === "bradd") {   /* p58: gambar klip siap / klip B-roll baru siap: tiada muat semula, senarai klip dikemas kini terus */
         try { await window.ED_FOOT.refresh(t0); } catch (e) {}
         if ((d.broll || []).length) D.broll = d.broll; const x = FB.brFor; FB.brFor = null; FB.st = ""; FB.after = "";
         fbShow(); if (d.sync) D.brSync = 1; if (d.mode === "brth") toast(d.got ? `${d.got} klip B-roll dari video lain ditambah` : "Klip B-roll sedia");
         if (d.mode === "bradd" && d.id) { if (x && S.stickers.includes(x)) { snapshot(); x.vid = d.id; x.vs = +d.vs || 0; touched(); toast("B-roll baru siap" + (d.note ? ". " + d.note : "")); } else toast("B-roll baru ada dalam Klip sedia"); }
         drawTimeline(); drawStickers(); showStickers(); drawPanel(); return brLoad(); }
-      if (d.mode === "add") { if (FB.swapFor && (d.ids || []).length) try { localStorage.setItem("edSwapAfter", JSON.stringify({ v: window.ED_VID, part: PART, clip: FB.swapFor, nid: d.ids[0], at: Date.now() })); } catch (e) {} toast(`${(d.added || []).length} video ditambah. Muat semula editor…`); try { clearTimeout(saveTimer); flush(); } catch (e) {} return setTimeout(() => location.reload(), 1500); }
+      if (d.mode === "add") { if (FB.swapFor && (d.ids || []).length) try { localStorage.setItem("edSwapAfter", JSON.stringify({ v: window.ED_VID, part: PART, clip: FB.swapFor, nid: d.ids[0], sc: FB.swapSc || 0, at: Date.now() })); } catch (e) {} toast(FB.swapSc ? "Scene sedia. Muat semula editor…" : `${(d.added || []).length} video ditambah. Muat semula editor…`); try { clearTimeout(saveTimer); flush(); } catch (e) {} return setTimeout(() => location.reload(), 1500); }
       try { await window.ED_FOOT.refresh(t0); } catch (e) {}
       Object.assign(FB, { st: "sedia", path: d.path || "", dirs: d.dirs || [], items: d.items || [], sheet: d.sheet || "", cols: d.cols || 6, main: d.main || FB.main, pick: new Set(), per: d.per || 1, total: d.total || (d.items || []).length, off: d.off || 0, page: d.page || 40 });
       if (!/^@src(\/|$)/.test(FB.path)) FB.fold = FB.path;
@@ -5895,7 +5934,7 @@ function drawPanel() {
   else if (tab === "Potong") {
     const c = S.clips[sel];
     h = `${voNote()}${c ? clipAdj(c) : `<div class="note">Tiada klip dipilih.</div>`}
-      ${c ? `<div class="chips"><button class="chip" id="swapClip">⇄ Tukar klip ni</button>${brCan() ? `<button class="chip" id="brNew">＋ B-roll</button>` : ""}${isTalk() ? "" : `<button class="chip" id="spBtn" aria-label="Kelajuan klip" title="Kelajuan klip"><svg class="ic"><use href="#i-speed"/></svg></button>`}</div>${hdRow()}` : ""}${swapPanel()}${footPanel()}`;
+      ${c ? `<div class="chips">${scCan() ? `<button class="chip scgo" id="scGo" aria-pressed="${scOn()}">Pilih scene</button>` : ""}<button class="chip" id="swapClip">⇄ Tukar</button>${brCan() ? `<button class="chip" id="brNew">＋ B-roll</button>` : ""}${isTalk() ? "" : `<button class="chip" id="spBtn" aria-label="Kelajuan klip" title="Kelajuan klip"><svg class="ic"><use href="#i-speed"/></svg></button>`}</div>${hdRow()}` : ""}${scPanel()}${swapPanel()}${footPanel()}`;
   } else if (tab === "Warna") {
     const c = S.clips[sel], g = gradeOf(c), cur = presetOf(g);
     h = c ? `<div class="row"><span class="lab">Klip dipilih: ${esc(c.name)}</span><span class="legend">Tekan klip lain dalam timeline untuk ubah klip tu.</span></div>
@@ -6707,7 +6746,13 @@ document.addEventListener("click", e => {
   if (d.swtab) { swapTab = d.swtab; if (swapTab !== "vid" && FB.ctx !== swapTab) { FB.items = []; FB.dirs = []; FB.pick = new Set(); if (FB.st !== "proses") FB.st = ""; } drawPanel(); return swapLoad(); }   /* p54 */
   if (d.fboff !== undefined) { FB.after = ""; return fbJob({ vid: window.ED_VID, mode: "list", tri: 1, base: fbBase(), path: FB.path, off: +d.fboff }); }
   if (b.id === "fbClose") { FB.open = false; return drawPanel(); }
-  if (b.id === "fbAdd") { if (!FB.pick.size) return; FB.after = "add"; FB.swapFor = swapOpen && S.clips[sel] && FB.pick.size === 1 ? S.clips[sel].id : ""; const base = PARTS ? (PARTS.parts[PART].base || "") : ""; return fbJob({ vid: window.ED_VID, mode: "add", base, files: [...FB.pick] }); }
+  if (b.id === "scGo") { if (scOn() && SC.d && !SC.pick) { SC = { id: "", d: null, pick: false }; return drawPanel(); } const c = S.clips[sel]; return c && scAsk({ clip: c.file, at: +(+c.in).toFixed(2) }); }   /* p95 */
+  if (b.id === "scClose") { SC = { id: "", d: null, pick: false }; return drawPanel(); }
+  if (b.id === "scOther") return scOther(SC.d ? SC.d.file.split("/").slice(0, -1).join("/") : "@src");
+  if (d.sct !== undefined) return scUse(+d.sct);
+  if (d.scoff !== undefined) { const o = SC.d; return o && scAsk({ file: o.file, off: +d.scoff, ...(o.cur == null ? {} : { at: o.cur }) }); }
+  if (b.id === "fbAdd" && SC.pick && swapOpen && scOn() && FB.pick.size) return scAsk({ file: [...FB.pick][0] });
+  if (b.id === "fbAdd") { if (!FB.pick.size) return; FB.swapSc = 0; FB.after = "add"; FB.swapFor = swapOpen && S.clips[sel] && FB.pick.size === 1 ? S.clips[sel].id : ""; const base = PARTS ? (PARTS.parts[PART].base || "") : ""; return fbJob({ vid: window.ED_VID, mode: "add", base, files: [...FB.pick] }); }
   if (d.fbgo !== undefined) { FB.after = ""; return fbJob({ vid: window.ED_VID, mode: "list", tri: 1, base: fbBase(), path: d.fbgo }); }
   if (d.fbpick !== undefined) { const one = (swapOpen && !!S.clips[sel]) || (tab === "Potong" && !!brSel());   /* p54: dalam ⇄ Tukar pilih SATU sahaja */
     if (one) { const was = FB.pick.has(d.fbpick); FB.pick = new Set(was ? [] : [d.fbpick]); document.querySelectorAll("#panel [data-fbpick]").forEach(q => q.setAttribute("aria-pressed", FB.pick.has(q.dataset.fbpick))); }
