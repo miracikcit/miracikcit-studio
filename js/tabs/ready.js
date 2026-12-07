@@ -152,7 +152,7 @@ function postedFile(r,sv){return rowFile(r,sv)}
    Cara sama macam "Post ke IG" Trial (trial.js): satu butang setiap platform. Tekan di iPhone = caption platform tu (dengan #tag) disalin
    + video ke helaian kongsi iPhone, balik ke Studio = "Dah post ke X?" ✓ Dah = tick Scheduled r.sched[i] (data sama dengan baris DAH POST lama).
    Dah post = butang warna penuh "✓ X dah post", tekan = batal (confirm). "Copy caption" + "✓ Dah post" sentiasa ada (soalan hilang bila reload).
-   Shopee Video (7 Dis): #tag sahaja (svTags) + buka Drive, bukan helaian kongsi. Komputer: salin caption + buka video di Drive.
+   Shopee Video (7 Dis): #tag sahaja (svTags) + buka page produk Shopee (link produk), bukan helaian kongsi. Komputer: salin caption + buka video di Drive.
    Video: trvGet (trial.js) sekeping-sekeping, Cache `ready-vid`. Auto ambil hanya video bertarikh hari ni / lewat; yang lain tekan "Ambil video". */
 const RP_PL=[['tt',0,'TikTok'],['ig',1,'IG'],['fb',2,'FB'],['sv',3,'Shopee Video']];
 const RPV={},RPQ=[];let rpRun=0;
@@ -215,8 +215,10 @@ async function rpQueue(){if(rpRun||!rpPhone()||!rpLive())return;rpRun=1;
 function rpMain(r,v,f,pl,i,lbl,x){const ph=rpPhone();
   if(!f)return `<button type="button" class="rpb ${pl} wait" data-act="rowFileMissing">Post ke ${lbl}</button>`;
   if(!f.drive){const st=upState(f);return `<button type="button" class="rpb wait" disabled>${esc(st.pct!=null?'Upload '+st.pct+'%':st.t)}</button>`}
-  /* 7 Dis 2026 (Mira): Shopee Video tak terima helaian kongsi. Tiada ambil video; buka Drive, download, post dalam app Shopee */
-  if(pl==='sv')return `<a class="rpb sv" href="${esc('https://drive.google.com/file/d/'+encodeURIComponent(f.drive)+'/view')}" target="_blank" rel="noopener" data-rpd="${esc(x)}" title="Copy # + buka video di Drive">Drive · Shopee Video</a>`;
+  /* 7 Dis 2026 (Mira): Shopee Video = buka page produk Shopee, Mira post video dari page tu. Video di Drive = bulat 🎥. Tiada link = tampal dulu */
+  if(pl==='sv'){const u=String((r.group&&r.group.shopee)||'').trim();
+    return isUrl(u)?`<a class="rpb sv" href="${esc(u)}" target="_blank" rel="noopener" data-rpd="${esc(x)}" title="Copy # + buka page produk Shopee">Post ke Shopee Video</a>`
+      :`<button type="button" class="rpb sv wait" data-act="lkAdd" data-x="${esc(r.tab==='PRODUCTS'?'p|'+r.group.start:'n|'+rmKey(r))}">+ Link Shopee dulu</button>`}
   if(!ph)return `<a class="rpb ${pl}" href="${esc('https://drive.google.com/file/d/'+encodeURIComponent(f.drive)+'/view')}" target="_blank" rel="noopener" data-rpd="${esc(x)}" title="Copy caption ${lbl} + buka video">Post ke ${lbl}</a>`;
   if(!rpLive())return `<button type="button" class="rpb wait" disabled>Perlu sambungan Studio</button>`;
   const key='rv|'+f.drive,q=RPV[key]||{};
@@ -266,6 +268,6 @@ A.rpUndo=el=>{const [tab,row,i]=el.dataset.x.split('|');const p=rpPlOf(i)||[];
   confirmBox('Tanda '+(p[2]||'')+' BELUM post?',()=>{const h=rpFind(tab,+row);if(!h)return;if(+i===YT_I)ytSet(h.r,false);else if(h.r.sched[+i])rpTick(tab,row,i)},'Ya, belum post')};
 /* komputer: link Drive biasa (buka video), salin caption pada ketikan yang sama, kemudian tanya "Dah post?" */
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[data-rpd]');if(!a)return;const x=a.dataset.rpd;const [tab,row,i]=x.split('|');
-  const h=rpFind(tab,+row);const p=rpPlOf(i);if(h&&p)copyText(rpCap(h,p[0]),'Caption '+p[2]+' dicopy. Video dibuka di Drive');rpAskSet(x,h&&h.r);setTimeout(()=>render(true),400)});
+  const h=rpFind(tab,+row);const p=rpPlOf(i);if(h&&p)copyText(rpCap(h,p[0]),p[0]==='sv'?'# dicopy. Page produk Shopee dibuka':'Caption '+p[2]+' dicopy. Video dibuka di Drive');rpAskSet(x,h&&h.r);setTimeout(()=>render(true),400)});
 /* lukis semula hanya dalam To Publish tanpa medan sedang ditaip (trvShow), jangan ganggu tab lain (semakan Codex 4 Dis) */
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&rpAskGet()&&typeof trvShow==='function')trvShow()});
