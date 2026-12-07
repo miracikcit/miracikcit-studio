@@ -91,7 +91,8 @@ def finals():
             out.setdefault(fn, full)
     except Exception:
         pass
-    return out
+    # 7 Dis 2026: klip POV ada satu ayat tetap atas video dan tiada VO, jadi tiada versi Trial (hook baru bertindih ayat)
+    return {fn: full for fn, full in out.items() if not re.match(r"Pov[A-Z]", fn)}
 
 
 def src_of(fn):

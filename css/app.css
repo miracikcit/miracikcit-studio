@@ -1635,3 +1635,16 @@ button.cp-agenda-label{background:none;border:0;color:inherit;font:inherit;paddi
 .ldbar{position:relative;background:linear-gradient(90deg,rgba(201,143,102,.32) var(--p,0%),rgba(255,255,255,.6) var(--p,0%))!important;border-style:solid!important;color:var(--ink,#5a4636)!important;transition:background .3s}
 .ldbar.go{--p:100%}
 .rpb .spin,.trpost .spin{width:9px;height:9px;border-width:1.5px;margin-right:5px}
+/* Tab POV (7 Dis 2026) */
+.pvhome{box-shadow:0 0 0 1.5px rgba(47,111,120,.32) inset}.pvhome .yttag{background:#DCEAEA;color:#24565D}.pvhome .ythst b{color:#24565D}
+.pvst{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:4px 0 6px}
+.pvst button{display:grid;justify-items:center;gap:2px;border:0;border-radius:14px;padding:9px 2px;min-height:52px;font:inherit;font-size:12px;color:inherit;background:rgba(255,255,255,.6);cursor:pointer}
+.pvst b{font-size:20px;font-weight:500;line-height:1}.pvst .on{background:var(--c);color:#fff}
+.pvg{margin-top:20px;scroll-margin-top:70px}.pvh{margin:0 4px 8px}
+.pvc h3{font-size:16px;text-transform:none;letter-spacing:0;line-height:1.35;overflow-wrap:anywhere}.pvb{margin-top:10px;flex-wrap:wrap;align-items:center}.pvb .btn{min-height:40px}
+.pvc .btn.solid{--bc:var(--c)}.pvq{margin:8px 0 0;font-size:13px;color:#9A4F5D}.pvsong{margin-top:10px}.pvc textarea.inp{font-size:16px;margin-top:6px}
+.pvv{display:grid;grid-template-columns:112px minmax(0,1fr);gap:14px}.pvplay{margin-top:10px}
+.pvth{position:relative;display:block;aspect-ratio:9/16;border-radius:12px;overflow:hidden;background:#2F6F78}.pvth img{width:100%;height:100%;object-fit:cover;display:block}
+.pvth i{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;font-size:26px;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+.pvbar{height:7px;border-radius:4px;background:rgba(0,0,0,.09);overflow:hidden;margin-top:8px}.pvbar i{display:block;height:100%;background:var(--c)}
+.pvdel{margin-top:20px;font-size:13px}.pvdel summary{cursor:pointer;padding:8px 4px}.pvdr{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:6px 4px}

@@ -2555,6 +2555,9 @@ def studio_jobs(sheet, cfg):
             elif j["type"] == "yt_thumb":   # 5 Dis: YouTube thumbnail / frame baru / tulis semula tajuk (ytmeta.py; hanya act=text guna Sonnet)
                 import ytmeta
                 outp = ytmeta.job_yt_thumb(inp, sheet, cfg, sys.modules[__name__])
+            elif j["type"] in ("pov_go", "pov_ok"):   # 7 Dis: tab POV (pov_go buka sesi Claude Opus M; pov_ok 0 token)
+                import pov
+                outp = getattr(pov, "job_" + j["type"])(inp, sheet, cfg, sys.modules[__name__])
             elif j["type"] == "yt_long":
                 outp = run_yt_long(inp, sheet, cfg)
             elif j["type"] == "anim_go":   # 3 Dis: footage tak cukup, Mira pilih gaya animasi dalam app Editor (anim.py; buka sesi Claude Opus M)
@@ -2705,6 +2708,11 @@ def main():
             airdrop.quick(sheet, sys.modules[__name__])   # AirDrop dalam Downloads -> folder kad (thread sendiri)
         except Exception as e:
             log.warning("airdrop gagal: %s", e)
+        try:
+            import pov
+            pov.quick(sheet, cfg, sys.modules[__name__])   # 7 Dis: satu klip POV seminggu dari idea yang Mira lulus (buka sesi Claude)
+        except Exception as e:
+            log.warning("pov gagal: %s", e)
         try:
             import trial
             trial.quick(sheet, sys.modules[__name__])   # Trial Reels IG: versi zoom + hook baru setiap final (thread sendiri, 0 token render)

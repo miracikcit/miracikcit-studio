@@ -23,6 +23,8 @@ function todoList(){const td=ymd(new Date()),L=[];
   try{if(typeof ytNeedOk==='function'){const W=ytNeedOk();if(W.length)add({k:'yt',t:'',title:'Check '+W.length+' YouTube Short'+(W.length>1?'s':''),sub:'approve before posting',done:false,go:'youtube',ids:['ytwait']})}}catch(e){}
   try{if(typeof ytDue==='function')ytDue().forEach(y=>add({k:'yt',t:y.time||'',title:'YouTube Short · '+ytName(y.id),sub:(ytEn(y)?'English':'Malay')+(y.date<td?' · tertunggak':''),done:!!y.done,
       go:'ready',ids:['yttoday']}))}catch(e){}
+  /* 2b2. Klip POV (7 Dis 2026): final siap, tunggu Mira semak */
+  try{if(typeof pvBy==='function')pvBy('semak').forEach(d=>add({k:'pov',t:'',title:'Semak video POV · '+d.f,sub:'lulus atau minta baiki',done:false,go:'pov',ids:['pv-'+d.id]}))}catch(e){}
   /* 2c. Video AI (5 Dis 2026): Flow 6:10 + MuseTalk malam mesti ada kerja setiap hari */
   try{if(typeof aiTodo==='function')aiTodo().forEach(o=>add(o))}catch(e){}
   /* 3. Posting gambar (Photo Editor) hari ni */
@@ -48,7 +50,7 @@ function todoList(){const td=ymd(new Date()),L=[];
   /* susunan: posting hari ni ikut masa dulu (Mira: "publish video hari ni"), kemudian shoot / deadline (lewat dulu), yang siap di bawah */
   const ord=o=>(o.done?'2':/reel|trial|photo/.test(o.k)?'0':'1')+(o.late?'0':'1')+(o.t||'99:99');
   return L.sort((a,b)=>ord(a).localeCompare(ord(b)))}
-const TODO_IC={reel:'Reels',trial:'Trial IG',yt:'YouTube',photo:'Gambar',shoot:'Shoot',proj:'Deadline',ai:'Video AI'};
+const TODO_IC={reel:'Reels',trial:'Trial IG',yt:'YouTube',pov:'POV',photo:'Gambar',shoot:'Shoot',proj:'Deadline',ai:'Video AI'};
 function todoOpen(){if(ui.todoOpen==null){try{ui.todoOpen=localStorage.getItem('ms:todoOpen')==='1'}catch(e){ui.todoOpen=false}}return ui.todoOpen}
 /* 6 Dis 2026: salinan senarai ke sync/todo untuk widget Maskot di Mac mini (collector baca dengan studio.py get, 0 token).
    Ditulis hanya bila Sheet dah dimuat (senarai lengkap) dan isinya berubah. */
