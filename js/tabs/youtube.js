@@ -63,7 +63,7 @@ A.ytUnapprove=el=>{const y=get('ytplan',el.dataset.id);if(y)confirmBox('Take bac
 A.ytFix=el=>{const y=get('ytplan',el.dataset.id);if(!y)return;const t=prompt('What needs fixing in '+ytName(y.id)+'? (caption, title, cut...)',y.fix||'');if(t===null)return;
   save('ytplan',Object.assign({},y,{fix:t.trim(),fixAt:t.trim()?Date.now():0,ok:false,okAt:0}))};
 A.ytSkip=el=>{const y=get('ytplan',el.dataset.id);if(!y)return;if(y.skip){save('ytplan',Object.assign({},y,{skip:false}));return}
-  confirmBox('Skip this Short? It will not show in To Publish.',()=>{save('ytplan',Object.assign({},y,{skip:true}));ytSettleOf(y)},'Yes, skip')};
+  confirmBox('Skip this Short? It will not show in To Publish.',()=>{save('ytplan',Object.assign({},y,{skip:true}))},'Yes, skip')};
 
 /* ---- Thumbnail + tajuk + description (5 Dis 2026, Mira lulus lakaran https://claude.ai/artifact/4vWmwqtz78D6hrQzoFigAA) ----
    Mac mini (ytmeta.py) sendiri: 6 frame terbaik (tm.frames), Claude Sonnet tulis title / desc / hook (ai = versi Claude), lukis thumbnail (thumb).
@@ -165,9 +165,8 @@ A.ytPost=async el=>{const y=get('ytplan',el.dataset.id),q=RPV[el.dataset.k];if(!
 /* ke tab YouTube › Shorts, bahagian Check first */
 A.ytCheck=()=>{ui.ytSeg='shorts';const f=n=>{const c=document.getElementById('ytwait');if(c){c.scrollIntoView({block:'start'});return}if(n<8)setTimeout(()=>f(n+1),250)};if(location.hash.replace('#','')==='youtube'){render();f(0)}else{go('youtube');setTimeout(()=>f(0),450)}};
 A.ytNo=()=>{ytAskSet('');render(true)};
-/* ✓ Dah post (kotak hari ni / tab): tanda ytplan.done, kemudian Settled auto kalau platform lain kad tu dah siap (ytSettle, jadual.js) */
-A.ytYes=el=>{const y=get('ytplan',el.dataset.id);if(!y)return;ytAskSet('');save('ytplan',Object.assign({},y,{done:true,doneAt:Date.now()}));ytSettleOf(y)};
-function ytSettleOf(y){const sv=sheetView();const r=sv&&sv.ready.find(r=>{const f=rowFile(r,sv);return f&&f.name===y.id});if(r&&typeof ytSettle==='function')ytSettle(r)}
+/* ✓ Dah post (kotak hari ni / tab): tanda ytplan.done sahaja (7 Dis: tiada auto-Settled) */
+A.ytYes=el=>{const y=get('ytplan',el.dataset.id);if(!y)return;ytAskSet('');save('ytplan',Object.assign({},y,{done:true,doneAt:Date.now()}))};
 
 /* ---- Long videos ---- */
 const YTL_STEPS=['Clips','CapCut','Export','Posted'];

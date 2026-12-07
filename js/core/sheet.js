@@ -20,7 +20,8 @@ function parseSheet0(){
     const ng={tab:'NON',name:nm,rows:[],start:rn,no:String(r[0]||'').trim()||String(nseq)};ng.rows.push({tab:'NON',row:rn,vid:'',caption:r[2]||'',sched:[3,4,5,6].map(c=>isT(r[c])),posted:[7,8,9,10].map(c=>isT(r[c])),acc:[String(r[11]||'').trim(),String(r[12]||'').trim()],sub:String(r[13]||''),sch:schOf(r,15),group:ng});groups.push(ng)});
   /* 3 Dis: rekod lama kekal pada kemunculan pertama; batch seterusnya ada kunci sendiri. */
   const seen=new Set();groups.forEach(g=>g.rows.forEach(r=>{const key=nrm(g.name)+'-'+(r.vid||'0');
-    r.metaKey=seen.has(key)?(g.no?key+'-b'+nrm(g.no):r.tab+'-'+r.row+'-'+key):key;seen.add(key)}));   /* 3 Dis: ikut nombor batch, bukan baris */
+    r.metaKey=seen.has(key)?(g.no?key+'-b'+nrm(g.no):r.tab+'-'+r.row+'-'+key):key;seen.add(key);
+    if(g.tab==='NON'&&!g.shopee)g.shopee=(get('readymeta',r.metaKey)||{}).shopee||''}));   /* 7 Dis: NON PRODUCT tiada lajur link, link Shopee disimpan dalam readymeta */   /* 3 Dis: ikut nombor batch, bukan baris */
   return groups}
 const isPub=r=>r.sched.some(Boolean)?r.sched.every((sc,i)=>!sc||r.posted[i]):r.posted.every(Boolean);
 /* 5 Dis 2026 (Mira: Awana / Skytropolis tak masuk jadual): 5 video Genting semua dipadan ke kad GENTING AWANA 4 ikut nama.
@@ -50,7 +51,8 @@ function sheetView0(){
 function rowStart(r,sv){const fs=sv.gf.get(r.group)||[];const m=fs.find(f=>new RegExp('_'+r.vid+'_').test(f.name));if(m&&m.mtime)return m.mtime;
   const rm=get('readymeta',rmKey(r));if(rm&&rm.start)return rm.start;return fs.length?Math.max(...fs.map(f=>f.mtime||0))||null:null}
 const rmKey=r=>r.metaKey;
-const isSettled=r=>!!(get('readymeta',rmKey(r))||{}).settled||isPub(r);   /* 25 Nov petang (Mira): tick TT+IG+FB TIDAK buang kad; hanya Settled */   /* 24 Nov: video dah posted semua platform terus ke Published */
+/* 7 Dis 2026 (Mira): kad hilang HANYA bila Mira tekan Settled. isPub = rekod lama sahaja; settled:false (dibatalkan) sentiasa kekal */
+const isSettled=r=>{const s=(get('readymeta',rmKey(r))||{}).settled;return s===false?false:!!s||isPub(r)};   /* 25 Nov petang (Mira): tick TT+IG+FB TIDAK buang kad; hanya Settled */   /* 24 Nov: video dah posted semua platform terus ke Published */
 function sheetErrText(c){return {needs_reauth:'Sambung semula Google Sheets dalam Settings, Connectors.',server_not_connected:'Tambah connector Google Sheets dalam Settings, Connectors.',approval_required:'App perlukan kebenaran kau untuk baca sheet.',not_in_manifest:'Akses Google Sheets ditutup untuk app ni.',selection_required:'Pilih akaun Google Sheets bila diminta.'}[c]||'Tak dapat baca sheet sekarang. Cuba lagi sekejap.'}
 async function initSheet(){
   try{MCP=await claude.use('mcp')}catch(e){MCP=null}

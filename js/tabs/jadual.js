@@ -19,10 +19,8 @@ function schLine(k,v,late){if(v.status==='Excluded')return `<span class="pill">P
 A.tick=async el=>{const [tab,row,kind,idx]=el.dataset.x.split('|');const p=sheetTick(tab,+row,kind,+idx);if(kind!=='sched')return;await p;
   const r=(parseSheet()||[]).flatMap(g=>g.rows).find(x=>x.tab===tab&&x.row===+row);if(!r)return;const k=schKey(r);const v=schedPlan(parseSheet()).get(k)||{};const any=r.sched.some(Boolean);
   if(any&&v.status!=='Scheduled'&&v.status!=='Excluded')schSet(k,{status:'Scheduled'},'Ditanda Scheduled');else if(!any&&v.status==='Scheduled')schSet(k,{status:'Tetap'},'Scheduled dibuang');
-  /* 29 Nov (Fasa 4, satu butang "Dah post"): bila semua platform yang dibenarkan (TT, dan IG / FB kalau soft) dah ditick, terus Settled
-     + tanda Posted dalam Sheet. Tak perlu tekan Settled lagi. SV pilihan. */
-  const need=[0,1,2].filter(i=>plOk(r,i));const id=rmKey(r),rm=get('readymeta',id)||{id};
-  if(need.length&&need.every(i=>r.sched[i])&&!rm.settled&&!(typeof ytWait==='function'&&ytWait(r))){save('readymeta',Object.assign({},rm,{settled:true,settledAt:Date.now(),auto:1}));r.sched.forEach((sc,i)=>{if(sc&&!r.posted[i])sheetTick(r.tab,r.row,'posted',i)});toast('Semua platform dah post: Settled, pindah ke Published')}};
+  /* 7 Dis 2026 (Mira: "jangan bagi auto hilang sendiri"): auto-Settled 29 Nov DIBUANG. Kad tunggu Mira tekan Settled. */
+  if(r.sched[+idx]&&rpPls(v.acc).every(p=>r.sched[p[1]]))toast('Semua platform dah post. Tekan Settled bila siap')};
 
 /* Tulis satu baris ke Sheet (U:Z / P:U) */
 async function schSet(k,patch,msg){const [tab,row]=k.split('|');const t=SH[tab];if(!sheetRaw[tab]||!MCP){toast('Sheet belum bersambung');return}
@@ -161,6 +159,3 @@ function homePub(){const sv=sheetView();const groups=parseSheet();if(!sv||!group
    ${ppHome()}${chips?`<div class="tpchips">${chips}</div>`:''}<button type="button" class="ccmore hpmore" data-act="go" data-id="ready">Open To Publish ${IC.next}</button></div>`}
 A.tpGo=el=>{const id=el.dataset.id;go('ready');setTimeout(()=>tpFlash(document.getElementById(id)),450)};
 A.tpGoDay=el=>{const id='tpd-'+el.dataset.id;go('ready');setTimeout(()=>{const c=document.getElementById(id);if(c)c.scrollIntoView({behavior:'smooth',block:'start'})},450)};
-/* YT Shorts (4 Dis): bila YT ditick terakhir, Settled auto ikut peraturan sama (TT + IG / FB yang dibenarkan dah post) */
-function ytSettle(r){const need=[0,1,2].filter(i=>plOk(r,i));const id=rmKey(r),rm=get('readymeta',id)||{id};
-  if(need.length&&need.every(i=>r.sched[i])&&!rm.settled){save('readymeta',Object.assign({},rm,{settled:true,settledAt:Date.now(),auto:1}));r.sched.forEach((sc,i)=>{if(sc&&!r.posted[i])sheetTick(r.tab,r.row,'posted',i)});toast('Semua platform dah post: Settled, pindah ke Published')}}

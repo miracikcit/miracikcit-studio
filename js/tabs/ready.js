@@ -3,6 +3,13 @@ function capVariants(cap,link){const c=noEmoji(cap);const ps=c.split(/\n\s*\n/).
   const body=ps.filter(p=>!isTags(p)),tags=ps.filter(isTags);
   const strip=p=>p.split(/\s+/).filter(w=>!/shopee/i.test(w)).join(' ');
   return {fb:[body.join('\n\n'),link||'',tags.join('\n\n')].filter(Boolean).join('\n\n'),ig:[body.join('\n\n'),tags.join('\n\n')].filter(Boolean).join('\n\n'),tt:[body.join('\n\n'),tags.map(strip).filter(Boolean).join('\n\n')].filter(Boolean).join('\n\n')}}
+/* 7 Dis 2026 (Mira): Link Shopee pada SEMUA kad, sebelah Settled. Ada link = copy; tiada = "+ Link Shopee" untuk tampal.
+   x: p|<baris> = Sheet PRODUCTS (medan tampal dalam kad), n|<metaKey> = NON PRODUCT (readymeta.shopee), i|<id> = kad dari app (items.shopee) */
+const lkBtn=(u,x)=>u?`<button type="button" class="btn solid shopee" data-act="copy" data-x="${esc(u)}">${IC.links}Link Shopee</button>`:`<button type="button" class="btn shopee lkadd" data-act="lkAdd" data-x="${esc(x)}">+ Link Shopee</button>`;
+A.lkAdd=el=>{const x=el.dataset.x;if(x[0]==='p'){const n=document.getElementById('rs-'+x.slice(2));if(n){n.focus();n.scrollIntoView({block:'center'})}return}
+  modal(`<h2>Link Shopee</h2><input class="inp" id="lkNew" placeholder="Paste link Shopee di sini" inputmode="url"><div class="btns" style="justify-content:space-between;margin-top:14px"><button class="btn" data-act="closeModal">Batal</button><button class="btn solid tab" data-act="lkAddSave" data-x="${esc(x)}">Simpan</button></div>`);const n=$('#lkNew');n&&n.focus()};
+A.lkAddSave=el=>{const u=($('#lkNew')||{}).value.trim(),c=el.dataset.x[0]==='i'?'items':'readymeta',id=el.dataset.x.slice(2);if(!isUrl(u)){toast('Link mesti mula dengan https://');return}
+  save(c,Object.assign({},get(c,id)||{id},{shopee:u}));A.closeModal(el);toast('Link Shopee disimpan')};
 V.ready=()=>{const sv=sheetView();const items=appReady(sv);
   if(!sv)return head('Sheet CONTENT 2026')+sheetNote()+lsChoice()+itemReady(items);
   const byG=new Map();sv.ready.forEach(r=>{if(!byG.has(r.group))byG.set(r.group,[]);byG.get(r.group).push(r)});
@@ -18,11 +25,11 @@ V.ready=()=>{const sv=sheetView();const items=appReady(sv);
     const sug=!g.shopee&&S.items.find(it=>it.shopee&&nrm(g.name).startsWith(nrm(it.title).slice(0,8)));
     const isNew=fresh.some(x=>x.g===g);
     return `<div class="card glass tpc" id="rg-${g.tab}-${g.start}"${isNew?' style="box-shadow:0 0 0 1.5px var(--ok) inset"':''}><div class="rowh"><div><h3 style="font-size:14px">${isNew?'<span class="pill" style="--pc:var(--ok);margin-right:6px">New</span>':''}${esc(g.name)}</h3><div class="meta">${g.tab==='PRODUCTS'?'No. '+esc(g.no)+' · ':''}${rows.length} video${rows.length>1?'s':''} waiting</div></div>
-     <div style="display:flex;align-items:center;gap:8px;flex:none">${g.shopee?`<button class="btn solid shopee" data-act="copy" data-x="${esc(g.shopee)}">${IC.links}Link Shopee</button>`:''}${chk(rows.every(({r})=>(get('readymeta',rmKey(r))||{}).settled),'settleG',rows.map(({r})=>rmKey(r)).join(','),'Settled')}</div></div>
+     <div style="display:flex;align-items:center;gap:8px;flex:none">${lkBtn(g.shopee,g.tab==='PRODUCTS'?'p|'+g.start:'n|'+rmKey(rows[0].r))}${chk(rows.every(({r})=>(get('readymeta',rmKey(r))||{}).settled),'settleG',rows.map(({r})=>rmKey(r)).join(','),'Settled')}</div></div>
     ${g.tab==='PRODUCTS'&&!g.shopee?`<div class="btns" style="margin-top:8px;flex-wrap:nowrap"><input class="inp" id="rs-${g.start}" data-lk="${g.start}|s" value="${esc(sug?sug.shopee:'')}" placeholder="Paste link Shopee di sini" inputmode="url"><button class="btn solid shopee" data-act="lkSave" data-id="${g.start}">Simpan</button></div>`:''}
     ${rows.map(({r,d})=>{const rm=get('readymeta',rmKey(r))||{};const done=isPub(r);const k=schKey(r);const v=plan.get(k)||{};const exc=v.status==='Excluded';
       const late=!exc&&v.date&&v.status!=='Scheduled'&&!r.sched.some(Boolean)&&dayDiff(ymd(new Date()),v.date)<=3;const f=rowFile(r,sv);return `<div class="vid" id="rv-${r.tab}-${r.row}">
-      <div class="rowh" style="align-items:center;gap:6px"><div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0">${tpLine(k,v,late)}${exc?'':tpMoved(r,v)}<i class="tpbr"></i>${exc||!v.acc?'':tpWho(v.acc)}${exc?'':sellChip(r,v)}${chk(exc,'schExc',k,'Excluded')}${r.group&&r.group.shopee?`<button type="button" class="btn sm shopee tpsl" data-act="copy" data-x="${esc(r.group.shopee)}">Link Shopee</button>`:''}${f&&!f.drive?dlBtn(f,rm.downloaded,rmKey(r),'dl'):''}</div><div class="tptop">${f?(f.drive?vidBtn(f,rm.downloaded,rmKey(r)):''):`<button type="button" class="tpvb off" data-act="rowFileMissing" aria-label="Fail belum ada">❌</button>`}</div></div>
+      <div class="rowh" style="align-items:center;gap:6px"><div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0">${tpLine(k,v,late)}${exc?'':tpMoved(r,v)}<i class="tpbr"></i>${exc||!v.acc?'':tpWho(v.acc)}${exc?'':sellChip(r,v)}${chk(exc,'schExc',k,'Excluded')}${r.group&&r.group.shopee?`<button type="button" class="btn sm shopee tpsl" data-act="copy" data-x="${esc(r.group.shopee)}">Link Shopee</button>`:''}${rows.length>1?chk(false,'settle',rmKey(r),'Settled'):''}${f&&!f.drive?dlBtn(f,rm.downloaded,rmKey(r),'dl'):''}</div><div class="tptop">${f?(f.drive?vidBtn(f,rm.downloaded,rmKey(r)):''):`<button type="button" class="tpvb off" data-act="rowFileMissing" aria-label="Fail belum ada">❌</button>`}</div></div>
       <div class="tptitle">${r.vid?'VID '+esc(r.vid)+' · ':''}${esc(noEmoji(String(r.caption).split('\n')[0]))}${done?` <span class="pill">Semua dah post</span>`:''}</div>
       ${rpBlock(r,v,f)}</div>`}).join('')}</div>`};
   const aiG=groups.filter(x=>x.rows.length&&x.rows.every(({r})=>isAiRow(r))),nG=groups.filter(x=>!aiG.includes(x)).map(tpCard).join('');
@@ -30,7 +37,7 @@ V.ready=()=>{const sv=sheetView();const items=appReady(sv);
   ${trCards()}${itemReady(items)}
   ${sv.unmatched.length?`<p class="eyebrow" style="margin-top:22px">Ada dalam folder, tiada dalam sheet · ${sv.unmatched.length}</p><div class="list">${sv.unmatched.map(f=>`<div class="card glass"><div class="rowh"><div><h3>${esc(f.name.replace(/\.(mp4|mov|m4v)$/i,'').replace(/_FINAL$/i,'').replace(/[_-]+/g,' '))}</h3><div class="meta">${esc(f.name)}</div></div><button class="btn sm" data-act="filePub" data-x="${esc(f.name)}">${IC.check}Published</button></div>${trk(deadline(f.mtime,7),'Publish dalam 1 minggu')}</div>`).join('')}</div>`:''}
 </div>`};
-const itemReady=items=>items.length?`<p class="eyebrow" style="margin-top:22px">Dari app, belum dalam sheet · ${items.length}</p><div class="list">${items.map(it=>`<div class="card glass"><div class="rowh"><div><h3>${esc(it.title)}</h3><div class="meta">${esc([it.account,it.note].filter(Boolean).join(' · '))}</div></div>${dlBtn(itemFile(it),it.downloaded,it.id,'dlItem')}</div>${it.sample?sampleBlock(it):trk(deadline((it.stageAt&&it.stageAt.ready)||it.created,7),'Publish dalam 1 minggu')}<div class="btns" style="margin-top:12px"><button class="btn sm solid tab" data-act="itemPub" data-id="${it.id}">${IC.check}Settled</button><button class="btn icon sm bad" data-act="delItem" data-id="${it.id}" aria-label="Padam">${IC.trash}</button></div></div>`).join('')}</div>`:'';
+const itemReady=items=>items.length?`<p class="eyebrow" style="margin-top:22px">Dari app, belum dalam sheet · ${items.length}</p><div class="list">${items.map(it=>`<div class="card glass"><div class="rowh"><div><h3>${esc(it.title)}</h3><div class="meta">${esc([it.account,it.note].filter(Boolean).join(' · '))}</div></div>${dlBtn(itemFile(it),it.downloaded,it.id,'dlItem')}</div>${it.sample?sampleBlock(it):trk(deadline((it.stageAt&&it.stageAt.ready)||it.created,7),'Publish dalam 1 minggu')}<div class="btns" style="margin-top:12px"><button class="btn sm solid tab" data-act="itemPub" data-id="${it.id}">${IC.check}Settled</button>${lkBtn(it.shopee,'i|'+it.id)}<button class="btn icon sm bad" data-act="delItem" data-id="${it.id}" aria-label="Padam">${IC.trash}</button></div></div>`).join('')}</div>`:'';
 /* Download: video final dari 00. SIAP POST, disalin ke Drive oleh Mac mini. */
 /* 2 Dis 2026 (Mira: "kenapa video aku masih tak ada?"): nama final baru = Joybos_1.mp4 (tiada _ selepas nombor), dulu cuma _1_ dipadan jadi semua jadi ❌ */
 /* 3 Dis: padan VID tepat, termasuk nama lama dengan akhiran selepas nombor. */
@@ -82,6 +89,8 @@ A.settle=(el,ok)=>{const id=el.dataset.id;const rm0=get('readymeta',id)||{};cons
   r.sched.forEach((sc,i)=>{if(sc&&!r.posted[i])sheetTick(r.tab,r.row,'posted',i)})};
 A.settleG=(el,ok)=>{const ids=el.dataset.id.split(',');const on=el.getAttribute('aria-pressed')!=='true';
   const rows=(parseSheet()||[]).flatMap(g=>g.rows);if(on&&!ok&&ids.some(id=>{const r=rows.find(x=>rmKey(x)===id);return r&&!(get('readymeta',id)||{}).settled&&ytWait(r)})){confirmBox('YT Shorts belum post. Settled sekarang = video dibuang dari Drive. Teruskan?',()=>A.settleG(el,1),'Ya, Settled');return}
+  /* 7 Dis: Settled atas kad = SEMUA video kad tu. Ada yang belum post = tanya dulu (video dibuang dari Drive) */
+  if(on&&ok!==2&&ids.length>1){const n=ids.filter(id=>{const r=rows.find(x=>rmKey(x)===id);return r&&!tpDone(r)}).length;if(n){confirmBox(n+' video dalam kad ni belum siap post. Settled SEMUA = semua video kad ni dibuang dari Drive. Teruskan?',()=>A.settleG(el,2),'Ya, Settled semua');return}}
   ids.forEach(id=>{const rm=get('readymeta',id)||{id};if(!!rm.settled!==on){const b=document.createElement('i');b.dataset.id=id;A.settle(b,1)}})};
 A.dlItem=el=>{const it=get('items',el.dataset.id);save('items',Object.assign({},it,{downloaded:!it.downloaded}))};
 A.itemPub=el=>moveItem(get('items',el.dataset.id),'published');
@@ -245,8 +254,7 @@ function rpWarm(){if(!rpPhone()||!rpLive()||!freshData()||document.hidden||Date.
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return;let e=0;[RPV,typeof TRV==='object'?TRV:{}].forEach(S0=>Object.keys(S0).forEach(k=>{if(S0[k].err&&!S0[k].busy){delete S0[k];e=1}}));
   if(e){rpWarmAt=0;trvShow()}setTimeout(rpWarm,1500)});
 const rpTick=(tab,row,i)=>A.tick({dataset:{x:tab+'|'+row+'|sched|'+i}});
-const ytSet=(r,on)=>{const sv=sheetView();const f=sv&&rowFile(r,sv);const y=ytDoc(f);if(!y)return;save('ytplan',Object.assign({},y,{done:on,doneAt:on?Date.now():0}));
-  if(on&&typeof ytSettle==='function')ytSettle(r)};
+const ytSet=(r,on)=>{const sv=sheetView();const f=sv&&rowFile(r,sv);const y=ytDoc(f);if(!y)return;save('ytplan',Object.assign({},y,{done:on,doneAt:on?Date.now():0}))};
 A.rpYes=el=>{const [tab,row,i]=el.dataset.x.split('|');rpAskSet('');const h=rpFind(tab,+row);if(+i===YT_I){if(h)ytSet(h.r,true);return}if(h&&!h.r.sched[+i])rpTick(tab,row,i);else render(true)};
 A.rpNo=()=>{rpAskSet('');render(true)};
 A.rpUndo=el=>{const [tab,row,i]=el.dataset.x.split('|');const p=rpPlOf(i)||[];
