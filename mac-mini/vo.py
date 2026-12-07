@@ -12,6 +12,7 @@ log = logging.getLogger("worker")
 HOME = os.path.dirname(os.path.abspath(__file__))
 CACHE = os.path.join(HOME, "vo_cache")
 BASE = os.path.expanduser("~/Desktop/WORK 2026/CLAUDE EDITS")
+TUNGGU = os.path.expanduser("~/MiracikcitTranscribe/vo-tunggu")   # VO HS4 menunggu folder projek
 FFMPEG = shutil.which("ffmpeg") or "/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg"
 FILLER = re.compile(r"^(e+m+|a+h*|u+h+m*|h+m+|e+r+|a+a+)[\s.,!?]*$", re.I)
 GAPS = {"tiada": 0.0, "sikit": 0.12}
@@ -140,7 +141,32 @@ def _dest_folder(doc):
     if not folder or not sub or "/" in folder + sub or ".." in folder + sub:
         return None
     p = os.path.join(BASE, folder, sub)
-    return p if os.path.isdir(p) else None
+    if os.path.isdir(p):
+        return p
+    if doc.get("kind") == "faceless":   # 7 Dis 2026: VO HS4 boleh dirakam SEBELUM footage masuk; simpan di sini, ambil_tunggu() pindahkan bila folder ada
+        p = os.path.join(TUNGGU, folder, sub)
+        os.makedirs(p, exist_ok=True)
+        return p
+    return None
+
+
+def ambil_tunggu(doc, folder, sub):
+    """VO HS4 yang dirakam sebelum folder projek wujud: pindah ke <folder>/<sub>/VO. Pulang medan doc yang berubah ({} = tiada apa)."""
+    src, dst = os.path.join(TUNGGU, str(doc.get("folder") or "-"), str(doc.get("sub") or "-"), "VO"), os.path.join(BASE, folder, sub, "VO")
+    out = {} if (doc.get("folder"), doc.get("sub")) == (folder, sub) else {"folder": folder, "sub": sub}
+    if ".." in src or not os.path.isdir(src) or not os.path.isdir(os.path.dirname(dst)):
+        return out
+    for r, _, fs in os.walk(src):
+        d = os.path.join(dst, os.path.relpath(r, src))
+        os.makedirs(d, exist_ok=True)
+        for f in fs:
+            if not os.path.exists(os.path.join(d, f)):
+                shutil.move(os.path.join(r, f), os.path.join(d, f))
+    fix = lambda p: os.path.relpath(os.path.join(dst, os.path.relpath(p, src)), BASE) if str(p or "").startswith(src + os.sep) else p
+    out["vos"] = [dict(v, file=fix(v.get("file"))) for v in doc.get("vos") or []]
+    if not any(fs for _, _, fs in os.walk(src)):
+        shutil.rmtree(os.path.dirname(src), ignore_errors=True)
+    return out
 
 
 def job_vo_save(inp, sheet, cfg, worker):

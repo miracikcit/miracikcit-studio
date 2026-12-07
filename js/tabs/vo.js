@@ -1,5 +1,5 @@
 /* ---------- VO (rakam VO terus dari phone) ----------
-   Senarai video perlu VO = folder 02 SOFT SELL VO + 03 VLOG & RUMAH (sync/toedit) + doc vo/<id> status perlu (Claude tambah masa storyboard).
+   Senarai video perlu VO = folder 02 SOFT SELL VO + 03 VLOG & RUMAH (sync/toedit) + doc vo/<id> status perlu (Claude tambah masa storyboard; HS4 tangan sahaja ditambah Mac mini sebaik skrip siap, 7 Dis 2026).
    Point penting (bukan skrip), Jangan sebut, sasaran saat. Rakam: butang "Ulang ayat tadi" tanda ayat sebelumnya untuk dibuang.
    Mac mini (job vo_take) transkrip + tanda ayat berulang (semua disimpan, 3 Dis 2026). Mira tick ayat, pilih gap,
    HANTAR (job vo_save): potong, buang senyap hujung, bersihkan bunyi, VO.wav ke folder projek (29 Nov: tiada pindah folder; shot list B-roll auto). */
@@ -26,7 +26,7 @@ V.vo=()=>{const d=ui.voOpen&&voList().find(x=>x.id===ui.voOpen);if(d)return voDe
   const hid=voHidden();
   return head(n?n+' video perlu VO':'Rakam atau upload VO dari phone',`<button class="btn sm" data-act="vsKamus" aria-label="Kamus ejaan">📖 Kamus</button><button class="btn sm" data-act="voAdd">${IC.plus}Tambah</button>`)+`<div class="list">${list.map(d=>`<div class="card glass" style="position:relative">
     <button style="all:unset;display:block;cursor:pointer;width:100%" data-act="voOpen" data-id="${esc(d.id)}"><div class="rowh" style="align-items:center;padding-right:34px"><div><h3 style="margin:0">${esc(d.kind==='faceless'&&d.title?d.title:d.sub||d.title||d.id)}</h3><div class="meta">${esc((d.folder||'').replace(/^\d+\.\s*/,''))}${d.target?' · sasaran ±'+d.target+' s':''}${(d.vos||[]).length?' · '+d.vos.length+' VO · '+voTot(d)+' s'+(d.target?' / '+d.target+' s':''):d.status==='siap'&&d.voDur?' · VO '+d.voDur+' s':''}</div></div>${voPill(d)}</div></button>
-    ${voShots(d)}${d.status==='siap'?'':`<button class="btn sm" style="position:absolute;top:8px;right:8px;padding:6px" data-act="voHide" data-id="${esc(d.id)}" aria-label="Buang dari senarai VO" title="Buang dari senarai">${IC.x}</button>`}</div>`).join('')||`<div class="empty">Tiada video perlu VO. Folder 41. TUNGGU VO dan semua folder VLOG masuk sini sendiri.</div>`}</div>
+    ${voShots(d)}${d.status==='siap'?'':`<button class="btn sm" style="position:absolute;top:8px;right:8px;padding:6px" data-act="voHide" data-id="${esc(d.id)}" aria-label="Buang dari senarai VO" title="Buang dari senarai">${IC.x}</button>`}</div>`).join('')||`<div class="empty">Tiada video perlu VO. Projek 02. SOFT SELL VO, 03. VLOG & RUMAH dan Hard Sell tangan sahaja masuk sini sendiri.</div>`}</div>
     ${hid.length?`<details style="margin-top:14px"><summary class="meta">Dibuang dari senarai (${hid.length})</summary><div class="list" style="margin-top:8px">${hid.map(d=>`<div class="rowh" style="align-items:center;padding:6px 4px"><span>${esc(d.sub||d.id)} <small class="meta">${esc((d.folder||'').replace(/^\d+\.\s*/,''))}</small></span><button class="btn sm" data-act="voUnhide" data-id="${esc(d.id)}">Pulihkan</button></div>`).join('')}</div></details>`:''}`};
 A.voHide=el=>{const d=voAll().find(x=>x.id===el.dataset.id);if(!d)return;const o=voEnsure(d);save('vo',Object.assign({},o,{status:'buang',prev:o.status==='buang'?'perlu':o.status}));toast('Dibuang dari senarai VO')};
 A.voUnhide=el=>{const d=get('vo',el.dataset.id);if(d)save('vo',Object.assign({},d,{status:d.prev&&d.prev!=='buang'?d.prev:'perlu'}))};
@@ -47,7 +47,7 @@ function voReview(d){const segs=d.take.segs||[],gap=d.gap||'tiada';let lastG=-1;
     <div class="btns" style="margin-top:14px"><button class="btn" data-act="voPlayAll" data-id="${esc(d.id)}">▶ Dengar semua</button><button class="btn solid tab" data-act="voSave" data-id="${esc(d.id)}">${IC.check}HANTAR</button></div></div>`}
 /* home: kad VO perlu dirakam (ganti peringatan harian) */
 function voAlert(){const l=voPending();if(!l.length)return '';
-  return hpCard('vo',l.length,'VO','perlu dirakam',l.slice(0,4).map(d=>hpRow('🎙',d.sub||d.id,d.target?d.target+' saat':'',voPill(d),{'data-act':'voOpenHome','data-id':d.id})).join('')+(l.length>4?`<p class="meta" style="margin:6px 0 0">+${l.length-4} lagi</p>`:''),'Buka VO','bad')}
+  return hpCard('vo',l.length,'VO','perlu dirakam',l.slice(0,4).map(d=>hpRow('🎙',d.kind==='faceless'&&d.title?d.title:d.sub||d.id,d.target?d.target+' saat':'',voPill(d),{'data-act':'voOpenHome','data-id':d.id})).join('')+(l.length>4?`<p class="meta" style="margin:6px 0 0">+${l.length-4} lagi</p>`:''),'Buka VO','bad')}
 A.voOpenHome=el=>{ui.voOpen=el.dataset.id;go('vo')};
 A.voOpen=el=>{ui.voOpen=el.dataset.id;render(true);window.scrollTo(0,0)};
 A.voBack=()=>{if(voRec.mr||VR.on){toast('Tekan FINAL atau Batal dulu');return}ui.voOpen=null;render(true)};

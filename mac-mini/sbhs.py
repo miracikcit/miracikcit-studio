@@ -490,7 +490,7 @@ def _segs(words, dur, f, take, pfx):
 PLAN_PROMPT = """Kau susun video HARD SELL TikTok Shop untuk @miracikcit dari transkrip take sebenar. Balas SATU objek JSON sahaja, tanpa markdown.
 
 PRODUK: {name}
-Label beg kuning: {bag}
+Ayat promo (tiada beg kuning): {bag}
 JANGAN SEBUT (dari nota): {banned}
 REVIEW / KOMEN PEMBELI DALAM NOTA (guna HANYA ini untuk "comment", jangan reka): {reviews}
 
@@ -524,7 +524,7 @@ BENTUK JSON:
 PLAN_PROMPT2 = """Kau susun video HARD SELL TikTok Shop untuk @miracikcit dari transkrip take sebenar. Balas SATU objek JSON sahaja, tanpa markdown.
 
 PRODUK: {name}
-Label beg kuning: {bag}
+Ayat promo (tiada beg kuning): {bag}
 JANGAN SEBUT (dari nota): {banned}
 REVIEW / KOMEN PEMBELI DALAM NOTA (guna HANYA ini untuk "comment", jangan reka): {reviews}
 
@@ -537,10 +537,10 @@ AYAT TAKE (id [mula-tamat s] teks {{tanda}}). SETIAP VIDEO ADA TAKE SENDIRI: a =
 B-ROLL CLOSE-UP yang lulus brollpick (id [label shot] panjang s skor):
 {picks}
 {sheet}
-PERATURAN (Mod Hard Sell, skrip v2 Mira 30 Nov):
+PERATURAN (Mod Hard Sell, skrip v2 Mira 30 Nov, panjang Mira 7 Dis):
 - HS1 guna ayat a SAHAJA, HS2 ayat b SAHAJA, HS3 ayat c SAHAJA. Jangan campur ayat take lain.
 - Hook = ayat pertama take tu (atau ayat paling kuat dalam take tu kalau ayat pertama lemah). Body = ayat lain take tu ikut SUSUNAN ASAL (id naik).
-- Panjang 18-40 s (hook + body). Buang ayat yang Mira ulang / tersasul.
+- Panjang 45-60 s (hook + body), paling lama 62 s. Buang ayat yang Mira ulang / tersasul. Take lebih pendek dari 45 s: guna SEMUA ayat yang elok, jangan ulang ayat untuk panjangkan.
 - JANGAN guna ayat bertanda {{harga}}, {{ulang}}, {{filler}}, {{loop}}. TIADA nombor harga, tiada health claim, ikut JANGAN SEBUT.
 - Ayat hook TAK masuk body video tu. 2-3 pilihan hook setiap video (dari take tu sendiri), pilihan PERTAMA setiap video berbeza.
 - "text" hook = teks atas skrin max 7 perkataan Melayu santai, SATU kata kunci HURUF BESAR, tiada harga.
@@ -681,6 +681,8 @@ def _clean_vplan(plan, v, j):
     dur = lambda ids: sum(S[x]["out"] - S[x]["in"] for x in ids)
     while len(body) > 3 and dur(body) + dur([hk]) > 62:
         body.pop(len(body) // 2)
+    tot = dur(body) + dur([hk])
+    pendek = "Video %d s sahaja (sasaran 45-60 s), take pendek. " % round(tot) if tot < 43 else ""
     seen, br = set(), []
     for b in j.get("broll") or []:
         sid, pk = str(b.get("seg") or ""), str(b.get("pick") or "")
@@ -701,7 +703,7 @@ def _clean_vplan(plan, v, j):
         top2 = "PROMO MURAH"
     cm = re.sub(r"\s+", " ", str(j.get("comment") or "")).strip()[:90]
     return {"hooks": hooks[:6], "body": body, "top2": top2, "kw": [k for k in kw if k], "broll": br[:3], "listing": lst if lst in body else "",
-            "comment": "" if PRICE.search(cm) else cm, "note": str(j.get("note") or "")[:140]}
+            "comment": "" if PRICE.search(cm) else cm, "note": (pendek + str(j.get("note") or ""))[:180]}
 
 
 # ---------------------------------------------------------------- garis masa satu video
@@ -1183,14 +1185,13 @@ def _sb_hs_run(ctx, inp, cfg, key, stage, name, folder):
             videos.append(v)
         fsc = next((x for x in skrip.get("scripts") or [] if x.get("kind") == "faceless" and x.get("vo")), None)
         if v2 and fsc:   # HS4 faceless: VO dirakam asing, masuk senarai tab VO (VO.wav ke <kad>/VO/ bila dihantar)
-            vid = "vo-" + re.sub(r"[^a-z0-9]+", "-", (name + " faceless").lower()).strip("-")[:60]
-            try:
+            try:   # 7 Dis 2026: kad dah dibuat masa skrip siap (worker.vo_card_hs4); di sini paut ke folder sebenar dan ambil VO yang dirakam awal
+                import vo as VOM
+                vid = W.vo_card_hs4(sheet, prod, "", skrip.get("voId") or "", stage, name, ayat=False)
                 cur = sheet.call("dget", path="vo/" + vid).get("doc") or {}
-                if cur.get("status") not in ("siap", "buang"):
-                    cur.update({"folder": stage, "sub": name, "kind": "faceless", "title": "%s · VO faceless (%s)" % (prod.get("name") or name, fsc.get("label") or "HS4"),
-                                "status": "perlu", "points": [str(x) for x in fsc.get("vo") or []], "target": 20, "updated": _now()})
-                    cur.setdefault("created", _now())
-                    sheet.call("dset", path="vo/" + vid, data=cur)
+                ch = VOM.ambil_tunggu(cur, stage, name)
+                if ch:
+                    VOM._merge(sheet, vid, ch)
             except Exception as e:
                 W.log.info("VO faceless tak dapat ditulis (%s)", e)
         plan = {"id": ctx.sid, "key": key, "stage": stage, "fname": name, "name": prod.get("name") or name, "short": short, "product": pid, "item": iid,
@@ -1372,6 +1373,8 @@ def _learn(W, sheet, plan, skrip):
 def vo_attach(sheet, W, cfg, key):
     """Dipanggil selepas VO faceless disimpan (vo.py): tambah HS4 ke storyboard sedia ada, tanpa Claude, video lain tak disentuh."""
     try:
+        if not os.path.isdir(os.path.join(W.STUDIO_BASE, key)):
+            return   # VO dirakam sebelum footage masuk (vo.TUNGGU): sb_hs ambil nanti
         key, stage, name, folder, sid = _load_ctx({"key": key}, sheet, W)
         pf = os.path.join(folder, "sb", "plan.json")
         if not os.path.exists(pf):

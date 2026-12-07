@@ -1,6 +1,6 @@
 /* ---------- Langkah projek dalam kad Edit (Footage → Edit → Draf → Final) ----------
    3 Dis 2026 (Mira): B-Roll Picker (pre-cut, swipe, ✓ Final, alamat :8787) DIBUANG. B-roll VO kini dipadan ikut ayat oleh Claude
-   (tapis.json dari app Editor › tab Footage → B-ROLL LIBRARY desc.json → raw), lihat PERATURAN-EDIT "B-roll untuk VO: padan ikut ayat".
+   (tapis.json dari app Editor › tab Footage → B-ROLL LIBRARY desc.json → raw), lihat peraturan/VO.md "B-roll untuk VO: padan ikut ayat".
    Fail ni tinggal pembantu yang fail lain guna: brsFor / brLib (data lama broll/<slug> untuk Stok klip + kad Editor),
    ftState (Tapis footage), brSteps (langkah kad Edit) dan A.brGo. */
 const brsFor=key=>S.broll.filter(b=>b.key===key||b.project===key||String(b.key||'').startsWith(key+'/'));

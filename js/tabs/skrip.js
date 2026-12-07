@@ -39,7 +39,7 @@ function skSay(sk,id,how){const by=l=>sk.scripts.find(x=>x.label===l)||null,hk=s
     return box('Tangan sahaja · cakap sambil buat',ol(L))+(t.loop?box('Hujung: ulang hook',`<p>${q(t.loop)}</p>`):'')}
   if(id==='V4'){return ['Cerita 1','Cerita 2','Cerita 3'].map(by).filter(Boolean).map(s=>{const end=(s.beats||[]).slice(-1)[0];const close=skNoLoop((end&&!skFree(end.say)&&end.say)||s.cta);
     return box(esc(s.label)+' · cakap bebas, ayat sendiri',`${hk(s)?`<b>Buka dengan</b><p>${q(hk(s))}</p>`:''}${(s.points||[]).length?`<b>Cerita ikut point</b><ul>${s.points.map(x=>`<li>${esc(skC(x))}</li>`).join('')}</ul>`:''}${close?`<b>Tutup dengan</b><p>${q(close)}</p>`:''}`)}).join('')}
-  if(id==='K3'&&sk.bagLabel)return box('Tulis dalam label beg kuning',`<p>${q(skC(sk.bagLabel))}</p>`);
+  if(id==='K3'&&sk.bagLabel)return box('Ayat promo',`<p>${q(skC(sk.bagLabel))}</p>`);
   const use=[];sk.scripts.forEach(s=>(s.beats||[]).forEach(b=>{if(String(b.shot||'').toUpperCase()===id&&b.say&&!skFree(b.say)&&use.length<1)use.push({t:skNoLoop(b.say),l:s.label})}));
   const none=/^[CGKX]/.test(id)&&!/sebut|cakap/i.test(how||'')?'Tiada cakap'+(id[0]==='G'?' · gambar':id[0]==='K'?' · screenshot':''):'';
   const used=use.length?`dipakai masa “${esc(use[0].t)}” (${esc(use[0].l)})`:'';
@@ -123,7 +123,7 @@ function skV2Say(sk,sh,it){const q=t=>`<mark>${esc(skC(t))}</mark>`,box=(lab,bod
 const skRdBtn=(it,lab)=>`<button type="button" class="btn sm skrdb" data-act="skRead" data-id="${it.id}" data-x="${esc(lab)}">Mod baca${tok(0,'Ayat besar penuh skrin')}</button>`;
 function skV2Vo(sk,it){const f=sk.scripts.find(x=>x.kind==='faceless');if(!f||!(f.vo||[]).length)return '';
   const act=(f.actions||[]).map(id=>(sk.shots.find(s=>s.id===id)||{}).shot).filter(Boolean);
-  return `<div class="skshot"><div class="sksp"><b>${esc(f.label)} · ${esc(skC(f.title||'VO faceless'))}</b><em><i class="skdo">Buat</i>Masa shoot tangan sahaja, tanpa cakap. VO dirakam asing guna Voice Memo bila-bila masa, kemudian upload dalam tab VO.</em>
+  return `<div class="skshot"><div class="sksp"><b>${esc(f.label)} · ${esc(skC(f.title||'VO faceless'))}</b><em><i class="skdo">Buat</i>Masa shoot tangan sahaja, tanpa cakap. VO 45–60 s dirakam asing bila-bila masa. Kad ada dalam senarai VO, rakam atau upload Voice Memo di situ.</em>
     ${f.for?`<em class="skuse">Untuk: ${esc(skC(f.for))}</em>`:''}<div class="sksay"><i>Baca ayat ni masa rakam VO</i>${it?`<ol class="sksem">${f.vo.map((x,i)=>skLine(it,sk,f.label,i,x)).join('')}</ol>${skFixBtn(it,sk,f.label)}${skRdBtn(it,f.label)}`:`<ol>${f.vo.map(x=>`<li><mark>${esc(skC(x))}</mark></li>`).join('')}</ol>`}</div>${act.length?`<em class="skuse">Aksi tangan dipakai: ${esc(act.join(' · '))}</em>`:''}</div></div>`}
 function skV2Body(it,sk,seg,tab){const done=new Set(it.shotDone||[]);
   const card=sh=>{const vs=(sh.for||[]).map(Number).filter(Boolean);
@@ -134,7 +134,7 @@ function skV2Body(it,sk,seg,tab){const done=new Set(it.shotDone||[]);
     return seg+skCuba(it)+`<p class="meta skn"><span class="skchip">Susunan bebas · tick tak wajib</span> ${d}/${n} dah rakam${sv.length?` · semak ${sy} ✓${sq?`, ${sq} perlu tulis semula`:''}`:' · tekan ✓ ? ✕ pada setiap ayat'}</p>`+
       ((sk.kamus||[]).length?`<details class="skkam"><summary>Kamus produk · ${sk.kamus.length} istilah</summary><dl>${sk.kamus.map(k=>`<dt>${esc(skC(k.t))}</dt><dd>${esc(skC(k.m))}</dd>`).join('')}</dl></details>`:'')+
       grp('cam','Depan kamera')+grp('hand','Tangan sahaja · senyap')+(vo?`<h4 class="skgrp">VO faceless · rakam asing</h4><div class="skshots">${vo}</div>`:'')+grp('foto','Gambar')+
-      (sk.bagLabel?`<p class="meta">Label beg kuning: <b>${esc(noEmoji(sk.bagLabel))}</b></p>`:'')+((sk.prep||[]).length?`<h4>Persediaan</h4><ul>${sk.prep.map(x=>`<li>${esc(noEmoji(x))}</li>`).join('')}</ul>`:'')}
+      (sk.bagLabel?`<p class="meta">Ayat promo: <b>${esc(noEmoji(sk.bagLabel))}</b></p>`:'')+((sk.prep||[]).length?`<h4>Persediaan</h4><ul>${sk.prep.map(x=>`<li>${esc(noEmoji(x))}</li>`).join('')}</ul>`:'')}
   const s=sk.scripts[+tab];if(!s)return seg;
   const sh=sk.shots.find(x=>x.grp==='cam'&&x.shot==='Take '+s.label);
   return seg+`<div class="skhd">${SK_ACC(s)}</div><h3 class="skt">${esc(noEmoji(s.title||''))}</h3>${s.angle?`<p class="meta">${esc(noEmoji(s.angle))}</p>`:''}`+
@@ -152,7 +152,7 @@ function skBody(it){const sk=skOf(it);if(!sk)return '<p class="meta">Belum ada s
     return `<button type="button" role="tab" class="${tab===k?'on':''}${s?(s.gaya==='hard'?' h':' s'):''}" data-act="skTab" data-id="${it.id}" data-x="${k}" aria-selected="${tab===k}">${l}</button>`}).join('')}</div>`;
   if(sk.v===2)return skV2Body(it,sk,seg,tab);
   if(tab==='shots'){const n=sk.shots.length,d=sk.shots.filter(s=>done.has(s.id)).length;
-    return seg+`<p class="meta skn">${d}/${n} shot dah dirakam · satu sesi untuk ${sk.scripts.length} video${sk.mode==='hs'?' · Cerita dulu, baru Hard Sell':''}</p>${sk.bagLabel?`<p class="meta">Label beg kuning: <b>${esc(noEmoji(sk.bagLabel))}</b></p>`:''}
+    return seg+`<p class="meta skn">${d}/${n} shot dah dirakam · satu sesi untuk ${sk.scripts.length} video${sk.mode==='hs'?' · Cerita dulu, baru Hard Sell':''}</p>${sk.bagLabel?`<p class="meta">Ayat promo: <b>${esc(noEmoji(sk.bagLabel))}</b></p>`:''}
       <div class="skshots">${sk.shots.map(s=>{const vs=(s.for||[]).map(Number).filter(Boolean);const tags=[...new Set(vs.map(v=>(sk.scripts[v-1]||{}).gaya))];
         const how=skC(s.how).replace(/,?\s*sebut (hook|skrip)[^,.;]*/ig,'').trim();
         return `<div class="skshot${done.has(s.id)?' on':''}"><input type="checkbox" data-act="skTick" data-id="${it.id}" data-x="${esc(s.id)}"${done.has(s.id)?' checked':''} aria-label="Dah rakam ${esc(s.id)}">

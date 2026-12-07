@@ -111,6 +111,12 @@ def ed_clean(sheet, vid, log=None):
             shutil.move(pg, dst); done.append("page")
     except Exception as e:
         log.warning("ed_clean %s: folder page tak dapat dibuang: %s", vid, e)
+    try:   # 7 Dis 2026 (Mira): folder render draf (hf_draft / hf_final) pun dibuang sebaik final siap; dulu tertinggal
+        import cleaner
+        if cleaner.buang_render(d):
+            done.append("render")
+    except Exception as e:
+        log.warning("ed_clean %s: folder render tak dapat dibuang: %s", vid, e)
     cur = sheet.call("dget", path="edpwa/" + vid).get("doc") or d
     cur.pop("files", None)
     cur.update({"cleaned": int(time.time() * 1000), "n": 0})
@@ -1231,7 +1237,7 @@ def run_nota(inp, sheet, cfg):
 
 # ---------------------------------------------------------------- Skrip dua muka (29 Nov 2026, Imbang Dua Akaun fasa 2)
 # 6 video setiap produk (Mira 29 Nov): @miracikcit Cerita 1, Cerita 2, HS1 (TikTok sahaja) + @miracikcitjuga HS2, HS3, HS4 faceless.
-# 30 Nov (skrip v2, "Shoot cara Mira" Fasa A): ayat cara Mira (aku/korang, tiada istilah / spec / nota), satu take setiap video, HS 20-30 s,
+# 30 Nov (skrip v2, "Shoot cara Mira" Fasa A): ayat cara Mira (aku/korang, tiada istilah / spec / nota), satu take setiap video, HS 45-60 s (Mira 7 Dis 2026, dulu 20-30 s),
 # HS4 faceless = aksi tangan senyap + VO asing, kamus istilah. products/<id>.skrip.v = 2.
 # Mod VO (items.mode = 'vo'): point VO + shot B-roll, tulis vo/<id> untuk senarai VO Studio.
 # Berdasarkan nota produk + formula Insight. Satu shot list gabungan supaya Mira shoot sekali. Simpan products/<id>.skrip.
@@ -1269,12 +1275,12 @@ PERATURAN AYAT (Mira 30 Nov 2026, WAJIB, sebab skrip lama tak relatable dan Mira
 - Tiada dua video guna hook, ayat pertama atau penutup yang sama.
 
 JENIS VIDEO:
-- HS (HS1, HS2, HS3): satu TAKE sendiri setiap satu, 20-30 saat, untuk SATU jenis pembeli dan SATU masalah sahaja (setiap HS orang / masalah LAIN).
+- HS (HS1, HS2, HS3): satu TAKE sendiri setiap satu, 45-60 SAAT (WAJIB: hook + lines = 115-145 perkataan), untuk SATU jenis pembeli dan SATU masalah sahaja (setiap HS orang / masalah LAIN).
   "hook.say" = ayat pertama 2-3 saat; "hookType" satu dari rezeki | tunjuk | jangan | masalah | carabaru, setiap HS jenis lain.
-  "lines" = 3-4 ayat SELEPAS hook ikut susunan: masalah orang tu -> produk selesaikan macam mana (sambil tunjuk) -> satu benefit yang orang rasa -> CTA promo + "link kat bio" / "komen NAK" (ayat terakhir). JANGAN sebut beg kuning (Mira tiada beg kuning).
+  "lines" = 11-14 ayat SELEPAS hook ikut susunan: siapa + masalah orang tu (2-3 ayat) -> nama produk + macam mana dia selesaikan masalah tu, sambil tunjuk (2-3 ayat) -> 3-5 benefit yang orang rasa, setiap satu boleh ditunjuk depan kamera (5-6 ayat) -> promo + desakan (1-2 ayat) -> CTA "link kat bio" / "komen NAK" (ayat terakhir). Setiap ayat tambah benda baru, jangan ulang point untuk panjangkan. JANGAN sebut beg kuning (Mira tiada beg kuning).
   Mira ulang ayat hook di hujung take untuk loop (jangan tulis dalam lines).
 - CERITA (Cerita 1, Cerita 2, Cerita 3): take sendiri, 60-90 s, Mira cakap BEBAS ikut faham sendiri. "hook.say" = ayat buka, "points" = 3 SOALAN PANDUAN untuk Mira (tanya Mira guna "kau", BUKAN soalan kepada penonton), Mira jawab dengan cerita sendiri depan kamera (contoh "Kau selalu rakam kat mana, apa yang susah?", "Masa cuba tadi, apa yang buat kau rasa best?", "Siapa yang kau rasa patut ada benda ni?"), "cta" = ayat tutup lembut. Setiap Cerita sudut lain.
-- HS4 FACELESS: masa shoot TIADA cakap (tangan sahaja, senyap). "vo" = 4-5 ayat VO pendek (15-20 s) yang Mira rakam ASING guna Voice Memo: hook -> masalah -> tunjuk cara guna -> CTA "link kat bio". "actions" = id close-up C yang dipakai.
+- HS4 FACELESS: masa shoot TIADA cakap (tangan sahaja, senyap). "vo" = 12-15 ayat VO pendek, 45-60 SAAT (WAJIB: 115-145 perkataan) yang Mira rakam ASING guna Voice Memo: hook -> masalah -> tunjuk cara guna langkah demi langkah -> 3-4 benefit -> promo -> CTA "link kat bio". Setiap ayat mesti boleh ditunjuk dengan tangan. "actions" = id close-up C yang dipakai.
 - Cakap terus kepada pembeli sasaran (mak-mak, akak, orang lelaki, yang buat live ...) ikut produk.
 
 SHOT LIST (Mira shoot ikut susunan sendiri; senarai pendek, bahasa biasa):
@@ -1285,11 +1291,11 @@ SHOT LIST (Mira shoot ikut susunan sendiri; senarai pendek, bahasa biasa):
 BENTUK JSON:
 {{"scripts": [
   {{"label": "Cerita 1", "title": "nama pendek", "angle": "sudut satu baris", "hookType": "cerita", "hook": {{"say": "ayat buka", "text": "teks skrin"}}, "points": ["soalan 1", "soalan 2", "soalan 3"], "cta": "ayat tutup", "caption": "idea caption tanpa harga"}},
-  {{"label": "HS1", "title": "...", "for": "siapa pembeli, cth akak yang buat live", "hookType": "rezeki", "hook": {{"say": "ayat pertama", "text": "teks atas skrin max 7 perkataan"}}, "lines": ["ayat 2", "ayat 3", "ayat 4 CTA"], "cta": "sama dengan ayat terakhir lines", "caption": "..."}},
-  {{"label": "HS4", "title": "...", "for": "...", "hookType": "masalah", "hook": {{"say": "ayat VO pertama", "text": "..."}}, "vo": ["ayat VO 1 (hook)", "ayat VO 2", "..."], "actions": ["C2", "C4"], "cta": "...", "caption": "..."}}],
+  {{"label": "HS1", "title": "...", "for": "siapa pembeli, cth akak yang buat live", "hookType": "rezeki", "hook": {{"say": "ayat pertama", "text": "teks atas skrin max 7 perkataan"}}, "lines": ["ayat 2", "ayat 3", "... (11-14 ayat)", "ayat terakhir CTA"], "cta": "sama dengan ayat terakhir lines", "caption": "..."}},
+  {{"label": "HS4", "title": "...", "for": "...", "hookType": "masalah", "hook": {{"say": "ayat VO pertama", "text": "..."}}, "vo": ["ayat VO 1 (hook)", "ayat VO 2", "... (12-15 ayat)"], "actions": ["C2", "C4"], "cta": "...", "caption": "..."}}],
  "shots": [{{"id": "C1", "shot": "nama aksi", "how": "cara rakam"}}, {{"id": "G1", "shot": "...", "how": "..."}}],
  "kamus": [{{"t": "istilah dari listing / nota", "m": "maksud bahasa mudah satu baris, dan cara sebut (atau: tak perlu sebut)"}}],
- "bagLabel": "ayat label beg kuning tanpa harga, max 25 aksara",
+ "bagLabel": "ayat promo pendek tanpa harga, max 25 aksara, jangan sebut beg kuning",
  "prep": ["paling banyak 5 persediaan penting"]}}
 - 6 skrip ikut susunan VIDEO YANG PERLU. "kamus" 4-8 istilah yang ada dalam nota."""
 
@@ -1320,7 +1326,7 @@ SKRIP_SHOTS = [("V4", "Take Cerita", "Cakap bebas ikut 3-4 point Cerita, 60-90 s
                ("C7", "Visual besar", "Semua varian / warna disusun atau bertingkat."), ("C8", "Faceless", "Satu take tangan sahaja, cakap sambil buat (untuk HS4)."),
                ("G1", "Gambar hero 3:4", "Latar kemas."), ("G2", "Gambar dalam tangan / dipakai", ""), ("G3", "Gambar flatlay isi kotak", ""),
                ("G4", "Gambar detail dekat", ""), ("G5", "Gambar Mira + produk", "Senyum ke kamera, untuk cover carousel / Threads."),
-               ("K1", "Jenis promo + tarikh tamat", "Bukan harga."), ("K2", "Screenshot 2 review / komen", "Dari listing."), ("K3", "Ayat label beg kuning", "Tanpa harga.")]
+               ("K1", "Jenis promo + tarikh tamat", "Bukan harga."), ("K2", "Screenshot 2 review / komen", "Dari listing."), ("K3", "Ayat promo", "Tanpa harga.")]
 SKRIP_FOR = {"V4": ["Cerita 1", "Cerita 2"], "V1": ["HS1"], "V2": ["HS2"], "V3": ["HS1", "HS2", "HS3"], "C8": ["HS4"]}
 
 
@@ -1371,7 +1377,7 @@ def _skrip_shots2(model_shots, scripts):
             how = "Cakap bebas ikut soalan, 60-90 s. Buka dan tutup dengan ayat dalam kad."
         elif s.get("kind") == "hs":
             sid = "H" + ((re.findall(r"\d+", lab) or [str(i + 1)])[0])
-            how = "Depan kamera, produk dalam frame. Cakap ayat kad %s dalam satu take, hujung ulang ayat pertama." % lab
+            how = "Depan kamera, produk dalam frame. Cakap ayat kad %s dalam satu take (45-60 s), hujung ulang ayat pertama." % lab
         else:
             continue
         out.append({"id": sid, "shot": "Take " + lab, "grp": "cam", "how": str((got.get(sid) or {}).get("how") or how), "for": [i + 1]})
@@ -1391,7 +1397,7 @@ def _skrip_clean_v2(s):
     cl = lambda t: re.sub(r"\s+", " ", junk.sub("", str(t or ""))).strip(" ,")
     for k in ("lines", "vo", "points"):
         if isinstance(s.get(k), list):
-            s[k] = [cl(x) for x in s[k] if cl(x)][:6]
+            s[k] = [cl(x) for x in s[k] if cl(x)][:6 if k == "points" else 16]   # 7 Dis 2026: skrip 45-60 s perlu 11-15 ayat
     if isinstance(s.get("hook"), dict):
         s["hook"]["say"] = cl(s["hook"].get("say"))
     s["cta"] = cl(s.get("cta") or ((s.get("lines") or s.get("vo") or [""])[-1]))
@@ -1412,6 +1418,48 @@ def _skrip_nota_text(p):
             out.append("# " + str(g.get("title") or ""))
             out += ["- " + str(x) for x in (g.get("items") or [])]
     return "\n".join(x for x in out if x)[:9000]
+
+
+def vo_card_drop(sheet, vid):
+    """Sorok kad VO HS4 yang belum dirakam (produk ditukar ke SOFT SELL VO)."""
+    if not vid:
+        return
+    try:
+        cur = sheet.call("dget", path="vo/" + vid).get("doc") or {}
+        if cur.get("status") == "perlu" and not cur.get("vos"):
+            cur.update({"status": "buang", "prev": "perlu", "updated": int(time.time() * 1000)})
+            sheet.call("dset", path="vo/" + vid, data=cur)
+    except Exception as e:
+        log.info("Kad VO %s tak dapat disorok (%s)", vid, e)
+
+
+def vo_card_hs4(sheet, p, iid="", vid="", folder="", sub="", ayat=True):
+    """Kad VO untuk HS4 tangan sahaja dalam senarai VO Studio. Dipanggil bila skrip siap / ayat ditulis semula / storyboard dibuat.
+    folder + sub kosong = ikut kad Shoot (folder yang dipaut, atau tajuk kad). Kad siap atau yang Mira buang: ayat dan status tak disentuh.
+    ayat=False = paut folder sahaja, point yang Mira dah edit dalam tab VO kekal."""
+    f = next((x for x in (p.get("skrip") or {}).get("scripts") or [] if x.get("kind") == "faceless" and x.get("vo")), None)
+    if not f:
+        return vid or ""
+    try:
+        now = int(time.time() * 1000)
+        if not sub:
+            it = (sheet.call("dget", path="items/" + str(iid)).get("doc") or {}) if iid else {}
+            fo = str(it.get("folder") or "")
+            folder, sub = fo.split("/", 1) if "/" in fo else (fo or "01. HARD SELL", str(it.get("title") or p.get("name") or "produk"))
+            sub = re.sub(r"\s+", " ", sub.replace("/", "-").replace("..", "")).strip()
+        vid = vid or "vo-" + re.sub(r"[^a-z0-9]+", "-", (sub + " faceless").lower()).strip("-")[:60]
+        cur = sheet.call("dget", path="vo/" + vid).get("doc") or {}
+        if cur.get("status") in ("siap", "buang"):
+            return vid
+        cur.update({"folder": folder, "sub": sub, "kind": "faceless", "title": "%s · VO tangan sahaja (%s)" % (p.get("name") or sub, f.get("label") or "HS4"),
+                    "points": [str(x) for x in f["vo"]] if ayat or not cur.get("points") else cur["points"], "updated": now})
+        cur.setdefault("target", 55)
+        cur.setdefault("status", "perlu")
+        cur.setdefault("created", now)
+        sheet.call("dset", path="vo/" + vid, data=cur)
+    except Exception as e:
+        log.warning("Kad VO HS4 tak dapat ditulis (%s)", e)
+    return vid
 
 
 def run_skrip(inp, sheet, cfg):
@@ -1481,6 +1529,7 @@ def run_skrip(inp, sheet, cfg):
                "hook": {"say": pts[0] if pts else "", "text": ""}, "points": pts,
                "beats": [{"t": "point %d" % (i + 1), "shot": ", ".join(s["id"] for s in shots if (i + 1) in [int(v) for v in s["for"] if str(v).isdigit()]), "do": "", "say": pt, "text": ""} for i, pt in enumerate(pts)],
                "cta": pts[-1] if pts else "", "caption": j.get("caption") or ""}]
+        vo_card_drop(sheet, (p.get("skrip") or {}).get("voId"))   # dulu HARD SELL: kad VO tangan yang belum dirakam tak perlu lagi
         p["skrip"] = {"at": now, "step": step, "mode": "vo", "scripts": sc, "shots": shots, "prep": j.get("prep") or []}
         sub = str(p.get("name") or (inp.get("title") or "produk"))
         vid = "vo-" + re.sub(r"[^a-z0-9]+", "-", sub.lower()).strip("-")[:60]
@@ -1494,6 +1543,7 @@ def run_skrip(inp, sheet, cfg):
         except Exception as e:
             log.info("Point VO tak dapat ditulis ke vo/%s (%s)", vid, e)
     else:
+        old_vo = (p.get("skrip") or {}).get("voId")
         sc = j.get("scripts") or []
         for i, s0 in enumerate(sc):   # kunci label / akaun / gaya ikut pelan, bukan ikut jawapan model
             if i < len(vids):
@@ -1504,6 +1554,9 @@ def run_skrip(inp, sheet, cfg):
         p["skrip"] = {"v": 2, "at": now, "step": step, "mode": "hs", "scripts": sc, "shots": _skrip_shots2(j.get("shots"), sc), "kamus": km,
                       "cuba": bool((p.get("rasa") or {}).get("text")),
                       "bagLabel": str(j.get("bagLabel") or "")[:40], "prep": (j.get("prep") or [])[:5]}
+        vid = vo_card_hs4(sheet, p, inp.get("item"), old_vo)   # 7 Dis 2026 (Mira): HS4 tangan terus masuk senarai VO supaya dia ingat
+        if vid:
+            p["skrip"]["voId"] = vid
     p["updated"] = now
     sheet.call("dset", path="products/" + str(pid), data=p)
     u = d.get("usage") or {}
@@ -1622,6 +1675,8 @@ def run_skfix(inp, sheet, cfg):
     _skrip_clean_v2(sc)
     sk["semak"] = {k: v for k, v in (sk.get("semak") or {}).items() if k.split("|", 1)[0] != lab}
     p["skrip"], p["updated"] = sk, int(time.time() * 1000)
+    if key == "vo" and sk.get("voId"):
+        vo_card_hs4(sheet, p, inp.get("item"), sk["voId"], *[str((sheet.call("dget", path="vo/" + sk["voId"]).get("doc") or {}).get(k) or "") for k in ("folder", "sub")])
     sheet.call("dset", path="products/" + pid, data=p)
     if dropped:
         try:
@@ -1785,8 +1840,10 @@ def run_edit_now(inp, sheet, cfg):
                             for i, s in enumerate(sk["scripts"]))
             prompt += (f" SKRIP DUA MUKA ada untuk produk ni: python3 ~/MiracikcitTranscribe/studio.py get products/{pid} (medan skrip: scripts + shots). "
                        f"Rancang 6 video ikut skrip tu (hook, beat, CTA), sesuaikan dengan footage sebenar: {lst}. "
-                       "Ikut seksyen 'Gaya jualan soft / hard', 'Mod Hard Sell' (HS: tiada nombor harga, loop, tiada end card) dan 'Mod Cerita' dalam PERATURAN-EDIT, termasuk tanda sell dan akaun selepas final. "
-                       "Take footage ikut label shot list (V4 = Cerita, V1 / V2 = hook, V3 = take Hard Sell, C8 = faceless), jangan teka.")
+                       "Ikut peraturan/SELL.md ('Gaya jualan soft / hard', 'Mod Hard Sell': HS 45-60 s, tiada nombor harga, loop, tiada end card; 'Mod Cerita'); tanda sell dan akaun selepas final ikut peraturan/RENDER.md. "
+                       + ("Take footage ikut label shot list (V4 / V5 = Cerita, H1 / H2 / H3 = take HS1 / HS2 / HS3, C1-C6 = aksi tangan; HS4 = aksi tangan + VO dalam <kad>/VO/, VO belum ada = jangan buat HS4, pastikan kad ada dalam senarai VO), jangan teka."
+                          if sk.get("v") == 2 else
+                          "Skrip lama: V4 = Cerita, V1 / V2 = hook, V3 = take Hard Sell; HS4 = aksi tangan + VO dalam <kad>/VO/ (VO belum ada = jangan buat HS4, pastikan kad ada dalam senarai VO), jangan teka."))
     q = lambda x: "'" + str(x).replace("'", "'\\''") + "'"
     d = os.path.join(HOME, "edit-now")
     os.makedirs(d, exist_ok=True)
@@ -1930,7 +1987,7 @@ def run_ed_send(inp, sheet, cfg):
         multi = pay.get("action") == "render-all"
         prompt = (
             f"FINAL PWA (mod jimat token, arahan Mira 23 Nov). Ikut langkah di bawah SAHAJA. Ini pengecualian kepada arahan WAJIB baca PERATURAN-EDIT.md: "
-            "JANGAN baca PERATURAN-EDIT.md, STYLE-REFERENCE, storyboard, nota atau footage. JANGAN tengok frame / gambar: tiada semak watermark, safe zone, opening atau ending. "
+            "JANGAN baca PERATURAN-EDIT.md, folder peraturan/, STYLE-REFERENCE, storyboard, nota atau footage. JANGAN tengok frame / gambar: tiada semak watermark, safe zone, opening atau ending. "
             "Fail sementara dalam scratchpad sesi. Jangan tanya kecuali butang tak beri jawapan yang perlu.\n"
             f"BAR PROGRESS (wajib, satu baris pendek, jangan cetak output): selepas setiap langkah jalankan python3 ~/MiracikcitTranscribe/studio.py merge 'edpwa/{vid}' '{{\"finPct\":N,\"finStep\":\"<apa sedang dibuat>\"}}'. "
             "N: lepas langkah 1 = 15; semasa render part k daripada T = 15 + 55*k/T; lepas 3 = 75; lepas 4 = 88; lepas 6 = 95. "

@@ -71,7 +71,7 @@ def make(sheet, W, item_id, cfg):
     sk = p.get("skrip") or {}
     extra = ""
     if sk.get("bagLabel") and mode == "hs":
-        extra += "Label beg kuning: %s\n" % sk["bagLabel"]
+        extra += "Ayat promo (tiada beg kuning): %s\n" % sk["bagLabel"]
     hooks = [str((s.get("hook") or {}).get("say") or "") for s in (sk.get("scripts") or [])][:6]
     if hooks:
         extra += "Hook video (jangan ulang sebiji, ambil rasa):\n" + "\n".join("- " + h for h in hooks if h) + "\n"

@@ -127,7 +127,7 @@ def job_anim_go(inp, sheet, cfg, w):
         _merge(sheet, "anim/" + vid, {"status": "shoot", "pct": 0, "step": "", "msg": ""})
         return {"anim": vid, "shoot": len(mode)}
     main, _ = w._edit_main(doc.get("stage"))
-    cara = ("Guna DOODLE PAPER CUT (pc-* + mv, PERATURAN-EDIT bahagian 'Doodle paper cut (sandaran)') ganti animasi; jangan panggil ChatGPT."
+    cara = ("Guna DOODLE PAPER CUT (pc-* + mv, peraturan/VO.md bahagian 'Doodle paper cut (sandaran)') ganti animasi; jangan panggil ChatGPT."
             if doodle else
             f"Buat klip animasi 'ChatGPT lukis, Claude gerak' dalam gaya {style} ({GAYA[style]}); guna klip bank (desc.json kat animasi, gaya {style}) kalau benda sama dah ada.")
     prompt = (f"ANIMASI {vid} (\"{doc.get('title', vid)}\"): footage B-roll tak cukup dan Mira dah pilih dalam app Editor. "

@@ -550,8 +550,9 @@ def _cut_run(vid, sheet, cfg, W):
             raise RuntimeError("Tiada video dalam pecahan")
         for v in vids:
             n = _len(S, v["ids"])
-            if not (MIN_S - 0.5 <= n <= MAX_S + 0.5):
-                raise RuntimeError("'%s' %d saat. Setiap video mesti 40 saat hingga 2 minit." % (v.get("title"), n))
+            lo = 15 if vdoc.get("kind") == "faceless" else MIN_S   # HS4: sasaran 45-60 s, tapi VO pendek Mira tetap diterima
+            if not (lo - 0.5 <= n <= MAX_S + 0.5):
+                raise RuntimeError("'%s' %d saat. Setiap video mesti %d saat hingga 2 minit." % (v.get("title"), n, lo))
         # folder projek (VO kekal dalam folder projek)
         proj = vo._dest_folder(vdoc)
         moved = ""
@@ -636,9 +637,13 @@ def _cut_run(vid, sheet, cfg, W):
         if moved:
             f2["folder"] = moved
         vo._merge(sheet, vid, f2)
-        try:   # 29 Nov: shot list B-roll ikut ayat VO (thread sendiri)
-            import voshots
-            voshots.start(sheet, W, vid, " ".join(str(x.get("text") or "") for x in f2["vos"]), cfg)
+        try:   # 29 Nov: shot list B-roll ikut ayat VO (thread sendiri). 7 Dis: HS4 tangan = terus masuk storyboard, macam vo.job_vo_final
+            if vdoc.get("kind") == "faceless" and vdoc.get("folder") and vdoc.get("sub"):
+                import threading, sbhs
+                threading.Thread(target=sbhs.vo_attach, args=(sheet, W, cfg, "%s/%s" % (vdoc["folder"], vdoc["sub"])), daemon=True).start()
+            else:
+                import voshots
+                voshots.start(sheet, W, vid, " ".join(str(x.get("text") or "") for x in f2["vos"]), cfg)
         except Exception:
             log.exception("Shot list B-roll VO tak dapat dimulakan")
         try:
