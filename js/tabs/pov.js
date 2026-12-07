@@ -8,18 +8,19 @@ const pvWait=()=>pvBy('semak').length+pvBy('idea').length;
 const pvView=d=>'https://drive.google.com/file/d/'+encodeURIComponent(d.drive)+'/view';
 const pvTh=d=>d.drive?`<a class="pvth" href="${esc(pvView(d))}" target="_blank" rel="noopener" aria-label="Tengok video ${esc(d.f)}"><img src="https://drive.google.com/thumbnail?id=${encodeURIComponent(d.drive)}&sz=w480" alt="" loading="lazy" onerror="this.remove()"><i>▶</i></a>`:'';
 const pvLink=d=>`<input class="inp pvsong" data-pvsong="${esc(d.id)}" value="${esc(d.song||'')}" placeholder="Link lagu trending (kalau ada)" aria-label="Link lagu">${/^https?:\/\//i.test(d.song||'')?`<a class="btn sm" href="${esc(d.song)}" target="_blank" rel="noopener">Buka lagu</a>`:''}`;
-/* Lagu trending (7 Dis 2026, Mira: "aku malas pilih"): Claude pilih 3 (mac-mini/lagu.py), satu ditunjuk. Link IG buka terus halaman audio; lagu tanpa link = copy nama. */
-const pvCur=d=>{const L=d.songs||[];return L.length?L[(+d.songI||0)%L.length]:null};
-const pvName=s=>s.t+' '+String(s.a||'').split(',')[0];
-function pvSong(d){const s=pvCur(d),x=esc(d.id),jk='pov:lagu-'+d.id;if(!s)return d.st==='giliran'||d.song?pvLink(d):pvLg(d,jk);
-  const ig=/^https:\/\/www\.instagram\.com\/reels\/audio\/\d+\/$/.test(s.u||'');
+/* Lagu trending (7 Dis 2026, Mira: "aku malas pilih", "cari di TikTok dan IG sebab aku post situ"): mac-mini/lagu.py pilih 3 IG + 3 TikTok, satu ditunjuk setiap tempat. */
+const PVPL={ig:['Instagram','songI',/^https:\/\/www\.instagram\.com\/reels\/audio\/\d+\/$/],tt:['TikTok','songT',/^https:\/\/www\.tiktok\.com\/music\/[\w%.-]*\d+$/]};
+const pvOf=(d,p)=>(d.songs||[]).filter(s=>(s.pl||'ig')===p);
+const pvCur=d=>(d.songs||[]).length;
+function pvRow(d,p){const [n,k,re]=PVPL[p],L=pvOf(d,p);if(!L.length)return '';const s=L[(+d[k]||0)%L.length],nm=s.t+' '+String(s.a||'').split(',')[0];
   return `<div class="pvlg"><div class="pvlt">${/^https:\/\/[\w.-]+\.mzstatic\.com\//.test(s.img||'')?`<img src="${esc(s.img)}" alt="" loading="lazy">`:''}<div><b>${esc(s.t)}</b><span class="meta">${esc(s.a)} · ${esc(s.src)}</span><span class="meta">${esc(s.why)}</span></div>${/^https:\/\/audio-ssl\.itunes\.apple\.com\//.test(s.p||'')?`<button type="button" class="btn pvply" data-act="pvPlay" data-x="${esc(s.p)}" aria-label="Dengar ${esc(s.t)}">${pvAu.u===s.p?'■':'▶'}</button>`:''}</div>
-    <div class="btns pvb">${ig?`<a class="btn solid" href="${esc(s.u)}" target="_blank" rel="noopener">Buka di Instagram</a>`:`<button class="btn solid" data-act="copy" data-x="${esc(pvName(s))}">Copy nama lagu</button>`}<a class="btn" href="https://www.tiktok.com/search?q=${encodeURIComponent(pvName(s))}" target="_blank" rel="noopener">Cari di TikTok</a>${d.songs.length>1?`<button class="btn" data-act="pvNext" data-id="${x}">Lagu lain</button>`:''}</div>${pvLg(d,jk)}</div>`}
+    <div class="btns pvb">${re.test(s.u||'')?`<a class="btn solid" href="${esc(s.u)}" target="_blank" rel="noopener">Buka di ${n}</a>`:`<button class="btn solid" data-act="copy" data-x="${esc(nm)}">Copy nama lagu</button>`}${L.length>1?`<button class="btn" data-act="pvNext" data-id="${esc(d.id)}" data-x="${p}">Lagu lain</button>`:''}</div></div>`}
+function pvSong(d){const jk='pov:lagu-'+d.id;return pvCur(d)?pvRow(d,'ig')+pvRow(d,'tt')+pvLg(d,jk):d.st==='giliran'||d.song?pvLink(d):pvLg(d,jk)}
 const pvLg=(d,jk)=>`<div class="btns pvb">${jbOf(jk)?jbBtn(jk,'Cari lagu')+jbWait(jk):`<button class="btn sm" data-act="pvLagu" data-id="${esc(d.id)}">${(d.songs||[]).length?'Cari lagu baru':'Pilihkan lagu'}</button>${pvLv('Low','Claude pilih dari carta hari ni')}`}</div>${jbErr(jk)?`<p class="pvq">${esc(jbErr(jk).m)}</p>`:''}`;
 const pvAu={a:null,u:''};
 const pvStop=()=>{if(pvAu.a)pvAu.a.pause();pvAu.u='';document.querySelectorAll('.pvply').forEach(b=>b.textContent='▶')};
 A.pvPlay=el=>{const u=el.dataset.x,same=pvAu.u===u;pvStop();if(same)return;const a=pvAu.a=pvAu.a||new Audio();a.onended=pvStop;a.src=u;pvAu.u=u;el.textContent='■';a.play().catch(()=>{if(pvAu.u===u){pvStop();toast('Pratonton tak dapat dimainkan')}})};
-A.pvNext=el=>{const d=get('pov',el.dataset.id);if(!d||!(d.songs||[]).length)return;pvStop();save('pov',Object.assign({},d,{songI:((+d.songI||0)+1)%d.songs.length}))};
+A.pvNext=el=>{const d=get('pov',el.dataset.id),p=PVPL[el.dataset.x];if(!d||!p)return;const n=pvOf(d,el.dataset.x).length;if(!n)return;pvStop();save('pov',Object.assign({},d,{[p[1]]:((+d[p[1]]||0)+1)%n}))};
 A.pvLagu=el=>{pvStop();jobGo('pov:lagu-'+el.dataset.id,'pov_go',{id:el.dataset.id,mode:'lagu'},{est:40,lab:'Cari lagu trending'}).catch(e=>toast('Tak dapat hantar: '+String(e&&e.message||e).slice(0,80)))};
 /* To Publish: lagu untuk baris Sheet video POV */
 const pvRowSong=r=>{if(r.tab!=='NON')return '';const d=(S.pov||[]).find(x=>x.st==='siap'&&+x.row===+r.row&&nrm(r.group&&r.group.name||'').startsWith(nrm('POV '+x.f)));return d&&pvCur(d)?pvSong(d):''};

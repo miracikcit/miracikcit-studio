@@ -69,7 +69,7 @@ def lagu_simpan(sheet, cfg, W, pid):
     """Pilih lagu trending untuk satu kad (lagu.py, Sonnet, usage Low)."""
     import lagu
     L = lagu.pilih(dict(_get(sheet, pid), id=pid), _docs(sheet), cfg, W)
-    _merge(sheet, pid, {"songs": L, "songI": 0, "songAt": now()})
+    _merge(sheet, pid, {"songs": L, "songI": 0, "songT": 0, "songAt": now()})
     return L
 
 
