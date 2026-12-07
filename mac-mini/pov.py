@@ -4,7 +4,7 @@
 Koleksi `pov`, st: idea -> giliran (Mira lulus idea) -> buat (sesi Claude) -> semak (final siap) -> siap (To Publish) | buang.
 TIADA Editor: sesi terus render final, Mira semak hasil akhir dalam tab POV.
 
-Job Studio:  pov_go {id, mode: build|fix|idea} = buka sesi Claude (Opus M); mode lagu = pilih lagu trending (lagu.py, Low);  pov_ok {id} = final ke 00. SIAP POST + Sheet NON PRODUCT (0 token)
+Job Studio:  pov_go {id, mode: build|fix|idea} = buka sesi Claude (Opus M);  pov_ok {id} = final ke 00. SIAP POST + Sheet NON PRODUCT (0 token)
 Dalam sesi:  python3 pov.py pct <id> <0-99> "<langkah>"
              python3 pov.py semak <id> "<mp4 final>" "<fail teks caption>"
              python3 pov.py idea '<json {"f","t","src","q"}>'
@@ -29,7 +29,7 @@ BUILD = ("KLIP POV MINGGUAN (rekod Studio: pov/{id}). Baca CLAUDE.md folder ni b
          "Footage: ikut 'Nota footage' dalam CLAUDE.md (kapsyen.py tempat dulu; belum ada nota = kapsyen.py raw sekali, cari klip ikut nota, kemudian semak frame klip yang dipilih). "
          "{extra}TIADA Editor, TIADA draf: terus final. Lapor langkah: python3 ~/MiracikcitTranscribe/pov.py pct {id} <0-99> \"<langkah>\". "
          "Selepas semak grid frame + bunyi: salin ke <projek>/final/, tulis caption bukan produk (hook, ayat kedua yang tutup dengan SOALAN kepada penonton, 2 hashtag, skill caption-mira; emoji muka gelak / muka berkaitan sahaja, ikut 'Caption POV' dalam CLAUDE.md) ke fail teks, kemudian "
-         "python3 ~/MiracikcitTranscribe/pov.py semak {id} \"<mp4>\" \"<fail caption>\". Lagu trending dipilih sendiri oleh arahan semak (lagu.py). JANGAN salin ke 00. SIAP POST atau tulis Sheet: itu jalan bila Mira tekan Lulus dalam Studio." + TAMBAH)
+         "python3 ~/MiracikcitTranscribe/pov.py semak {id} \"<mp4>\" \"<fail caption>\". JANGAN salin ke 00. SIAP POST atau tulis Sheet: itu jalan bila Mira tekan Lulus dalam Studio." + TAMBAH)
 IDEA = "IDEA KLIP POV untuk tab POV Studio. Baca CLAUDE.md folder ni bahagian 'Mod Klip POV mingguan'. JANGAN buat video." + TAMBAH
 
 
@@ -61,22 +61,8 @@ def _watch_put(sheet, pid, f):
         pass
 
 
-def _docs(sheet):
-    return [dict(x["d"], id=x["p"][4:]) for x in sheet.call("pull", since=0).get("docs", []) if x["p"].startswith("pov/") and x.get("d")]
-
-
-def lagu_simpan(sheet, cfg, W, pid):
-    """Pilih lagu trending untuk satu kad (lagu.py, Sonnet, usage Low)."""
-    import lagu
-    L = lagu.pilih(dict(_get(sheet, pid), id=pid), _docs(sheet), cfg, W)
-    _merge(sheet, pid, {"songs": L, "songI": 0, "songT": 0, "songAt": now()})
-    return L
-
-
 def job_pov_go(inp, sheet, cfg, W):
     mode, pid = str(inp.get("mode") or "build"), str(inp.get("id") or "")
-    if mode == "lagu":   # butang Cari lagu baru
-        return {"lagu": len(lagu_simpan(sheet, cfg, W, pid))}
     if mode not in ("build", "fix", "idea"):
         raise RuntimeError("mode tak sah")
     if mode == "idea":
@@ -161,12 +147,6 @@ def job_pov_ok(inp, sheet, cfg=None, W=None):
         _merge(sheet, pid, {"st": "siap", "final": fn, "row": row, "okAt": now(), "pct": 100})
         if W:
             W._scan_last["t"] = 0
-            import lagu
-            if now() - (d.get("songAt") or 0) > lagu.BASI:   # lagu dah lama dipilih = cari yang trending sekarang; gagal tak ganggu Lulus
-                try:
-                    lagu_simpan(sheet, cfg, W, pid)
-                except Exception as e:
-                    W.log.warning("lagu POV %s: %s", pid, e)
         return {"final": fn, "row": row}
 
 
@@ -186,7 +166,7 @@ def quick(sheet, cfg, W):
     if datetime.datetime.now().hour not in range(9, 21) or time.time() - _q["t"] < 3 * 3600:
         return
     _q["t"] = time.time()
-    docs = _docs(sheet)
+    docs = [dict(x["d"], id=x["p"][4:]) for x in sheet.call("pull", since=0).get("docs", []) if x["p"].startswith("pov/") and x.get("d")]
     d = pilih(docs, week())
     if d:
         W.log.info("POV mingguan: %s", d["id"])
@@ -207,11 +187,6 @@ def semak(sheet, W, pid, mp4, capf):
             sheet.call("dtrash", id=old)
         except Exception:
             pass
-    if not _get(sheet, pid).get("songs"):
-        try:
-            print("Lagu:", ", ".join(x["t"] + " - " + x["a"] for x in lagu_simpan(sheet, W.load_cfg(), W, pid)))
-        except Exception as e:
-            print("Lagu belum dipilih (%s). Video tetap dihantar; cuba: python3 lagu.py %s" % (e, pid))
 
 
 def main():

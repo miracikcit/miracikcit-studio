@@ -1645,7 +1645,7 @@ button.cp-agenda-label{background:none;border:0;color:inherit;font:inherit;paddi
 .pvst b{font-size:20px;font-weight:500;line-height:1}.pvst .on{background:var(--c);color:#fff}
 .pvg{margin-top:20px;scroll-margin-top:70px}.pvh{margin:0 4px 8px}
 .pvc h3{font-size:16px;text-transform:none;letter-spacing:0;line-height:1.35;overflow-wrap:anywhere}.pvb{margin-top:10px;flex-wrap:wrap;align-items:center}.pvb .btn{min-height:40px}
-.pvc .btn.solid{--bc:var(--c)}.pvq{margin:8px 0 0;font-size:13px;color:#9A4F5D}.pvsong{margin-top:10px}.pvlg{margin-top:12px;padding-top:12px;border-top:1px solid rgba(0,0,0,.09)}.pvlt{display:flex;gap:10px;align-items:center}.pvlt img{width:52px;height:52px;border-radius:8px;flex:none}.pvlt>div{flex:1;min-width:0}.pvlt b,.pvlt .meta{display:block;overflow-wrap:anywhere}.pvply{width:44px;height:44px;padding:0;flex:none;justify-content:center}.pvc textarea.inp{font-size:16px;margin-top:6px}
+.pvc .btn.solid{--bc:var(--c)}.pvq{margin:8px 0 0;font-size:13px;color:#9A4F5D}.pvsong{margin-top:10px}.pvc textarea.inp{font-size:16px;margin-top:6px}
 .pvv{display:grid;grid-template-columns:112px minmax(0,1fr);gap:14px}.pvplay{margin-top:10px}
 .pvth{position:relative;display:block;aspect-ratio:9/16;border-radius:12px;overflow:hidden;background:#2F6F78}.pvth img{width:100%;height:100%;object-fit:cover;display:block}
 .pvth i{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;font-size:26px;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.6)}
