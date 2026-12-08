@@ -204,7 +204,7 @@ def clip(W, sheet, sid, mp4, start, dur):
     cmd = [_ff(W), "-y", "-v", "error", "-ss", f"{start:.3f}", "-i", p, "-t", f"{dur:.3f}",
            "-vf", "scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2,setsar=1,fade=t=in:st=0:d=0.15",
            "-af", f"afade=t=in:st=0:d=0.08,afade=t=out:st={max(0, dur - 0.15):.3f}:d=0.15",
-           "-c:v", "libx264", "-preset", "medium", "-crf", "19", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", out]
+           "-c:v", "libx264", "-preset", "medium", "-crf", "22", "-maxrate", "9M", "-bufsize", "18M", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", out]
     r = subprocess.run(cmd, capture_output=True, text=True)
     if r.returncode != 0 or not os.path.isfile(out) or os.path.getsize(out) < 20000:
         raise SystemExit("ffmpeg gagal: " + (r.stderr or "")[-300:])
