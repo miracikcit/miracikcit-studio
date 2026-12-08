@@ -15,6 +15,7 @@ Dalam sesi:  python3 stories.py pct <id> <0-99> "<langkah>"
              python3 stories.py reset <id>            (buang semua item set ni, mula semula)
              python3 stories.py semak <id>            (naik Drive, hantar untuk Mira approve)
 Director masa final (tanpa job): python3 stories.py start "<final dalam 00. SIAP POST>" creative|hardsell  -> cetak id, kemudian clip / photo / semak.
+             One Shoot: start "<final>" creative <tanda> (set kedua dari final sama); photo ... "-" = gambar tanpa ayat.
 Harian:      quick() dalam worker: buang fail set yang dah posted / buang; kalau `stories/_set`.auto hidup dan bank rendah, buka SATU sesi sehari (8-10 malam).
 """
 import datetime, json, os, re, shutil, subprocess, sys, threading, time
@@ -92,11 +93,11 @@ def _src(name):
     return p
 
 
-def _new(sheet, src, kind, extra=None):
+def _new(sheet, src, kind, extra=None, tag=""):
     if kind not in ("creative", "hardsell"):
         raise RuntimeError("jenis mesti creative atau hardsell")
     p = _src(src)
-    sid = _slug(os.path.basename(p))
+    sid = _slug(os.path.basename(p)) + ("-" + re.sub(r"[^a-z0-9]", "", str(tag).lower())[:8] if tag else "")   # One Shoot: set klip + set gambar dari final sama
     d = {"src": os.path.basename(p), "kind": kind, "items": [], "st": "buat", "pct": 1, "status": "Mula", "created": now(), "updated": now()}
     for k in ("name", "hook", "link", "tab", "row"):
         if extra and extra.get(k) not in (None, ""):
@@ -231,7 +232,9 @@ def photo(W, sheet, sid, mp4, t, line, pos="low"):
     from PIL import Image, ImageDraw, ImageFont, ImageFilter
     _get(sheet, sid)
     line = re.sub(r"\s+", " ", str(line)).strip()
-    if not line or len(line.split()) > 12:
+    plain = line == "-"                                  # 8 Dis (One Shoot): Story Photo creative = gambar sahaja, tiada ayat
+    line = "" if plain else line
+    if (not line and not plain) or len(line.split()) > 12:
         raise SystemExit("Ayat kosong atau terlalu panjang (paling banyak 9 hingga 12 patah perkataan)")
     if re.search(r"beg kuning|RM\s?\d|beli sekarang", line, re.I):
         raise SystemExit("Ayat tak boleh ada harga, 'beli sekarang' atau 'beg kuning'")
@@ -246,6 +249,13 @@ def photo(W, sheet, sid, mp4, t, line, pos="low"):
     if r.returncode != 0 or not os.path.isfile(raw):
         raise SystemExit("ffmpeg gagal ambil frame: " + (r.stderr or "")[-300:])
     im = Image.open(raw).convert("RGB")
+    if plain:
+        im.save(out, "JPEG", quality=92)
+        os.remove(raw)
+        m.append({"k": str(n), "type": "photo", "file": out, "line": "", "at": round(float(t), 2), "pos": pos})
+        _save(f, m)
+        print(out)
+        return
     W0, H0, maxw = 1080, 1920, 840                       # safe zone x 120-960
     fp = os.path.join(FONTS, FONT)
     dr = ImageDraw.Draw(im)
@@ -297,7 +307,7 @@ def semak(W, sheet, sid):
     d, f, m = _man(sid)
     if not m:
         raise SystemExit("Belum ada klip / gambar. Guna clip atau photo dulu")
-    if d0.get("kind") == "creative" and any(x["type"] != "clip" for x in m):
+    if d0.get("kind") == "creative" and any(x["type"] != "clip" and x.get("line") for x in m):   # 8 Dis: gambar TANPA ayat dibenarkan (One Shoot Story Photos)
         raise SystemExit("Set creative = klip sahaja")
     old = {it.get("file"): it.get("drive") for it in d0.get("items") or [] if it.get("drive")}
     parent = sheet.call("dpath", base="studio", path=["STORIES"], share=True)["id"]
@@ -385,7 +395,7 @@ def main():
     if c == "pct" and len(a) >= 4:
         _merge(sheet, a[1], {"pct": max(0, min(99, int(a[2]))), "status": a[3][:80]})
     elif c == "start" and len(a) >= 3:
-        sid, p = _new(sheet, a[1], a[2])
+        sid, p = _new(sheet, a[1], a[2], tag=a[3] if len(a) > 3 else "")
         print(sid)
     elif c == "clip" and len(a) >= 5:
         clip(W, sheet, a[1], a[2], a[3], a[4])

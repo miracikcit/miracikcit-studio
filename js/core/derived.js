@@ -2,7 +2,7 @@
 const byStage=s=>S.items.filter(x=>x.stage===s).sort((a,b)=>(b.stageAt&&b.stageAt[s]||b.created||0)-(a.stageAt&&a.stageAt[s]||a.created||0));
 function moveItem(it,stage,extra){const o=Object.assign({},it,extra||{},{stage});o.stageAt=Object.assign({},it.stageAt,{[stage]:Date.now()});save('items',o);toast('Dipindah ke '+TAB[STAGE_TAB[stage]].l)}
 function toEditFolders(){const mk=S.sync.toeditmarks||{};const gone=k=>Math.max(((mk.done||{})[k]||0)+3*DAY,(mk.hidden||{})[k]||0);const out=[];
-  (((S.sync.toedit||{}).stages)||[]).forEach(st=>(st.items||[]).forEach(it=>{const key=st.name+'/'+it.name;const af=edAllFin(key);if(af&&(it.mtime||0)<=(af.updated||0)+DAY)return;if(!multiKey(key)&&(gone(key)>=(it.mtime||0)||folderRendered(it)||edFinal(key)))return;out.push(Object.assign({stage:st.name,key},it))}));return out}
+  (((S.sync.toedit||{}).stages)||[]).forEach(st=>(st.items||[]).forEach(it=>{const key=st.name+'/'+it.name;if(typeof osLive==='function'&&osLive(key)){out.push(Object.assign({stage:st.name,key},it));return}const af=edAllFin(key);if(af&&(it.mtime||0)<=(af.updated||0)+DAY)return;if(!multiKey(key)&&(gone(key)>=(it.mtime||0)||folderRendered(it)||edFinal(key)))return;out.push(Object.assign({stage:st.name,key},it))}));return out}
 /* 3 Dis 2026 (Mira: "kad boya jadi duplicate. Pastikan footage upload dalam kad yang betul"): footage disalin terus ke folder
    Finder "01. HARD SELL/BOYA" untuk kad "BOYAMIC 2 AI-Powered ..." (jenama BOYA). Dulu kad = folder hanya bila nama TEPAT sama,
    jadi keluar dua kad. Kini kad milik folder bila: (1) kad dipaut (it.folder = "<utama>/<nama>"), (2) nama sama, atau

@@ -2618,6 +2618,9 @@ def studio_jobs(sheet, cfg):
             elif j["type"] == "story_go":   # 8 Dis: Stories harian (stories.py; buka sesi Claude Opus M)
                 import stories
                 outp = stories.job_story_go(inp, sheet, cfg, sys.modules[__name__])
+            elif j["type"] in ("os_start", "os_go", "os_style"):   # 8 Dis: One Shoot dalam kad Edit (oneshoot.py; buka sesi Claude Opus M / H)
+                import oneshoot
+                outp = getattr(oneshoot, "job_" + j["type"])(inp, sheet, cfg, sys.modules[__name__])
             elif j["type"] == "yt_long":
                 outp = run_yt_long(inp, sheet, cfg)
             elif j["type"] == "anim_go":   # 3 Dis: footage tak cukup, Mira pilih gaya animasi dalam app Editor (anim.py; buka sesi Claude Opus M)
@@ -2676,7 +2679,7 @@ def studio_jobs(sheet, cfg):
     return len(jobs)
 
 
-MACQ_SLOW = ("ft_scan", "ft_sens", "sb_hs", "sb_redo", "gaya_scan", "yt_long", "yt_thumb", "anim_go", "vo_take", "vo_save", "edit_now", "folder_peek")
+MACQ_SLOW = ("os_start", "os_go", "os_style", "ft_scan", "ft_sens", "sb_hs", "sb_redo", "gaya_scan", "yt_long", "yt_thumb", "anim_go", "vo_take", "vo_save", "edit_now", "folder_peek")
 
 
 def _macq(sheet, busy, left):
