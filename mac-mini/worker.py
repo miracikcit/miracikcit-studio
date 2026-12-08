@@ -2615,6 +2615,9 @@ def studio_jobs(sheet, cfg):
             elif j["type"] in ("pov_go", "pov_ok"):   # 7 Dis: tab POV (pov_go buka sesi Claude Opus M; pov_ok 0 token)
                 import pov
                 outp = getattr(pov, "job_" + j["type"])(inp, sheet, cfg, sys.modules[__name__])
+            elif j["type"] == "story_go":   # 8 Dis: Stories harian (stories.py; buka sesi Claude Opus M)
+                import stories
+                outp = stories.job_story_go(inp, sheet, cfg, sys.modules[__name__])
             elif j["type"] == "yt_long":
                 outp = run_yt_long(inp, sheet, cfg)
             elif j["type"] == "anim_go":   # 3 Dis: footage tak cukup, Mira pilih gaya animasi dalam app Editor (anim.py; buka sesi Claude Opus M)
@@ -2770,6 +2773,11 @@ def main():
             pov.quick(sheet, cfg, sys.modules[__name__])   # 7 Dis: satu klip POV seminggu dari idea yang Mira lulus (buka sesi Claude)
         except Exception as e:
             log.warning("pov gagal: %s", e)
+        try:
+            import stories
+            stories.quick(sheet, cfg, sys.modules[__name__])   # 8 Dis: Stories harian: kemas fail set yang dah post; auto buat satu set sehari bila bank rendah (8-10 malam)
+        except Exception as e:
+            log.warning("stories gagal: %s", e)
         try:
             import trial
             trial.quick(sheet, sys.modules[__name__])   # Trial Reels IG: versi zoom + hook baru setiap final (thread sendiri, 0 token render)

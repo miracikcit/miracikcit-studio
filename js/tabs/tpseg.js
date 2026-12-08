@@ -10,15 +10,15 @@ A.tpSeg=el=>{ui.tpSeg=el.dataset.id;ui.tpBank='';render(true);window.scrollTo(0,
 A.tpBankGo=el=>{ui.tpSeg='bank';ui.tpBank=el.dataset.id||'';render(true);window.scrollTo(0,0)};
 /* akaun = gambar profil + nama (coklat = miracikcit, maroon = miracikcitjuga) */
 const tpAcc=(a,big)=>{const j=a==='miracikcitjuga';return `<span class="tpac ${j?'j':'m'}${big?' big':''}"><img src="icons/acc-${j?'j':'m'}.jpg" alt="" width="18" height="18">${esc(a||'no account')}</span>`};
-const tpIsPov=(r,f)=>/^POV\b/i.test(String((r.group||{}).name||''))||!!(f&&(S.pov||[]).some(d=>d.final&&d.final===f.name));
+const tpIsPov=(r,f)=>isPovRow(r)||!!(f&&(S.pov||[]).some(d=>d.final&&d.final===f.name));
 const tpKind=(r,f)=>isAiRow(r)?['ai','VIDEO AI']:r.tab==='NON'?(tpIsPov(r,f)?['p','POV']:['c','CREATIVE']):['h','HARD SELL'];
 const tpTag=k=>`<i class="tptg ${k[0]}">${k[1]}</i>`;
 const tpHook=r=>noEmoji(String(r.caption||'').split('\n')[0]).trim()||String((r.group||{}).name||'');
 function tpSegBar(n){return `<div class="tpseg" role="tablist">${TP_SEGS.map(([k,l])=>`<button type="button" role="tab" aria-selected="${tpSegGet()===k}" data-act="tpSeg" data-id="${k}">${l}${n[k]?`<span class="tpsn${n[k+'Ok']?' ok':''}">${n[k]}</span>`:''}</button>`).join('')}</div>`}
 /* buka segmen yang ada kad `id` (Do Now, lompat dari Home / jadual). Pulang true kalau segmen ditukar */
 function tpSegFor(id){id=String(id||'');
-  const seg=/^(tpd-|pp-|tpboard|tp14)/.test(id)?'plan':/^(trbox|trg-|trv-|trbank|trwon)/.test(id)?'bank':/^(trt-|trtoday|yttoday)/.test(id)?'today':/^rg-/.test(id)?'cards':/^rv-/.test(id)?(tpTodayHas(id)?'today':'cards'):'';
-  if(!seg)return false;const bank=seg==='bank'?'tr':'';const ch=tpSegGet()!==seg||(ui.tpBank||'')!==bank;ui.tpSeg=seg;ui.tpBank=bank;if(seg==='today')(ui.tdO=ui.tdO||{})[id]=true;return ch}
+  const seg=/^(tpd-|pp-|tpboard|tp14)/.test(id)?'plan':/^(trbox|trg-|trv-|trbank|trwon|stc-)/.test(id)?'bank':/^(trt-|trtoday|yttoday|sttoday|st-)/.test(id)?'today':/^rg-/.test(id)?'cards':/^rv-/.test(id)?(tpTodayHas(id)?'today':'cards'):'';
+  if(!seg)return false;const bank=seg==='bank'?(/^stc-/.test(id)?'st':'tr'):'';const ch=tpSegGet()!==seg||(ui.tpBank||'')!==bank;ui.tpSeg=seg;ui.tpBank=bank;if(seg==='today')(ui.tdO=ui.tdO||{})[id]=true;return ch}
 function tpTodayHas(id){try{const G=parseSheet()||[],plan=schedPlan(G),td=ymd(new Date());return G.some(g=>g.rows.some(r=>'rv-'+r.tab+'-'+r.row===id&&(plan.get(schKey(r))||{}).date===td))}catch(e){return false}}
 
 /* ---------- TODAY ---------- */
@@ -34,7 +34,7 @@ const tpTm=t=>{const m=String(timeLbl(t)).match(/^(.*?)(am|pm)$/)||[0,timeLbl(t)
 function tpToday(sv,plan,G,vid){const D=tpTodayData(G,plan),td=ymd(new Date());ui.tdO=ui.tdO||{};
   const yt=typeof ytDue==='function'?ytDue():[],tr=typeof trDayItems==='function'?trDayItems(td).filter(o=>o.k!=='feed90'):[];
   const ph=typeof ppPlanC==='function'?ppPlanC().filter(o=>o.date===td):[];
-  const xd=yt.filter(y=>y.done).length+tr.filter(o=>o.posted).length,xt=yt.length+tr.length;
+  const xd=yt.filter(y=>y.done).length+tr.filter(o=>o.posted).length,xt=yt.length+tr.length;const SL=stToday(),sd=SL.filter(o=>o.done).length,stn=Math.max(1,SL.length);
   const cell=(d,t,l)=>`<div class="${t&&d>=t?'ok':''}"><b>${d}/${t}</b>${l}</div>`;
   const row=o=>{if(o.empty)return `<div class="tyr emp">${tpTm(o.v.time)}<span class="tym"><b>Empty slot</b><span>needs ${o.k==='C'?'a creative':'a hard sell'} video</span></span></div>`;
     const r=o.r,id='rv-'+r.tab+'-'+r.row,k=tpKind(r,o.f),st=isSettled(r);
@@ -44,8 +44,8 @@ function tpToday(sv,plan,G,vid){const D=tpTodayData(G,plan),td=ymd(new Date());u
     return `<details class="tyr${o.fin?' fin':''}" data-td="${id}"${open?' open':''}><summary>${sm}</summary>${o.fin?`<p class="tynote">All platforms posted. Press Settled when you are done with this video.</p>`:''}${vid(o)}</details>`};
   const box=a=>{const o=D[a],left=o.total-o.done;return `<div class="tybox ${a==='miracikcitjuga'?'j':'m'}"><div class="tygh">${tpAcc(a,1)}<span class="tyw">${a==='miracikcitjuga'?'hard sell · Video AI':'hard sell · creative · POV'}</span><span class="tyn${left?'':' ok'}">${left?left+' left':'Done ✓'}</span></div>${o.rows.map(row).join('')||'<div class="tyr emp"><span class="tym"><b>No slots today</b></span></div>'}</div>`};
   const ytH=typeof ytToday==='function'?ytToday(sv):'',trH=typeof trToday==='function'?trToday():'';
-  return `<div class="tysum">${cell(D.miracikcit.done,D.miracikcit.total,'miracikcit')}${cell(D.miracikcitjuga.done,D.miracikcitjuga.total,'miracikcitjuga')}${cell(xd,xt,'Extras')}</div>
-   ${box('miracikcit')}${box('miracikcitjuga')}
+  return `<div class="tysum four">${cell(D.miracikcit.done,D.miracikcit.total,'miracikcit')}${cell(D.miracikcitjuga.done,D.miracikcitjuga.total,'miracikcitjuga')}${cell(sd,stn,'Stories')}${cell(xd,xt,'Extras')}</div>
+   ${box('miracikcit')}${box('miracikcitjuga')}${stTodayBox()}
    <p class="tpday tyx">Extras · not counted in the 4${xt?` · ${xt-xd} left`:''}</p>
    ${ytH||trH||ph.length?'':'<div class="empty">No YouTube or Trial today.</div>'}${ytH}${trH}${ph.length?ppDay(ph):''}`}
 document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.dataset&&d.dataset.td)(ui.tdO=ui.tdO||{})[d.dataset.td]=d.open},true);
@@ -115,18 +115,17 @@ function bankPV(sv,plan){const n=s=>pvBy(s).length;const fin=pvBy('siap');let re
     flow:[['One clip a week',[['Ideas',n('idea'),1],['Queued',n('giliran')],['Claude making',n('buat')],['To check',n('semak'),1],['Approved',fin.length],['Ready to post',ready]]]],
     you:[n('semak')?n('semak')+' video'+(n('semak')>1?'s':'')+' to check':'',n('idea')?n('idea')+' idea'+(n('idea')>1?'s':'')+' to approve':''].filter(Boolean)}}
 function bankAll(sv,plan,G){const safe=f=>{try{return f()}catch(e){return null}};
-  return [safe(()=>bankYT()),safe(()=>bankAI(sv,plan,G)),safe(()=>bankTR()),safe(()=>bankPV(sv,plan))].filter(Boolean)}
+  return [safe(()=>bankST(sv)),safe(()=>bankYT()),safe(()=>bankAI(sv,plan,G)),safe(()=>bankTR()),safe(()=>bankPV(sv,plan))].filter(Boolean)}
 const bkFlow=fl=>fl.map(([t,L])=>`<div class="bkfl"><span class="bkft">${esc(t)}</span><div class="bkfs">${L.map(([l,n,m])=>`<span class="${n&&m===1?'you':n&&m===2?'bad':n?'':'z'}"><b>${n}</b>${esc(l)}</span>`).join('<i>›</i>')}</div></div>`).join('');
 function bkTile(b,open){return `<${open?'div':'button type="button" data-act="tpBankGo" data-id="'+b.id+'"'} class="bkt glass ${b.st}" id="bk-${b.id}"><div class="bkh"><h3>${esc(b.name)}</h3><span class="bkst ${b.st}">${BK_STL[b.st]}</span></div>
    <div class="bk3"><div class="${b.ap?'hot':''}"><b>${b.ap}</b>To approve</div><div><b>${b.bank}</b>In bank</div><div><b>${esc(b.until?bkUntil(b.until):'–')}</b>Lasts until</div></div>
    ${bkFlow(b.flow)}<p class="bkwhy">${esc(b.why)}</p>${(b.you||[]).length?`<p class="bkyou">You: ${esc(b.you.join(' · '))}</p>`:''}${open?'':`<span class="bkgo">Open ${esc(b.name)} ›</span>`}</${open?'div':'button'}>`}
 const noHead=h=>String(h).replace(/^\s*<div class="head">[\s\S]*?<\/div><\/div>/,'');
 function tpBank(sv,plan,G){const B=bankAll(sv,plan,G),cur=B.find(b=>b.id===ui.tpBank);
-  if(cur){let body='';try{body=cur.id==='yt'?ytShortsView()+`<p class="tpday" style="margin-top:14px">Long videos</p>`+ytLongView():cur.id==='ai'?noHead(V.aied()):cur.id==='tr'?trWonBox()+trCards(1):noHead(V.pov())}catch(e){body='<div class="empty">Could not open this view.</div>'}
+  if(cur){let body='';try{body=cur.id==='yt'?ytShortsView()+`<p class="tpday" style="margin-top:14px">Long videos</p>`+ytLongView():cur.id==='ai'?noHead(V.aied()):cur.id==='tr'?trWonBox()+trCards(1):cur.id==='st'?stBankView(sv):noHead(V.pov())}catch(e){body='<div class="empty">Could not open this view.</div>'}
     return `<button type="button" class="bkback" data-act="tpBankGo" data-id="">‹ Bank</button>${bkTile(cur,1)}<div class="bkbody">${body}</div>`}
   const ap=B.reduce((a,b)=>a+b.ap,0);
-  return `<div class="bkbig${ap?'':' ok'}"><span>Waiting for your approval</span><b>${ap}</b></div>${B.map(b=>bkTile(b)).join('')}
-   <div class="bkt glass soon"><div class="bkh"><h3>Stories</h3><span class="bkst emp">Coming next</span></div><p class="bkwhy">Daily Stories for miracikcit (creative clips, hard sell photo + line + link) are being built next. They will show here with their own counts.</p></div>`}
+  return `<div class="bkbig${ap?'':' ok'}"><span>Waiting for your approval</span><b>${ap}</b></div>${B.map(b=>bkTile(b)).join('')}`}
 const tpBankAp=(sv,plan,G)=>{try{return bankAll(sv,plan,G).reduce((a,b)=>a+b.ap,0)}catch(e){return 0}};
 
 /* ---------- What won: bergambar (pemenang, bar views, A lawan B) ---------- */

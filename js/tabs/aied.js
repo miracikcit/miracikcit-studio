@@ -19,8 +19,8 @@ function aiCounts(){let img=0,lulus=0,sb=0;aiList().forEach(d=>{const s=aiSel(d.
 
 /* Audio: satu pemain, main satu ayat (s..e) lalu berhenti */
 let aiAud=null,aiStop=0,aiPend=null;
-const aiGo=()=>{const p=aiPend;if(!p)return;aiPend=null;aiStop=p.e;try{aiAud.currentTime=p.s}catch(x){}aiAud.play().catch(()=>{toast('Tak dapat main audio');aiMark('')})};
-A.aiPlay=el=>{const d=get('aied',el.dataset.id);if(!d||!d.audio){toast('Audio tiada');return}
+const aiGo=()=>{const p=aiPend;if(!p)return;aiPend=null;aiStop=p.e;try{aiAud.currentTime=p.s}catch(x){}aiAud.play().catch(()=>{toast('Could not play audio');aiMark('')})};
+A.aiPlay=el=>{const d=get('aied',el.dataset.id);if(!d||!d.audio){toast('No audio');return}
   if(!aiAud){aiAud=new Audio();aiAud.preload='auto';aiAud.addEventListener('timeupdate',()=>{if(aiStop&&aiAud.currentTime>=aiStop){aiAud.pause();aiStop=0;aiMark('')}});aiAud.addEventListener('loadedmetadata',aiGo)}
   const src=blobUrl(d.audio);aiPend={s:+el.dataset.s,e:+el.dataset.e};aiStop=0;aiMark(el.dataset.s);
   if(aiAud.dataset.src!==src){aiAud.src=src;aiAud.dataset.src=src;aiAud.load()}else if(aiAud.readyState>0)aiGo()};
@@ -31,12 +31,12 @@ const aiPlayBtn=(d,l,lab)=>`<button type="button" class="ai-play" data-act="aiPl
 
 /* Edit ejaan (4 Dis 2026, Mira): tekan teks ayat → kotak edit → Simpan. Disimpan dalam aisel.fix {i: teks}; teks asal kekal dalam aied. */
 const aiTxt=(s,l,i)=>((s.fix||{})[i])||l.t;
-const aiTxtHtml=(d,s,l,i,ok)=>{const u=aiUi();if(u.ed===i&&!ok)return `<span class="ai-edw"><textarea id="ai-ed-${i}" class="inp ai-edt" rows="3" maxlength="400" aria-label="Betulkan ejaan ayat">${esc(aiTxt(s,l,i))}</textarea><span class="btns"><button type="button" class="btn sm" data-act="aiEdX">Batal</button><button type="button" class="btn sm solid" style="--bc:${AI_C}" data-act="aiEdOk" data-id="${d.id}" data-i="${i}">Simpan</button></span></span>`;
-  const f=(s.fix||{})[i];return `<button type="button" class="ai-edb" data-act="aiEd" data-i="${i}" ${ok?'disabled':''} aria-label="Edit ejaan">${esc(aiTxt(s,l,i))}${f?'<em>diedit</em>':''}</button>`};
+const aiTxtHtml=(d,s,l,i,ok)=>{const u=aiUi();if(u.ed===i&&!ok)return `<span class="ai-edw"><textarea id="ai-ed-${i}" class="inp ai-edt" rows="3" maxlength="400" aria-label="Fix the spelling of this line">${esc(aiTxt(s,l,i))}</textarea><span class="btns"><button type="button" class="btn sm" data-act="aiEdX">Cancel</button><button type="button" class="btn sm solid" style="--bc:${AI_C}" data-act="aiEdOk" data-id="${d.id}" data-i="${i}">Save</button></span></span>`;
+  const f=(s.fix||{})[i];return `<button type="button" class="ai-edb" data-act="aiEd" data-i="${i}" ${ok?'disabled':''} aria-label="Edit spelling">${esc(aiTxt(s,l,i))}${f?'<em>edited</em>':''}</button>`};
 A.aiEd=el=>{const u=aiUi();u.ed=+el.dataset.i;render(true);const t=document.getElementById('ai-ed-'+u.ed);if(t){t.focus();t.setSelectionRange(t.value.length,t.value.length)}};
 A.aiEdX=()=>{aiUi().ed=null;render(true)};
 A.aiEdOk=el=>{const d=get('aied',el.dataset.id);const i=+el.dataset.i;const t=document.getElementById('ai-ed-'+i);if(!d||!t)return;const s=aiSel(d.id);if(s.status==='lulus')return;
-  const v=t.value.replace(/\s+/g,' ').trim().slice(0,400);s.fix=s.fix||{};if(!v||v===d.lines[i].t)delete s.fix[i];else s.fix[i]=v;aiUi().ed=null;aiSave(s);toast('Ejaan disimpan')};
+  const v=t.value.replace(/\s+/g,' ').trim().slice(0,400);s.fix=s.fix||{};if(!v||v===d.lines[i].t)delete s.fix[i];else s.fix[i]=v;aiUi().ed=null;aiSave(s);toast('Spelling saved')};
 
 /* Tindakan pilihan */
 A.aiOpen=el=>{const u=aiUi();u.open=el.dataset.id||'';u.v='V1';u.lapuk=false;render(true);window.scrollTo(0,0)};
@@ -52,8 +52,8 @@ document.addEventListener('change',e=>{const t=e.target;if(t&&t.classList&&t.cla
 A.aiOk=el=>{const d=get('aied',el.dataset.id);if(!d)return;const s=aiSel(d.id);const dup=aiDupHook(d,s);
   if(dup){toast(`${dup[0]} dan ${dup[1]} guna hook sama. Tukar satu dulu.`);return}
   const left=(d.imgs||[]).length-aiImgDone(d,s);
-  const go=()=>{const cur=aiSel(d.id);if(aiDupHook(d,cur)){toast('Hook bertindih. Semak semula.');return}cur.status='lulus';cur.at=Date.now();aiSave(cur);toast('Diluluskan. Claude sambung buat draf.')};   /* Codex 4 Dis: baca pilihan terkini, bukan salinan masa dialog dibuka */
-  if(left)confirmBox(`${left} gambar belum ditanda ✓ / ✕. Luluskan juga? Gambar yang tak ditanda dikira ✓.`,go,'Ya, luluskan');else go()};
+  const go=()=>{const cur=aiSel(d.id);if(aiDupHook(d,cur)){toast('Hooks overlap. Check again.');return}cur.status='lulus';cur.at=Date.now();aiSave(cur);toast('Approved. Claude continues with the draft.')};   /* Codex 4 Dis: baca pilihan terkini, bukan salinan masa dialog dibuka */
+  if(left)confirmBox(`${left} gambar belum ditanda ✓ / ✕. Luluskan juga? Gambar yang tak ditanda dikira ✓.`,go,'Yes, approve');else go()};
 A.aiReopen=el=>{const s=aiSel(el.dataset.id);s.status='';s.at=Date.now();aiSave(s)};
 
 /* Klip Flow (5 Dis 2026, Mira): Claude tulis d.flow [{k,v,img,ayat,desc,prompt}]; Mira ✓/✕ dalam aisel.flow {k:'ok'|'x'}.
@@ -74,21 +74,21 @@ function aiFlowSec(d,s){const F=d.flow||[];if(!F.length)return '';const im=k=>(d
 /* Kad Home (bawah kotak Photo Editor) */
 function aiHome(){const c=aiCounts(),b=typeof bkCounts==='function'?bkCounts():{left:0,prod:0};c.img+=b.left;c.n+=b.prod;if(!c.n)return '';
   const line=c.img?`${c.img} gambar tunggu kau`:c.sb?`${c.sb} storyboard tunggu lulus`:'Semua dah lulus';
-  return `<div class="hbox glass aibox" role="button" tabindex="0" style="--c:${AI_C}" data-act="go" data-id="aied" aria-label="Buka AI EDITOR">
-   <span class="ait"><i class="peic">${IC.aied}</i><span><span class="l">AI EDITOR</span><span class="pes">Video lama + muka AI</span></span></span>
+  return `<div class="hbox glass aibox" role="button" tabindex="0" style="--c:${AI_C}" data-act="go" data-id="aied" aria-label="Open AI EDITOR">
+   <span class="ait"><i class="peic">${IC.aied}</i><span><span class="l">AI EDITOR</span><span class="pes">Old video + AI face</span></span></span>
    <span class="aist"><b>${c.n}</b><small>produk</small></span>
    <span class="ailn${c.img||c.sb?' due':''}">${c.img||c.sb?'<i></i>':''}${esc(line)}</span></div>`}
 
 V.aied=()=>{const u=aiUi();if((u.tab==='bank'||u.tab==='track')&&typeof bkView==='function')return bkView();const d=u.open&&get('aied',u.open);if(d)return aiDetail(d);
   const L=aiList();
-  return head('Video lama jadi video AI')+(typeof bkSeg==='function'&&bkList().length?bkSeg('')+bkQueue():'')+`<p class="meta ai-intro">Pilih gambar AI, hook dan ayat untuk setiap produk. Kerja edit tetap dalam app Editor.</p>`+
-  (L.length?`<div class="ai-list">${L.map(aiCard).join('')}</div>`:`<div class="empty">Belum ada produk. Claude akan masukkan produk pertama di sini.</div>`)};
+  return head('Old videos become AI videos')+(typeof bkSeg==='function'&&bkList().length?bkSeg('')+bkQueue():'')+`<p class="meta ai-intro">Pilih gambar AI, hook dan ayat untuk setiap produk. Kerja edit tetap dalam app Editor.</p>`+
+  (L.length?`<div class="ai-list">${L.map(aiCard).join('')}</div>`:`<div class="empty">No products yet. Claude will add the first one here.</div>`)};
 
 function aiCard(d){const s=aiSel(d.id),n=(d.imgs||[]).length,dn=aiImgDone(d,s),ok=s.status==='lulus';
   return `<button type="button" class="card glass ai-card" style="--c:${AI_C}" data-act="aiOpen" data-id="${d.id}">
    <span class="ai-th">${(d.imgs||[]).slice(0,3).map(im=>`<img src="${blobUrl(im.id)}" alt="" loading="lazy">`).join('')}</span>
    <span class="ai-ct"><b>${esc(d.name)}</b><small>${d.vids.length} video · gambar ${dn}/${n}</small>
-   <span class="pill" style="--pc:${ok?'var(--ok)':'var(--warn)'}">${ok?'Lulus':'Tunggu kau'}</span></span></button>`}
+   <span class="pill" style="--pc:${ok?'var(--ok)':'var(--warn)'}">${ok?'Approve':'Waiting for you'}</span></span></button>`}
 
 function aiDetail(d){const u=aiUi(),s=aiSel(d.id),ok=s.status==='lulus',L=d.lines;
   const v=d.vids.find(x=>x.k===u.v)||d.vids[0];const hk=aiHookOf(d,s,v),cut=(s.cut||{})[v.k]||[];
@@ -100,10 +100,10 @@ function aiDetail(d){const u=aiUi(),s=aiSel(d.id),ok=s.status==='lulus',L=d.line
      <button type="button" class="ai-x" data-act="aiCut" data-id="${d.id}" data-v="${v.k}" data-i="${i}" ${ok?'disabled':''} aria-label="${x?'Pulihkan ayat':'Buang ayat'}">${x?'↺':IC.x}</button></div>`};
   const off=L.map((l,i)=>[l,i]).filter(([l])=>l.off);
   return `<div class="head"><div><p class="eyebrow"><button type="button" class="ai-bk" data-act="aiBack">‹ AI EDITOR</button></p><h1>${esc(d.name)}</h1></div>
-   <div class="btns"><span class="pill" style="--pc:${ok?'var(--ok)':'var(--warn)'}">${ok?'Lulus':'Tunggu kau'}</span></div></div>
+   <div class="btns"><span class="pill" style="--pc:${ok?'var(--ok)':'var(--warn)'}">${ok?'Approve':'Waiting for you'}</span></div></div>
   <p class="meta">Suara dari rakaman raw: ${esc(d.src||'')}</p>
 
-  <section class="ai-sec"><h3 class="ai-h">1 · Gambar AI</h3><p class="meta">✓ masuk giliran Flow. ✕ Claude jana semula dengan latar lain.</p>
+  <section class="ai-sec"><h3 class="ai-h">1 · AI images</h3><p class="meta">✓ goes to the Flow queue. ✕ Claude regenerates with another background.</p>
    <div class="ai-imgs">${(d.imgs||[]).map(im=>{const st=(s.img||{})[im.k]||'';
      return `<figure class="ai-im ${st}"><img src="${blobUrl(im.id)}" alt="Gambar AI ${esc(im.k)}" loading="lazy"><figcaption><b>${esc(im.k)}</b> ${esc(im.cap||'')}${im.note?`<small>${esc(im.note)}</small>`:''}</figcaption>
       <span class="ai-yn"><button type="button" class="btn sm${st==='x'?' solid bad':''}" data-act="aiImg" data-id="${d.id}" data-k="${im.k}" data-v="x" ${ok?'disabled':''} aria-label="Tolak ${esc(im.k)}">${IC.x}</button><button type="button" class="btn sm${st==='ok'?' solid':''}" style="--bc:${AI_C}" data-act="aiImg" data-id="${d.id}" data-k="${im.k}" data-v="ok" ${ok?'disabled':''} aria-label="Lulus ${esc(im.k)}">✓</button></span></figure>`}).join('')}</div></section>
@@ -114,22 +114,22 @@ function aiDetail(d){const u=aiUi(),s=aiSel(d.id),ok=s.status==='lulus',L=d.line
    <div class="ai-vs" role="tablist">${d.vids.map(x=>`<button type="button" role="tab" aria-selected="${x.k===v.k}" class="ai-vt${x.k===v.k?' on':''}" data-act="aiV" data-v="${x.k}">${esc(x.k)}</button>`).join('')}</div>
    <div class="card glass ai-v" style="--c:${AI_C}">
     <div class="rowh"><b class="ai-vn">${esc(v.k)} · ${esc(v.name)}</b><span class="meta">~${Math.round(dur(keep))} s</span></div>
-    <p class="ai-sub">Pilih hook</p>
-    ${v.hooks.map(i=>{const l=L[i],on=i===hk;return `<div class="ai-hk${on?' on':''}">${aiPlayBtn(d,l,'Dengar hook')}<button type="button" class="ai-hb" data-act="aiHook" data-id="${d.id}" data-v="${v.k}" data-i="${i}" ${ok?'disabled':''} aria-pressed="${on}"><span class="ai-rd"></span>${esc(aiTxt(s,l,i))}${(s.fix||{})[i]?'<em class="ai-dt">diedit</em>':''}</button>${on&&!ok?`<button type="button" class="ai-x" data-act="aiEd" data-i="${i}" aria-label="Edit ejaan hook">✎</button>`:''}</div>${on&&u.ed===i&&!ok?`<div class="ai-hked">${aiTxtHtml(d,s,l,i,ok)}</div>`:''}`}).join('')}
+    <p class="ai-sub">Pick a hook</p>
+    ${v.hooks.map(i=>{const l=L[i],on=i===hk;return `<div class="ai-hk${on?' on':''}">${aiPlayBtn(d,l,'Play hook')}<button type="button" class="ai-hb" data-act="aiHook" data-id="${d.id}" data-v="${v.k}" data-i="${i}" ${ok?'disabled':''} aria-pressed="${on}"><span class="ai-rd"></span>${esc(aiTxt(s,l,i))}${(s.fix||{})[i]?'<em class="ai-dt">edited</em>':''}</button>${on&&!ok?`<button type="button" class="ai-x" data-act="aiEd" data-i="${i}" aria-label="Edit hook spelling">✎</button>`:''}</div>${on&&u.ed===i&&!ok?`<div class="ai-hked">${aiTxtHtml(d,s,l,i,ok)}</div>`:''}`}).join('')}
     ${dup&&dup.includes(v.k)?`<p class="ai-warn">${esc(dup[0])} dan ${esc(dup[1])} guna hook yang sama.</p>`:''}
-    <p class="ai-sub">Isi · tekan ayat untuk betulkan ejaan, ✕ untuk buang</p>
+    <p class="ai-sub">Body · tap a line to fix spelling, ✕ to remove</p>
     ${body.map(i=>row(i)).join('')}
-    <p class="ai-sub">Penutup</p>
+    <p class="ai-sub">Ending</p>
     ${v.end.map(i=>row(i,1)).join('')}
    </div></section>
 
   <section class="ai-sec"><button type="button" class="ai-h ai-tg" data-act="aiLapuk" aria-expanded="${u.lapuk}">3 · Ayat lapuk dibuang (${off.length}) <span>${u.lapuk?'Tutup':'Lihat'}</span></button>
    ${u.lapuk?`<p class="meta">Claude buang ayat "terbaru", promosi dan CTA lama. Tekan Pulih kalau kau nak ayat tu masuk semula; Claude letak dalam video yang sesuai masa buat draf.</p>
    ${off.map(([l,i])=>{const p=(s.pulih||[]).includes(i);return `<div class="ai-ln off${p?' back':''}">${aiPlayBtn(d,l)}<span class="ai-tx"><time>${aiFmt(l.s)}</time>${aiTxtHtml(d,s,l,i,ok)}<small>${esc(l.off)}</small></span>
-    <button type="button" class="btn sm${p?' solid':''}" style="--bc:${AI_C}" data-act="aiPulih" data-id="${d.id}" data-i="${i}" ${ok?'disabled':''}>${p?'Dipulih':'Pulih'}</button></div>`}).join('')}`:''}</section>
+    <button type="button" class="btn sm${p?' solid':''}" style="--bc:${AI_C}" data-act="aiPulih" data-id="${d.id}" data-i="${i}" ${ok?'disabled':''}>${p?'Dipulih':'Restore'}</button></div>`}).join('')}`:''}</section>
 
-  <section class="ai-sec"><h3 class="ai-h">Nota untuk Claude</h3>
-   <textarea id="ai-note-${d.id}" class="inp ai-note" rows="3" data-id="${d.id}" placeholder="Cth: V2 terlalu panjang, A3 tukar latar dapur kampung" ${ok?'disabled':''}>${esc(s.note||'')}</textarea></section>
+  <section class="ai-sec"><h3 class="ai-h">Note for Claude</h3>
+   <textarea id="ai-note-${d.id}" class="inp ai-note" rows="3" data-id="${d.id}" placeholder="E.g. V2 is too long, A3 change background to a kampung kitchen" ${ok?'disabled':''}>${esc(s.note||'')}</textarea></section>
 
-  <div class="ai-foot">${ok?`<p class="meta">Diluluskan ${s.at?new Date(s.at).toLocaleString('ms-MY',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):''}. Claude sambung buat draf dalam app Editor.</p><button type="button" class="btn" data-act="aiReopen" data-id="${d.id}">Buka semula</button>`
-   :`<button type="button" class="btn solid" style="--bc:${AI_C}" data-act="aiOk" data-id="${d.id}"${dup?' disabled':''}>Luluskan</button>`}</div>`}
+  <div class="ai-foot">${ok?`<p class="meta">Diluluskan ${s.at?new Date(s.at).toLocaleString('ms-MY',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):''}. Claude sambung buat draf dalam app Editor.</p><button type="button" class="btn" data-act="aiReopen" data-id="${d.id}">Reopen</button>`
+   :`<button type="button" class="btn solid" style="--bc:${AI_C}" data-act="aiOk" data-id="${d.id}"${dup?' disabled':''}>Approve</button>`}</div>`}

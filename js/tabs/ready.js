@@ -39,7 +39,7 @@ V.ready=()=>{const sv=sheetView();const items=appReady(sv);
     ${rows.map(o=>tpVid(o.r,rows.length>1,0)).join('')}</div>`};
   const aiG=groups.filter(x=>x.rows.length&&x.rows.every(({r})=>isAiRow(r))),nG=groups.filter(x=>!aiG.includes(x)).map(tpCard).join('');
   /* 8 Dis 2026: Today · Bank · Plan · Cards (tpseg.js) */
-  const seg=tpSegGet(),td=ymd(new Date());const T=tpTodayData(allG,plan);const left=SCHED_ACC.reduce((n,a)=>n+T[a].rows.filter(o=>!o.empty&&!o.fin).length,0);
+  const seg=tpSegGet(),td=ymd(new Date());const T=tpTodayData(allG,plan);const left=SCHED_ACC.reduce((n,a)=>n+T[a].rows.filter(o=>!o.empty&&!o.fin).length,0)+stToday().filter(o=>!o.done).length;stWantSync(sv);
   const noCard=fresh.filter(({g})=>!(g&&sv.ready.some(x=>x.group.tab===g.tab&&x.group.start===g.start)));
   const bar=tpSegBar({today:left,bank:tpBankAp(sv,plan,allG),cards:groups.length});
   let body='';
