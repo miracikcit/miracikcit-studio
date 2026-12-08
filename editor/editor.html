@@ -2107,8 +2107,8 @@ body > .fbpill { position: fixed; right: 10px; top: 10px; z-index: 60; padding: 
 .scgrid b { position: absolute; left: 5px; bottom: 5px; padding: 2px 6px; border-radius: 99px; background: rgba(0, 0, 0, .65); color: #fff; font: 600 11px var(--display); }
 @media (min-width: 900px) { .scgrid { grid-template-columns: repeat(8, minmax(0, 1fr)); } }
 </style>
-<link rel="stylesheet" href="../../ed-capcut.css?v=549337d2f5">
-<link rel="stylesheet" href="../../../fonts/own.css?v=549337d2f5">
+<link rel="stylesheet" href="../../ed-capcut.css?v=5a62001660">
+<link rel="stylesheet" href="../../../fonts/own.css?v=5a62001660">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="i-fback" viewBox="0 0 24 24"><path d="M15 6L7 12l8 6z" fill="currentColor"/><path d="M18 5v14"/></symbol>
@@ -2228,9 +2228,9 @@ body > .fbpill { position: fixed; right: 10px; top: 10px; z-index: 60; padding: 
 <audio id="vo" preload="metadata"></audio>
 <audio id="bgm" loop preload="none"></audio>
 
-<script src="../../../js/config.js?v=549337d2f5"></script>
-<script src="../../../js/runtime.js?v=549337d2f5"></script>
-<script src="../../ed-boot.js?v=549337d2f5"></script>
+<script src="../../../js/config.js?v=5a62001660"></script>
+<script src="../../../js/runtime.js?v=5a62001660"></script>
+<script src="../../ed-boot.js?v=5a62001660"></script>
 <script>
 const T0 = performance.now(), DIAG = { id: Date.now().toString(36), ua: navigator.userAgent.slice(0, 120), w: innerWidth, marks: {}, long: [], taps: [] };
 const mark = n => { DIAG.marks[n] = Math.round(performance.now() - T0); };
@@ -4924,11 +4924,11 @@ function gradeKick() {
   if (p && p.then) p.then(() => { if (!playing) { v.pause(); setVideoMute(); glDirty = 6; } }).catch(() => { v.muted = was; });
 }
 /* p80 (4 Dis 2026, Mira): 3 preset sahaja, warna tak lari dari asal, cuma lebih naik. Data sahaja: render_draft.grade_px guna parameter yang sama. */
-const GRADE_PRESETS = [["none", "Asal", {}], ["k-cerah", "Cerah Bersih", { br: 62, ct: 14, sa: 14, bl: 30, sh: 10, t: -30 }], ["k-hidup", "Warna Hidup", { br: 30, ct: 26, sa: 75, bl: 36, sh: 16, b: -6, t: 8 }], ["k-crisp", "Crisp", { ct: 14, sa: 12, bl: 10, sh: 35, b: -6 }], ["k-pop", "Pop", { br: 4, ct: 14, sa: 48, bl: 12, sh: 18 }], ["k-sharp", "Sharp", { ct: 6, sa: 6, sh: 60 }], ["k-cozy", "Cozy", { br: -40, ct: 22, sa: 28, bl: 6, sh: 8, b: 28, t: 75, h: 8 }], ["k-cozym", "Cozy Muka", { br: -22, ct: 14, sa: 22, bl: 10, sh: 8, b: 22, t: 50, h: 5 }]];   /* p96: gaya 05. CREATIVE */
+const GRADE_PRESETS = [["none", "Asal", {}], ["k-cerah", "Cerah Bersih", { br: 62, ct: 14, sa: 14, bl: 30, sh: 10, t: -30 }], ["k-hidup", "Warna Hidup", { br: 30, ct: 26, sa: 75, bl: 36, sh: 16, b: -6, t: 8 }], ["k-hangat", "Cerah Hangat", { br: 75, ct: 12, sa: 40, bl: 30, sh: 10, t: 30 }], ["k-segar", "Terang Segar", { br: 100, ct: 20, sa: 45, bl: 40, sh: 14, t: 10 }], ["k-gelap", "Klip Gelap", { br: 200, ct: 20, sa: 45, bl: 60, sh: 14, t: 10 }], ["k-cozy", "Cozy", { br: -40, ct: 22, sa: 28, bl: 6, sh: 8, b: 28, t: 75, h: 8 }], ["k-cozym", "Cozy Muka", { br: -22, ct: 14, sa: 22, bl: 10, sh: 8, b: 22, t: 50, h: 5 }]];   /* p96: gaya 05. CREATIVE */
 /* 24 Nov 2026 (Mira lulus): slider "Kekuatan preset" 20–150%. Preset pada kekuatan lain = parameter didarab, jadi render ikut tanpa diubah.
    presetK cari preset + kekuatan yang sepadan dengan grade klip (100% dulu), supaya kad preset kekal bertanda. */
 const GP_KS = [100, ...Array.from({ length: 27 }, (_, i) => 20 + i * 5).filter(v => v !== 100)];
-const gpScale = (p, k) => { const o = gradeOf(null); GK.forEach(q => { o[q] = Math.round((+p[q] || 0) * k / 100); }); return o; };
+const gpScale = (p, k) => { const o = gradeOf(null); GK.forEach(q => { o[q] = Math.max(-200, Math.min(200, Math.round((+p[q] || 0) * k / 100))); }); return o; };   /* p98: had 200 sama dengan render (grade_filter) */
 function presetK(g) {
   if (GK.every(k => !g[k])) return ["none", 100];
   for (const [id, , p] of GRADE_PRESETS) { if (id === "none") continue; for (const k of GP_KS) { const o = gpScale(p, k); if (GK.every(q => o[q] === g[q])) return [id, k]; } }
