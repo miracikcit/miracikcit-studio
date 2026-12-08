@@ -141,14 +141,14 @@ function ytToday(sv){const L=ytDue(),W=ytNeedOk();if(!L.length&&!W.length)return
     return `<div class="ytrow"><div class="ythd"><b>${esc(ytName(y.id))}</b><span>Short · ${esc(ytTime(y.time))}${ytEn(y)?' · English':' · Malay'}</span>${late}</div>
       <button type="button" class="yttap" data-act="ytCopy" data-id="${x}" title="Copy title">${esc(ytT(y))}</button>
       ${y.done?'':`<div class="ytxtra"><button type="button" class="btn sm" data-act="ytCopyDesc" data-k="short|${x}">Copy description</button>${y.thumb?`<button type="button" class="btn sm" data-act="ytSaveTh" data-k="short|${x}">Save thumbnail</button>`:''}</div>`}
-      <div class="rpg ytg">${main}${y.done?'':`<button type="button" class="rps" data-act="ytYes" data-id="${x}">✓ Dah post</button>`}</div></div>`}).join('')}</div>`}
+      <div class="rpg ytg">${main}${y.done?'':`<button type="button" class="rps" data-act="ytYes" data-id="${x}">✓ Posted</button>`}</div></div>`}).join('')}</div>`}
 /* butang Post: phone = ambil video (sekeping-sekeping, macam kad posting) lalu helaian kongsi + tajuk dicopy; komputer = buka Drive + copy tajuk */
 function ytMainBtn(y,f){const x=esc(y.id);
   if(!f||!f.drive)return `<button type="button" class="rpb wait" disabled>Video not in Drive</button>`;
-  if(!rpPhone())return `<a class="rpb yt" href="${esc(ytDriveUrl(f))}" target="_blank" rel="noopener" data-ytd="${x}">Post ke YouTube</a>`;
+  if(!rpPhone())return `<a class="rpb yt" href="${esc(ytDriveUrl(f))}" target="_blank" rel="noopener" data-ytd="${x}">Post to YouTube</a>`;
   if(!rpLive())return `<button type="button" class="rpb wait" disabled>Perlu sambungan Studio</button>`;
   const key='rv|'+f.drive,q=RPV[key]||{};
-  if(q.file)return `<button type="button" class="rpb yt" data-act="ytPost" data-id="${x}" data-k="${esc(key)}">Post ke YouTube</button>`;
+  if(q.file)return `<button type="button" class="rpb yt" data-act="ytPost" data-id="${x}" data-k="${esc(key)}">Post to YouTube</button>`;
   if(q.busy||q.want)return `<button type="button" class="rpb wait ldbar" style="--p:${q.pct||0}%" disabled data-rvp="${esc(key)}">${ldTxt(q)}</button>`;
   if(q.err)return `<button type="button" class="rpb wait" data-act="rpGet" data-k="${esc(key)}" data-d="${esc(f.drive)}" data-n="${esc(f.name)}">Video gagal · Cuba lagi</button>`;
   rpWant(key,f);setTimeout(rpQueue,0);return rpWaitBtn(key,f)}

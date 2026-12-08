@@ -77,15 +77,28 @@ function todoDeep(L){const D=TODO_DEEP;if(!D)return;try{if(!sheetView())return}c
   TODO_DEEP=null;ui.todoL=L;setTimeout(()=>A.todoGo({dataset:{id:String(i)}}),0)}
 function todoHome(){let L=[];try{L=todoList()}catch(e){}todoSync(L);todoDeep(L);const n=L.filter(o=>!o.done).length,open=todoOpen(),D=new Date();
   const hd=`<button type="button" class="tdhd" data-act="todoTog" aria-expanded="${open}" aria-controls="tdpad"><b class="tdn${n?'':' zero'}">${n}</b>
-    <span class="tdtt"><strong>To Do</strong><em>${n?n+' task perlu settle hari ni':L.length?'Semua settle hari ni':'Tiada task hari ni'}</em></span><i class="tdch" aria-hidden="true">${IC.next}</i></button>`;
+    <span class="tdtt"><strong>To Do</strong><em>${n?n+' task'+(n>1?'s':'')+' to settle today':L.length?'All settled today':'No tasks today'}</em></span><i class="tdch" aria-hidden="true">${IC.next}</i></button>`;
   if(!open)return `<div class="card glass tdc">${hd}</div>`;
-  /* Bilah TODO_IC sengaja teks (bukan ikon): Mira baca jenis kerja sekali imbas */
-  const row=(o,i)=>`<li class="tdl${o.done?' done':''}${o.late?' late':''}"><span class="tdbox" aria-hidden="true">${o.done?IC.check:''}</span>
-    <span class="tdtx"><span class="tdk">${TODO_IC[o.k]||''}${o.t?' · '+timeLbl(o.t):''}</span><b>${esc(o.title)}</b>${o.sub?`<i>${esc(o.sub)}</i>`:''}</span>
-    ${o.done?'<span class="tdok">Siap</span>':`<button type="button" class="tddo" data-act="todoGo" data-id="${i}" aria-label="Do now: ${esc(o.title)}">DO NOW</button>`}</li>`;
-  ui.todoL=L;
+  /* 8 Dis 2026 (Mira lulus lakaran v7): kerja sejenis digabung jadi satu baris dengan kiraan, SELURUH baris boleh ditekan (tiada butang DO NOW besar),
+     dan ia buka tempat yang betul: post = To Publish › Today, approve = To Publish › Bank. Yang dah siap dilipat di bawah. Senarai penuh (ui.todoL / sync/todo) tak berubah. */
+  ui.todoL=L;const X=L.map((o,i)=>({o,i})),openX=X.filter(x=>!x.o.done),doneX=X.filter(x=>x.o.done),used=new Set(),R=[];
+  const names=xs=>[...new Set(xs.map(x=>String(x.o.title).replace(/^Post /,'').replace(/ · VID.*$/,'')))].slice(0,3).join(', ')+(xs.length>3?' …':'');
+  const grp=(f,k,title,sub,seg,id,bank)=>{const xs=openX.filter(x=>!used.has(x.i)&&f(x.o));if(xs.length<2)return;xs.forEach(x=>used.add(x.i));
+    R.push({at:xs[0].i,html:`<li class="tdl grp${xs.some(x=>x.o.late)?' late':''}"><button type="button" class="tdgo" data-act="todoGrp" data-seg="${seg}" data-id="${id||''}" data-x="${bank||''}"><span class="tdtx"><span class="tdk">${k}${xs[0].o.t?' · '+timeLbl(xs[0].o.t):''}</span><b>${esc(title(xs))}</b><i>${esc(sub(xs))}</i></span><span class="tdct">${xs.length}</span></button></li>`})};
+  const isAp=o=>(o.k==='yt'&&o.go==='youtube')||o.k==='pov'||(o.k==='ai'&&/^(Luluskan|Tekan Buat|Tanda gambar)/.test(o.title));
+  grp(o=>o.k==='reel','Reels',xs=>'Post '+xs.length+' videos',names,'today','');
+  grp(o=>o.k==='trial','Trial IG',xs=>'Post '+xs.length+' Trial IG',names,'today','trtoday');
+  grp(o=>o.k==='yt'&&o.go==='ready','YouTube',xs=>'Post '+xs.length+' YouTube Shorts',()=>'opens To Publish › Today','today','yttoday');
+  grp(isAp,'Approve',xs=>{const n=k=>xs.filter(x=>x.o.k===k).length;return 'Approve: '+[n('ai')?n('ai')+' Video AI':'',n('yt')?'YouTube Shorts':'',n('pov')?n('pov')+' POV':''].filter(Boolean).join(', ')},()=>'opens To Publish › Bank','bank','','');
+  openX.filter(x=>!used.has(x.i)).forEach(({o,i})=>R.push({at:i,html:`<li class="tdl${o.late?' late':''}"><button type="button" class="tdgo" data-act="todoGo" data-id="${i}" aria-label="Open: ${esc(o.title)}"><span class="tdtx"><span class="tdk">${TODO_IC[o.k]||''}${o.t?' · '+timeLbl(o.t):''}</span><b>${esc(o.title)}</b>${o.sub?`<i>${esc(o.sub)}</i>`:''}</span><span class="tdch2" aria-hidden="true">›</span></button></li>`}));
+  R.sort((a,b)=>a.at-b.at);
+  const dn=doneX.length?`<details class="tddn"><summary>Done today · ${doneX.length}</summary><ol class="tdlist">${doneX.map(({o})=>`<li class="tdl done"><span class="tdbox" aria-hidden="true">${IC.check}</span><span class="tdtx"><span class="tdk">${TODO_IC[o.k]||''}${o.t?' · '+timeLbl(o.t):''}</span><b>${esc(o.title)}</b></span></li>`).join('')}</ol></details>`:'';
   return `<div class="card glass tdc on">${hd}<div class="tdpad" id="tdpad"><p class="tddate">${esc(HARI[D.getDay()])}, ${D.getDate()} ${BULAN[D.getMonth()]}</p>
-    ${L.length?`<ol class="tdlist">${L.map(row).join('')}</ol>`:'<p class="tdnone">Tiada kerja bertarikh hari ni. Rehat sikit ♡</p>'}</div></div>`}
+    ${R.length?`<ol class="tdlist">${R.map(r=>r.html).join('')}</ol>`:L.length?'<p class="tdnone">All done for today ♡</p>':'<p class="tdnone">Tiada kerja bertarikh hari ni. Rehat sikit ♡</p>'}${dn}</div></div>`}
+/* baris gabungan: buka To Publish pada segmen yang betul, kemudian tatal ke kotak berkenaan */
+A.todoGrp=el=>{ui.tpSeg=el.dataset.seg;ui.tpBank=el.dataset.x||'';const id=el.dataset.id;
+  const f=n=>{const c=id&&document.getElementById(id);if(c){c.scrollIntoView({block:'start'});return}if(!id){window.scrollTo(0,0);return}if(n<20)setTimeout(()=>f(n+1),250)};
+  if(location.hash.replace('#','')==='ready'){render(true);setTimeout(()=>f(0),150)}else{go('ready');setTimeout(()=>f(0),450)}};
 A.todoTog=()=>{ui.todoOpen=!todoOpen();try{localStorage.setItem('ms:todoOpen',ui.todoOpen?'1':'0')}catch(e){}render(true)};
 /* DO NOW: buka tab kad tu, cari kad pertama yang wujud, tatal ke tengah dan kelip (sama macam tpFlash) */
 A.todoGo=el=>{const o=(ui.todoL||[])[+el.dataset.id];if(!o)return;
@@ -94,6 +107,7 @@ A.todoGo=el=>{const o=(ui.todoL||[])[+el.dataset.id];if(!o)return;
   if(o.go==='youtube')ui.ytSeg='shorts';
   if(o.go==='to-shoot'){ui.shootTab=o.tab||'job';ui.creF='all';try{localStorage.setItem('ms:shootTab',ui.shootTab)}catch(e){}}
   if(o.pre){o.pre();if(o.k==='ai'){if(location.hash.replace('#','')===o.go)render(true);else go(o.go);window.scrollTo(0,0);return}}
+  if(o.go==='ready'&&typeof tpSegFor==='function'){for(const id of o.ids||[]){if(/^(rv-|tpd-|pp-|trt-|trv-|trtoday|trbox|yttoday)/.test(id)){tpSegFor(id);break}}}
   const find=()=>{for(const id of o.ids){const c=document.getElementById(id);if(c)return c}return null};
   /* tab To Publish melukis semula selepas data sampai (kad beralih / tatal lancar terhenti): semak 5 kali, tatal semula kalau kad belum di skrin */
   const keep=n=>setTimeout(()=>{const c=find();if(!c)return;const r=c.getBoundingClientRect();

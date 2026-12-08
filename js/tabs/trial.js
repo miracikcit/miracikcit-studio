@@ -62,7 +62,8 @@ function trRow(t){const gs=parseSheet()||[];if(!gs.length)return {g:null,r:null}
   let g=pin?gs.find(x=>x.name===pin):null;if(!g&&!pin&&trSibs(t,gs))return {g:null,r:null};if(!g)g=matchFile(t.src,gs);if(!g)return {g:null,r:null};
   const vm=t.src.match(/_(\d+)(?:_|\.)/);const r=g.rows.find(x=>x.vid&&vm&&String(x.vid)===vm[1])||g.rows[0]||null;return {g,r}}
 /* video AI (nama fail ...AI_1.mp4) TAK PERNAH ke @miracikcit: trial IG @miracikcitjuga (4 Dis 2026, Mira) */
-function trAcc(t){if(/AI(?:[_-]\d+)?\.(mp4|mov|m4v)$/.test(t.src||''))return 'miracikcitjuga';const m=trMeta(t.id);if(m.acc)return m.acc;const {g}=trRow(t);const a=g&&g.rows.map(r=>r.sch&&r.sch.acc).find(Boolean);return SCHED_ACC.includes(a)?a:'miracikcit'}
+/* 8 Dis 2026 (Mira): laluan trial ikut jenis video. Hard sell (PRODUCTS) + Video AI = IG @miracikcitjuga, creative (NON PRODUCT) = IG @miracikcit. Tiada baris Sheet = pilihan lama (trialmeta.acc / akaun jadual) */
+function trAcc(t){if(/AI(?:[_-]\d+)?\.(mp4|mov|m4v)$/.test(t.src||''))return 'miracikcitjuga';const {g,r}=trRow(t);const tab=(r&&r.tab)||(g&&g.tab);if(tab)return tab==='NON'?'miracikcit':'miracikcitjuga';const m=trMeta(t.id);if(m.acc)return m.acc;return 'miracikcit'}
 /* keputusan video: 'win' = mana-mana trial >= biasa selepas 3 hari, 'lose' = semua trial yang dah ada stats kalah, '' = belum tahu */
 function trVerdict(t){const acc=trAcc(t),b=TR_BASE[acc]||3000;let any=0,win=0;TR_KEYS.forEach(k=>{if(!trPosted(t,k))return;const v=trViews(t,k);if(!v)return;any++;if(v>=b)win=1});
   return win?'win':any>=4||trPot(t)==='no'?'lose':''}
@@ -103,7 +104,6 @@ function trCapText(t,k){const {g,r}=trRow(t);let cap=r?capVariants(r.caption,g&&
 /* sebab langkah ni TAK boleh auto-post ('' = boleh) */
 function trBlock(o){const t=o.t,k=o.k;const s=trStep(t.id,k);if(s.hold)return 'Held';if(trIg(t,k).st==='manual')return 'You post this one';
   const {r}=trRow(t);if(!r)return 'No caption in Sheet';
-  if(o.acc==='miracikcit'&&r.tab!=='NON'&&typeof sellOf==='function'&&sellOf(r,'miracikcit')!=='soft')return 'Not Soft: mark Soft, or ✎ move to @miracikcitjuga';
   return ''}
 /* tulis trauto/plan untuk Mac mini: langkah trial 7 hari ke depan yang belum posted */
 let trPushT=0;
@@ -151,8 +151,9 @@ function trDue(){if(!S.trials.length)return [];const today=ymd(new Date());
   return trPlan().filter(o=>o.k!=='feed90'&&o.date<=today&&!o.posted&&!o.skip&&!trFile(o.t,o.k).purged&&trIg(o.t,o.k).st!=='posting')}
 /* 6 Dis (Mira): tracker + loader % — bar isi butang, pusing, MB diambil / jumlah */
 const mb=n=>(n/1e6).toFixed(n<1e7?1:0);
+const ldShort=q=>'<i class="spin"></i>'+(q.total?(q.pct||0)+'%':'…');
 function ldTxt(q){return '<i class="spin"></i>'+(q.total?'Ambil '+(q.pct||0)+'% · '+mb(q.got||0)+'/'+mb(q.total)+' MB':'Menyambung ke Drive…')}
-function ldPaint(sel,key,q){document.querySelectorAll('['+sel+']').forEach(b=>{if(b.getAttribute(sel)===key){b.classList.add('ldbar');b.style.setProperty('--p',(q.pct||0)+'%');b.innerHTML=ldTxt(q)}})}
+function ldPaint(sel,key,q){document.querySelectorAll('['+sel+']').forEach(b=>{if(b.getAttribute(sel)===key){b.classList.add('ldbar');b.style.setProperty('--p',(q.pct||0)+'%');b.innerHTML=b.dataset.sh?ldShort(q):ldTxt(q)}})}
 function trvPaint(key){ldPaint('data-trvp',key,TRV[key]||{})}
 const trvOf=(key,s)=>{const q=TRV[key];if(q&&q.drive&&q.drive!==s.drive&&!q.busy){delete TRV[key];return {}}return q||{}};
 /* 7 Dis 2026 (Mira: "kena tunggu giliran, lepas tu lupa"): SATU giliran keping untuk semua video (kad posting, YouTube, trial).
@@ -212,21 +213,21 @@ async function trvQueue(){if(trvRun||!trPhone()||!trLive())return;trvRun=1;
 /* butang utama satu langkah yang perlu dipost: status fail / ambil video % / Post ke IG / soalan "Dah post?" */
 function trPostBtn(o){const t=o.t,k=o.k,key=t.id+'|'+k;const id=esc(key);const s=trFile(t,k);const q=trvOf(key,s);
   const skip=`<button type="button" class="btn sm trsk" data-act="trSkip" data-id="${id}">Skip</button>`;
-  if(trAskGet()===key)return `<div class="trask2"><b>Dah post?</b><div class="btns"><button type="button" class="btn solid trb" data-act="trYes" data-id="${id}">✓ Dah</button><button type="button" class="btn" data-act="trNo" data-id="${id}">Belum</button></div>
+  if(trAskGet()===key)return `<div class="trask2"><b>Posted?</b><div class="btns"><button type="button" class="btn solid trb" data-act="trYes" data-id="${id}">✓ Dah</button><button type="button" class="btn" data-act="trNo" data-id="${id}">Not yet</button></div>
     <button type="button" class="btn sm" data-act="trCapAgain" data-id="${id}">Copy caption again</button></div>`;
   if(!trMeta(t.id).sheet){const sib=trSibs(t,parseSheet()||[]);if(sib)return `<div class="trpb"><span class="meta" style="color:var(--bad);flex:1 1 100%">Caption not sure. Which Sheet card is this video?</span>${sib.map(g=>`<button type="button" class="btn sm" data-act="trPin" data-id="${id}" data-g="${esc(g.name)}">${esc(g.name)}</button>`).join('')}${skip}</div>`}
   if(trStop(o))return `<div class="trpb"><span class="meta" style="color:var(--bad);flex:1 1 100%">Not marked Soft, so it cannot go to IG @miracikcit. Mark it Soft in its posting card, or move it to @miracikcitjuga.</span><button type="button" class="btn sm" data-act="trMove" data-id="${id}">✎ Move account</button>${skip}</div>`;
   const st=trVid(t,k);if(st)return `<div class="trpb">${st}${skip}</div>`;
-  if(!trPhone())return `<div class="trpb"><span class="pill tpnf">Post from Studio on your iPhone</span><button type="button" class="btn sm" data-act="trYes" data-id="${id}">✓ Dah post</button><button type="button" class="btn sm trcap" data-act="trCapAgain" data-id="${id}">Copy caption</button>${skip}</div>`;
+  if(!trPhone())return `<div class="trpb"><span class="pill tpnf">Post from Studio on your iPhone</span><button type="button" class="btn sm" data-act="trYes" data-id="${id}">✓ Posted</button><button type="button" class="btn sm trcap" data-act="trCapAgain" data-id="${id}">Copy caption</button>${skip}</div>`;
   if(!trLive())return `<div class="trpb"><span class="pill tpnf">Needs Studio connection</span></div>`;
-  if(q.file)return `<div class="trpb"><button type="button" class="btn solid trb trpost" data-act="trIg" data-id="${id}">Post ke IG</button><button type="button" class="btn sm trcap" data-act="trCapAgain" data-id="${id}">Copy caption</button><button type="button" class="btn sm" data-act="trYes" data-id="${id}">✓ Dah post</button>${skip}</div>`;
+  if(q.file)return `<div class="trpb"><button type="button" class="btn solid trb trpost" data-act="trIg" data-id="${id}">Post to IG</button><button type="button" class="btn sm trcap" data-act="trCapAgain" data-id="${id}">Copy caption</button><button type="button" class="btn sm" data-act="trYes" data-id="${id}">✓ Posted</button>${skip}</div>`;
   if(q.err)return `<div class="trpb"><button type="button" class="btn trpost" data-act="trGet" data-id="${id}">Video failed · Try again</button>${skip}</div>`;
-  return `<div class="trpb"><button type="button" class="btn trpost${q.busy?' ldbar':''}" data-act="trNow" data-trvp="${id}"${q.busy?` style="--p:${q.pct||0}%"`:''}>${q.busy?ldTxt(q):'<i class="spin"></i>Ambil dulu'}</button><button type="button" class="btn sm trcap" data-act="trCapAgain" data-id="${id}">Copy caption</button>${skip}</div>`}
+  return `<div class="trpb"><button type="button" class="btn trpost${q.busy?' ldbar':''}" data-act="trNow" data-trvp="${id}"${q.busy?` style="--p:${q.pct||0}%"`:''}>${q.busy?ldTxt(q):'<i class="spin"></i>Get first'}</button><button type="button" class="btn sm trcap" data-act="trCapAgain" data-id="${id}">Copy caption</button>${skip}</div>`}
 /* Senarai "Trial hari ni" (atas kad Trial): satu kad kecil setiap trial, satu butang */
 function trToday(){const L=trDue();const today=ymd(new Date());const done=trPlan().filter(o=>o.k!=='feed90'&&o.posted&&o.date===today).length;
-  if(!L.length)return done?`<p class="tpday" id="trtoday" style="margin-top:14px">Trial hari ni</p><div class="empty">All ${done} trial${done>1?'s':''} posted today ✓</div>`:'';
+  if(!L.length)return done?`<p class="tpday" id="trtoday" style="margin-top:14px">Trial IG today</p><div class="empty">All ${done} trial${done>1?'s':''} posted today ✓</div>`:'';
   if(trPhone()&&trLive())setTimeout(trvQueue,0);
-  return `<p class="tpday" id="trtoday" style="margin-top:14px">Trial hari ni <span class="trdot">${L.length}</span></p><div class="list trtd">${L.map(o=>{
+  return `<p class="tpday" id="trtoday" style="margin-top:14px">Trial IG today <span class="trdot">${L.length}</span></p><div class="list trtd">${L.map(o=>{
     return `<div class="card glass tpc tr" id="trt-${esc(o.t.id)}-${o.k}"><div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">${trTag(o.k)}${tpWho(o.acc)}${o.time?`<span class="meta">schedule ${timeLbl(o.time)}</span>`:''}</div>
       <h3 style="font-size:14px;margin:6px 0 2px">${esc(trTitle2(o.t))}</h3>${o.k!=='zoom'&&trHookTxt(o.t,o.k)?`<div class="meta">Hook: ${esc(trHookTxt(o.t,o.k))}</div>`:''}
       ${trPostBtn(o)}</div>`}).join('')}</div>`}
@@ -319,17 +320,17 @@ function trBankBox(){const B=trBank(),ok=B.filter(o=>o.ok),bad=B.length-ok.lengt
   const by=new Map();L.forEach(o=>{if(!by.has(o.t))by.set(o.t,[]);by.get(o.t).push(o)});
   const rows=[...by].sort((a,b)=>String(a[0].title||a[0].src).localeCompare(String(b[0].title||b[0].src),undefined,{numeric:true}));
   const ty=(f,n,x,d)=>`<button type="button" class="trbt" aria-pressed="${trbF===f}" data-act="trBankF" data-x="${f}"><b>${n}</b><span>${x}<small>${d}</small></span></button>`;
-  return `<div class="card glass tpc tr" id="trbank"><div class="rowh"><div><h3 style="font-size:14px">Bank Trial · ${ok.length} sedia post</h3><div class="meta">Dari ${new Set(ok.map(o=>o.t)).size} video asal. Belum post sahaja.${sk?' '+sk+' lagi kau dah Skip, tak dikira.':''}</div></div>${trPaused()?'<span class="pill" style="--pc:var(--warn)">Production berhenti</span>':''}</div>
-    <div class="trbg">${TRB.map(([f,x,d])=>{const n=ok.filter(o=>o.ty===f).length;return n||f==='zoom'||f==='new'?ty(f,n,x,d):''}).join('')}${bad?ty('bad',bad,'Belum naik Drive','Ada di Mac, belum boleh post'):''}</div>
-    <div class="trpb" style="margin:0 0 12px"><button type="button" class="btn trpost${trOff()?' solid trb':''}" data-act="trPostSw">${trOff()?'▶ Start posting trial':'❚❚ Stop posting trial'}</button><span class="meta" style="flex:1 1 100%">${trOff()?'Posting berhenti. Tekan Start, jadual mula semula dari hari ni.':'Posting jalan, paling banyak 3 trial sehari.'}</span></div>
-    <button type="button" class="btn sm" data-act="trBankT" aria-expanded="${trbOpen}">${trbOpen?'Tutup senarai':'Tengok senarai'}</button>
-    ${trbOpen?`<div class="trbl">${rows.map(([t,os])=>`<div class="trbr"><span>${esc(t.title||t.src)}${os.filter(o=>o.k!=='zoom'&&trHookTxt(o.t,o.k)).map(o=>`<small>${TRB_S[o.k]}: ${esc(trHookTxt(o.t,o.k))}</small>`).join('')}</span><span class="trbk">${os.map(o=>`<i class="${o.ok?o.ty:'bad'}">${TRB_S[o.k]}${!o.ok?' · Mac':o.ty==='new'?' · baru':o.ty==='old'?' · lama':''}</i>`).join('')}</span></div>`).join('')||'<div class="empty">Tiada video jenis ni.</div>'}</div>`:''}
-    <p class="meta" style="margin-top:10px">Simpan di Mac mini: CLAUDE EDITS › 00. SIAP POST › TRIAL REELS. Salinan untuk phone: Google Drive › TO POST FINAL › TRIAL REELS. Lepas ditanda Dah post, dua-dua dibuang.</p></div>`}
-A.trPostSw=()=>{const off=!trOff();trSetSave({postOff:off});trPushT=0;toast(off?'Posting trial berhenti':'Posting trial jalan semula');render(true)};
+  return `<div class="card glass tpc tr" id="trbank"><div class="rowh"><div><h3 style="font-size:14px">Bank Trial · ${ok.length} ready to post</h3><div class="meta">From ${new Set(ok.map(o=>o.t)).size} original videos. Not posted yet only.${sk?' '+sk+' more you skipped, not counted.':''}</div></div>${trPaused()?'<span class="pill" style="--pc:var(--warn)">Production stopped</span>':''}</div>
+    <div class="trbg">${TRB.map(([f,x,d])=>{const n=ok.filter(o=>o.ty===f).length;return n||f==='zoom'||f==='new'?ty(f,n,x,d):''}).join('')}${bad?ty('bad',bad,'Not on Drive yet','On the Mac, cannot post yet'):''}</div>
+    <div class="trpb" style="margin:0 0 12px"><button type="button" class="btn trpost${trOff()?' solid trb':''}" data-act="trPostSw">${trOff()?'▶ Start posting trial':'❚❚ Stop posting trial'}</button><span class="meta" style="flex:1 1 100%">${trOff()?'Posting is stopped. Press Start: the schedule restarts from today.':'Posting is on, up to 3 trials a day.'}</span></div>
+    <button type="button" class="btn sm" data-act="trBankT" aria-expanded="${trbOpen}">${trbOpen?'Close list':'View list'}</button>
+    ${trbOpen?`<div class="trbl">${rows.map(([t,os])=>`<div class="trbr"><span>${esc(t.title||t.src)}${os.filter(o=>o.k!=='zoom'&&trHookTxt(o.t,o.k)).map(o=>`<small>${TRB_S[o.k]}: ${esc(trHookTxt(o.t,o.k))}</small>`).join('')}</span><span class="trbk">${os.map(o=>`<i class="${o.ok?o.ty:'bad'}">${TRB_S[o.k]}${!o.ok?' · Mac':o.ty==='new'?' · baru':o.ty==='old'?' · lama':''}</i>`).join('')}</span></div>`).join('')||'<div class="empty">No videos of this type.</div>'}</div>`:''}
+    <p class="meta" style="margin-top:10px">Kept on Mac mini: CLAUDE EDITS › 00. SIAP POST › TRIAL REELS. Phone copy: Google Drive › TO POST FINAL › TRIAL REELS. Both are removed once marked Posted.</p></div>`}
+A.trPostSw=()=>{const off=!trOff();trSetSave({postOff:off});trPushT=0;toast(off?'Trial posting stopped':'Trial posting is on again');render(true)};
 A.trBankT=()=>{trbOpen=!trbOpen;if(!trbOpen)trbF='';render(true)};
 A.trBankF=el=>{const f=el.dataset.x;trbF=trbF===f?'':f;trbOpen=true;render(true)};
 /* Kad Trial di bawah Posting cards: satu kad setiap video (macam kad produk), video yang ada langkah 7 hari ni atau perlu semak views */
-function trCards(){if(!S.trials.length)return '';const today=ymd(new Date()),end=addDays(today,6);const P=trPlan();
+function trCards(noToday){if(!S.trials.length)return '';const today=ymd(new Date()),end=addDays(today,6);const P=trPlan();
   const err=o=>!o.posted&&trIg(o.t,o.k).st==='error';
   const fresh=o=>o.posted&&o.k!=='feed90'&&o.date>=addDays(today,-8);
   const ids=[...new Set(P.filter(o=>!o.posted&&!o.skip&&o.date<=end||err(o)||fresh(o)).map(o=>o.t.id))];
@@ -338,7 +339,7 @@ function trCards(){if(!S.trials.length)return '';const today=ymd(new Date()),end
   ids.sort((a,b)=>{const na=P.some(o=>o.t.id===a&&err(o)),nb=P.some(o=>o.t.id===b&&err(o));return na!==nb?(na?-1:1):firstOf(a).localeCompare(firstOf(b))});
   const VW=get('trauto','views')||{};const vErr=VW.err&&VW.err.at>(VW.okAt||0)?`<p class="meta" style="margin:0 4px 8px;color:var(--bad)">Views were not read (${esc(tpDayLbl(ymd(new Date(VW.err.at))))}): ${esc(VW.err.msg||'')}. Claude tries again next run.</p>`
     :VW.okAt?`<p class="meta" style="margin:0 4px 8px">Views last read ${esc(tpDayLbl(ymd(new Date(VW.okAt))))}${(VW.acc||[]).length?' · @'+VW.acc.map(esc).join(', @'):''}. Next read: Sunday night.</p>`:'';
-  return `${trToday()}<p class="tpday" style="margin-top:14px">Bank Trial</p>${trBankBox()}<p class="tpday" id="trbox" style="margin-top:14px">Trial cards · IG only</p>${vErr}${trAutoBox()}<div class="list">${ids.map(id=>{const t=S.trials.find(x=>x.id===id);const rows=P.filter(o=>o.t===t);const bad=rows.some(err);const pot=trPot(t);
+  return `${noToday?'':trToday()}<p class="tpday" style="margin-top:14px">Bank Trial</p>${trBankBox()}<p class="tpday" id="trbox" style="margin-top:14px">Trial cards · IG only</p>${vErr}${trAutoBox()}<div class="list">${ids.map(id=>{const t=S.trials.find(x=>x.id===id);const rows=P.filter(o=>o.t===t);const bad=rows.some(err);const pot=trPot(t);
     return `<div class="card glass tpc tr" id="trg-${esc(id)}"><div class="rowh"><div><h3 style="font-size:14px">${bad?'<span class="pill" style="--pc:var(--bad);margin-right:6px">Post failed</span>':''}${esc(trTitle2(t))}</h3><div class="meta">Trial reels · ${esc(t.title||t.src)}${pot==='yes'?' · has potential: B2 + B3':pot==='no'?' · weak: Trial C, then stop':''}</div></div>
       ${trAllDone(t)?`<button class="btn sm" data-act="trClear" data-id="${esc(id)}">Clear files</button>`:''}</div>${rows.map(trRowHtml).join('')}</div>`}).join('')||'<div class="empty">No trial reels this week.</div>'}</div>${later?`<p class="meta" style="margin:6px 4px 0">${later} more trial reels after this week.</p>`:''}`}
 /* Cip: tab To Publish (atas) dan kad Home */
