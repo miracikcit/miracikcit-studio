@@ -11,7 +11,7 @@ function todoList(){const td=ymd(new Date()),L=[];
   /* 1. Reels dalam jadual posting hari ni (kad posting To Publish) */
   try{const groups=parseSheet();if(groups){const plan=schedPlan(groups);groups.forEach(g=>g.rows.forEach(r=>{const v=plan.get(schKey(r));
     if(!v||v.date!==td||v.status==='Excluded')return;const done=v.status==='Posted'||tpDone(r);
-    const left=TP_PL.filter(p=>plOk(r,p[1],v.acc)&&!tpOn(r,p[1])).map(p=>p[0]);
+    const left=tpLeft(r).map(p=>TP_SH[p.pl]+(p.x?' juga':''));
     add({k:'reel',t:v.time||'',title:'Post '+r.group.name+(r.vid?' · VID '+r.vid:''),sub:[v.acc?'@'+v.acc:'',done?'semua platform':left.join(' + ')].filter(Boolean).join(' · '),done,
       go:'ready',ids:['rv-'+r.tab+'-'+r.row,'tpd-'+td]})}))}}catch(e){}
   /* 2. Trial Reels IG: yang jatuh hari ni + tertunggak belum post; yang dah post hari ni ditanda */

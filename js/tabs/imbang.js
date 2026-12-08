@@ -52,7 +52,6 @@ function imbangHome(){if(!sheetRaw.PRODUCTS)return '';const groups=parseSheet();
       ${ask?`<div class="imbin"><span>Komisen TikTok minggu lepas RM</span><input class="inp" id="imbKom" inputmode="decimal" placeholder="dua akaun"><button class="btn solid tab" data-act="imbKom">Simpan</button></div>`:''}`}
   return `<div class="card glass hpc imb"><div class="hphd"><span><strong>Imbang akaun</strong><em>${esc(dmy(W.m0))} – ${esc(dmy(W.m1))}</em></span></div>
     ${accs}
-    ${untag?`<button type="button" class="tpchip w imbtag" data-act="go" data-id="ready"><b>${untag}</b> video @miracikcit belum ditanda Soft / Hard ›</button>`:''}
     <p class="eyebrow" style="margin:12px 0 5px">TikTok @miracikcit ke soft</p>${tt}</div>`}
 
 A.imbStart=()=>{const b=parseFloat(($('#imbBase')||{}).value);if(!(b>0)){toast('Isi jumlah RM dulu');return}

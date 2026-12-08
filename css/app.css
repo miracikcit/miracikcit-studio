@@ -1665,3 +1665,31 @@ button.cp-agenda-label{background:none;border:0;color:inherit;font:inherit;paddi
 .trbk i{font-style:normal;font-size:10.5px;font-weight:700;padding:3px 7px;border-radius:999px;background:rgba(222,212,255,.9);color:#5B3FC4;white-space:nowrap;height:max-content}
 .trbk i.new{background:#5B3FC4;color:#fff}.trbk i.old{background:rgba(122,78,45,.14);color:#6B4A33}.trbk i.bad{background:#F6D9D3;color:#8A2F1C}
 #trbank{scroll-margin-top:90px}
+
+/* ---------- 8 Dis 2026 (Mira): To Publish papan kira harian akaun x platform + bulat platform ikut laluan (jadual.js tpBoard / tpChips) ---------- */
+.tp{--yt:#C4302B}
+.tpd.sel{box-shadow:0 0 0 2px var(--pcht) inset}
+.tpd.low em{color:var(--bad);font-weight:600}
+.tpb{border-radius:16px;padding:10px;margin:8px 0 2px}
+.tpbh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:7px}.tpbh .eyebrow{margin:0}
+.tpbh b{font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}.tpbh b small{color:var(--bad);font-weight:600;font-size:11px}
+.tpbg{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(4,minmax(0,1fr));gap:5px;align-items:center}
+.tpbg .hd{font-size:10px;font-weight:600;text-align:center;color:#fff;border-radius:6px;padding:1px 0;background:var(--pc)}
+.tpbg .tpwho{padding:2px 6px;text-align:left}
+.tpbc{text-align:center;border-radius:9px;padding:5px 0 5px;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;background:rgba(255,255,255,.65);position:relative;overflow:hidden}
+.tpbc i{position:absolute;left:0;bottom:0;height:3px;background:var(--pc);width:var(--p)}
+.tpbc.full{background:#DDEDE3;color:#2F6B3C}.tpbc.low{box-shadow:0 0 0 1px rgba(192,57,43,.5) inset}.tpbc.na{background:none;color:var(--muted);font-weight:400}
+.tpbsv{display:flex;align-items:center;gap:8px;margin-top:7px;padding-top:7px;border-top:1px solid rgba(0,0,0,.07);font-size:11.5px;color:var(--muted)}
+.tpbsv span{flex:1;min-width:0}.tpbsv b{color:var(--ink);font-weight:600}.tpbsv .tpbc{flex:none;width:62px;color:var(--ink)}.tpbsv .tpbc.full{color:#2F6B3C}
+.tpbgo{display:block;width:100%;margin-top:8px;height:30px;border-radius:9px;font:inherit;font-size:11px;font-weight:500;color:var(--ink);background:rgba(255,255,255,.6);border:1px solid rgba(255,255,255,.85);cursor:pointer}
+.tpcolh{align-items:center}.tpcolh .tpwho{padding:2px 6px}
+.tpkind{font-size:9px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;align-self:flex-start;padding:1px 7px;border-radius:999px;margin-right:26px}
+.tpkind.c{background:rgba(154,79,93,.14);color:#7A3948}.tpkind.h{background:rgba(235,195,164,.6);color:#6B3F22}
+.tpck{display:grid;grid-template-columns:1fr 1fr;gap:3px;margin-top:auto}
+.tpck button{font:inherit;font-size:10px;font-weight:600;line-height:1.15;min-height:30px;padding:3px 2px;border-radius:8px;cursor:pointer;background:rgba(255,255,255,.75);border:1.5px solid var(--pc);color:var(--pc)}
+.tpck button small{display:block;font-weight:500;font-size:8.5px;white-space:nowrap}
+.tpck button[aria-pressed=true]{background:var(--pc);color:#fff}
+.tpck .tt{--pc:var(--tt)}.tpck .ig{--pc:var(--ig)}.tpck .fb{--pc:var(--fb)}.tpck .sv{--pc:var(--shopee)}
+.tpck .none{border-style:dashed;opacity:.6}
+.tpck button:focus-visible,.tpbgo:focus-visible{outline:2px solid #C98F66;outline-offset:2px}
+.rpx{grid-column:1/-1;font-size:11px;line-height:1.35;color:var(--muted);margin:4px 0 0 2px;padding:5px 8px;border-radius:9px;background:rgba(246,226,170,.45)}.rpx b{color:#75581A;font-weight:600}
