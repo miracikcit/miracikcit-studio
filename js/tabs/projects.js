@@ -120,7 +120,7 @@ A.pjGo=el=>{const x=pjCtx(el.dataset.id);if(!x){toast('Projek tak jumpa');return
     if(it.stage==='ideas'||it.stage==='toshoot'){pjJump('to-shoot',{pre:()=>{ui.shootTab=isJob(it)?'job':'creative';ui.creF='all'},sel:'#'+CSS.escape('tsc-'+it.id),name,it});return}
     if(it.stage==='shot'){pjJump('to-edit',{pre:()=>{ui.teSeg=''},name,it,miss:'Kad Dah shoot tak jumpa'});return}
     toast('Dah lepas Shoot. Kad tiada lagi dalam tab Shoot');return}
-  if(what==='edit'){pjJump('to-edit',{pre:()=>{ui.teSeg=''},name,it,miss:'Tiada kad dalam tab Edit. Mungkin video dah final'});return}
+  if(what==='edit'){pjJump('to-edit',{pre:()=>{ui.teSeg='';edSegFor(it)},name,it,miss:'Tiada kad dalam tab Edit. Mungkin video dah final'});return}
   if(what==='post'){pjJump('ready',{sel:g?'#'+CSS.escape('rg-'+g.tab+'-'+g.start):null,name:g?g.name:name,it,miss:'Belum ada dalam To Publish'});return}
   if(what==='pub'){const key=nrm(g?g.name:name);if(!publishedEntries(sheetView()).some(e=>e.key===key)){toast('Belum ada dalam Published');return}
     pjJump('published',{pre:()=>{ui.pubTab=x.cre?'creative':'job';ui.pubF='';ui.q.pub='';ui.openPub=key},sel:'[data-pub="'+CSS.escape(key)+'"]',miss:'Kad Published tak jumpa'})}};
