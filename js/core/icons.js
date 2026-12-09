@@ -30,12 +30,13 @@ IC.aied=P('<rect x="4" y="3.5" width="16" height="17" rx="3"/><circle cx="12" cy
 IC.lagi=P('<circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/>');   /* 3 Dis: ikon Lagi = tiga titik (lakaran A3) */
 IC.insight=P('<path d="M4 20h16"/><rect x="5.5" y="12" width="3" height="6" rx="1"/><rect x="10.5" y="8" width="3" height="10" rx="1"/><rect x="15.5" y="4.5" width="3" height="13.5" rx="1"/>');
 IC.youtube=P('<rect x="3" y="6" width="18" height="12" rx="3.5"/><path d="M10.5 9.5v5l4.2-2.5z"/>');   /* 5 Dis 2026: tab YouTube */
+IC.tests=P('<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3"/><path d="M7.5 15h9"/>');   /* 9 Dis 2026: tab Tests & Reports */
 IC.pov=P('<path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z"/><circle cx="12" cy="12" r="2.8"/>');   /* 7 Dis 2026: tab POV */
 IC.plans=P('<rect x="4.5" y="4.5" width="15" height="15" rx="2"/><path d="M9.5 4.5v15m5-15v15m-10-10h15m-15 5h15"/>');
 const TABS_=[
  ['home','Home','#9A4F5D'],['ideas','Ideas','#C29A3C'],['links','Confirmed Projects','#5A8FB5'],['to-shoot','Shoot','#CF8A55'],['shot','Shot','#C2666A'],['to-edit','Edit','#8676BE'],
  ['ready','To Publish','#8A6A52'],['published','Published','#6B5548'],['caption','Caption','#B0704F'],['threads','Posting Gambar','#7A5C6E'],['jobs','Jobs','#A8763E'],
- ['editor','Editor','#9C6396'],['footage','Footage library','#9A8C7A'],['inspiration','Gaya','#4E3A2E'],['transcribe','Transcribe','#8C6A4F'],['media-kit','Media Kit','#B0937B'],['design','Design','#B5677A'],['vo','VO','#B5546B'],['plans','Creative Plans','#9A4F5D'],['insight','Insight','#6E6A9E'],['youtube','YouTube','#C4302B'],['pov','POV','#2F6F78'],['pertama','PERTAMA & Gambar','#7A6A8C'],['aied','AI EDITOR','#5E7F6E'],['kalendar','Kalendar','#B07A3C'],['lagi','Lagi','#9A8C7A']
+ ['editor','Editor','#9C6396'],['footage','Footage library','#9A8C7A'],['inspiration','Gaya','#4E3A2E'],['transcribe','Transcribe','#8C6A4F'],['media-kit','Media Kit','#B0937B'],['design','Design','#B5677A'],['vo','VO','#B5546B'],['plans','Creative Plans','#9A4F5D'],['insight','Insight','#6E6A9E'],['youtube','YouTube','#C4302B'],['pov','POV','#2F6F78'],['tests','Tests & Reports','#7C6A3E'],['pertama','PERTAMA & Gambar','#7A6A8C'],['aied','AI EDITOR','#5E7F6E'],['kalendar','Kalendar','#B07A3C'],['lagi','Lagi','#9A8C7A']
 ].map(([k,l,c])=>({k,l,c,ic:IC[k==='vo'?'mic':k.replace('-','')]||IC.plus}));
 const NAV=['home','to-shoot','to-edit','ready','lagi'];   /* 3 Dis malam (Mira): Home, Shoot, Edit, To Publish + Lagi; Projects dalam Lagi */   /* 3 Dis 2026 (Mira, lakaran A3): 5 tab; Edit, VO, Editor, Published, Insight dalam Lagi + kad Home */   /* 28 Nov: Insight (data sosmed) dalam menu bawah */   /* 23 Nov: Ideas dalam Lagi, VO antara Shoot dan Edit */
 const navLabel=l=>l.replace('Ready to Publish','Ready').replace('Confirmed Projects','Projects');

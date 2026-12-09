@@ -1836,3 +1836,27 @@ div.osopt{cursor:default}.osopt[aria-pressed=true],.osopt.on{border-color:var(--
 .frow{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .osta{font-size:16px;margin-bottom:7px;min-height:0}.osfiles{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}.osfiles .pill{white-space:normal;text-transform:none;letter-spacing:0}
 .osnum button{width:44px}.osrow .btn.sm,.osbox .btn.sm{min-height:40px}#osSn{font-size:16px}.osoff{opacity:.55;cursor:default}
+
+/* Tests & Reports (9 Dis 2026) */
+.tshome{box-shadow:0 0 0 1.5px rgba(124,106,62,.34) inset}.tshome .yttag{background:#EFE6CC;color:#5E4E22}.tshome .ythst b{color:#5E4E22}
+.tspill{display:inline-flex;align-items:center;font-size:11px;font-weight:600;padding:3px 9px;border-radius:999px;white-space:nowrap;background:rgba(46,39,35,.09);color:#4F4640}
+.tspill.run{background:#F6E7BF;color:#73510A}.tspill.ok{background:#D5EBDC;color:#1F5E3C}.tspill.bad{background:#F6D9D5;color:#8E2420}
+.tsrow{display:grid;gap:4px;justify-items:start;text-align:left;width:100%;padding:13px 15px;cursor:pointer;font:inherit;color:inherit;border:0}
+.tsr1{display:flex;gap:6px 10px;align-items:center;justify-content:space-between;flex-wrap:wrap;width:100%;margin:0}.tsr1 b{font-size:15px;font-weight:600;min-width:0}
+.tsd{font-size:13px;line-height:1.45}.tsmore{font-size:12px;font-weight:600;color:var(--c);text-decoration:underline}
+.tsdet{display:grid;gap:14px;min-width:0}.tsdet h2{margin:4px 0 0;font-size:21px;line-height:1.25}.tsdet>.btn{justify-self:start}.tsdet .tsr1{justify-content:flex-start}
+.tsans{display:grid;gap:6px;padding:14px 16px;border-radius:16px;background:rgba(239,230,204,.85)}.tsans b{font-size:16px;line-height:1.35}.tsans p{margin:0;font-size:14px;line-height:1.5}
+.tseb{font-size:10px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:#5E4E22}
+.tssec{display:grid;gap:9px;min-width:0}.tssec h3{margin:6px 0 0;font-size:16px}.tssec p{margin:0;font-size:14px;line-height:1.5}
+.tssteps{list-style:none;margin:0;padding:0;display:grid;gap:8px;counter-reset:ts}.tssteps li{counter-increment:ts;display:grid;grid-template-columns:26px minmax(0,1fr);gap:9px;font-size:14px;line-height:1.5}
+.tssteps li::before{content:counter(ts);width:26px;height:26px;border-radius:50%;background:var(--c);color:#fff;font-size:13px;font-weight:700;display:grid;place-items:center}
+.tsnums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.tsnums div{background:rgba(255,255,255,.7);border-radius:14px;padding:10px 11px;min-width:0}
+.tsnums b{display:block;font-size:20px;font-weight:600;line-height:1.15;font-variant-numeric:tabular-nums}.tsnums span{font-size:12px;color:var(--muted);line-height:1.3;display:block}
+.tsbar{display:flex;height:14px;border-radius:7px;overflow:hidden}.tsbar i{background:#2F7A52}.tsbar i.o{background:#B0562F}
+.tssec .tsleg{display:flex;gap:6px 16px;flex-wrap:wrap;font-size:12px;font-weight:600}.tsleg span{display:inline-flex;align-items:center;gap:6px}.tsleg i{width:10px;height:10px;border-radius:3px;background:#2F7A52}.tsleg i.o{background:#B0562F}
+.tsgrp{background:rgba(255,255,255,.7);border-radius:14px;overflow:hidden}.tsgh{padding:9px 12px}
+.tsgr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;padding:7px 12px;border-top:1px solid rgba(46,39,35,.09);font-size:14px;line-height:1.4}.tsgr span{min-width:0;overflow-wrap:anywhere}
+.tsgr.hd{font-size:10px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:var(--muted)}.tsgr .no{color:var(--muted);font-style:italic}
+.tstwo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.tstwo>div{border-radius:14px;padding:11px 13px;font-size:14px;line-height:1.45;min-width:0}.tstwo .good{background:#DDEFE3}.tstwo .bad{background:#F8E1DD}
+.tstwo b{display:block;margin-bottom:4px}.tstwo ul,.tslist{margin:0;padding-left:18px;display:grid;gap:6px}.tslist{font-size:14px;line-height:1.5}
+@media(max-width:480px){.tsnums{grid-template-columns:repeat(2,minmax(0,1fr))}.tstwo{grid-template-columns:minmax(0,1fr)}}
