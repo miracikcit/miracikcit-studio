@@ -21,7 +21,8 @@ COL = {"segar": ("Terang Segar", {"br": 100, "ct": 20, "sa": 45, "bl": 40, "sh":
        "hangat": ("Cerah Hangat", {"br": 75, "ct": 12, "sa": 40, "bl": 30, "sh": 10, "t": 30}),
        "cerah": ("Cerah Bersih", {"br": 62, "ct": 14, "sa": 14, "bl": 30, "sh": 10, "t": -30}),
        "gelap": ("Klip Gelap", {"br": 200, "ct": 20, "sa": 45, "bl": 60, "sh": 14, "t": 10}),
-       "asal": ("Original", {})}   # nilai sama dengan GRADE_PRESETS dalam editor.js
+       "asal": ("Original", {}),
+       "mira": ("Warna CapCut Mira", {})}   # 9 Dis: warna yang Mira set dalam CapCut masa export lepas (cache/enhance-adjust/mira.json), disalin ke projek baru   # nilai sama dengan GRADE_PRESETS dalam editor.js
 LIVE = ("prep", "close", "export", "merge")
 BUSY, LOCK, SEEN = {}, threading.Lock(), {}
 _docs = {"t": 0.0}
@@ -350,7 +351,51 @@ def _root(fn):
     os.replace(tmp, r)
 
 
-def cc_make(vid, name, frames):
+MIRA = os.path.join(HOME, "cache", "enhance-adjust", "mira.json")
+CMATS = ("hsl", "color_curves", "primary_color_wheels", "log_color_wheels", "filters")
+
+
+def _seg(d):
+    return next((s for t in d.get("tracks") or [] if t.get("type") == "video" for s in t.get("segments") or []), None)
+
+
+def colour_grab(name):
+    """Simpan warna yang Mira set dalam projek CapCut ni (bukan Retouch: efek 'figure' / makeup kekal dari 1209). Dipanggil bila export dikesan."""
+    p = os.path.join(CCP, name, "draft_info.json")
+    if not os.path.isfile(p):
+        return False
+    d = json.load(open(p))
+    sg, m = _seg(d), d.get("materials") or {}
+    if not sg:
+        return False
+    refs = set(sg.get("extra_material_refs") or [])
+    out = {"effects": [x for x in m.get("effects") or [] if x.get("id") in refs and x.get("type") not in ("figure", "makeup_root")],
+           "mats": {k: [x for x in m.get(k) or [] if x.get("id") in refs] for k in CMATS}, "from": name, "at": int(time.time())}
+    os.makedirs(os.path.dirname(MIRA), exist_ok=True)
+    json.dump(out, open(MIRA, "w"), ensure_ascii=False)
+    return True
+
+
+def _colour_put(d, c):
+    """Tambah warna Mira ke satu draft_info: salinan efek dengan id baru, dipaut pada setiap klip video."""
+    m = d.setdefault("materials", {})
+    new = []
+    for x in c.get("effects") or []:
+        y = dict(x, id=str(uuid.uuid4()).upper())
+        m.setdefault("effects", []).append(y)
+        new.append(y["id"])
+    for k, L in (c.get("mats") or {}).items():
+        for x in L:
+            y = dict(x, id=str(uuid.uuid4()).upper())
+            m.setdefault(k, []).append(y)
+            new.append(y["id"])
+    for t in d.get("tracks") or []:
+        if t.get("type") == "video":
+            for sg in t.get("segments") or []:
+                sg["extra_material_refs"] = list(sg.get("extra_material_refs") or []) + new
+
+
+def cc_make(vid, name, frames, col=""):
     """Projek CapCut baru = salinan 1209 (Retouch Mira) dengan satu klip. CapCut MESTI tertutup."""
     if not os.path.isfile(os.path.join(CCP, REF, "draft_info.json")):
         raise RuntimeError("Projek rujukan CapCut 1209 tak dijumpai")
@@ -370,6 +415,8 @@ def cc_make(vid, name, frames):
                     if v.get(k) in old:
                         v[k] = vid
             d["duration"] = us
+            if col == "mira" and os.path.isfile(MIRA):
+                _colour_put(d, json.load(open(MIRA)))
             for t in d["tracks"]:
                 for s in t["segments"]:
                     s["source_timerange"] = {"start": 0, "duration": us}
@@ -643,7 +690,7 @@ def _project(i, sheet, W):
         return False
     d = _get(sheet, i)
     st = json.load(open(os.path.join(_wd(os.path.join(W.STUDIO_BASE, d["key"])), "state.json")))
-    cc_make(st["clean"], d["proj"], st["frames"])
+    cc_make(st["clean"], d["proj"], st["frames"], d.get("col") or "")
     _merge(sheet, i, st="export", pct=100, step="", readyAt=now(), cc=1)
     return True
 
@@ -815,8 +862,44 @@ def _tidy(i, sheet):
     _idx(i, False)
 
 
+CCLOCK = threading.Lock()
+
+
+def _closed(sheet, W):
+    """CapCut tertutup: masukkan SEMUA projek yang menunggu dan buang projek yang dah siap. Satu kunci dengan quick()."""
+    with CCLOCK:
+        for i, x in _load().items():
+            if BUSY.get(i) or not x.get("w"):
+                continue
+            st = (x.get("d") or {}).get("st")
+            try:
+                if st == "close":
+                    _project(i, sheet, W)
+                elif st in ("done", "skip"):
+                    _tidy(i, sheet)
+            except Exception as e:
+                W.log.exception("Enhance projek CapCut gagal")
+                _merge(sheet, i, st="error", at="close", msg=str(e)[:240])
+
+
+def _watch(sheet, W):
+    """9 Dis (Mira tutup CapCut sekejap, 15 s pusingan worker terlepas): semak setiap 2 s selagi ada projek menunggu CapCut ditutup."""
+    while True:
+        time.sleep(2)
+        try:
+            wait = [i for i, x in _load().items() if x.get("w") and ((x.get("d") or {}).get("st") == "close" or
+                                                                        ((x.get("d") or {}).get("st") in ("done", "skip") and (x.get("d") or {}).get("cc")))]
+            if wait and not capcut_open():
+                _closed(sheet, W)
+        except Exception:
+            pass
+
+
 def quick(sheet, cfg, W):
     """Setiap pusingan worker. Keadaan dibaca dari simpanan Mac mini: menunggu Mira = tiada panggilan Sheet."""
+    if not _docs.get("watch"):
+        _docs["watch"] = 1
+        threading.Thread(target=_watch, args=(sheet, W), daemon=True).start()
     if time.time() - _docs["t"] < 15:
         return
     _docs["t"] = time.time()
@@ -828,18 +911,15 @@ def quick(sheet, cfg, W):
         d = _get(sheet, i)
         st = d.get("st")
         if st in ("done", "skip"):
-            _tidy(i, sheet)
+            with CCLOCK:
+                _tidy(i, sheet)
         elif st == "prep":                             # worker restart di tengah kerja
             _spawn(i, _prep, sheet, cfg, W)
         elif st == "merge":
             _spawn(i, _merge_run, sheet, cfg, W)
         elif st == "close":
             if not capcut_open():
-                try:
-                    _project(i, sheet, W)
-                except Exception as e:
-                    W.log.exception("Enhance projek CapCut gagal")
-                    _merge(sheet, i, st="error", at="close", msg=str(e)[:240])
+                _closed(sheet, W)
         elif st == "export":
             ex = exports(d["proj"], d.get("readyAt") or 0)
             if not ex:
@@ -848,6 +928,10 @@ def quick(sheet, cfg, W):
             sig = (p, os.path.getsize(p), os.path.getmtime(p))
             if SEEN.get(i) == sig and time.time() - sig[2] > 20 and _frames(p)[0]:   # saiz tak berubah 2 semakan + boleh dibaca = CapCut habis tulis
                 SEEN.pop(i, None)
+                try:
+                    colour_grab(d["proj"])             # warna Mira kali ni = warna projek seterusnya (pilihan "Warna CapCut Mira")
+                except Exception as e:
+                    W.log.warning("Enhance warna Mira tak dapat disimpan: %s", e)
                 _merge(sheet, i, export=p, expAt=now())
                 _spawn(i, _merge_run, sheet, cfg, W)
             else:
