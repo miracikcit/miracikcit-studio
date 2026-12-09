@@ -2624,6 +2624,9 @@ def studio_jobs(sheet, cfg):
             elif j["type"] in ("os_start", "os_go", "os_style"):   # 8 Dis: One Shoot dalam kad Edit (oneshoot.py; buka sesi Claude Opus M / H)
                 import oneshoot
                 outp = getattr(oneshoot, "job_" + j["type"])(inp, sheet, cfg, sys.modules[__name__])
+            elif j["type"] == "kit_go":   # 9 Dis: Kit Mira, Codex lukis bahan dari gambar contoh (kit.py, thread sendiri, 0 token Claude)
+                import kit
+                outp = kit.job_kit_go(inp, sheet, cfg, sys.modules[__name__])
             elif j["type"] in ("enh_go", "enh_skip", "enh_retry"):   # 9 Dis (ujian): Enhance CapCut sebelum storyboard, 01. HARD SELL (enhance.py, 0 token)
                 import enhance
                 outp = getattr(enhance, "job_" + j["type"])(inp, sheet, cfg, sys.modules[__name__])
@@ -2787,6 +2790,11 @@ def main():
             stories.quick(sheet, cfg, sys.modules[__name__])   # 8 Dis: Stories harian: kemas fail set yang dah post; auto buat satu set sehari bila bank rendah (8-10 malam)
         except Exception as e:
             log.warning("stories gagal: %s", e)
+        try:
+            import kit
+            kit.quick(sheet, cfg, sys.modules[__name__])   # 9 Dis: Kit Mira: simpan / buang ikut pilihan Mira (setiap 10 minit, 0 token)
+        except Exception as e:
+            log.warning("kit gagal: %s", e)
         try:
             import enhance
             enhance.quick(sheet, cfg, sys.modules[__name__])   # 9 Dis: tunggu CapCut ditutup / kesan fail export Mira (0 token)

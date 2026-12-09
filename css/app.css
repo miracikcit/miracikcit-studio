@@ -1864,3 +1864,12 @@ div.osopt{cursor:default}.osopt[aria-pressed=true],.osopt.on{border-color:var(--
 .ensteps{list-style:none;display:flex;gap:6px;margin:4px 0 0;padding:0}.ensteps li{flex:1;min-width:0;padding:5px 2px 0;border-top:3px solid var(--line);font-size:12px;color:var(--muted)}
 .ensteps li.ok{border-color:var(--ok);color:var(--ink)}.ensteps li.on{border-color:var(--c);color:var(--ink);font-weight:600}
 .enpc{display:flex;justify-content:space-between;gap:10px}.enh{margin:10px 0 0;font-weight:600;font-size:15px}.enhow{margin:6px 0 0;padding-left:18px}.enhow li{margin:3px 0}.enbox .meta{line-height:1.45}
+
+/* Kit Mira (9 Dis 2026) */
+.ktform,.ktset{display:grid;gap:10px;padding:15px;margin-top:12px;min-width:0}.ktform h3,.ktform p,.ktset p{margin:0}.ktform>.btn{justify-self:start}
+.ktrefs{display:flex;flex-wrap:wrap;gap:8px}.ktrefs span{position:relative;width:84px;height:84px}.ktrefs img{width:100%;height:100%;object-fit:cover;border-radius:12px;display:block}
+.ktrefs.sm span{width:60px;height:60px}.ktrefs button{position:absolute;top:-4px;right:-4px;width:32px;height:32px;border-radius:50%;border:0;background:#2E2723;color:#fff;display:grid;place-items:center;padding:0;cursor:pointer}.ktrefs button svg{width:15px;height:15px}
+.ktgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px}.ktgrid figure{margin:0;display:grid;gap:8px;min-width:0;align-content:start}
+.ktgrid img{width:100%;aspect-ratio:1;object-fit:contain;padding:10px;border-radius:14px;background:#70807A;display:block;box-sizing:border-box}
+.ktgrid figcaption{display:flex;flex-wrap:wrap;gap:6px}.ktgrid figcaption .btn{flex:1 1 auto;justify-content:center}
+.ktbar{height:8px;border-radius:9px;background:rgba(46,39,35,.12);overflow:hidden}.ktbar i{display:block;height:100%;background:#A65A41}.ktn{font-size:14px;overflow-wrap:anywhere;min-width:0}
