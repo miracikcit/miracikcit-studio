@@ -1873,3 +1873,18 @@ div.osopt{cursor:default}.osopt[aria-pressed=true],.osopt.on{border-color:var(--
 .ktgrid img{width:100%;aspect-ratio:1;object-fit:contain;padding:10px;border-radius:14px;background:#70807A;display:block;box-sizing:border-box}
 .ktgrid figcaption{display:flex;flex-wrap:wrap;gap:6px}.ktgrid figcaption .btn{flex:1 1 auto;justify-content:center}
 .ktbar{height:8px;border-radius:9px;background:rgba(46,39,35,.12);overflow:hidden}.ktbar i{display:block;height:100%;background:#A65A41}.ktn{font-size:14px;overflow-wrap:anywhere;min-width:0}
+/* 9 Dis 2026: Trial IG dalam Today + Next 7 days dalam Bank, gaya sama kotak akaun (tybox / tyr) */
+.tybox.tr{border-color:#DCD3F3}.tybox.tr .tygh{background:#EEE8FB}.tybox.tr .tyn{background:#5B45C4}.tybox.tr .tyn.ok{background:#DDEBDD;color:#3C6A45}
+.tpac.trh{background:#5B45C4;padding:2px 10px;font-size:12px;font-weight:600}
+.tyr .tym .trtag{padding:1px 6px;font-size:8.5px;vertical-align:1px;margin-right:2px}
+.tyig{width:20px;height:20px;border-radius:50%;border:2px solid #5B45C4;box-sizing:border-box;display:block}
+.tym>.trer{display:block;font-size:11.5px;color:var(--bad);margin-top:2px}
+.trtb{padding:0 10px 10px 62px}.trtb .trpb{margin-top:4px;gap:6px}
+.trtb .btn{min-height:30px;padding:0 12px;font-size:10px;letter-spacing:.1em}.trtb .trpost{flex:0 1 auto;min-height:34px;font-size:12px;padding:0 16px}.trtb .pill{font-size:9.5px}
+.trtb .trask2{margin-top:4px;padding:10px}.trtb .trask2 .btn{min-height:38px}
+.trhk1{margin:0 0 4px;font-size:12px;color:var(--muted)}
+.trn7 .tygh{background:#F3EEF9}.trn7h{flex:none;font-size:10px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.trn7 .tyt{font-size:11px}.trn7 .tym i{font-style:normal}.trn7 .tym i.bad{color:var(--bad)}
+.trn7m{margin:0;padding:6px 10px;font-size:11.5px;color:var(--muted);border-top:1px solid var(--line)}.trn7m.bad{color:var(--bad)}
+.trn7more{display:block;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:none;padding:8px 10px;font:inherit;font-size:11.5px;color:var(--rose);cursor:pointer}
+.trsw{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px}

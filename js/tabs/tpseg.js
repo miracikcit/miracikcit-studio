@@ -122,7 +122,7 @@ function bkTile(b,open){return `<${open?'div':'button type="button" data-act="tp
    ${bkFlow(b.flow)}<p class="bkwhy">${esc(b.why)}</p>${(b.you||[]).length?`<p class="bkyou">You: ${esc(b.you.join(' · '))}</p>`:''}${open?'':`<span class="bkgo">Open ${esc(b.name)} ›</span>`}</${open?'div':'button'}>`}
 const noHead=h=>String(h).replace(/^\s*<div class="head">[\s\S]*?<\/div><\/div>/,'');
 function tpBank(sv,plan,G){const B=bankAll(sv,plan,G),cur=B.find(b=>b.id===ui.tpBank);
-  if(cur){let body='';try{body=cur.id==='yt'?ytShortsView()+`<p class="tpday" style="margin-top:14px">Long videos</p>`+ytLongView():cur.id==='ai'?noHead(V.aied()):cur.id==='tr'?trWonBox()+trCards(1):cur.id==='st'?stBankView(sv):noHead(V.pov())}catch(e){body='<div class="empty">Could not open this view.</div>'}
+  if(cur){let body='';try{body=cur.id==='yt'?ytShortsView()+`<p class="tpday" style="margin-top:14px">Long videos</p>`+ytLongView():cur.id==='ai'?noHead(V.aied()):cur.id==='tr'?trSwLine()+trNext7()+trAutoBox()+trWonBox():cur.id==='st'?stBankView(sv):noHead(V.pov())}catch(e){body='<div class="empty">Could not open this view.</div>'}
     return `<button type="button" class="bkback" data-act="tpBankGo" data-id="">‹ Bank</button>${bkTile(cur,1)}<div class="bkbody">${body}</div>`}
   const ap=B.reduce((a,b)=>a+b.ap,0);
   return `<div class="bkbig${ap?'':' ok'}"><span>Waiting for your approval</span><b>${ap}</b></div>${B.map(b=>bkTile(b)).join('')}`}
