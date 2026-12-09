@@ -59,9 +59,10 @@ async function initSheet(){
   if(!MCP){sheetState='off';render();return}
   sheetState='loading';
   Object.entries(SH).forEach(([k,t])=>MCP.watchTool(GS,'get_values',{spreadsheetId:SHEET_ID,range:t.range},ev=>{
-    if(ev.type==='data'){sheetRaw[k]=(ev.result.payload||{}).values||[];sheetLive[k]=!!(ev.result.cache&&ev.result.cache.storedAt);sheetState='ok';sheetAt=(ev.result.cache&&ev.result.cache.storedAt)||Date.now();sheetErr=null;setTimeout(autoSheet,1500)}
+    if(ev.type==='data'){const nv=(ev.result.payload||{}).values||[];if(sheetState==='ok'&&!sheetErr&&sheetRaw[k]&&JSON.stringify(sheetRaw[k])===JSON.stringify(nv)){sheetLive[k]=sheetLive[k]||!!(ev.result.cache&&ev.result.cache.storedAt);return}   /* 9 Dis: Sheet sama = tak lukis semula */
+      sheetRaw[k]=nv;sheetLive[k]=!!(ev.result.cache&&ev.result.cache.storedAt);sheetState='ok';sheetAt=(ev.result.cache&&ev.result.cache.storedAt)||Date.now();sheetErr=null;setTimeout(autoSheet,1500)}
     else{sheetErr=ev.error&&ev.error.code;if(['needs_reauth','server_not_connected','blocked_by_policy','approval_required','not_in_manifest','not_granted','capability_disabled','selection_required','consent_required'].includes(sheetErr)){sheetRaw[k]=null;sheetState='err'}}
-    render()},{refetchInterval:60000}));
+    renderSoon()},{refetchInterval:60000}));
   MCP.watchTool(GS,'get_values',{spreadsheetId:SHEET_ID,range:JOBS_RANGE},ev=>{if(ev.type==='data'){jobsRaw=(ev.result.payload||{}).values||[];jobsFromSheet()}},{refetchInterval:60000});
   MCP.watchTool(GS,'get_values',{spreadsheetId:SHEET_ID,range:TR_RANGE},ev=>{if(ev.type==='data')trOnData((ev.result.payload||{}).values||[])},{refetchInterval:20000});
   loadCal()}

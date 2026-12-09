@@ -22,6 +22,14 @@ function render(force){
   /* 6 Dis 2026: satu render = Sheet / jadual dikira SEKALI (dulu schedPlan 8x, sheetView 1000x+ setiap render; iPhone beku) */
   window.__rm={};try{m.innerHTML=banner()+V[ui.view]();AFTER[ui.view]&&AFTER[ui.view]()}finally{window.__rm=null}
   typeof todoSyncSoon==='function'&&todoSyncSoon()}
+/* 9 Dis 2026 (Mira: Studio "sangkut-sangkut dan stuck"): data yang masuk dari sync / Sheet dulu panggil render() terus, setiap doc satu kali
+   (17 kali / 30 s tanpa disentuh, seluruh skrin dilukis semula = skrol tersekat, ketik hilang). Kini renderSoon(): banyak kemaskini = SATU render,
+   dan tunggu jari lepas / skrol berhenti dulu. Tindakan Mira sendiri (render(true), save) kekal terus. */
+let rsT=0,touchOn=false,scrollAt=0;
+function renderSoon(){if(rsT)return;rsT=setTimeout(function f(){if(touchOn||Date.now()-scrollAt<500){rsT=setTimeout(f,350);return}rsT=0;render()},150)}
+addEventListener('touchstart',()=>{touchOn=true},{passive:true,capture:true});
+addEventListener('touchend',()=>{touchOn=false},{passive:true,capture:true});addEventListener('touchcancel',()=>{touchOn=false},{passive:true,capture:true});
+addEventListener('scroll',()=>{scrollAt=Date.now()},{passive:true});
 function banner(){
   if(mode==='local')return `<div class="banner glass">Disimpan pada peranti ni sahaja buat masa ni. Semak internet supaya data sync.</div>`;
   if(mode==='slow')return `<div class="banner glass">Masih menyambung. Perubahan terbaru mungkin belum nampak.</div>`;
@@ -40,5 +48,5 @@ A.edCopy=()=>copyText(EDAPP,'Link app Editor dicopy');
 
 /* 2 Dis 2026 (Mira: "aku perlukan button untuk naik semula ke atas"): butang bulat ↑ di kanan bawah, atas menu, keluar bila skrol jauh */
 (function(){const b=document.createElement('button');b.type='button';b.className='totop';b.setAttribute('aria-label','Naik ke atas');b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
-  b.addEventListener('click',()=>scrollTo({top:0,behavior:'smooth'}));const t=()=>b.classList.toggle('on',scrollY>innerHeight*1.2);addEventListener('scroll',t,{passive:true});
+  b.addEventListener('click',()=>scrollTo({top:0,behavior:'smooth'}));const t=()=>b.classList.toggle('on',scrollY>innerHeight*0.6);addEventListener('scroll',t,{passive:true});
   const go=()=>{document.body.appendChild(b);t()};document.body?go():addEventListener('DOMContentLoaded',go)})();

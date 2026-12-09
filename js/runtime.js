@@ -59,7 +59,9 @@
     });
   }
   function emitDoc(p) { (docSubs[p] || []).forEach(cb => { try { cb({ exists: cache[p] != null, data: () => cache[p] == null ? undefined : JSON.parse(JSON.stringify(cache[p])) }); } catch (e) { console.error(e); } }); }
-  function apply(p, d) { if (d == null) delete cache[p]; else cache[p] = d; emitCol(colOf(p)); emitDoc(p); }
+  function apply(p, d) {
+    if (d == null ? cache[p] == null : cache[p] != null && JSON.stringify(cache[p]) === JSON.stringify(d)) return;   // 9 Dis 2026: doc tak berubah = tiada emit (dulu setiap tarikan lukis semula skrin)
+    if (d == null) delete cache[p]; else cache[p] = d; emitCol(colOf(p)); emitDoc(p); }
 
   let pulling = false, flushing = false, firstPull = null;
   let pullOk = false, pulledRes; const pulled = new Promise(r => { pulledRes = r; });   // editor PWA tunggu tarikan pertama

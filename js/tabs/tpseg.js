@@ -4,9 +4,10 @@
    Bank  = dashboard setiap aliran (YouTube, Video AI, Trial, POV): berapa tunggu Mira, berapa di setiap langkah, stok tahan sampai bila, status + sebab. Tekan = tab aliran tu.
    Plan  = 14 hari ke depan (satu petak setiap slot), kalendar 7 hari + papan kira, Production plan, jadual slot.
    Cards = kad posting. 0 token. */
-const TP_SEGS=[['today','Today'],['bank','Bank'],['plan','Plan'],['cards','Cards']];
-const tpSegGet=()=>TP_SEGS.some(s=>s[0]===ui.tpSeg)?ui.tpSeg:'today';
-A.tpSeg=el=>{ui.tpSeg=el.dataset.id;ui.tpBank='';render(true);window.scrollTo(0,0)};
+/* 9 Dis 2026 (Mira): Plan paling depan dan dibuka dulu */
+const TP_SEGS=[['plan','Plan'],['today','Today'],['bank','Bank'],['cards','Cards']];
+const tpSegGet=()=>TP_SEGS.some(s=>s[0]===ui.tpSeg)?ui.tpSeg:'plan';
+A.tpSeg=el=>{ui.tpSeg=el.dataset.id;ui.tpBank='';if(el.dataset.id==='cards')ui.tpCardDay='';render(true);window.scrollTo(0,0)};
 A.tpBankGo=el=>{ui.tpSeg='bank';ui.tpBank=el.dataset.id||'';render(true);window.scrollTo(0,0)};
 /* akaun = gambar profil + nama (coklat = miracikcit, maroon = miracikcitjuga) */
 const tpAcc=(a,big)=>{const j=a==='miracikcitjuga';return `<span class="tpac ${j?'j':'m'}${big?' big':''}"><img src="icons/acc-${j?'j':'m'}.jpg" alt="" width="18" height="18">${esc(a||'no account')}</span>`};
@@ -60,13 +61,18 @@ function tpPlan14(plan,G){const td=ymd(new Date()),sv=sheetView(),W=schedWarn(pl
       return Array.from({length:n},(_,j)=>{const s=S0[j];let o=s?L.find(q=>q.v.time===s.t):null;if(o)L.splice(L.indexOf(o),1);else if(!s&&L.length)o=L.shift();
         if(!s&&!o)return '<i class="k14 x"></i>';tot++;if(!o)return `<i class="k14 e" title="Empty ${timeLbl(s.t)}"></i>`;fill++;
         const k=tpKind(o.r,sv?rowFile(o.r,sv):null),fin=o.v.status==='Posted'||tpDone(o.r);return `<i class="k14 ${k[0]}${fin?' fin':''}" title="${esc(k[1]+' · '+o.r.group.name)}">${fin?'✓':({h:'H',c:'C',p:'P',ai:'A'})[k[0]]}</i>`}).join('')};
-    return `<button type="button" class="p14r${i===0?' today':''}" data-act="tp14Go" data-id="${d}" aria-label="${esc(tpDayLbl(d))}"><span class="p14d">${TP_DOW[x.getDay()]} ${x.getDate()}</span><span class="p14g">${acc('miracikcit')}</span><span class="p14g">${acc('miracikcitjuga')}</span><i class="k14 ${yt[d]?'y'+(yt[d]===2?' fin':''):'e'}">${yt[d]===2?'✓':yt[d]?'Y':''}</i></button>`}).join('');
+    return `<div class="p14r${i===0?' today':''}"><button type="button" class="p14d" data-act="tp14Go" data-id="${d}" aria-label="Posting cards for ${esc(tpDayLbl(d))}"><small>${TP_DOW[x.getDay()]}</small><b>${x.getDate()}</b></button><span class="p14g">${acc('miracikcit')}</span><span class="p14g">${acc('miracikcitjuga')}</span><i class="k14 ${yt[d]?'y'+(yt[d]===2?' fin':''):'e'}">${yt[d]===2?'✓':yt[d]?'Y':''}</i></div>`}).join('');
   const dl=d=>d?esc(tpDayLbl(d).replace(/^.*· /,'')):'today';
   return `<div class="tysum four"><div class="${fill>=tot?'ok':''}"><b>${fill}/${tot}</b>next 14 days</div><div class="${W.hsUntil?'':'bad'}"><b>${W.hsUntil?dl(W.hsUntil):'short'}</b>hard sell until</div><div class="${W.creUntil?'':'bad'}"><b>${W.creUntil?dl(W.creUntil):'short'}</b>creative until</div><div class="${tot-fill?'bad':'ok'}"><b>${tot-fill}</b>empty slots</div></div>
    <div class="p14 glass" id="tp14"><div class="p14r hd"><span></span><span class="p14g">${tpAcc('miracikcit')}</span><span class="p14g">${tpAcc('miracikcitjuga')}</span><span class="p14y">YT</span></div>${rows}</div>
    <div class="p14leg"><span><i class="k14 h"></i>Hard sell</span><span><i class="k14 c"></i>Creative</span><span><i class="k14 p"></i>POV</span><span><i class="k14 ai"></i>Video AI</span><span><i class="k14 y"></i>YouTube</span><span><i class="k14 e"></i>Empty</span><span><i class="k14 h fin">✓</i>Posted</span></div>`}
-A.tp14Go=el=>{const d=el.dataset.id,td=ymd(new Date());if(d>addDays(td,6)){toast('Slots list shows the next 7 days. '+tpDayLbl(d)+' is in the grid only');return}
-  ui.tpDay=d;render(true);setTimeout(()=>{const c=document.getElementById('tpd-'+d)||document.getElementById('tpboard');if(c)c.scrollIntoView({behavior:'smooth',block:'start'})},120)};
+/* 9 Dis 2026 (Mira): tekan tarikh = terus ke Cards, hanya kad posting hari tu */
+A.tp14Go=el=>{ui.tpSeg='cards';ui.tpCardDay=el.dataset.id;render(true);window.scrollTo(0,0)};
+A.tpCardDay=el=>{ui.tpCardDay=el.dataset.id||'';render(true);window.scrollTo(0,0)};
+/* video yang ada post pada hari d: tarikh utama (TikTok / akaun asal) atau IG + FB di @miracikcitjuga (schedX) */
+function tpRowOnDay(r,d,plan,X){const v=plan.get(schKey(r));if(!v||v.status==='Excluded')return '';if(v.date===d)return v.time||'00:00';const x=X.get(schKey(r));return x&&x.date===d?(x.time||'00:00'):''}
+function tpCardDayBar(d,n){const td=ymd(new Date()),pv=addDays(d,-1),nx=addDays(d,1);
+  return `<div class="tpcdb"><button type="button" class="btn sm" data-act="tpCardDay" data-id="${pv}"${pv<td?' disabled':''} aria-label="Previous day">‹</button><div class="tpcdt"><b>${esc(tpDayLbl(d))}</b><span>${n} video${n===1?'':'s'} to post</span></div><button type="button" class="btn sm" data-act="tpCardDay" data-id="${nx}"${nx>addDays(td,13)?' disabled':''} aria-label="Next day">›</button></div><button type="button" class="tpcdall" data-act="tpCardDay" data-id="">Show all cards</button>`}
 
 /* ---------- BANK: dashboard setiap aliran ---------- */
 const BK_STL={run:'● Running',low:'▲ Low',stop:'■ Stopped',emp:'○ Empty',you:'▲ Waiting for you'};
