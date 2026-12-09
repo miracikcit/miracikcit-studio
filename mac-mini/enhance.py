@@ -244,8 +244,8 @@ def speech(words):
     return out
 
 
-def ranges(words, dur, n):
-    """Julat frame [a, b) SEMUA ayat. Dibuang: senyap panjang, kumpulan aaa / eee sahaja, awal + hujung rakaman. Salah cakap / take ulang kekal."""
+def units(words):
+    """Kumpulan perkataan (jeda < 0.35 s) yang bukan aaa / eee sahaja: unit yang Claude nilai dalam mod potong."""
     import sbhs
     grp = []
     for w in words:
@@ -256,13 +256,28 @@ def ranges(words, dur, n):
     out = []
     for g in grp:
         tk = [t for w in g for t in re.findall(r"[a-z]+", w["t"].lower())]
-        if not tk or all(t in sbhs.FILLER or re.fullmatch(r"(a{2,}|e{2,}|m{2,}|u{2,})h*", t) for t in tk):
+        if tk and not all(t in sbhs.FILLER or re.fullmatch(r"(a{2,}|e{2,}|m{2,}|u{2,})h*", t) for t in tk):
+            out.append({"s": g[0]["s"], "e": g[-1]["e"], "t": " ".join(w["t"] for w in g)})
+    return out
+
+
+def ranges(words, dur, n, drop=()):
+    """Julat frame [a, b) ayat. Dibuang: senyap panjang, kumpulan aaa / eee sahaja, awal + hujung rakaman.
+    drop = nombor unit yang Claude buang (mod potong 9 Dis: take tak jadi, take ulang, ayat separuh); unit dibuang memutuskan sambungan julat."""
+    out, cut = [], True
+    for k, g in enumerate(units(words)):
+        if k in drop:
+            cut = True
             continue
-        a, b = max(0.0, g[0]["s"] - PAD), min(dur, g[-1]["e"] + PAD)
-        if out and a - out[-1][1] < HOLE:
+        a, b = max(0.0, g["s"] - PAD), min(dur, g["e"] + PAD)
+        if out and not cut and a - out[-1][1] < HOLE:
             out[-1][1] = max(b, out[-1][1])
         else:
-            out.append([a, b])
+            if out and a < out[-1][1]:
+                a = out[-1][1]                         # unit dibuang di tengah: jangan bertindih dengan julat sebelum
+            if b > a:
+                out.append([a, b])
+        cut = False
     fr = [[int(a * FPS), min(n, int(b * FPS) + 1)] for a, b in out]
     return [r for r in fr if r[1] > r[0]]
 
@@ -294,6 +309,31 @@ def faces(path, rs):
     finally:
         det.close()
     return rs if len(keep) * 5 >= len(rs) and keep else []
+
+
+TAKE_PROMPT = """Kau editor video Hard Sell untuk Mira (@miracikcit). Di bawah ialah transkrip rakaman Mira bercakap depan kamera tentang produk "{name}", dipecah ikut unit (fail#nombor [masa] ayat).
+Mira selalu ulang ayat bila tersalah: take awal tak jadi, take seterusnya yang elok. Tugas: pilih unit yang DIBUANG supaya video yang tinggal bersih.
+Buang:
+- take yang tak jadi atau tersekat, bila Mira ulang ayat / idea yang sama selepasnya (simpan take elok yang TERAKHIR sahaja)
+- ayat separuh / terputus / mula semula
+- cakap dengan orang lain, arahan kepada diri sendiri ("okay ulang", "jap"), bunyi bukan ayat
+Simpan semua isi yang berbeza walaupun pendek. Ragu-ragu = SIMPAN. Jangan buang semua take sesuatu ayat.
+Jawab JSON sahaja: {{"drop": ["C1234#3", ...], "notes": ["satu ayat pendek BM tentang apa dibuang", ...]}}
+
+{units}"""
+
+
+def pick_takes(W, cfg, name, talk):
+    """Mod potong (9 Dis, Mira): Claude pilih unit yang dibuang. Gagal = semua unit kekal (aliran tetap jalan, Mira dimaklumkan)."""
+    import sbhs
+    txt = "\n".join("%s#%d [%.1f-%.1f] %s" % (os.path.splitext(x["f"])[0], k, u["s"], u["e"], u["t"]) for x in talk for k, u in enumerate(x["u"]))
+    j, use = sbhs._claude(W, cfg, TAKE_PROMPT.format(name=name, units=txt), effort="medium", timeout=900)
+    out = {}
+    for t in j.get("drop") or []:
+        m = re.fullmatch(r"\s*([^#\s]+)#(\d+)\s*", str(t))
+        if m:
+            out.setdefault(m.group(1), set()).add(int(m.group(2)))
+    return out, [str(x)[:160] for x in (j.get("notes") or [])][:6], use
 
 
 # ---------------------------------------------------------------- CapCut
@@ -473,12 +513,12 @@ def job_enh_go(inp, sheet, cfg, W):
         return {"id": i, "busy": 1}
     if sbhs.BUSY.get(i):
         raise RuntimeError("Storyboard auto sedang jalan. Tunggu siap dulu")
-    col = str(inp.get("col") or cur.get("col") or "segar")
+    col = str(inp.get("col") or cur.get("col") or "asal")
     if col not in COL:
         raise RuntimeError("Warna tak dikenali")
     t = now()
     d = {"id": i, "key": key, "stage": stage, "name": name, "product": str(inp.get("product") or cur.get("product") or ""), "col": col, "colName": COL[col][0],
-         "proj": "ENHANCE " + re.sub(r"[^\w .&+-]", "", name)[:50].strip(), "st": "prep", "pct": 1, "step": "Starting", "msg": "", "t0": t, "created": cur.get("created") or t, "updated": t}
+         "proj": "ENHANCE " + re.sub(r"[^\w .&+-]", "", name)[:50].strip(), "cut": 0 if inp.get("cut") == 0 else 1, "st": "prep", "pct": 1, "step": "Starting", "msg": "", "t0": t, "created": cur.get("created") or t, "updated": t}
     _set(sheet, i, d)
     _idx(i)
     _spawn(i, _prep, sheet, cfg, W)
@@ -519,14 +559,34 @@ def _prep(i, sheet, cfg, W):
         if abs(v["w"] / max(1, v["h"]) - 9 / 16) > 0.01:
             x["why"] = "shape"                         # bukan 9:16: fail dibiar langsung, saiz tak diubah
         else:
-            rs = ranges(speech(words), info[f]["dur"], n)
+            sw = speech(words)
+            rs = ranges(sw, info[f]["dur"], n)
             x["r"] = faces(p, rs) if rs else []
             x["why"] = "" if x["r"] else "hands" if rs else "quiet"
+            if x["r"] and d.get("cut"):
+                x["u"], x["sw"], x["n0"] = units(sw), sw, n
         L.append(x)
         done += info[f]["dur"]
     talk = [x for x in L if x["r"]]
     if not talk:
         raise RuntimeError("Tiada klip Mira bercakap depan kamera dalam folder ni")
+    notes, cutUse = [], {}
+    if d.get("cut"):                                   # mod potong: Claude buang take tak jadi + ayat separuh SEBELUM CapCut
+        P(40, "Removing bad takes (Claude)", True)
+        try:
+            drop, notes, cutUse = pick_takes(W, cfg, d["name"], talk)
+        except Exception as e:
+            W.log.warning("Enhance %s pilih take gagal: %s", i, e)
+            drop, notes = {}, ["Claude tak dapat pilih take (%s): semua ayat masuk, buang take salah masa storyboard" % str(e)[:60]]
+        for x in talk:
+            x["cut"] = 1
+            x["drop"] = sorted(drop.get(os.path.splitext(x["f"])[0], ()))
+            x["r"] = ranges(x.pop("sw"), x["dur"], x.pop("n0"), set(x["drop"]))
+            x["why"] = "" if x["r"] else "retake"
+            x.pop("u", None)
+        talk = [x for x in talk if x["r"]]
+        if not talk:
+            raise RuntimeError("Semua take dibuang. Semak footage atau tekan Skip retouch")
     gf = _grade(COL[d["col"]][1])
     want = sum(b - a for x in talk for a, b in x["r"])
     did = 0
@@ -554,7 +614,7 @@ def _prep(i, sheet, cfg, W):
     _trash(os.path.join(wd, "seg"), "Enhance ")
     json.dump({"files": L, "frames": did, "clean": clean, "gf": gf}, open(os.path.join(wd, "state.json"), "w"), ensure_ascii=False)
     _merge(sheet, i, st="close", pct=97, step="Waiting for CapCut to close", sec=round(did / FPS), frames=did, rawSec=round(total), n=len(vids), nTalk=len(talk),
-           skip=[[x["f"], x["why"]] for x in L if x["why"]], prepMs=now() - d["t0"], mb=round(os.path.getsize(clean) / 1e6))
+           skip=[[x["f"], x["why"]] for x in L if x["why"]], prepMs=now() - d["t0"], notes=notes, cutUse=cutUse, mb=round(os.path.getsize(clean) / 1e6))
     _project(i, sheet, W)
 
 
@@ -613,10 +673,10 @@ def _merge_run(i, sheet, cfg, W):
             raise BadExport("Gambar export terganjak dari video asal (sekitar saat %d). Export semula" % bad[0][0])
         _trash(out, "Enhance ")
         os.makedirs(out)
-        L = [x for x in S["files"] if x["why"] != "shape"]
+        L = [x for x in S["files"] if x["why"] not in ("shape", "retake")]
         tot, did = sum(x["dur"] for x in L) * FPS, 0
         for k, x in enumerate(L):                      # 10-95 %
-            _one(folder, out, x, src, S["gf"], lambda f: P(10 + 85 * (did + f) / tot, "Putting retouch back, clip %d of %d" % (k + 1, len(L))))
+            _one(folder, out, x, src, S["gf"], S["clean"], lambda f: P(10 + 85 * (did + f) / tot, "Putting retouch back, clip %d of %d" % (k + 1, len(L))))
             did += x["dur"] * FPS
         open(sw, "w").write("ok")
     P(96, "Replacing footage", True)                   # semakan Skip terakhir sebelum fail asal disentuh
@@ -624,6 +684,9 @@ def _merge_run(i, sheet, cfg, W):
     os.makedirs(raw, exist_ok=True)
     for x in S["files"]:
         a, b, c = os.path.join(folder, x["f"]), os.path.join(raw, x["f"]), os.path.join(out, x["f"])
+        if x["why"] == "retake" and os.path.exists(a) and not os.path.exists(b):
+            os.rename(a, b)                            # mod potong: semua take fail ni tak jadi = fail asal ke RAW ASAL sahaja
+            continue
         if not os.path.exists(c):
             continue                                   # dah ditukar (sambung selepas restart) atau fail tak diproses
         if not os.path.exists(b):
@@ -631,7 +694,10 @@ def _merge_run(i, sheet, cfg, W):
         st = os.stat(b)
         os.rename(c, a)
         os.utime(a, (st.st_atime, st.st_mtime))
-        _txkey(folder, x["f"], a)
+        if x.get("cut"):
+            _txcut(folder, x, a)
+        else:
+            _txkey(folder, x["f"], a)
     _trash(d.get("export"), "Enhance ")
     _clean(folder)
     _merge(sheet, i, st="done", pct=100, step="", msg="", doneAt=now(), mergeMs=now() - d["mergeAt"])
@@ -639,9 +705,20 @@ def _merge_run(i, sheet, cfg, W):
     _tidy(i, sheet)
 
 
-def _one(folder, out, x, src, gf, tick):
-    """Satu fail asal -> fail baru nama + panjang sama. Frame dalam x['r'] dari export, selebihnya asal + warna. Audio asal."""
+def _one(folder, out, x, src, gf, clean, tick):
+    """Satu fail asal -> fail baru nama + panjang sama. Frame dalam x['r'] dari export, selebihnya asal + warna. Audio asal.
+    Mod potong: fail baru = bahagian export fail ni SAHAJA (take elok), audio dari video bersih (audio asal yang dah dipotong tepat ikut frame)."""
     p, dst = os.path.join(folder, x["f"]), os.path.join(out, x["f"])
+    if x.get("cut"):
+        t0 = max(0.0, (x["k"] - 0.5) / FPS)
+        meta = ["-metadata", "creation_time=" + x["v"]["ct"]] if x["v"]["ct"] else []
+        _run(["-ss", "%.5f" % t0, "-i", src, "-ss", "%.5f" % t0, "-i", clean, "-filter_complex",
+              "[0:v:0]settb=1/%d,setpts=N,trim=end_frame=%d,setsar=1,format=yuv420p[v];[1:a:0]asetpts=N/SR/TB,atrim=end=%.5f[a]" % (FPS, x["n"], x["n"] / FPS),
+              "-map", "[v]", "-map", "[a]", "-c:a", "aac", "-b:a", "320k", "-r", str(FPS), "-fps_mode", "cfr"] + _x264(17) + meta + ["-movflags", "+faststart", dst], tick)
+        n = _frames(dst)[0]
+        if abs(n - x["n"]) > 2:
+            raise RuntimeError("%s: panjang baru tak sama (%d / %d frame)" % (x["f"], n, x["n"]))
+        return
     base = "[0:v:0]fps=%d:start_time=0," % FPS
     a_in = ["-i", p]
     if x["r"]:
@@ -673,6 +750,25 @@ def _txkey(folder, f, new):
         json.dump(c, open(cf, "w"), ensure_ascii=False)
     except Exception:
         pass
+
+
+def _txcut(folder, x, new):
+    """Mod potong: masa perkataan dipindah ke fail yang dah dipotong, supaya Storyboard auto tak dengar semula."""
+    cf = os.path.join(folder, "sb", "tx", x["f"] + ".json")
+    try:
+        c = json.load(open(cf))
+        ws, cum = [], 0.0
+        for a, b in x["r"]:
+            s0, s1 = a / FPS, b / FPS
+            ws += [dict(w, s=round(w["s"] - s0 + cum, 3), e=round(min(w["e"], s1) - s0 + cum, 3)) for w in c["words"] if w["s"] >= s0 - 0.05 and w["s"] < s1]
+            cum += s1 - s0
+        st = os.stat(new)
+        json.dump({"key": "%d-%d" % (st.st_size, int(st.st_mtime)), "words": ws}, open(cf, "w"), ensure_ascii=False)
+    except Exception:
+        try:
+            os.remove(cf)                              # transkrip lama salah masa: biar Storyboard auto dengar semula
+        except Exception:
+            pass
 
 
 # ---------------------------------------------------------------- 3. Skip + pantau

@@ -2,7 +2,7 @@
    Retouch CapCut SEBELUM storyboard, dalam kad projek tab Edit, 01. HARD SELL sahaja (bukan creative).
    Koleksi `enhance`, id = sbIdOf(key). st (ditulis mac-mini/enhance.py, 0 token): prep → close (CapCut perlu ditutup) → export (Mira tekan Export) → merge → done | skip | error.
    Job: enh_go {key,col,product}, enh_skip, enh_retry. Tiada notifikasi luar: baris To Do di Home (enTodo, todo.js). */
-const EN_COL=[['segar','Terang Segar','Terang dan segar. Pilihan biasa.'],['hangat','Cerah Hangat','Cerah, kulit lebih hangat.'],['cerah','Cerah Bersih','Cerah, putih lebih bersih.'],['gelap','Klip Gelap','Untuk footage yang terlalu gelap.'],['asal','Original','Warna tak diubah, retouch sahaja.']];
+const EN_COL=[['asal','Original','Warna tak diubah. Adjust warna sendiri dalam CapCut.'],['segar','Terang Segar','Terang dan segar.'],['hangat','Cerah Hangat','Cerah, kulit lebih hangat.'],['cerah','Cerah Bersih','Cerah, putih lebih bersih.'],['gelap','Klip Gelap','Untuk footage yang terlalu gelap.']];
 const EN_LIVE=/^(prep|close|export|merge)$/;
 const enOf=key=>get('enhance',sbIdOf(key));
 const enLive=key=>{const d=enOf(key);return !!(d&&EN_LIVE.test(d.st||''))||!!jbOf('en:'+sbIdOf(key))};
@@ -27,14 +27,14 @@ function enRows(r,e){if(r.kind!=='f'||!/^01\./.test(r.stage||''))return '';
   if(st==='close')return box(`<p class="eyebrow">Enhance</p>${steps}<p class="enh">Close CapCut on the Mac mini</p><p class="meta">Video dah siap. Simpan kerja, kemudian tutup CapCut (Cmd + Q). Projek CapCut dibuat sendiri selepas tu, dan kad ni bertukar jadi Ready to export.</p><div class="btns pvb">${skip}</div>`);
   if(st==='export')return box(`<p class="eyebrow">Enhance</p>${steps}<p class="enh">Ready to export</p>
     <ol class="enhow meta"><li>Buka CapCut di Mac mini, pilih projek <b>${esc(d.proj||'')}</b> (${enMin(d.sec)}).</li><li>Tekan <b>Export</b>. Kekalkan nama, 1080p dan 30fps.</li><li>Matikan <b>Sync exported videos to space</b>, kemudian tekan Export.</li></ol>
-    <p class="meta">Jangan potong apa-apa. Siap export, Mac mini sambung sendiri.</p><div class="btns pvb">${skip}</div>`);
+    <p class="meta">Take salah dah dibuang. Boleh adjust warna, tapi jangan potong apa-apa. Siap export, Mac mini sambung sendiri.</p><div class="btns pvb">${skip}</div>`);
   if(st==='error')return box(`<p class="eyebrow">Enhance</p>${steps}<div class="kalwarn"><b>Enhance did not work</b><span>${esc(d.msg||'')}</span><span>Footage asal tak terjejas. Boleh terus buat storyboard tanpa retouch.</span></div><div class="btns pvb"><button class="btn sm solid tab" data-act="enRetry" ${enAt(r)}${off2()?' disabled':''}>Try again</button>${skip}</div>`);
   return ''}
 function enPick(){const o=ui.en;modal(`<h2>Enhance</h2><p class="meta" style="margin:-6px 0 12px">${esc(o.name)}</p><p class="osh">Colour</p>
   ${EN_COL.map(c=>`<button type="button" class="osopt" data-act="enCol" data-k="${c[0]}" aria-pressed="${o.col===c[0]}"><i class="tk"></i><span><span class="ccn">${c[1]}</span><span class="meta">${c[2]}</span></span></button>`).join('')}
   <p class="meta">Mac mini sediakan video, Mira tekan Export dalam CapCut, kemudian footage diganti sendiri. Klip tangan dapat warna sahaja.</p>
   <div class="btns" style="justify-content:flex-end"><button class="btn" data-act="closeModal">Cancel</button><button class="btn solid tab" data-act="enStart">Start</button></div>`,TAB['to-edit']?TAB['to-edit'].c:undefined)}
-A.enOpen=el=>{ui.en={key:el.dataset.id,stage:el.dataset.x,name:el.dataset.n,col:(enOf(el.dataset.id)||{}).col||'segar'};enPick()};
+A.enOpen=el=>{ui.en={key:el.dataset.id,stage:el.dataset.x,name:el.dataset.n,col:(enOf(el.dataset.id)||{}).col||'asal'};enPick()};
 A.enCol=el=>{ui.en.col=el.dataset.k;enPick()};
 const enJob=(key,type,input)=>jobGo('en:'+sbIdOf(key),type,Object.assign({key},input||{}),{est:8,lab:'Sending'}).catch(x=>toast('Tak dapat hantar ke Mac mini: '+String((x&&x.message)||'semak Mac mini hidup').slice(0,70)));
 A.enStart=()=>{const o=ui.en;if(!o)return;const it=sbItem({key:o.key,name:o.name});closeModal();enJob(o.key,'enh_go',{col:o.col,product:it?it.productId:''})};
