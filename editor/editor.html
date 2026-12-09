@@ -2107,8 +2107,8 @@ body > .fbpill { position: fixed; right: 10px; top: 10px; z-index: 60; padding: 
 .scgrid b { position: absolute; left: 5px; bottom: 5px; padding: 2px 6px; border-radius: 99px; background: rgba(0, 0, 0, .65); color: #fff; font: 600 11px var(--display); }
 @media (min-width: 900px) { .scgrid { grid-template-columns: repeat(8, minmax(0, 1fr)); } }
 </style>
-<link rel="stylesheet" href="../../ed-capcut.css?v=5a62001660">
-<link rel="stylesheet" href="../../../fonts/own.css?v=5a62001660">
+<link rel="stylesheet" href="../../ed-capcut.css?v=1f4835d490">
+<link rel="stylesheet" href="../../../fonts/own.css?v=1f4835d490">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="i-fback" viewBox="0 0 24 24"><path d="M15 6L7 12l8 6z" fill="currentColor"/><path d="M18 5v14"/></symbol>
@@ -2228,9 +2228,9 @@ body > .fbpill { position: fixed; right: 10px; top: 10px; z-index: 60; padding: 
 <audio id="vo" preload="metadata"></audio>
 <audio id="bgm" loop preload="none"></audio>
 
-<script src="../../../js/config.js?v=5a62001660"></script>
-<script src="../../../js/runtime.js?v=5a62001660"></script>
-<script src="../../ed-boot.js?v=5a62001660"></script>
+<script src="../../../js/config.js?v=1f4835d490"></script>
+<script src="../../../js/runtime.js?v=1f4835d490"></script>
+<script src="../../ed-boot.js?v=1f4835d490"></script>
 <script>
 const T0 = performance.now(), DIAG = { id: Date.now().toString(36), ua: navigator.userAgent.slice(0, 120), w: innerWidth, marks: {}, long: [], taps: [] };
 const mark = n => { DIAG.marks[n] = Math.round(performance.now() - T0); };
@@ -5285,7 +5285,7 @@ async function hdGo() {
   b.addEventListener("click", e => { e.preventDefault(); e.stopPropagation(); hdGo(); }); } }
 const MK = { zoom: true, tabOn: false, roi2: null, zm: false, lib: null, n: 0, tm: 0, pts: null, at: -1, src: "", up: false, hide: false, roi: [0, 0, 1, 1], ref: [.6, .55, .45], fw: .3, lipY: .4 };
 let grSeg = "preset";
-const mkOf = c => { const m = c && c.mk; return m && MKE.lookParams(m) ? m : null; };
+const mkOf = c => null;   /* p99: makeup dibuang (Mira 9 Dis 2026); c.mk lama diabaikan */
 const mkParams = m => MKE.lookParams(m);
 const mkSplit = l => { const a = (MKP_OLD[l] || l || "").split("+"); return [a[0] || "none", a[1] || "none"]; };
 function mkLoad() {
@@ -5370,7 +5370,7 @@ function mkBusy(txt, pc, now) {
 ["seeked", "loadeddata", "pause"].forEach(ev => document.addEventListener(ev, e => { if (e.target && e.target.id === "mv") { adjSync(); mkQueue(); } }, true));
 /* pertahanan terakhir: sebelum apa-apa sentuhan dalam panel Adjust diproses, klip dipilih = klip yang ditonton (tanpa lukis semula, supaya butang yang ditekan tak hilang) */
 ["pointerdown", "click", "input"].forEach(ev => document.addEventListener(ev, e => { if (tab === "Warna" && !playing && !dr && !scrubOn && sel !== curIdx && S.clips[curIdx] && e.target && e.target.closest && e.target.closest("#panel")) { sel = curIdx; setTimeout(drawTimeline, 0); } }, true));
-function gsegHTML() { return `<div class="gseg" role="group" aria-label="Bahagian Adjust">${[["preset", "Preset", "preset"], ["slider", "Slider warna", "adjust"], ["mk", "Makeup", "face"]].map(([id, n, ic]) => `<button data-gseg="${id}" aria-pressed="${grSeg === id}" aria-label="${n}" title="${n}"><svg class="ic"><use href="#i-${ic}"/></svg></button>`).join("")}</div>`; }
+function gsegHTML() { return `<div class="gseg" role="group" aria-label="Bahagian Adjust">${[["preset", "Preset", "preset"], ["slider", "Slider warna", "adjust"]].map(([id, n, ic]) => `<button data-gseg="${id}" aria-pressed="${grSeg === id}" aria-label="${n}" title="${n}"><svg class="ic"><use href="#i-${ic}"/></svg></button>`).join("")}</div>`; }
 function mkPanel(c) {   /* p82: campur dan padan. Asas (kulit, bulu mata, kening) sentiasa ikut; pilih gincu dan warna mata */
   const m = mkOf(c), k = (m && m.k) || 100, cur = m ? mkSplit(m.l) : ["", ""], th = MK.th || {};
   const chip = (kind, id, n, sw) => `<div class="pwrap"><button class="preset" data-mk${kind}="${id}" aria-pressed="${cur[kind === "lip" ? 0 : 1] === id}"><i class="mkc" data-mkth="${kind}:${id}" style="background-color:${sw}${th[kind + ":" + id] ? ";background-image:url(" + th[kind + ":" + id] + ")" : ""}"></i>${n}</button></div>`;
@@ -6772,7 +6772,7 @@ document.addEventListener("click", e => {
   if (b.id === "mvR") return move(1);
   if (b.id === "undo") return undoStep(-1);
   if (b.id === "redo") return undoStep(1);
-  if (d.gseg) { grSeg = d.gseg; drawPanel(); if (grSeg === "mk") mkQueue(); return; }
+  if (d.gseg) { grSeg = d.gseg === "mk" ? "preset" : d.gseg; drawPanel(); return; }
   if (d.mklip || d.mkeye || b.id === "mkOff") { const c = S.clips[sel]; if (c) { snapshot(); const cur = mkOf(c), sp = cur ? mkSplit(cur.l) : ["none", "none"];
       if (b.id === "mkOff") delete c.mk; else c.mk = { l: (d.mklip || sp[0]) + "+" + (d.mkeye || sp[1]), k: cur ? cur.k : 100 };
       if (curIdx !== sel && !playing && !HD.img) seek(startOf(sel) + .05); lastGrade = ""; setVideoMute(); gradeKick(); touched(); drawPanel(); mkQueue(); } return; }
