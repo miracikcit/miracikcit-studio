@@ -16,7 +16,7 @@ CCP = os.path.join(CC, "User Data/Projects/com.lveditor.draft")
 REF = "1209"                       # projek rujukan tetapan Retouch Mira: dibaca sahaja, JANGAN buang
 RAW = "RAW ASAL"
 TRASH = os.path.expanduser("~/.Trash")
-FPS, PAD, GAP = 30, 0.4, 0.9       # PAD = baki sebelum / selepas ayat; senyap < GAP tak dipotong
+FPS, PAD, HOLE = 30, 0.4, 1.5      # PAD = baki sebelum / selepas ayat; lubang < HOLE disambung (senyap 2.3 s ke atas sahaja dipotong), supaya klip yang merentas jeda tak berkelip
 COL = {"segar": ("Terang Segar", {"br": 100, "ct": 20, "sa": 45, "bl": 40, "sh": 14, "t": 10}),
        "hangat": ("Cerah Hangat", {"br": 75, "ct": 12, "sa": 40, "bl": 30, "sh": 10, "t": 30}),
        "cerah": ("Cerah Bersih", {"br": 62, "ct": 14, "sa": 14, "bl": 30, "sh": 10, "t": -30}),
@@ -24,8 +24,8 @@ COL = {"segar": ("Terang Segar", {"br": 100, "ct": 20, "sa": 45, "bl": 40, "sh":
        "asal": ("Original", {})}   # nilai sama dengan GRADE_PRESETS dalam editor.js
 LIVE = ("prep", "close", "export", "merge")
 BUSY, LOCK, SEEN = {}, threading.Lock(), {}
-_docs = {"t": 0.0, "ids": set()}
-IDX = os.path.join(HOME, "enhance_state.json")   # {id: 1}: projek yang masih perlu dipantau (elak tarik semua doc setiap pusingan)
+_docs = {"t": 0.0}
+IDX = os.path.join(HOME, "enhance_state.json")   # {id: {w: dipantau, d: doc, dirty: belum sampai ke Sheet}} = punca sebenar keadaan
 
 
 class Stop(Exception):
@@ -40,60 +40,104 @@ def now():
     return int(time.time() * 1000)
 
 
+def _load():
+    try:
+        return json.load(open(IDX))
+    except Exception:
+        return {}
+
+
+def _store(d):
+    tmp = IDX + ".tmp"
+    json.dump(d, open(tmp, "w"), ensure_ascii=False)
+    os.replace(tmp, IDX)
+
+
 def _idx(i=None, on=True):
+    """Senarai projek yang masih dipantau. i + on = tambah / buang dari pantauan (doc kekal)."""
     with LOCK:
-        try:
-            d = json.load(open(IDX))
-        except Exception:
-            d = {}
-        if i:
-            if on:
-                d[i] = 1
-            else:
-                d.pop(i, None)
-            tmp = IDX + ".tmp"
-            json.dump(d, open(tmp, "w"))
-            os.replace(tmp, IDX)
-        return list(d)
+        d = _load()
+        if i and i in d:
+            d[i]["w"] = 1 if on else 0
+            _store(d)
+        return [k for k, x in d.items() if x.get("w")]
 
 
 def _get(sheet, i):
-    return sheet.call("dget", path="enhance/" + i).get("doc") or {}
+    """Doc dari simpanan Mac mini: worker satu-satunya penulis enhance/<id>, jadi tak perlu tanya Sheet (9 Dis: 429 Too Many Requests)."""
+    return dict((_load().get(i) or {}).get("d") or {})
+
+
+def _push(sheet, i):
+    """Hantar doc ke Sheet. Gagal = ditanda dirty, quick() cuba lagi; kerja video tak terjejas."""
+    with LOCK:
+        x = _load().get(i) or {}
+    ok = True
+    try:
+        sheet.call("dset", path="enhance/" + i, data=x.get("d") or {})
+    except Exception:
+        ok = False
+    with LOCK:
+        d = _load()
+        if i in d:
+            same = d[i].get("d") == x.get("d")
+            d[i]["dirty"] = 0 if ok and same else 1
+            _store(d)
+    return ok
+
+
+def _set(sheet, i, doc, push=True):
+    doc["updated"] = now()
+    with LOCK:
+        d = _load()
+        d[i] = {"w": (d.get(i) or {}).get("w", 1), "d": doc, "dirty": 1}
+        _store(d)
+    if push:
+        _push(sheet, i)
+    return doc
 
 
 def _merge(sheet, i, **kw):
-    with LOCK:
-        d = _get(sheet, i)
-        if d.get("st") == "skip" and kw.get("st") != "prep" and "cc" not in kw:   # Mira dah tekan Skip: kerja latar tak boleh hidupkan semula
-            raise Stop()
-        d.update(kw)
-        d["updated"] = now()
-        sheet.call("dset", path="enhance/" + i, data=d)
-        return d
+    d = _get(sheet, i)
+    if d.get("st") == "skip" and kw.get("st") != "prep" and "cc" not in kw:   # Mira dah tekan Skip: kerja latar tak boleh hidupkan semula
+        raise Stop()
+    d.update(kw)
+    return _set(sheet, i, d)
 
 
 class Prog:
-    """Loader: tulis pct ke Sheet paling kerap setiap 5 s. Setiap tulisan juga semak Skip."""
+    """Loader: tulis pct ke Sheet paling kerap setiap 20 s (satu panggilan). Skip disemak setiap frame ffmpeg, dari simpanan Mac mini."""
     def __init__(self, sheet, i):
-        self.s, self.i, self.t, self.p = sheet, i, 0.0, -1
+        self.s, self.i, self.t, self.c, self.p = sheet, i, 0.0, 0.0, -1
 
     def __call__(self, pct, step, force=False):
         pct = int(max(1, min(99, pct)))
-        if not force and (time.time() - self.t < 5 or pct == self.p):
+        t = time.time()
+        if t - self.c > 2 or force:
+            self.c = t
+            if _get(self.s, self.i).get("st") == "skip":
+                raise Stop()
+        if t - self.t < (4 if force else 20) or pct == self.p:
             return
-        self.t, self.p = time.time(), pct
+        self.t, self.p = t, pct
+        _merge(self.s, self.i, pct=pct, step=step)
+
+
+def _ask(sheet, path):
+    """Baca doc Sheet yang penting untuk kerja: cuba beberapa kali bila Google sibuk."""
+    for k in range(6):
         try:
-            _merge(self.s, self.i, pct=pct, step=step)
-        except Stop:
-            raise
+            return sheet.call("dget", path=path).get("doc")
         except Exception:
-            pass                   # Sheet tersangkut sekejap: kerja video jalan terus
+            if k == 5:
+                raise
+            time.sleep(10 * (k + 1))
 
 
 def live(sheet, key):
     """Untuk sb_hs / edit_now: Enhance masih memegang footage kad ni?"""
     import sbhs
-    return sbhs._sbid(key) in _idx() and _get(sheet, sbhs._sbid(key)).get("st") in LIVE
+    return _get(sheet, sbhs._sbid(key)).get("st") in LIVE
 
 
 def note(folder):
@@ -182,8 +226,26 @@ def _sel(rs):
 
 
 # ---------------------------------------------------------------- julat ayat
+def speech(words):
+    """Perkataan sebenar sahaja. JANGAN guna sbhs._kind / _noise di sini: hook yang diulang 5 kali dikira "bunyi" dan take tu hilang (BOYA C4882).
+    Dibuang: perkataan sama >= 5 kali berturut (rekaan whisper), dan fail yang satu perkataan menguasai. Ragu = simpan, semakan muka yang tapis."""
+    tk = [re.sub(r"[^a-z0-9]", "", w["t"].lower()) for w in words]
+    out, k = [], 0
+    while k < len(words):
+        e = k
+        while e < len(words) and tk[e] == tk[k]:
+            e += 1
+        if e - k < 5 and tk[k]:
+            out += words[k:e]
+        k = e
+    t2 = [re.sub(r"[^a-z0-9]", "", w["t"].lower()) for w in out]
+    if len(t2) < 3 or (len(t2) >= 8 and max(t2.count(x) for x in set(t2)) / len(t2) > 0.45):
+        return []
+    return out
+
+
 def ranges(words, dur, n):
-    """Julat frame [a, b) SEMUA ayat. Dibuang: senyap >= GAP, kumpulan aaa / eee sahaja, awal + hujung rakaman. Salah cakap / take ulang kekal."""
+    """Julat frame [a, b) SEMUA ayat. Dibuang: senyap panjang, kumpulan aaa / eee sahaja, awal + hujung rakaman. Salah cakap / take ulang kekal."""
     import sbhs
     grp = []
     for w in words:
@@ -197,7 +259,7 @@ def ranges(words, dur, n):
         if not tk or all(t in sbhs.FILLER or re.fullmatch(r"(a{2,}|e{2,}|m{2,}|u{2,})h*", t) for t in tk):
             continue
         a, b = max(0.0, g[0]["s"] - PAD), min(dur, g[-1]["e"] + PAD)
-        if out and a - out[-1][1] < GAP - 2 * PAD:
+        if out and a - out[-1][1] < HOLE:
             out[-1][1] = max(b, out[-1][1])
         else:
             out.append([a, b])
@@ -206,7 +268,8 @@ def ranges(words, dur, n):
 
 
 def faces(path, rs):
-    """Buang julat tanpa muka (tangan / produk sahaja). Sampel setiap ~1 s; satu kena = julat kekal."""
+    """Fail tangan / produk sahaja = []. Diputuskan ikut FAIL, bukan julat: bila Mira berdiri jauh, muka kecil tak dikesan (BOYA C4884 saat 125-153)
+    walaupun fail sama jelas bermuka. Sekurang-kurangnya 1 daripada 5 julat bermuka = semua julat kekal."""
     import cv2, mediapipe as mp
     from mediapipe.tasks import python as mpt
     from mediapipe.tasks.python import vision
@@ -230,7 +293,7 @@ def faces(path, rs):
                     break
     finally:
         det.close()
-    return keep
+    return rs if len(keep) * 5 >= len(rs) and keep else []
 
 
 # ---------------------------------------------------------------- CapCut
@@ -416,7 +479,7 @@ def job_enh_go(inp, sheet, cfg, W):
     t = now()
     d = {"id": i, "key": key, "stage": stage, "name": name, "product": str(inp.get("product") or cur.get("product") or ""), "col": col, "colName": COL[col][0],
          "proj": "ENHANCE " + re.sub(r"[^\w .&+-]", "", name)[:50].strip(), "st": "prep", "pct": 1, "step": "Starting", "msg": "", "t0": t, "created": cur.get("created") or t, "updated": t}
-    sheet.call("dset", path="enhance/" + i, data=d)
+    _set(sheet, i, d)
     _idx(i)
     _spawn(i, _prep, sheet, cfg, W)
     return {"id": i}
@@ -434,7 +497,7 @@ def _prep(i, sheet, cfg, W):
         raise RuntimeError("Tiada video baru terus dalam folder projek")
     _clean(folder)
     os.makedirs(os.path.join(wd, "seg"), exist_ok=True)
-    prod = sheet.call("dget", path="products/" + d["product"]).get("doc") if d.get("product") else None
+    prod = _ask(sheet, "products/" + d["product"]) if d.get("product") else None
     try:
         hint = sbhs._tx_prompt(prod)
     except Exception:
@@ -455,12 +518,10 @@ def _prep(i, sheet, cfg, W):
         x = {"f": f, "dur": info[f]["dur"], "v": v, "a": info[f]["a"], "r": [], "why": ""}
         if abs(v["w"] / max(1, v["h"]) - 9 / 16) > 0.01:
             x["why"] = "shape"                         # bukan 9:16: fail dibiar langsung, saiz tak diubah
-        elif sbhs._kind({"words": words, "dur": info[f]["dur"], "text": " ".join(w["t"] for w in words)}) != "talk":
-            x["why"] = "quiet"
         else:
-            x["r"] = faces(p, ranges(words, info[f]["dur"], n))
-            if not x["r"]:
-                x["why"] = "hands"
+            rs = ranges(speech(words), info[f]["dur"], n)
+            x["r"] = faces(p, rs) if rs else []
+            x["why"] = "" if x["r"] else "hands" if rs else "quiet"
         L.append(x)
         done += info[f]["dur"]
     talk = [x for x in L if x["r"]]
@@ -637,11 +698,10 @@ def job_enh_skip(inp, sheet, cfg, W):
     key, stage, name, folder, i = _ctx(inp, sheet, W)
     if os.path.exists(os.path.join(_wd(folder), "swap.ok")):
         raise RuntimeError("Retouch dah hampir siap, tunggu sekejap")
-    with LOCK:
-        d = _get(sheet, i)
-        d.update({"id": i, "key": key, "stage": stage, "name": name, "st": "skip", "pct": 0, "step": "", "msg": "", "updated": now()})
-        d.setdefault("created", now())
-        sheet.call("dset", path="enhance/" + i, data=d)
+    d = _get(sheet, i)
+    d.update({"id": i, "key": key, "stage": stage, "name": name, "st": "skip", "pct": 0, "step": "", "msg": ""})
+    d.setdefault("created", now())
+    _set(sheet, i, d)
     if not BUSY.get(i):
         _clean(folder)
     if d.get("cc"):
@@ -663,10 +723,12 @@ def _tidy(i, sheet):
 
 
 def quick(sheet, cfg, W):
-    """Setiap pusingan worker. Tiada projek dipantau = tiada panggilan Sheet."""
+    """Setiap pusingan worker. Keadaan dibaca dari simpanan Mac mini: menunggu Mira = tiada panggilan Sheet."""
     if time.time() - _docs["t"] < 15:
         return
     _docs["t"] = time.time()
+    for i in [k for k, x in _load().items() if x.get("dirty") and not BUSY.get(k)]:
+        _push(sheet, i)                                # Sheet gagal tadi: cuba hantar semula
     for i in _idx():
         if BUSY.get(i):
             continue
