@@ -71,26 +71,34 @@ function schedPlan0(groups,now){now=now||new Date();const today=ymd(now),nowT=pa
       if(j>=0){const bk=keep.splice(j,1)[0];const os=ki>=0?r.sch:null;   /* tukar tempat: video yang ditolak ambil slot lama video urgent */
         if(os&&os.acc===s.a&&!(os.date===date&&os.time===s.t))keep.push(Object.assign({},bk,{sch:Object.assign({},bk.sch,{date:os.date,time:os.time})}));else todo.push(bk)}
       put(r,Object.assign(base(r),{date,time:s.t,acc:s.a,status:'Auto'}));break}});
-  /* 9 Dis 2026 (Mira): HARI RENDER. Hari video produk dirender (masa fail final dalam 00. SIAP POST), sekurang-kurangnya SATU video
-     produk tu masuk jadual hari yang sama (slot jualan yang belum lepas). Penuh = satu video Auto produk lain ditolak ke barisan (esok / slot kosong seterusnya).
-     Render selepas slot terakhir hari tu = kira hari esok. Hari tu semua slot Posted / Tetap / Scheduled = hari terdekat seterusnya. Produk ZZ (ujian) tak dikira. */
-  {const rd=new Map();((((S.sync||{}).topost||{}).files)||[]).forEach(f=>{const r=typeof srRow==='function'?srRow(f.sr,groups):null;if(!r||r.tab!=='PRODUCTS'||!f.mtime)return;const p=pkey(r);if(!p||/^ZZ\b/i.test(r.group.name))return;if(!rd.has(p)||rd.get(p)<f.mtime)rd.set(p,f.mtime)});
+  /* 9 Dis 2026 (Mira): HARI RENDER. Hari video dirender (masa fail final dalam 00. SIAP POST), sekurang-kurangnya SATU video projek tu
+     masuk jadual hari yang sama: jualan = slot jualan; creative = slot creative @miracikcit; POV = slot jualan @miracikcit (4 petang dulu).
+     Penuh = satu video Auto lain ditolak ke barisan (esok / slot kosong seterusnya). Render selepas slot terakhir hari tu = kira hari esok.
+     Hari tu semua slot Posted / Tetap / Scheduled = hari terdekat seterusnya. Produk ZZ (ujian) tak dikira. */
+  {const U=new Map();((((S.sync||{}).topost||{}).files)||[]).forEach(f=>{const r=typeof srRow==='function'?srRow(f.sr,groups):null;if(!r||!f.mtime)return;
+     if(r.tab==='PRODUCTS'&&(!pkey(r)||/^ZZ\b/i.test(r.group.name)))return;const key=r.tab==='PRODUCTS'?pkey(r):'n|'+schKey(r);
+     const u=U.get(key)||{key,mt:0,prod:r.tab==='PRODUCTS',rows:r.tab==='PRODUCTS'?(rowsOf.get(key)||[]):[r]};if(f.mtime>u.mt)u.mt=f.mtime;U.set(key,u)});
+   const sk=(a,b)=>schKey(a)===schKey(b),inK=r=>keep.findIndex(k=>sk(k,r)),inU=(u,k)=>u.rows.some(r=>sk(r,k));
+   const povOn=new Set();rows.forEach(r=>{if(!isPovRow(r))return;const v=out.get(schKey(r));if(v&&v.date)povOn.add(v.date)});keep.forEach(k=>{if(isPovRow(k))povOn.add(k.sch.date)});
    const prot=new Set(),kAt=(date,t,a)=>keep.find(k=>k.sch.date===date&&k.sch.time===t&&k.sch.acc===a);
-   const hasDay=(p,date)=>{if(SCHED_ACC.some(a=>prodDay.has(p+'|'+a+'|'+date)))return true;const k=keep.find(k=>pkey(k)===p&&k.sch.date===date&&!occ.has(date+'|'+k.sch.time+'|'+k.sch.acc));if(k){prot.add(k);return true}return false};
-   [...rd.entries()].sort((a,b)=>a[1]-b[1]).forEach(([p,mt])=>{const t=new Date(mt);let d0=ymd(t);const hm=pad(t.getHours())+':'+pad(t.getMinutes());
+   const hasDay=(u,date)=>{if(u.prod){if(SCHED_ACC.some(a=>prodDay.has(u.key+'|'+a+'|'+date)))return true}else{const v=out.get(schKey(u.rows[0]));if(v&&v.date===date)return true}
+     const k=keep.find(k=>inU(u,k)&&k.sch.date===date&&!occ.has(date+'|'+k.sch.time+'|'+k.sch.acc));if(k){prot.add(k);return true}return false};
+   [...U.values()].sort((a,b)=>a.mt-b.mt).forEach(u=>{const t=new Date(u.mt);let d0=ymd(t);const hm=pad(t.getHours())+':'+pad(t.getMinutes());
      const ls=schedSlots(d0).map(x=>x.t).sort().pop();if(ls&&hm>=ls)d0=addDays(d0,1);if(d0<today)return;
-     const cand=(rowsOf.get(p)||[]).filter(r=>(todo.includes(r)||keep.includes(r))&&!isSettled(r)&&!/^excluded$/i.test(r.sch.status)).sort((a,b)=>(a.vid||0)-(b.vid||0)||a.row-b.row);if(!cand.length)return;
+     const cand=u.rows.map(r=>{const i=inK(r);return i>=0?keep[i]:r}).filter(r=>(todo.includes(r)||inK(r)>=0)&&!isSettled(r)&&!/^excluded$/i.test(r.sch.status)).sort((a,b)=>(a.vid||0)-(b.vid||0)||a.row-b.row);if(!cand.length)return;
      const accOf=r=>{const des=accDesig(r);return isAiRow(r)?['miracikcitjuga']:des?[des]:SCHED_ACC.includes(r.sch.acc)?[r.sch.acc]:SCHED_ACC};
-     for(let d=0;d<14;d++){const date=addDays(d0,d);if(hasDay(p,date))return;
-       /* slot jualan yang belum lepas dan tiada video Posted / Tetap / Scheduled / urgent (occ): kosong dulu, kemudian ambil slot Auto produk lain */
-       const js=schedSlots(date).filter(x=>x.k==='J'&&later(date,x.t)&&!occ.has(date+'|'+x.t+'|'+x.a)).sort((x,y)=>x.t.localeCompare(y.t));
+     const fit=(r,x)=>u.prod?x.k==='J'&&accOf(r).includes(x.a):isPovRow(r)?x.k==='J'&&x.a==='miracikcit':x.k==='C'&&x.a==='miracikcit';
+     const ord=(x,y)=>(cand.some(isPovRow)?(y.t==='16:00')-(x.t==='16:00'):0)||x.t.localeCompare(y.t);
+     for(let d=0;d<14;d++){const date=addDays(d0,d);if(hasDay(u,date))return;if(cand.every(isPovRow)&&povOn.has(date))continue;   /* satu POV sehari */
+       /* slot belum lepas dan tiada video Posted / Tetap / Scheduled / urgent (occ): kosong dulu, kemudian ambil slot Auto video lain */
+       const js=schedSlots(date).filter(x=>later(date,x.t)&&!occ.has(date+'|'+x.t+'|'+x.a)).sort(ord);
        let pick=null;
-       for(const mode of ['free','take'])for(const r of cand){if(pick)break;const accs=accOf(r);
-         for(const x of js){if(!accs.includes(x.a))continue;const k=kAt(date,x.t,x.a);
-           if(mode==='free'?!k:(k&&k!==r&&pkey(k)!==p&&!prot.has(k))){pick={r,x,k};break}}}
+       for(const mode of ['free','take'])for(const r of cand){if(pick)break;
+         for(const x of js){if(!fit(r,x))continue;const k=kAt(date,x.t,x.a);
+           if(mode==='free'?!k:(k&&!inU(u,k)&&!prot.has(k))){pick={r,x,k};break}}}
        if(!pick)continue;const {r,x,k}=pick;
        if(k){keep.splice(keep.indexOf(k),1);todo.push(k)}   /* video lama ditolak: masuk barisan, dapat slot kosong terdekat */
-       const ki=keep.indexOf(r);if(ki>=0)keep.splice(ki,1);const ti=todo.indexOf(r);if(ti>=0)todo.splice(ti,1);
+       const ki=inK(r);if(ki>=0)keep.splice(ki,1);const ti=todo.indexOf(r);if(ti>=0)todo.splice(ti,1);if(isPovRow(r))povOn.add(date);
        put(r,Object.assign(base(r),{date,time:x.t,acc:x.a,status:'Auto'}));return}})}
   keep.forEach(r=>{const s=r.sch;if(occ.has(s.date+'|'+s.time+'|'+s.acc)||prodDay.has(pkey(r)+'|'+s.acc+'|'+s.date)){todo.push(r);return}
     put(r,Object.assign(base(r),{date:s.date,time:s.time,acc:s.acc,status:'Auto'}))});

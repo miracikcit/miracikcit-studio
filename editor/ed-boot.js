@@ -342,11 +342,13 @@
   }
   async function finWatch() { clearTimeout(finT); await finRead(); finDraw(); if (finRun()) finT = setTimeout(finWatch, 6000); }
   /* 2026-11-23 (Mira): jenis render ikut Shoot list. Item Shoot yang ada attachment (sample / produk / brand / bayaran) = Jobs, lain = Creative. */
-  let KIND = undefined;
+  let KIND = undefined, KDIR = false, KMAN = false;
   const nk = x => String(x || '').toLowerCase().replace(/[^a-z0-9]/g, '');
   async function kindOf() {
-    if (KIND !== undefined) return KIND;
-    KIND = null;
+    if (KIND !== undefined && (KDIR || KMAN || !(window.ED_MAN || {}).dir)) return KIND;   /* dikira sebelum manifest sampai = kira semula */
+    KIND = null; KMAN = !!(window.ED_MAN || {}).dir;
+    /* 9 Dis 2026 (Mira): folder projek menang (ANAK AKU dari 05. CREATIVE tersalah masuk PRODUCTS). 01 / 06 = Jobs, 02–05 = Creative. */
+    { const fm = String((window.ED_MAN || {}).dir || '').match(/CLAUDE EDITS\/(\d\d)\./); if (fm && /^0[1-6]$/.test(fm[1])) { KDIR = true; return (KIND = /^0[16]$/.test(fm[1]) ? 'product' : 'non'); } }
     try {
       const docs = await new Promise(res => { let done = 0; base.collection('items').onSnapshot(s => { if (!done) { done = 1; res(s.docs.map(d => d.data())); } }); setTimeout(() => { if (!done) { done = 1; res([]); } }, 4000); });
       const man = window.ED_MAN || {}, dir = String(man.dir || ''), keys = [man.title, dir.split('/').slice(-3).join(' '), (dir.match(/CLAUDE EDITS\/[^/]+\/([^/]+)/) || [])[1]].map(nk).filter(k => k.length >= 4);
@@ -356,7 +358,7 @@
     return KIND;
   }
   window.ED_KIND = () => KIND;
-  window.ED_FIN = () => { kindOf().then(k => { try { if (k && (0, eval)('!S.final.tab')) { (0, eval)(`S.final.tab = '${k}'; touched(); drawPanel();`); } } catch (e) {} }); finDraw(); if (!FIN) { FIN = {}; readDoc('edpwa/' + runVid()).then(d => { if (d && d.finAt && Date.now() - d.finAt < FIN_STALE * 4) { FIN = d; finDraw(); if (finRun()) finWatch(); } }).catch(() => {}); } };
+  window.ED_FIN = () => { kindOf().then(k => { try { if (k && (0, eval)(KDIR ? `S.final.tab !== '${k}'` : '!S.final.tab')) { (0, eval)(`S.final.tab = '${k}'; touched(); drawPanel();`); } } catch (e) {} }); finDraw(); if (!FIN) { FIN = {}; readDoc('edpwa/' + runVid()).then(d => { if (d && d.finAt && Date.now() - d.finAt < FIN_STALE * 4) { FIN = d; finDraw(); if (finRun()) finWatch(); } }).catch(() => {}); } };
   window.ED_PROMPT = p => {
     if (!p || p.render === 'draft') return 'Draf tak perlukan Claude. Tekan butang render sekali lagi.';
     const multi = p.multi, src = p.failAsal === 'buang' ? 'fail asal ke Trash' : /^pindah/.test(p.failAsal || '') ? 'pindah folder footage asal projek ke "' + (p.srcTo || '?') + '"' : 'fail asal disimpan';
@@ -683,7 +685,7 @@
       }
       $('ccDone').onclick = async e => { e.stopPropagation(); const F = window.ED_FINSTATE && window.ED_FINSTATE();
         if (F && F.finStatus === 'proses' && Date.now() - (F.finAt || 0) < 90 * 60e3) return window.toast && toast('Render sedang berjalan: ' + (F.finPct || 0) + '%');
-        view = 'main'; pick = null; if (!kind) kind = (window.ED_KINDOF && await window.ED_KINDOF()) || G('S.final.tab') || null; draw(); open(true); };
+        view = 'main'; pick = null; kind = (window.ED_KINDOF && await window.ED_KINDOF()) || kind || G('S.final.tab') || null; draw(); open(true); };
       ve.onclick = () => open(false);
       sh.onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset;
         if (d.tk) { pick.has(d.tk) ? pick.delete(d.tk) : pick.add(d.tk); return draw(); }

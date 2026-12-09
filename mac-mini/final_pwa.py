@@ -465,6 +465,13 @@ class Final:
             parts = self.parts()
             T = len(parts)
             prod_tab = self.pay.get("sheet") == "product"
+            # 9 Dis 2026 (Mira): folder projek yang tentukan tab Sheet, bukan pilihan Editor (ANAK AKU dari 05. CREATIVE masuk PRODUCTS).
+            # 01. HARD SELL / 06. AI = PRODUCTS; 02 / 03 / 04 / 05 = NON PRODUCT. Folder lain = ikut pilihan Editor.
+            fm = re.search(r"/CLAUDE EDITS/(\d\d)\.", str(parts[0].get("project") or "")) if parts else None
+            if fm and fm.group(1) in ("01", "06"):
+                prod_tab = True
+            elif fm and fm.group(1) in ("02", "03", "04", "05"):
+                prod_tab = False
             product = ""
             if prod_tab:
                 product = str(self.pay.get("product") or "").strip().upper() or re.sub(r"\s+(PART|VIDEO|VID)\s*\d+$", "", short_title(parts[0]["title"]))
