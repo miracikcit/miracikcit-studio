@@ -36,7 +36,7 @@ function schedPrio(g){/* deadline sample paling dekat dulu */
 function schedPlan(groups,now){const M=window.__rm;if(M&&!now&&groups===M.ps){if(!M.sp)M.sp=schedPlan0(groups);return M.sp}return schedPlan0(groups,now)}
 function schedPlan0(groups,now){now=now||new Date();const today=ymd(now),nowT=pad(now.getHours())+':'+pad(now.getMinutes());
   /* 8 Dis: slot ikut tarikh (2 + 2 mulai SCHED_22). resort: sekali sahaja selepas peraturan 4 + 4, semua Auto disusun semula (settings sched.v) */
-  const resort=(((S.settings||{}).sched||{}).v||0)<3;   /* v3 (9 Dis): susun semula sekali ikut peraturan hari render + produk lain-lain sehari */
+  const resort=(((S.settings||{}).sched||{}).v||0)<4;   /* v4 (9 Dis): susun semula sekali ikut peraturan hari render + produk lain-lain sehari */
   const out=new Map(),occ=new Map(),last={},prodDay=new Set(),moved=new Map();const later=(d,t)=>d>today||(d===today&&t>nowT);
   const rows=[];groups.forEach(g=>g.rows.forEach(r=>{if(g.tab==='PRODUCTS'&&!r.vid)return;rows.push(r)}));
   const pkey=r=>r.tab==='NON'?'':nrm(r.group.name);
@@ -75,19 +75,23 @@ function schedPlan0(groups,now){now=now||new Date();const today=ymd(now),nowT=pa
      produk tu masuk jadual hari yang sama (slot jualan yang belum lepas). Penuh = satu video Auto produk lain ditolak ke barisan (esok / slot kosong seterusnya).
      Render selepas slot terakhir hari tu = kira hari esok. Hari tu semua slot Posted / Tetap / Scheduled = hari terdekat seterusnya. Produk ZZ (ujian) tak dikira. */
   {const rd=new Map();((((S.sync||{}).topost||{}).files)||[]).forEach(f=>{const r=typeof srRow==='function'?srRow(f.sr,groups):null;if(!r||r.tab!=='PRODUCTS'||!f.mtime)return;const p=pkey(r);if(!p||/^ZZ\b/i.test(r.group.name))return;if(!rd.has(p)||rd.get(p)<f.mtime)rd.set(p,f.mtime)});
-   const hasDay=(p,date)=>SCHED_ACC.some(a=>prodDay.has(p+'|'+a+'|'+date))||keep.some(k=>pkey(k)===p&&k.sch.date===date);
+   const prot=new Set(),kAt=(date,t,a)=>keep.find(k=>k.sch.date===date&&k.sch.time===t&&k.sch.acc===a);
+   const hasDay=(p,date)=>{if(SCHED_ACC.some(a=>prodDay.has(p+'|'+a+'|'+date)))return true;const k=keep.find(k=>pkey(k)===p&&k.sch.date===date&&!occ.has(date+'|'+k.sch.time+'|'+k.sch.acc));if(k){prot.add(k);return true}return false};
    [...rd.entries()].sort((a,b)=>a[1]-b[1]).forEach(([p,mt])=>{const t=new Date(mt);let d0=ymd(t);const hm=pad(t.getHours())+':'+pad(t.getMinutes());
      const ls=schedSlots(d0).map(x=>x.t).sort().pop();if(ls&&hm>=ls)d0=addDays(d0,1);if(d0<today)return;
-     const cand=(rowsOf.get(p)||[]).filter(r=>(todo.includes(r)||keep.includes(r))&&!isSettled(r)&&!/^excluded$/i.test(r.sch.status));if(!cand.length)return;
-     const r=cand.sort((a,b)=>(a.vid||0)-(b.vid||0)||a.row-b.row)[0];const des=accDesig(r);
-     const accs=isAiRow(r)?['miracikcitjuga']:des?[des]:SCHED_ACC.includes(r.sch.acc)?[r.sch.acc]:SCHED_ACC;
+     const cand=(rowsOf.get(p)||[]).filter(r=>(todo.includes(r)||keep.includes(r))&&!isSettled(r)&&!/^excluded$/i.test(r.sch.status)).sort((a,b)=>(a.vid||0)-(b.vid||0)||a.row-b.row);if(!cand.length)return;
+     const accOf=r=>{const des=accDesig(r);return isAiRow(r)?['miracikcitjuga']:des?[des]:SCHED_ACC.includes(r.sch.acc)?[r.sch.acc]:SCHED_ACC};
      for(let d=0;d<14;d++){const date=addDays(d0,d);if(hasDay(p,date))return;
-       const js=schedSlots(date).filter(x=>x.k==='J'&&accs.includes(x.a)&&later(date,x.t)).sort((x,y)=>x.t.localeCompare(y.t));
-       let s=js.find(x=>!occ.has(date+'|'+x.t+'|'+x.a)&&!keep.some(k=>k.sch.date===date&&k.sch.time===x.t&&k.sch.acc===x.a)),j=-1;
-       if(!s){for(const x of js){j=keep.findIndex(k=>k!==r&&pkey(k)!==p&&k.sch.date===date&&k.sch.time===x.t&&k.sch.acc===x.a);if(j>=0){s=x;break}}}
-       if(!s)continue;if(j>=0)todo.push(keep.splice(j,1)[0]);   /* video lama ditolak: masuk barisan, dapat slot kosong terdekat */
+       /* slot jualan yang belum lepas dan tiada video Posted / Tetap / Scheduled / urgent (occ): kosong dulu, kemudian ambil slot Auto produk lain */
+       const js=schedSlots(date).filter(x=>x.k==='J'&&later(date,x.t)&&!occ.has(date+'|'+x.t+'|'+x.a)).sort((x,y)=>x.t.localeCompare(y.t));
+       let pick=null;
+       for(const mode of ['free','take'])for(const r of cand){if(pick)break;const accs=accOf(r);
+         for(const x of js){if(!accs.includes(x.a))continue;const k=kAt(date,x.t,x.a);
+           if(mode==='free'?!k:(k&&k!==r&&pkey(k)!==p&&!prot.has(k))){pick={r,x,k};break}}}
+       if(!pick)continue;const {r,x,k}=pick;
+       if(k){keep.splice(keep.indexOf(k),1);todo.push(k)}   /* video lama ditolak: masuk barisan, dapat slot kosong terdekat */
        const ki=keep.indexOf(r);if(ki>=0)keep.splice(ki,1);const ti=todo.indexOf(r);if(ti>=0)todo.splice(ti,1);
-       put(r,Object.assign(base(r),{date,time:s.t,acc:s.a,status:'Auto'}));return}})}
+       put(r,Object.assign(base(r),{date,time:x.t,acc:x.a,status:'Auto'}));return}})}
   keep.forEach(r=>{const s=r.sch;if(occ.has(s.date+'|'+s.time+'|'+s.acc)||prodDay.has(pkey(r)+'|'+s.acc+'|'+s.date)){todo.push(r);return}
     put(r,Object.assign(base(r),{date:s.date,time:s.time,acc:s.acc,status:'Auto'}))});
   /* barisan setiap produk */
@@ -105,9 +109,11 @@ function schedPlan0(groups,now){now=now||new Date();const today=ymd(now),nowT=pa
     const cand=[...Q.entries()].filter(([p,q])=>q.rows.length&&(!last[p]||(last[p]!==date&&dayDiff(last[p],date)>=2)))
       .sort((a,b)=>(b[1].started-a[1].started)||a[1].prio.localeCompare(b[1].prio)||(a[1].g.start-b[1].g.start));
     /* 9 Dis 2026 (Mira): stok cukup = setiap hari produk lain-lain. Pusingan 1: satu video satu produk sehari (akaun yang banyak slot kosong dulu);
-       pusingan 2: slot jualan yang masih kosong baru diisi video kedua produk sama di akaun lain. */
+       pusingan 2: slot jualan yang masih kosong baru diisi video kedua produk sama di akaun lain.
+       Stok tak cukup (slot masih kosong) = pusingan 3 + 4 abaikan jarak 2 hari, supaya video tak tunggu lama sementara slot terbiar. */
     const freeJ=a=>slots.filter(x=>x.k==='J'&&x.a===a&&later(date,x.t)&&!occ.has(date+'|'+x.t+'|'+a)).length;
-    for(const pass of [1,2])for(const [p,q] of cand){
+    const candAll=[...Q.entries()].filter(([p,q])=>q.rows.length).sort((a,b)=>(b[1].started-a[1].started)||a[1].prio.localeCompare(b[1].prio)||(a[1].g.start-b[1].g.start));
+    for(const [pass,cl] of [[1,cand],[2,cand],[1,candAll],[2,candAll]])for(const [p,q] of cl){
       (pass===1?SCHED_ACC.slice().sort((x,y)=>freeJ(y)-freeJ(x)):SCHED_ACC).forEach(a=>{if(!q.rows.length||prodDay.has(p+'|'+a+'|'+date))return;
         if(pass===1&&SCHED_ACC.some(b=>prodDay.has(p+'|'+b+'|'+date)))return;
         const free=x=>later(date,x.t)&&!occ.has(date+'|'+x.t+'|'+a);
@@ -158,7 +164,7 @@ async function autoSched(force){if(schedBusy||mode!=='live'||!MCP||!sheetRaw.PRO
       if(curs.some((cur,i)=>cur.some((x,j)=>x!==String(((live[i]||[])[j])??'')))){await schedRefresh();render();return}
       await sheetWrite(range,vals,false);vals.forEach((nx,i)=>{const a=raw[i+4]=(raw[i+4]||[]).slice();nx.forEach((x,j)=>a[t.sc+j]=x)});n+=ch}
     let mv=0;groups.forEach(g=>g.rows.forEach(r=>{const v=plan.get(schKey(r));if(v&&v.moved&&v.date){const id=rmKey(r);const rm=get('readymeta',id)||{id};if(rm.moved!==v.moved||rm.movedTo!==v.date){save('readymeta',Object.assign({},rm,{moved:v.moved,movedTo:v.date}));mv++}}}));
-    if((((S.settings||{}).sched||{}).v||0)<3&&typeof saveSettings==='function')saveSettings({sched:Object.assign({},(S.settings||{}).sched,{v:3})});   /* susun semula sekali dah ditulis */
+    if((((S.settings||{}).sched||{}).v||0)<4&&typeof saveSettings==='function')saveSettings({sched:Object.assign({},(S.settings||{}).sched,{v:4})});   /* susun semula sekali dah ditulis */
     if(n){render();toast(mv?mv+' missed video'+(mv>1?'s':'')+' moved to a new date':'Posting schedule updated: '+n+' video'+(n>1?'s':''))}}
   catch(e){toast('Tak dapat tulis jadual ke Sheet')}finally{if(n)MCP.invalidate(GS,'get_values').catch(()=>{});schedBusy=false;schedProg=null}}
 
