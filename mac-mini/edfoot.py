@@ -319,8 +319,9 @@ CATN = 100  # petak sehelai
 
 
 def _cat_files(doc):
-    """Footage yang patut muncul dalam Tukar footage + peta klip -> raw. Projek dalam CLAUDE EDITS: semua footage dalam folder projek.
-    Footage dari perpustakaan (B-ROLL LIBRARY): folder yang dipakai video ni sahaja."""
+    """Footage yang patut muncul dalam Tukar footage + peta klip -> raw + nama kumpulan setiap fail.
+    9 Dis 2026 (Mira: "perlukan semua footage dari folder besar", cth DDPAI batch 1 + Batch 2): folder projek sendiri dulu,
+    folder perpustakaan yang dipakai video ni, kemudian SEMUA folder projek lain dalam folder utama yang sama (nama paling serupa dulu)."""
     src, clips = _src_root(doc), {}
     for d, dirs, fs in os.walk(doc["dir"]):
         dirs[:] = [x for x in dirs if re.fullmatch(r"p\d+", x)]
@@ -341,20 +342,44 @@ def _cat_files(doc):
             raw[f] = (h0[0], h0[1], float(h0[2].get("sp") or 1), 1 if h0[2].get("blur") else 0, 1 if h0[2].get("multi") else 0)
             dd[os.path.dirname(h0[0])] = dd.get(os.path.dirname(h0[0]), 0) + 1
     out = []
-    if src and _inside(ROOT, src):
-        skip = re.compile(r"^(videos|build|editor|page|renders?|draft|tmp|vo|final|tapis|sb|sheets|anim|gambar)$|-(edit|build|draft)$|^kabur", re.I)
-        for d, dirs, fs in os.walk(src):
+    skip = re.compile(r"^(videos|build|editor|page|renders?|draft|tmp|vo|final|tapis|sb|sheets|anim|gambar|cat)$|-(edit|build|draft)$|^kabur", re.I)
+
+    def walk(top, g):
+        for d, dirs, fs in os.walk(top):
             dirs[:] = sorted(x for x in dirs if not x.startswith(".") and not skip.search(x))
-            out += [os.path.join(d, f) for f in sorted(fs, key=str.lower) if f.lower().endswith(EXT) and not f.startswith(".")]
+            out.extend((os.path.join(d, f), g) for f in sorted(fs, key=str.lower) if f.lower().endswith(EXT) and not f.startswith("."))
+    own = None
+    if src and _inside(ROOT, src):
+        own = os.path.basename(src)
+        walk(src, own)
     for d in sorted(dd, key=lambda x: -dd[x]):
-        out += [os.path.join(d, f) for f in sorted(os.listdir(d), key=str.lower) if f.lower().endswith(EXT) and not f.startswith(".")]
-    seen, files = set(), []
-    for p in out:
+        out.extend((os.path.join(d, f), os.path.basename(d)) for f in sorted(os.listdir(d), key=str.lower) if f.lower().endswith(EXT) and not f.startswith("."))
+    try:
+        main = os.path.realpath(_main_of(doc["dir"]))
+    except RuntimeError:
+        main = None
+    if main and _inside(ROOT, main) and main != os.path.realpath(ROOT):
+        w0 = (own or "").lower().split()
+
+        def near(n):   # bilangan perkataan awal yang sama dengan nama projek sendiri
+            k = 0
+            for a, b in zip(w0, n.lower().split()):
+                if a != b:
+                    break
+                k += 1
+            return k
+        sib = [x for x in os.listdir(main) if not x.startswith(".") and os.path.isdir(os.path.join(main, x)) and not skip.search(x)
+               and not (src and _inside(os.path.join(main, x), src)) and not (src and _inside(src, os.path.join(main, x)))]
+        for x in sorted(sib, key=lambda n: (-near(n), n.lower())):
+            walk(os.path.join(main, x), x)
+    seen, files, grp = set(), [], {}
+    for p, g in out:
         r = os.path.realpath(p)
         if r not in seen and _token(doc, r):
             seen.add(r)
             files.append(r)
-    return files[:220], raw
+            grp[r] = g
+    return files[:450], raw, grp
 
 
 def _cat_step(d):
@@ -366,11 +391,11 @@ def _cat(inp, sheet, cfg, W, vid, doc):
     import make_page as M
     from concurrent.futures import ThreadPoolExecutor
     put = lambda **kw: _put(sheet, vid, _doc=inp.get("_doc") or "edcat/" + vid, mode="cat", job=inp.get("job"), **kw)
-    files, raw = _cat_files(doc)
+    files, raw, grp = _cat_files(doc)
     if not files:
         raise RuntimeError("Footage projek ni tiada dalam Mac mini (mungkin dah dipindah ke hard disk PERTAMA)")
     cd = os.path.join(doc["dir"], "cat")
-    sig = hashlib.sha1(json.dumps([3, [(p, os.path.getsize(p), int(os.path.getmtime(p))) for p in files], sorted((k, v[0], v[1]) for k, v in raw.items())]).encode()).hexdigest()[:10]
+    sig = hashlib.sha1(json.dumps([4, [(p, os.path.getsize(p), int(os.path.getmtime(p))) for p in files], sorted((k, v[0], v[1]) for k, v in raw.items())]).encode()).hexdigest()[:10]
     try:
         old = json.load(open(os.path.join(cd, "cat.json")))
     except Exception:
@@ -394,9 +419,9 @@ def _cat(inp, sheet, cfg, W, vid, doc):
         st = _cat_step(d)
         n = max(1, int(-(-(d - 0.2) // st)))
         tm = M.TM if M.is_hlg(Path(p)) else ""
-        vids.append({"f": _token(doc, p), "abs": p, "n": os.path.splitext(os.path.basename(p))[0][-18:], "d": round(d, 2), "i": len(jobs), "st": st, "k": n})
+        vids.append({"f": _token(doc, p), "abs": p, "n": os.path.splitext(os.path.basename(p))[0][-18:], "d": round(d, 2), "i": len(jobs), "st": st, "k": n, "g": grp.get(p, "")})
         jobs += [(p, min(i * st + 0.1, d - 0.1), tm) for i in range(n)]
-        if len(jobs) > 2400:
+        if len(jobs) > 4000:
             break
     tmp = tempfile.mkdtemp(prefix="edcat-")
     try:

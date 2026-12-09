@@ -2176,9 +2176,24 @@ html.tfon .toast { z-index: 80; bottom: calc(var(--tfh, 0px) + 10px); }
 html.tfon #fbFloat { display: none; }
 @media (min-width: 900px) { .tfsheet { border-radius: 16px; bottom: 12px; } .tfgr { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 @media (prefers-reduced-motion: reduce) { .tfsheet .fbsp, .clip .tfp .fbsp { animation-duration: 3s; } }
+
+/* p101: butang besarkan, pemisah folder, grid lebih besar */
+.tfhd .tfzm { width: 38px; height: 38px; border-radius: 12px; border: 1px solid #55555e; background: none; flex: none; display: grid; place-items: center; }
+.tfzm[aria-pressed="true"] { background: rgba(255,255,255,.12) !important; }
+.tfg { flex: none; align-self: stretch; width: 52px; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 10px; font-weight: 700; line-height: 1.15; color: #f4f3ef;
+  border-left: 2px solid #58c7d6; padding: 0 4px; overflow: hidden; word-break: break-word; }
+.tfgr { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+.tfsheet.big .tfgr { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 6px; }
+.tfsheet.big .tfv { width: 45px; height: 80px; }
+.tfsheet.big .tfg { height: 80px; }
+.tfsheet.big .tfc b { font-size: 13px; }
+.tfsheet.big .tfal button { width: 80px; height: 142px; }
+.tfsheet.big .tfth { width: 50px; height: 89px; }
+.tfsheet.big .tfod { grid-template-columns: 50px minmax(0, 1fr) 40px; }
+@media (min-width: 900px) { .tfgr { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; } .tfsheet.big .tfgr { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; } }
 </style>
-<link rel="stylesheet" href="../../ed-capcut.css?v=5b8157ef01">
-<link rel="stylesheet" href="../../../fonts/own.css?v=5b8157ef01">
+<link rel="stylesheet" href="../../ed-capcut.css?v=a89a42d20b">
+<link rel="stylesheet" href="../../../fonts/own.css?v=a89a42d20b">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="i-fback" viewBox="0 0 24 24"><path d="M15 6L7 12l8 6z" fill="currentColor"/><path d="M18 5v14"/></symbol>
@@ -2298,9 +2313,9 @@ html.tfon #fbFloat { display: none; }
 <audio id="vo" preload="metadata"></audio>
 <audio id="bgm" loop preload="none"></audio>
 
-<script src="../../../js/config.js?v=5b8157ef01"></script>
-<script src="../../../js/runtime.js?v=5b8157ef01"></script>
-<script src="../../ed-boot.js?v=5b8157ef01"></script>
+<script src="../../../js/config.js?v=a89a42d20b"></script>
+<script src="../../../js/runtime.js?v=a89a42d20b"></script>
+<script src="../../ed-boot.js?v=a89a42d20b"></script>
 <script>
 const T0 = performance.now(), DIAG = { id: Date.now().toString(36), ua: navigator.userAgent.slice(0, 120), w: innerWidth, marks: {}, long: [], taps: [] };
 const mark = n => { DIAG.marks[n] = Math.round(performance.now() - T0); };
@@ -2912,6 +2927,7 @@ function voSegs() {
 function voEnd() { const s = voSegs(), l = s[s.length - 1]; return l ? l.e + l.b - l.a : 0; }
 const endcLen = () => S.stickers.some(x => x.k.startsWith("e-endc")) ? 2 : 0;   // end card: 2 s after the last clip, last frame held (user global rule)
 const endT = () => hasVO() ? Math.min(total(), voEnd()) + endcLen() : total() + endcLen();
+const scrT = () => Math.max(endT(), total());   /* p101: scrub / timeline sampai hujung klip terakhir (klip lebih dari VO boleh dicapai); main tetap berhenti di endT */
 /* talk mode: a word belongs to the clip that holds its middle (words at a join between two source-adjacent clips must not fall into the earlier one) */
 function talkWordT(w, segs) {
   const mid = (w.s + w.e) / 2, g = segs.find(x => mid >= x.a && mid < x.b) || segs[0], d = g.b - g.a;
@@ -3395,6 +3411,7 @@ function doSwap(n) {
    TF.cat = cat/cat.json (vids [{f, abs, n, d, i, st, k}], raw {fail klip: [video, saat, laju, blur, gabung]}, sh helaian, cov kulit); TF.pend = tukar yang Mac mini sedang sediakan. */
 const TF = { cat: null, catSt: "", catT0: 0, catReal: 0, catMsg: "", open: false, sel: -1, v: 0, pk: null, asal: false, cm: false, od: [], busy: false, res: false, cT0: 0, cReal: 0, usage: null,
   pend: [], job: "", jT0: 0, jReal: 0, jSeen: 0, dl: -1, img: {}, tk: 0 };
+let tfBigOn = (() => { try { return localStorage.getItem("edTFbig") === "1"; } catch (e) { return false; } })();   /* p101 */
 const TF_CL = '<svg viewBox="0 0 24 24" fill="none" stroke="#e58a6b" stroke-width="2.3" stroke-linecap="round" aria-hidden="true"><path d="M12 2.5v6M12 15.5v6M2.5 12h6M15.5 12h6M5.3 5.3l4.2 4.2M14.5 14.5l4.2 4.2M18.7 5.3l-4.2 4.2M9.5 14.5l-4.2 4.2"/></svg>';
 const tfCan = () => !!window.ED_FOOT && !!D && !isTalk();
 const tfKey = () => "edTF:" + window.ED_VID + ":" + PART;
@@ -3554,7 +3571,9 @@ function tfInit() {
 function tfPlace() {
   const s = $("tfSheet"); if (!s || s.hidden) return;
   const wide = innerWidth >= 900, p = $("panel").getBoundingClientRect(), vr = ($("vrow") || $("tscroll")).getBoundingClientRect();
-  const top = Math.max(0, Math.min(wide ? p.top : vr.bottom + 6, innerHeight - 320));
+  const stb = ($("stage") || $("tscroll")).getBoundingClientRect().bottom + 4;   /* p101: besar = naik sampai bawah video */
+  const top = Math.max(0, Math.min(wide ? p.top : tfBigOn ? stb : vr.bottom + 6, innerHeight - 320));
+  s.classList.toggle("big", tfBigOn); document.documentElement.classList.toggle("tfbigon", tfBigOn && !wide);
   s.style.top = top + "px"; s.style.left = (wide ? p.left : 0) + "px"; s.style.width = (wide ? p.width : innerWidth) + "px";
   document.documentElement.style.setProperty("--tfh", (wide ? 96 : innerHeight - top) + "px");
 }
@@ -3566,9 +3585,11 @@ function tfOpen(cm) {
   const w = tfWhere(c); TF.v = w ? w.v : Math.max(0, Math.min(TF.v, ((TF.cat && TF.cat.vids.length) || 1) - 1));
   $("tfSheet").hidden = false; document.documentElement.classList.add("tfon"); seek(startOf(sel) + .05); tfLoad(true); macWake(); tfRender(1); tfPlace(); requestAnimationFrame(tfPlace);
 }
+const TF_BG = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>';
+const TF_SM = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg>';
 function tfClose() {
   if (TF.cm && TF.res) tfApplyOd();
-  TF.open = false; TF.cm = false; TF.pk = null; TF.res = false; TF.busy = false; const s = $("tfSheet"); if (s) s.hidden = true; document.documentElement.classList.remove("tfon"); tfPvK = ""; tfPv(); drawPanel();
+  TF.open = false; TF.cm = false; TF.pk = null; TF.res = false; TF.busy = false; const s = $("tfSheet"); if (s) s.hidden = true; document.documentElement.classList.remove("tfon", "tfbigon"); tfPvK = ""; tfPv(); drawPanel();
 }
 function tfSync() {   /* dipanggil oleh drawPanel: ikut klip yang Mira ketik di timeline */
   if (!TF.open) return; if (tab !== "Potong" || !S.clips[sel]) return setTimeout(tfClose, 0);
@@ -3583,7 +3604,7 @@ function tfRender(jump) {
   const sh = $("tfSheet"); if (!sh || sh.hidden) return;
   const keep = id => { const e = $(id); return e ? [e.scrollLeft, e.scrollTop] : null; }, kv = keep("tfVs"), kg = keep("tfGr"), kc = keep("tfCl");
   const c = S.clips[sel], C = TF.cat, len = c ? c.out - c.in : 0;
-  const hd = `<div class="tfhd"><button type="button" id="tfPr" aria-label="Klip sebelum"${sel > 0 && !(TF.cm && (TF.busy || TF.res)) ? "" : " disabled"}>‹</button><div><strong>${TF.cm ? "Suruh Claude" : esc("Tukar " + (c ? c.name : ""))}</strong><button type="button" class="tfci" id="tfCb" aria-label="Suruh Claude tukar" aria-pressed="${TF.cm}">${TF_CL}</button></div><button type="button" id="tfNx" aria-label="Klip seterusnya"${sel < S.clips.length - 1 && !(TF.cm && (TF.busy || TF.res)) ? "" : " disabled"}>›</button></div>`;
+  const hd = `<div class="tfhd"><button type="button" id="tfPr" aria-label="Klip sebelum"${sel > 0 && !(TF.cm && (TF.busy || TF.res)) ? "" : " disabled"}>‹</button><div><strong>${TF.cm ? "Suruh Claude" : esc("Tukar " + (c ? c.name : ""))}</strong><button type="button" class="tfci" id="tfCb" aria-label="Suruh Claude tukar" aria-pressed="${TF.cm}">${TF_CL}</button><button type="button" class="tfzm" id="tfZm" aria-label="${tfBigOn ? "Kecilkan skrin pilih" : "Besarkan skrin pilih"}" aria-pressed="${tfBigOn}">${tfBigOn ? TF_SM : TF_BG}</button></div><button type="button" id="tfNx" aria-label="Klip seterusnya"${sel < S.clips.length - 1 && !(TF.cm && (TF.busy || TF.res)) ? "" : " disabled"}>›</button></div>`;
   let body = "", yes = "";
   if (!C) {
     const err = TF.catSt === "err";
@@ -3591,7 +3612,8 @@ function tfRender(jump) {
     yes = `<button type="button" class="tfbig" id="tfYes" disabled>Pilih satu scene</button>`;
   } else if (!TF.cm) {
     const V = C.vids[TF.v] || C.vids[0], w = tfWhere(c), h = w && w.v === TF.v ? tfNear(TF.v, w.t) : -1;
-    const vs = C.vids.map((x, j) => `<button type="button" class="tfv" data-tfv="${j}" aria-pressed="${j === TF.v}" aria-label="Video ${j + 1}, ${tfFm(x.d)}${w && w.v === j ? ", dipakai klip ni" : ""}" style="${tfCov(j)}"><small>${tfFm(x.d)}</small>${w && w.v === j ? "<i></i>" : ""}</button>`).join("") + `<button type="button" class="tfv tffold" id="tfFold">Folder lain</button>`;
+    const g0 = (C.vids[0] && C.vids[0].g) || "", gl = g => { if (!g || g === g0) return "Projek ni"; const a = g0.split(" "), b = g.split(" "); let k = 0; while (k < a.length && k < b.length && a[k] === b[k]) k++; return k >= b.length || k < 2 ? g : b.slice(k).join(" "); };
+    const vs = C.vids.map((x, j) => (C.vids.some(y => y.g && y.g !== g0) && (j === 0 || x.g !== C.vids[j - 1].g) ? `<span class="tfg" title="${esc(x.g || "")}">${esc(gl(x.g))}</span>` : "") + `<button type="button" class="tfv" data-tfv="${j}" aria-pressed="${j === TF.v}" aria-label="Video ${j + 1}, ${tfFm(x.d)}${w && w.v === j ? ", dipakai klip ni" : ""}" style="${tfCov(j)}"><small>${tfFm(x.d)}</small>${w && w.v === j ? "<i></i>" : ""}</button>`).join("") + `<button type="button" class="tfv tffold" id="tfFold">Folder lain</button>`;
     const gr = Array.from({ length: V.k }, (_, i) => { const t = tfSc(V, i), on = TF.pk && TF.pk.v === TF.v && TF.pk.i === i, sht = i !== h && t + len > V.d + .05;
       return `<button type="button" class="tfc${sht ? " sh" : ""}${i === h ? " now" : ""}" data-tfk="${i}" aria-pressed="${!!on}" aria-label="Scene ${tfFm(t)}${i === h ? ", dipakai sekarang" : sht ? ", pendek" : ""}" style="${tfBg(V.i + i)}"><b>${i === h ? "Sekarang" : sht ? "Pendek" : tfFm(t)}</b>${on ? "<s>✓</s>" : ""}</button>`; }).join("");
     body = `<div class="tfvs" id="tfVs">${vs}</div><div class="tfgr" id="tfGr">${gr}</div>`;
@@ -3600,12 +3622,12 @@ function tfRender(jump) {
     const rows = TF.od.map((o, n) => { const i = S.clips.findIndex(x => x.id === o.id), k = S.clips[i]; if (!k) return ""; const w = tfWhere(k);
       const al = o.a ? (o.a.length ? `<div class="tfal">${o.a.map((x, j) => `<button type="button" data-tfa="${n},${j}" aria-pressed="${j === o.j}" aria-label="${esc(x.d)}" style="${tfBg(x.g)}">${j === o.j ? "<s>✓</s>" : ""}</button>`).join("")}</div>` : "") + (o.m ? `<p class="tfm">${esc(o.m)}</p>` : "") : "";
       return `<div class="tfod${i === sel ? " on" : ""}"><i class="tfth" data-tfgo="${i}"${w ? ` style="${tfBg(V_g(w))}"` : ""}></i><div><label for="tfq${n}">${esc(k.name)}</label><input id="tfq${n}" data-tfq="${n}" value="${esc(o.q)}" placeholder="Kosong = ikut VO" autocomplete="off" enterkeyhint="done"${TF.busy || TF.res ? " readonly" : ""}></div>${TF.busy ? '<i class="fbsp"></i>' : TF.res ? "<span></span>" : `<button type="button" class="tfx" data-tfx="${n}" aria-label="Buang ${esc(k.name)}">✕</button>`}${al}</div>`; }).join("");
-    body = `<div class="tfcl" id="tfCl">${rows}${TF.busy || TF.res ? "" : '<div class="tfadd">Tekan klip lain di timeline untuk tambah</div>'}</div>`;
+    body = `<div class="tfcl" id="tfCl">${rows}${TF.busy || TF.res ? "" : '<div class="tfadd">${tfBigOn && innerWidth < 900 ? "Tekan › untuk tambah klip seterusnya" : "Tekan klip lain di timeline untuk tambah"}</div>'}</div>`;
     yes = TF.busy ? `<button type="button" class="tfbig tfrun" id="tfYes" disabled><span>${TF.cStep || "Claude sedang pilih"}…</span></button>` : TF.res ? `<button type="button" class="tfbig" id="tfYes">✓ Siap${tfDot(TF.usage)}</button>` : `<button type="button" class="tfbig" id="tfYes"${TF.od.length ? "" : " disabled"}>Hantar ${TF.od.length} klip${tfDot(null)}</button>`;
   }
   sh.innerHTML = hd + body + `<div class="tfok"><button type="button" class="tfsec" id="tfNo">Tutup</button>${yes}</div>`;
   const put = (id, v) => { const e = $(id); if (e && v) { e.scrollLeft = v[0]; e.scrollTop = v[1]; } };
-  if (jump) { const vs = $("tfVs"), b = vs && vs.children[TF.v]; if (b) vs.scrollLeft = b.offsetLeft - vs.clientWidth / 2 + b.offsetWidth / 2; const g = $("tfGr"), n = g && g.querySelector(".now, [aria-pressed=true]"); if (n) g.scrollTop = n.offsetTop - g.offsetTop - 8; const l = $("tfCl"), on = l && l.querySelector(".tfod.on"); if (l && on && TF.res) l.scrollTop = on.offsetTop - l.offsetTop - 4; else if (kc) put("tfCl", kc); }
+  if (jump) { const vs = $("tfVs"), b = vs && vs.querySelector(`[data-tfv="${TF.v}"]`); if (b) vs.scrollLeft = b.offsetLeft - vs.clientWidth / 2 + b.offsetWidth / 2; const g = $("tfGr"), n = g && g.querySelector(".now, [aria-pressed=true]"); if (n) g.scrollTop = n.offsetTop - g.offsetTop - 8; const l = $("tfCl"), on = l && l.querySelector(".tfod.on"); if (l && on && TF.res) l.scrollTop = on.offsetTop - l.offsetTop - 4; else if (kc) put("tfCl", kc); }
   else { put("tfVs", kv); put("tfGr", kg); put("tfCl", kc); }
   tfPvK = ""; tfPv(); if (TF.busy || TF.catSt === "job") tfTick();
 }
@@ -3615,6 +3637,7 @@ function tfClick(e) {
   const b = e.target.closest("button, [data-tfgo]"); if (!b) return; const d = b.dataset;
   if (b.id === "tfNo") return tfClose();
   if (b.id === "tfRetry") { TF.catSt = ""; return tfLoad(true); }
+  if (b.id === "tfZm") { tfBigOn = !tfBigOn; try { localStorage.setItem("edTFbig", tfBigOn ? "1" : "0"); } catch (e) {} tfPlace(); return tfRender(1); }
   if (b.id === "tfPr") return tfGoClip(sel - 1);
   if (b.id === "tfNx") return tfGoClip(sel + 1);
   if (b.id === "tfCb") { if (TF.busy) return; if (TF.cm && TF.res) tfApplyOd(); TF.cm = !TF.cm; TF.res = false; TF.pk = null; TF.asal = false; if (TF.cm) { const c = S.clips[sel]; TF.od = c ? [{ id: c.id, q: "" }] : []; } return tfRender(1); }
@@ -5119,7 +5142,7 @@ function markWord() {
 let capSc = null, capY = -1, capHold = 0;
 ["touchstart", "touchmove", "wheel"].forEach(ev => document.addEventListener(ev, e => { const b = $("words"); if (b && e.target && e.target.nodeType === 1 && (b.contains(e.target) || (capSc && capSc !== document.scrollingElement && capSc.contains(e.target) && !e.target.closest("#stage, .transport, #tscroll, #rscroll")))) capHold = performance.now() + 3500; }, { passive: true, capture: true }));
 function drawHead() {
-  const ph = $("ph"), tx = `translateX(${Math.min(pos, endT()) * pps}px)`; if (ph) ph.style.transform = tx; { const rp = $("rph"); if (rp) rp.style.transform = tx; }
+  const ph = $("ph"), tx = `translateX(${Math.min(pos, scrT()) * pps}px)`; if (ph) ph.style.transform = tx; { const rp = $("rph"); if (rp) rp.style.transform = tx; }
   $("tc").textContent = `${frameTC()} / ${fmt(endT())}`;
   drawCaption(); markWord(); showStickers(); showHL(); drawFx(); cutDraw(); tfPv();
   if (playing && !document.documentElement.classList.contains("pwa")) { const sc = $("tscroll"), x = pos * pps; if (x < sc.scrollLeft + 10 || x > sc.scrollLeft + sc.clientWidth - 30) sc.scrollLeft = x - sc.clientWidth * .25; }
@@ -5769,7 +5792,7 @@ function scrubSwap(t) {
   lastGrade = ""; vsWant = null; vsAt = 0; glDirty = 6; DIAG.ss = (DIAG.ss || 0) + 1; return true;
 }
 function seek(p) {
-  { const np = Math.max(0, Math.min(p, endT())); if (scrubOn && np !== pos) { const d = np - pos;   /* arah seret; pusing balik dikira hanya selepas 0.12 s gerakan, supaya jari yang bergetar tak buat video kedua berulang-alik */
+  { const np = Math.max(0, Math.min(p, playing ? endT() : scrT())); if (scrubOn && np !== pos) { const d = np - pos;   /* arah seret; pusing balik dikira hanya selepas 0.12 s gerakan, supaya jari yang bergetar tak buat video kedua berulang-alik */
       if (!scDir || (d > 0) === (scDir > 0)) { scDir = d > 0 ? 1 : -1; scRev = 0; } else if ((scRev += Math.abs(d)) > .12) { scDir = -scDir; scRev = 0; } } pos = np; } lastPos = pos;   // up to the end of the 2 s end card
   const l = locate(Math.min(pos, total() - .04)), was = curIdx; curIdx = l.i;
   if (l.i >= 0) { let v = $("mv"); const t = proxyT(S.clips[l.i], l.t);
@@ -6354,12 +6377,12 @@ function upPayload() { const f = S.final, ser = SER(); return { title: D.title, 
 
 /* ---------- timeline ---------- */
 function drawTimeline() {
-  const T = total(), W = Math.max(endT() * pps, 40);
+  const T = total(), W = Math.max(scrT() * pps, 40);
   const hasBr = S.stickers.some(x => x.k === "e-cut") || (D.broll || []).length > 0;   /* p34 */
   const labels = [["Ringkasan", ""], ...(hasBr ? [["B-roll", "i-film"]] : []), ["Tajuk", "i-title"], ...(hasCap() ? [["Caption", "i-cc"], ["Highlight", "i-hl"]] : []), ["Zoom", "i-zoom"], ["Effects", "i-fx"], ["Sticker", "i-star"], ["Bunyi", "i-note"], ["Suara asal", "", 1], ...(hasVO() ? [["VO", "i-mic"]] : []), ["Watermark", "", 1]];
   $("labels").innerHTML = `<span class="lv" title="Video" aria-label="Video"><svg class="ic"><use href="#i-film"/></svg><span class="tl">Video</span></span>` + labels.map(([n, ic, ro]) => `<span class="${ro ? "ro" : ""}${n === "B-roll" ? " bradd" : ""}" title="${n}" aria-label="${n === "B-roll" ? "Tambah B-roll di garis main" : n}"${n === "B-roll" ? ' data-bradd="1" role="button"' : ""}>${ic ? `<svg class="ic"><use href="#${ic}"/></svg>` : ""}<span class="tl">${n}</span></span>`).join("");
   const step = pps < 12 ? 10 : pps < 26 ? 5 : 2, ticks = [];
-  for (let s = 0; s <= endT(); s += step) ticks.push(`<i style="left:${s * pps}px">${fmt(s)}</i>`);
+  for (let s = 0; s <= scrT(); s += step) ticks.push(`<i style="left:${s * pps}px">${fmt(s)}</i>`);
   const otherPick = voSel >= 0 || stSel >= 0 || sfxSel >= 0 || jnSel >= 0;
   const video = S.clips.map((c, i) => {
     const d = cLen(c);
