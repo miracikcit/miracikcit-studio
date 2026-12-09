@@ -9,6 +9,13 @@ Dalam sesi:  python3 pov.py pct <id> <0-99> "<langkah>"
              python3 pov.py semak <id> "<mp4 final>" "<fail teks caption>"
              python3 pov.py idea '<json {"f","t","src","q"}>'
 Mingguan:    quick() dalam worker: Isnin 9 pagi ke atas, satu idea giliran terawal setiap minggu.
+
+POV Cepat (9 Dis 2026, Mira; lakaran https://claude.ai/artifact/TdbyoKCqaRMiHbxy2QFvcg): tambahan kepada mingguan, `quick: 1`.
+  st footage (AirDrop / folder) -> pov_go mode quick: ayat kosong = Claude cadang 3 (st pilih, Mira pilih) / ada ayat = buat HARI ITU
+  -> semak -> siap. Tak masuk giliran Isnin dan tak sekat pilih(). Video kedua dari footage sama = pov.py idea (masuk jadual mingguan).
+Dalam sesi:  python3 pov.py opts <id> '<json senarai 3 ayat>'
+             python3 pov.py lagu <id> "<link TikTok / IG>" "<folder build>"   (audio untuk cari beat SAHAJA, tak masuk video)
+             python3 pov.py ig <id> "<link lagu di IG>"
 """
 import datetime, json, os, re, shutil, subprocess, sys, threading, time
 
@@ -30,6 +37,25 @@ BUILD = ("KLIP POV MINGGUAN (rekod Studio: pov/{id}). Baca CLAUDE.md folder ni b
          "{extra}TIADA Editor, TIADA draf: terus final. Lapor langkah: python3 ~/MiracikcitTranscribe/pov.py pct {id} <0-99> \"<langkah>\". "
          "Selepas semak grid frame + bunyi: salin ke <projek>/final/, tulis caption bukan produk (hook, ayat kedua yang tutup dengan SOALAN kepada penonton, 2 hashtag, skill caption-mira; emoji muka gelak / muka berkaitan sahaja, ikut 'Caption POV' dalam CLAUDE.md) ke fail teks, kemudian "
          "python3 ~/MiracikcitTranscribe/pov.py semak {id} \"<mp4>\" \"<fail caption>\". JANGAN salin ke 00. SIAP POST atau tulis Sheet: itu jalan bila Mira tekan Lulus dalam Studio." + TAMBAH)
+QUICK = ("POV CEPAT (rekod Studio: pov/{id}), Mira minta dibuat HARI INI. Baca CLAUDE.md folder ni bahagian 'Mod Klip POV mingguan' dan 'POV Cepat', ikut semuanya. "
+         "Footage yang Mira hantar untuk video ni: {src} (guna fail dalam folder ni sahaja; tapis sendiri, semak blur / tudung / lengan / muka setiap klip). "
+         "Nota Mira: <<{note}>>. "
+         "{lines}"
+         "{song}"
+         "Kotak teks TETAP (x 166-876, y 352-673 dalam 1080x1920, Mira Berus 6.6cqw, garis .45cqw, contoh `POV Tanam Pokok/bina.py`); muka dalam kotak = turunkan teks ke ruang kosong terdekat dan sebut dalam caption fail. "
+         "Footage cukup untuk video kedua dengan aksi + hasil lain = JANGAN buat sekarang: python3 ~/MiracikcitTranscribe/pov.py idea "
+         "'{\"f\":\"<nama>\",\"t\":\"<ayat>\",\"src\":\"{src}\"}' (masuk Ideas, Mira lulus, jadual Isnin). "
+         "Projek dalam 05. CREATIVE/POV <nama>/ (folder footage sama). TIADA Editor, TIADA draf: terus final. Lapor langkah: python3 ~/MiracikcitTranscribe/pov.py pct {id} <0-99> \"<langkah>\". "
+         "Selepas semak grid frame + bunyi: salin ke <projek>/final/, tulis caption bukan produk (ikut 'Caption POV' dalam CLAUDE.md, skill caption-mira) ke fail teks, kemudian "
+         "python3 ~/MiracikcitTranscribe/pov.py semak {id} \"<mp4>\" \"<fail caption>\". JANGAN salin ke 00. SIAP POST atau tulis Sheet.")
+Q_LINES = ("Ayat POV (Mira tulis, JANGAN ubah satu huruf pun): <<{t}>>. ")
+Q_OPTS = ("Mira belum tulis ayat. Tengok footage dulu, kemudian cadang TIGA ayat POV ikut 'Ayat POV' dalam CLAUDE.md (mak-mak Malaysia nak komen, kena dengan footage) "
+          "dan hantar: python3 ~/MiracikcitTranscribe/pov.py opts {id} '[\"ayat 1\",\"ayat 2\",\"ayat 3\"]'. Kemudian BERHENTI: JANGAN potong atau render. "
+          "Mira pilih satu dalam Studio dan sesi baru akan dibuka. ")
+Q_SONG = ("Lagu trending Mira: {song}. Jalankan python3 ~/MiracikcitTranscribe/pov.py lagu {id} \"{song}\" \"<projek>/build\" (audio untuk cari beat sahaja). "
+          "Gagal muat turun = beritahu dalam status (pct) dan potong ikut gaya biasa. Ada beat = setiap potongan mula TEPAT pada beat (beats.json, mula saat 0 lagu; babak aksi 1 beat atau 2 beat, hasil 4+ beat). "
+          "Lagu TAK dimasukkan dalam video (suara asal rendah kekal; Mira tambah lagu sama dalam IG). Cari link lagu yang sama di Instagram (WebSearch 'instagram reels audio <tajuk> <artis>', link instagram.com/reels/audio/...): "
+          "jumpa = python3 ~/MiracikcitTranscribe/pov.py ig {id} \"<link>\"; tak jumpa (contoh original sound TikTok) = tulis nama lagu + 'tiada di IG' dalam baris pertama fail caption. ")
 IDEA = "IDEA KLIP POV untuk tab POV Studio. Baca CLAUDE.md folder ni bahagian 'Mod Klip POV mingguan'. JANGAN buat video." + TAMBAH
 
 
@@ -63,10 +89,24 @@ def _watch_put(sheet, pid, f):
 
 def job_pov_go(inp, sheet, cfg, W):
     mode, pid = str(inp.get("mode") or "build"), str(inp.get("id") or "")
-    if mode not in ("build", "fix", "idea"):
+    if mode not in ("build", "fix", "idea", "quick"):
         raise RuntimeError("mode tak sah")
+    note = ""
     if mode == "idea":
         prompt, slug, title = IDEA, "pov-idea-baru", "POV · idea baru"
+    elif mode == "quick":
+        d = _quick_doc(sheet, pid, inp)
+        key = "t:" + str(d.get("t") or "") if d.get("t") else "opts"
+        if d.get("sessionKey") == key and now() - (d.get("sessionAt") or 0) < 10 * 60000:
+            return {"dup": 1}
+        _merge(sheet, pid, {"sessionKey": key})
+        src = _quick_src(sheet, pid, d)
+        t, song = str(d.get("t") or "").strip(), str(d.get("song") or "").strip()
+        prompt = (QUICK.replace("{src}", src).replace("{note}", str(d.get("note") or "tiada")[:600])
+                  .replace("{lines}", Q_LINES.replace("{t}", t) if t else Q_OPTS)
+                  .replace("{song}", Q_SONG.replace("{song}", song) if (t and re.match(r"^https?://", song)) else "")
+                  .replace("{id}", pid))
+        slug, title = pid, "POV Cepat · " + str(d.get("f") or pid)
     else:
         d = _get(sheet, pid)
         st = d.get("st")
@@ -97,9 +137,106 @@ def job_pov_go(inp, sheet, cfg, W):
     if r.returncode != 0:
         raise RuntimeError("Tak dapat buka Terminal: " + (r.stderr or "")[-200:])
     if mode != "idea":
-        _merge(sheet, pid, {"st": "buat", "pct": 2, "status": "Sesi dibuka", "note": note, "sessionAt": now(), "goAt": d.get("goAt") or now(), "chat": ""})
+        _merge(sheet, pid, {"st": "buat", "pct": 2, "status": "Sesi dibuka" if mode != "quick" or d.get("t") else "Claude tengok footage, cadang 3 ayat", "note": note, "sessionAt": now(), "goAt": d.get("goAt") or now(), "chat": ""})
         threading.Thread(target=W._watch_session, args=(sheet, pid, logf), kwargs={"put": lambda f: _watch_put(sheet, pid, f)}, daemon=True).start()
     return {"pov": pid}
+
+
+def _quick_doc(sheet, pid, inp):
+    """Doc POV Cepat. Phone hantar medan sekali (doc mungkin belum sampai Sheet); ayat yang Mira pilih (inp t) menang."""
+    if not re.match(r"^pov-[a-z0-9-]{1,50}$", pid):
+        raise RuntimeError("id POV tak sah")
+    d = sheet.call("dget", path="pov/" + pid).get("doc") or {}
+    x = inp.get("doc") if isinstance(inp.get("doc"), dict) else {}
+    for k in ("f", "t", "song", "note", "src"):
+        if not str(d.get(k) or "").strip() and str(x.get(k) or "").strip():
+            d[k] = str(x[k]).strip()[:800]
+    if str(inp.get("t") or "").strip():
+        d["t"] = str(inp["t"]).strip()[:300]
+    if not d.get("f"):
+        raise RuntimeError("Kad POV Cepat tak dijumpai")
+    if d.get("st") not in (None, "", "footage", "pilih", "buat"):
+        raise RuntimeError("POV ni dah " + str(d.get("st")))
+    d.update({"quick": 1, "created": d.get("created") or now(), "updated": now()})
+    if d.get("t"):
+        d.pop("opts", None)
+    sheet.call("dset", path="pov/" + pid, data=d)
+    return d
+
+
+def _quick_src(sheet, pid, d):
+    """Folder footage: folder yang Mira pilih (src), atau folder AirDrop (footin/<id>). Mesti dalam CLAUDE EDITS dan ada video."""
+    rel = str(d.get("src") or "")
+    if not rel:
+        fi = sheet.call("dget", path="footin/" + pid).get("doc") or {}
+        rel = str(fi.get("folder") or "")
+    p = rel if os.path.isabs(rel) else os.path.join(ROOT, rel)
+    p = os.path.realpath(p)
+    if not p.startswith(os.path.realpath(ROOT) + os.sep) or not os.path.isdir(p):
+        raise RuntimeError("Footage belum sampai. AirDrop dulu, tunggu Diterima")
+    if not any(n.lower().endswith((".mov", ".mp4", ".m4v")) for n in os.listdir(p)):
+        raise RuntimeError("Folder footage tiada video lagi")
+    return p
+
+
+def _beats(wav_s16, sr):
+    """Cari beat tanpa numpy: tenaga setiap 10 ms -> onset (naik sahaja) -> tempo ikut autokorelasi 70-180 BPM -> fasa terbaik."""
+    import array
+    a = array.array("h", wav_s16)
+    hop = sr // 100
+    env, prev = [], 0.0
+    for i in range(0, len(a) - hop, hop):
+        e = sum(v * v for v in a[i:i + hop:4]) ** .5
+        env.append(max(0.0, e - prev))
+        prev = e
+    n = len(env)
+    if n < 300:
+        raise RuntimeError("Audio terlalu pendek")
+    m = sum(env) / n
+    env = [max(0.0, v - m) for v in env]
+    best, lag = -1, 50
+    for L in range(33, 86):   # 180 .. 70 BPM (frame 10 ms)
+        sc = sum(env[i] * env[i + L] for i in range(0, n - L, 2))
+        if 100 <= 6000 / L <= 140:
+            sc *= 1.1   # utamakan tempo biasa lagu TikTok
+        if sc > best:
+            best, lag = sc, L
+    ph = max(range(lag), key=lambda o: sum(env[j] for j in range(o, n, lag)))
+    beats, j = [], ph
+    while j < n:   # ikut pukulan: beat seterusnya = beat sebelum + tempo, dirapatkan ke onset terkuat dalam +-60 ms (tak hanyut)
+        w = range(max(0, j - 6), min(n, j + 7))
+        k = max(w, key=lambda i: env[i])
+        k = k if env[k] > 0 else j
+        beats.append(round(k / 100, 2))
+        j = k + lag
+    return round(6000 / lag, 1), beats
+
+
+def lagu(sheet, pid, url, outdir):
+    if not re.match(r"^https?://", url or ""):
+        raise SystemExit("Link lagu tak sah")
+    os.makedirs(outdir, exist_ok=True)
+    yt = shutil.which("yt-dlp") or "/opt/homebrew/bin/yt-dlp"
+    meta = {}
+    try:
+        r = subprocess.run([yt, "-J", "--no-playlist", url], capture_output=True, text=True, timeout=120)
+        meta = json.loads(r.stdout or "{}")
+    except Exception:
+        pass
+    au = os.path.join(outdir, "lagu.m4a")
+    r = subprocess.run([yt, "-f", "ba/b", "-x", "--audio-format", "m4a", "--no-playlist", "-o", os.path.join(outdir, "lagu.%(ext)s"), url], capture_output=True, text=True, timeout=300)
+    if r.returncode != 0 or not os.path.isfile(au):
+        _merge(sheet, pid, {"status": "Lagu tak dapat diambil dari link, potong ikut gaya biasa"})
+        raise SystemExit("Gagal ambil audio: " + (r.stderr or "")[-300:])
+    sr = 11025
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", au, "-t", "90", "-ac", "1", "-ar", str(sr), "-af", "lowpass=f=1800", "-f", "s16le", "-"], capture_output=True, timeout=120).stdout
+    bpm, beats = _beats(raw, sr)
+    title = str(meta.get("track") or meta.get("title") or "")[:120]
+    artist = str(meta.get("artist") or meta.get("creator") or meta.get("uploader") or "")[:80]
+    json.dump({"bpm": bpm, "beats": beats, "title": title, "artist": artist, "url": url}, open(os.path.join(outdir, "beats.json"), "w"), ensure_ascii=False)
+    d = _get(sheet, pid)
+    _merge(sheet, pid, {"songInfo": dict(d.get("songInfo") or {}, t=title, a=artist, bpm=bpm)})
+    print(f"{bpm} BPM, {len(beats)} beat, {title} · {artist} -> {os.path.join(outdir, 'beats.json')}")
 
 
 def job_pov_ok(inp, sheet, cfg=None, W=None):
@@ -156,6 +293,7 @@ def week(ts=None):
 
 def pilih(docs, wk):
     """Idea untuk minggu ni, atau None: dah ada yang mula minggu ni / masih dibuat / tunggu Mira semak."""
+    docs = [d for d in docs if not d.get("quick")]   # POV Cepat = tambahan, tak sekat klip mingguan
     if any(d.get("st") in ("buat", "semak") or (d.get("goAt") and week(d["goAt"] / 1000) == wk) for d in docs):
         return None
     g = sorted((d for d in docs if d.get("st") == "giliran"), key=lambda d: d.get("ideaOk") or 0)
@@ -198,6 +336,19 @@ def main():
         _merge(sheet, a[1], {"pct": max(0, min(99, int(a[2]))), "status": a[3][:80]})
     elif a[:1] == ["semak"] and len(a) == 4:
         semak(sheet, W, *a[1:])
+    elif a[:1] == ["opts"] and len(a) == 3:
+        L = [str(x).strip()[:300] for x in json.loads(a[2]) if str(x).strip()][:3]
+        if not L:
+            raise SystemExit("Perlu senarai ayat")
+        _merge(sheet, a[1], {"opts": L, "st": "pilih", "pct": 0, "status": ""})
+    elif a[:1] == ["lagu"] and len(a) == 4:
+        lagu(sheet, *a[1:])
+        return
+    elif a[:1] == ["ig"] and len(a) == 3:
+        if not re.match(r"^https://(www\.)?instagram\.com/", a[2]):
+            raise SystemExit("Mesti link instagram.com")
+        d = _get(sheet, a[1])
+        _merge(sheet, a[1], {"songInfo": dict(d.get("songInfo") or {}, ig=a[2])})
     elif a[:1] == ["idea"] and len(a) == 2:
         x = json.loads(a[1])
         if not x.get("f") or not x.get("t"):

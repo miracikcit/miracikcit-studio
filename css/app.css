@@ -1650,6 +1650,14 @@ button.cp-agenda-label{background:none;border:0;color:inherit;font:inherit;paddi
 .pvth{position:relative;display:block;aspect-ratio:9/16;border-radius:12px;overflow:hidden;background:#2F6F78}.pvth img{width:100%;height:100%;object-fit:cover;display:block}
 .pvth i{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;font-size:26px;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.6)}
 .pvbar{height:7px;border-radius:4px;background:rgba(0,0,0,.09);overflow:hidden;margin-top:8px}.pvbar i{display:block;height:100%;background:var(--c)}
+/* POV Cepat (9 Dis 2026) */
+.pvqhead{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap}.pvqhead .btn{min-height:42px}
+.pvqtag{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:9px;background:#F6DCE6;color:#8E3157;vertical-align:1px}
+.pvq1{box-shadow:0 0 0 1.5px rgba(142,49,87,.25) inset}
+.pvsi{margin-top:6px;font-size:13px;color:var(--muted);overflow-wrap:anywhere}.pvsi a{color:var(--c)}
+.pvqopts{display:flex;flex-direction:column;gap:7px;margin-top:6px}
+.pvqopt{text-align:left;font:inherit;font-size:15px;line-height:1.35;color:inherit;padding:11px 13px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.7);cursor:pointer}
+.pvqopt:active{border-color:var(--c);background:color-mix(in srgb,var(--c) 12%,#fff)}
 .pvdel{margin-top:20px;font-size:13px}.pvdel summary{cursor:pointer;padding:8px 4px}.pvdr{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:6px 4px}
 
 /* 7 Dis 2026: kad tanpa link Shopee */
