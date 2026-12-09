@@ -582,7 +582,7 @@ def _prep(i, sheet, cfg, W):
             x["cut"] = 1
             x["drop"] = sorted(drop.get(os.path.splitext(x["f"])[0], ()))
             x["r"] = ranges(x.pop("sw"), x["dur"], x.pop("n0"), set(x["drop"]))
-            x["why"] = "" if x["r"] else "retake"
+            x["why"] = "" if x["r"] else "retake"      # semua unit dibuang (selalunya demo / B-roll tanpa ayat): fail asal kekal, tak ke CapCut
             x.pop("u", None)
         talk = [x for x in talk if x["r"]]
         if not talk:
@@ -684,9 +684,6 @@ def _merge_run(i, sheet, cfg, W):
     os.makedirs(raw, exist_ok=True)
     for x in S["files"]:
         a, b, c = os.path.join(folder, x["f"]), os.path.join(raw, x["f"]), os.path.join(out, x["f"])
-        if x["why"] == "retake" and os.path.exists(a) and not os.path.exists(b):
-            os.rename(a, b)                            # mod potong: semua take fail ni tak jadi = fail asal ke RAW ASAL sahaja
-            continue
         if not os.path.exists(c):
             continue                                   # dah ditukar (sambung selepas restart) atau fail tak diproses
         if not os.path.exists(b):
