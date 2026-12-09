@@ -9,7 +9,7 @@ Ollama, dan tulis hasil balik ke Sheet. Semua percuma, semua dalam Mac.
 
 Ujian tanpa Sheet:  python3 worker.py --test <link>
 """
-import gc, glob, json, logging, logging.handlers, os, platform, re, shutil
+import datetime, gc, glob, json, logging, logging.handlers, os, platform, re, shutil
 import mimetypes, subprocess, sys, tempfile, threading, time, urllib.request
 
 HOME = os.path.dirname(os.path.abspath(__file__))
@@ -906,7 +906,13 @@ def editor_autosync(sheet, files):
                 log.info("Tab Editor: %s %s/%s video siap", pth, _ed_done_n(nd), _ed_total(nd))
             continue
         if pth.startswith("editor/") and d.get("folder") and not d.get("final") and not re.search(r"siap", str(d.get("status") or ""), re.I):
-            fn = hit(str(d["folder"]).split("/")[-1], (d.get("sessionAt") or d.get("created") or 0) - 3600000)
+            t0 = d.get("sessionAt") or d.get("created") or 0
+            if isinstance(t0, str):                    # 9 Dis: sesetengah kad simpan tarikh sebagai teks "2026-12-02"
+                try:
+                    t0 = int(datetime.datetime.strptime(t0[:10], "%Y-%m-%d").timestamp() * 1000)
+                except Exception:
+                    t0 = 0
+            fn = hit(str(d["folder"]).split("/")[-1], t0 - 3600000)
             if fn:
                 d = dict(d, status="Siap", final=fn, updated=int(time.time() * 1000))
                 sheet.call("dset", path=pth, data=d); _edsync["docs"][pth] = d
