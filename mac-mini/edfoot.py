@@ -14,6 +14,11 @@ mode "add":  {vid, base, files[]} -> setiap video dipotong (maks 15 s) dan DISAM
 mode "scene": {vid, base, clip, at} atau {vid, base, file[, off]} -> gambar scene footage ASAL klip tu (p95, 7 Dis 2026), 24 gambar setiap halaman. Klip potongan (build/seg)
              dipadan ke raw melalui map.json sebelah klip: {"<laluan klip>": {"file", "a", "b"[, "sp", "blur", "multi"]}}. Tiada padanan = {"noraw": 1}.
              Scene dipilih = mode "add" + ss (saat) + len: tetingkap 15 s di sekitar saat tu disambung ke proxy.
+             (p100: editor baru guna "cat"; "scene" kekal untuk app yang belum dimuat semula.)
+mode "cat":   p100 (9 Dis 2026, Mira lulus lakaran https://claude.ai/artifact/8GLdibTxdNNVGQRgX3zYA3): gambar SEMUA footage projek dibuat sekali ke page/cat/
+             (cat.json + helaian gambar), disimpan dalam phone, jadi Tukar footage terbuka terus tanpa Mac mini. Status: edcat/<vid>.
+mode "add" + items [{k, file, ss, len}]: banyak klip sekali jalan (satu proxy, satu muat naik). Pulang got {k: id klip}. Status: edswap/<vid>.
+mode "pick":  Suruh Claude (edpick.py). Status: edpick/<vid>.
 Folder dibenarkan: dalam folder utama projek (cth 03. VLOG & RUMAH) sahaja.
 """
 import hashlib, json, os, re, shutil, subprocess, sys, tempfile, threading, time
@@ -77,19 +82,33 @@ def run(inp, sheet, cfg, W):
     if mode == "capsemak":   # 1 Dis 2026: Semak Caption (Claude Sonnet low, ~2.5k token, hanya bila Mira tekan ✦); status dalam edcap/<vid>
         import capsemak
         return capsemak.start(inp, sheet, cfg, W, vid, doc, _put)
-    _put(sheet, vid, mode=mode, status="proses", path=str(inp.get("path") or ""))
-    t = threading.Thread(target=_safe, args=({"list": _list, "hd": _hd, "scene": _scene, "brth": _brth, "bradd": _bradd}.get(mode, _add), inp, sheet, cfg, W, vid, doc), daemon=True)
+    inp["_doc"] = ({"cat": "edcat/", "pick": "edpick/"}.get(mode) or ("edswap/" if inp.get("items") else "edfoot/")) + vid   # p100: status sendiri, jalan serentak dengan kerja panel lain
+    _put(sheet, vid, _doc=inp["_doc"], mode=mode, status="proses", path=str(inp.get("path") or ""), job=inp.get("job"))
+    if mode == "pick":
+        import edpick
+        fn = edpick.run
+    else:
+        fn = {"list": _list, "hd": _hd, "scene": _scene, "brth": _brth, "bradd": _bradd, "cat": _cat}.get(mode, _add)
+    t = threading.Thread(target=_safe, args=(fn, inp, sheet, cfg, W, vid, doc), daemon=True)
     t.start()
     return {"vid": vid, "mode": mode}
 
 
+_PAGEL = {}
+
+
 def _safe(fn, inp, sheet, cfg, W, vid, doc):
     try:
-        fn(inp, sheet, cfg, W, vid, doc)
+        if fn in (_add, _hd, _brth, _bradd, _cat):   # p100: kerja yang menulis folder page video yang sama jalan satu-satu (proxy / data.json tak boleh bertindih)
+            with _PAGEL.setdefault(doc["dir"], threading.Lock()):
+                fn(inp, sheet, cfg, W, vid, sheet.call("dget", path="edpwa/" + vid).get("doc") or doc)
+        else:
+            fn(inp, sheet, cfg, W, vid, doc)
     except Exception as e:
         W.log.warning("ed_foot gagal (%s): %s", vid, e)
         try:
-            _put(sheet, vid, mode=inp.get("mode") or "list", status="error", msg=str(e)[:300], path=str(inp.get("path") or ""))
+            _put(sheet, vid, _doc=inp.get("_doc"), mode=inp.get("mode") or "list", status="error", msg=str(e)[:300], path=str(inp.get("path") or ""), job=inp.get("job"),
+                 **({"usage": e.usage} if getattr(e, "usage", None) else {}))
         except Exception:
             pass
 
@@ -295,6 +314,135 @@ def _raw_of(doc, clip, at):
     return p, at, {}
 
 
+CATC = 10   # petak sebaris dalam helaian gambar cat/
+CATN = 100  # petak sehelai
+
+
+def _cat_files(doc):
+    """Footage yang patut muncul dalam Tukar footage + peta klip -> raw. Projek dalam CLAUDE EDITS: semua footage dalam folder projek.
+    Footage dari perpustakaan (B-ROLL LIBRARY): folder yang dipakai video ni sahaja."""
+    src, clips = _src_root(doc), {}
+    for d, dirs, fs in os.walk(doc["dir"]):
+        dirs[:] = [x for x in dirs if re.fullmatch(r"p\d+", x)]
+        if "data.json" in fs:
+            try:
+                data = json.load(open(os.path.join(d, "data.json")))
+            except ValueError:
+                continue
+            for c in (data.get("clips") or []) + (data.get("bin") or []):
+                if c.get("file"):
+                    clips[str(c["file"])] = 1
+    raw, dd = {}, {}
+    for f in clips:
+        h0 = _raw_of(doc, f, 0.0)
+        if h0 and _token(doc, h0[0]) and os.path.isabs(f) and os.path.realpath(f) == h0[0]:   # dah raw (footage yang ditukar sebelum ni): editor padan sendiri ikut laluan, dan peta tak berubah setiap kali tukar
+            dd.setdefault(os.path.dirname(h0[0]), 0)
+        elif h0 and _token(doc, h0[0]):
+            raw[f] = (h0[0], h0[1], float(h0[2].get("sp") or 1), 1 if h0[2].get("blur") else 0, 1 if h0[2].get("multi") else 0)
+            dd[os.path.dirname(h0[0])] = dd.get(os.path.dirname(h0[0]), 0) + 1
+    out = []
+    if src and _inside(ROOT, src):
+        skip = re.compile(r"^(videos|build|editor|page|renders?|draft|tmp|vo|final|tapis|sb|sheets|anim|gambar)$|-(edit|build|draft)$|^kabur", re.I)
+        for d, dirs, fs in os.walk(src):
+            dirs[:] = sorted(x for x in dirs if not x.startswith(".") and not skip.search(x))
+            out += [os.path.join(d, f) for f in sorted(fs, key=str.lower) if f.lower().endswith(EXT) and not f.startswith(".")]
+    for d in sorted(dd, key=lambda x: -dd[x]):
+        out += [os.path.join(d, f) for f in sorted(os.listdir(d), key=str.lower) if f.lower().endswith(EXT) and not f.startswith(".")]
+    seen, files = set(), []
+    for p in out:
+        r = os.path.realpath(p)
+        if r not in seen and _token(doc, r):
+            seen.add(r)
+            files.append(r)
+    return files[:220], raw
+
+
+def _cat_step(d):
+    return 1 if d <= 8 else 2 if d <= 60 else 4 if d <= 150 else 8 if d <= 400 else 15
+
+
+def _cat(inp, sheet, cfg, W, vid, doc):
+    sys.path.insert(0, TPL)
+    import make_page as M
+    from concurrent.futures import ThreadPoolExecutor
+    put = lambda **kw: _put(sheet, vid, _doc=inp.get("_doc") or "edcat/" + vid, mode="cat", job=inp.get("job"), **kw)
+    files, raw = _cat_files(doc)
+    if not files:
+        raise RuntimeError("Footage projek ni tiada dalam Mac mini (mungkin dah dipindah ke hard disk PERTAMA)")
+    cd = os.path.join(doc["dir"], "cat")
+    sig = hashlib.sha1(json.dumps([3, [(p, os.path.getsize(p), int(os.path.getmtime(p))) for p in files], sorted((k, v[0], v[1]) for k, v in raw.items())]).encode()).hexdigest()[:10]
+    try:
+        old = json.load(open(os.path.join(cd, "cat.json")))
+    except Exception:
+        old = {}
+    up = lambda: subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "edpwa.py"), doc["dir"]] + (["--project", doc["project"]] if doc.get("project") else []),
+                                capture_output=True, text=True, timeout=3600)
+    if old.get("sig") == sig and all(os.path.isfile(os.path.join(cd, x)) for x in old.get("sh", []) + [old.get("cov", "-")]):
+        if "cat/cat.json" not in (doc.get("files") or {}) and not inp.get("local"):
+            r = up()
+            if r.returncode:
+                raise RuntimeError("upload: " + (r.stderr or r.stdout)[-200:])
+        return put(status="sedia", sig=sig, same=1)
+    full = "/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg"
+    ffmpeg = full if os.path.exists(full) else (W.find_tool("ffmpeg") or "ffmpeg")
+    with ThreadPoolExecutor(max_workers=4) as ex:
+        durs = list(ex.map(lambda p: _dur(W, p), files))
+    vids, jobs = [], []
+    for p, d in zip(files, durs):
+        if d < 0.4:
+            continue
+        st = _cat_step(d)
+        n = max(1, int(-(-(d - 0.2) // st)))
+        tm = M.TM if M.is_hlg(Path(p)) else ""
+        vids.append({"f": _token(doc, p), "abs": p, "n": os.path.splitext(os.path.basename(p))[0][-18:], "d": round(d, 2), "i": len(jobs), "st": st, "k": n})
+        jobs += [(p, min(i * st + 0.1, d - 0.1), tm) for i in range(n)]
+        if len(jobs) > 2400:
+            break
+    tmp = tempfile.mkdtemp(prefix="edcat-")
+    try:
+        def one(a):
+            k, (p, t, tm) = a
+            dst = os.path.join(tmp, "t%05d.jpg" % k)
+            subprocess.run([ffmpeg, "-v", "error", "-y", "-ss", f"{t:.2f}", "-i", p, "-frames:v", "1", "-vf",
+                            f"scale=135:240:force_original_aspect_ratio=increase,crop=135:240,{tm}setsar=1,format=yuvj420p", "-q:v", "4", dst], timeout=120)
+            if not os.path.exists(dst):
+                subprocess.run([ffmpeg, "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=gray:s=135x240", "-frames:v", "1", dst], timeout=60)
+        last = time.time()
+        with ThreadPoolExecutor(max_workers=5) as ex:
+            for k, _ in enumerate(ex.map(one, enumerate(jobs)), 1):
+                if time.time() - last > 4:
+                    last = time.time()
+                    put(status="proses", pct=int(75 * k / len(jobs)))
+
+        def tile(idx, name, w, h):
+            ld = tempfile.mkdtemp(dir=tmp)
+            for j, i in enumerate(idx, 1):
+                os.symlink(os.path.join(tmp, "t%05d.jpg" % i), os.path.join(ld, "%04d.jpg" % j))
+            subprocess.run([ffmpeg, "-v", "error", "-y", "-framerate", "1", "-i", os.path.join(ld, "%04d.jpg"), "-vf", f"scale={w}:{h},tile={CATC}x{-(-len(idx) // CATC)}",
+                            "-frames:v", "1", "-q:v", "5", os.path.join(tmp, name)], timeout=300, check=True)
+            return name
+        sh = [tile(range(a, min(len(jobs), a + CATN)), f"{sig}-{a // CATN}.jpg", 135, 240) for a in range(0, len(jobs), CATN)]
+        cov = tile([v["i"] + v["k"] // 2 for v in vids], f"{sig}-c.jpg", 90, 160)
+        ix = {v["abs"]: j for j, v in enumerate(vids)}
+        data = {"v": 1, "sig": sig, "cols": CATC, "per": CATN, "n": len(jobs), "sh": sh, "cov": cov, "vids": vids,
+                "raw": {f: [ix[r[0]], round(r[1], 3), r[2], r[3], r[4]] for f, r in raw.items() if r[0] in ix}}
+        os.makedirs(cd, exist_ok=True)
+        for x in sh + [cov]:
+            shutil.move(os.path.join(tmp, x), os.path.join(cd, x))
+        json.dump(data, open(os.path.join(cd, "cat.json"), "w"), ensure_ascii=False, separators=(",", ":"))
+        for x in os.listdir(cd):   # helaian versi lama
+            if x != "cat.json" and x not in sh + [cov]:
+                os.remove(os.path.join(cd, x))
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    put(status="proses", pct=80)
+    if not inp.get("local"):
+        r = up()
+        if r.returncode:
+            raise RuntimeError("upload: " + (r.stderr or r.stdout)[-200:])
+    put(status="sedia", sig=sig, n=len(vids))
+
+
 def _scene(inp, sheet, cfg, W, vid, doc):
     sys.path.insert(0, TPL)
     import make_page as M
@@ -393,17 +541,23 @@ def _add(inp, sheet, cfg, W, vid, doc):
     pdir = os.path.join(doc["dir"], base) if base else doc["dir"]
     if not _inside(doc["dir"], pdir) or not os.path.isfile(os.path.join(pdir, "data.json")):
         raise RuntimeError("data.json bahagian ni tak dijumpai")
-    files = [str(f) for f in (inp.get("files") or [])][:12]
+    items = [x for x in (inp.get("items") or []) if x.get("file")][:12]   # p100: {k, file, ss, len}
+    files = [str(x["file"]) for x in items] or [str(f) for f in (inp.get("files") or [])][:12]
+    put = lambda **kw: _put(sheet, vid, _doc=inp.get("_doc"), mode="add", job=inp.get("job"), **kw)
+    got = {}
     srcs = []
     for f in files:
         root, relf, _pre = _roots(doc, f)   # "@src/..." = folder footage projek (30 Nov)
         p = os.path.join(root, relf)
         if not _inside(root, p) or not os.path.isfile(p):
+            if items:   # p100: satu fail hilang tak gagalkan klip lain; klip tu tiada dalam got
+                srcs.append("")
+                continue
             raise RuntimeError("Fail tak dijumpai: " + f)
         srcs.append(os.path.realpath(p))
-    _put(sheet, vid, mode="add", status="proses", pct=5)
-    if not srcs:
-        raise RuntimeError("Tiada video dipilih")
+    put(status="proses", pct=5)
+    if not any(srcs):
+        raise RuntimeError("Footage tak dijumpai dalam Mac mini" if items else "Tiada video dipilih")
     full = "/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg"   # ada zscale untuk tonemap video HDR iPhone (sama dengan make_page)
     ffmpeg = full if os.path.exists(full) else (W.find_tool("ffmpeg") or "ffmpeg")
     proxy = os.path.join(pdir, "proxy.mp4")
@@ -417,11 +571,14 @@ def _add(inp, sheet, cfg, W, vid, doc):
         fc.append(f"[0:a]aresample=48000,apad,atrim=duration={t0:.3f},asetpts=PTS-STARTPTS[a0]")
         new, t = [], t0
         for i, p in enumerate(srcs, 1):
+            if not p:
+                continue
             dur, a = M.duration(Path(p)), 0.0
-            ln = max(0.3, min(60.0, float(inp.get("len") or 6.0)))
-            if inp.get("ss") is not None:   # p95: scene dipilih = tetingkap di sekitar saat tu (bukan 15 s pertama)
+            it = items[i - 1] if items else inp
+            ln, ss = max(0.3, min(60.0, float(it.get("len") or 6.0))), it.get("ss")
+            if ss is not None:   # p95: scene dipilih = tetingkap di sekitar saat tu (bukan 15 s pertama)
                 want = max(MAXSEG, ln + 4)
-                a = round(max(0.0, min(float(inp["ss"]) - 4, dur - want)), 3)
+                a = round(max(0.0, min(float(ss) - 4, dur - want)), 3)
                 d = min(want, dur - a)
             else:
                 d = min(MAXSEG, dur)
@@ -440,8 +597,10 @@ def _add(inp, sheet, cfg, W, vid, doc):
             n0 = len([c for c in data.get("bin", []) if str(c.get("id", "")).startswith("f")])
             new.append({"id": f"f{n0 + len(new) + 1}t{int(time.time()) % 100000}", "name": f"{folder[:12]} · {stem[-12:]}", "file": p, "srcMin": a, "srcMax": round(a + d, 3),
                         "pStart": round(t, 3), "in": 0, "out": round(min(d, 6.0), 3), "muted": False})
-            if inp.get("ss") is not None:
-                i0 = round(max(a, min(float(inp["ss"]), a + d - ln)), 3)
+            if items:
+                got[str(it.get("k"))] = new[-1]["id"]
+            if ss is not None:
+                i0 = round(max(a, min(float(ss), a + d - ln)), 3)
                 new[-1].update({"name": stem[-12:], "in": i0, "out": round(min(a + d, i0 + ln), 3)})
             t += d
         if not new:
@@ -451,11 +610,11 @@ def _add(inp, sheet, cfg, W, vid, doc):
         outp = os.path.join(tmp, "proxy.mp4")
         args += ["-filter_complex", ";".join(fc), "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-preset", "veryfast", "-profile:v", "baseline", "-crf", "30",
                  "-g", "12", "-c:a", "aac", "-b:a", "48k", "-ac", "1", "-movflags", "+faststart", outp]
-        _put(sheet, vid, mode="add", status="proses", pct=15)
+        put(status="proses", pct=15)
         r = subprocess.run(args, capture_output=True, text=True, timeout=3600)
         if r.returncode != 0 or not os.path.isfile(outp):
             raise RuntimeError("proxy: " + (r.stderr or "")[-200:])
-        _put(sheet, vid, mode="add", status="proses", pct=65)
+        put(status="proses", pct=65)
         strip_n = int(M.duration(Path(outp))) + 1
         strip = os.path.join(tmp, "strip.jpg")
         subprocess.run([ffmpeg, "-v", "error", "-y", "-i", outp, "-vf", f"fps=4,scale=48:85,tile=40x{-(-strip_n * 4 // 40)}", "-frames:v", "1", "-q:v", "6", strip], check=True, timeout=600)
@@ -465,8 +624,8 @@ def _add(inp, sheet, cfg, W, vid, doc):
         data["bin"] = (data.get("bin") or []) + new
         data["stripN"] = strip_n; data["stripFps"] = 4; data["stripCols"] = 40   # 25 Nov: jalur gambar 4 sesaat dalam grid, sama dengan make_page.py
         json.dump(data, open(os.path.join(pdir, "data.json"), "w"), ensure_ascii=False)
-        _put(sheet, vid, mode="add", status="proses", pct=80)
-        r = subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "edpwa.py"), doc["dir"]] + (["--project", doc["project"]] if doc.get("project") else []),
+        put(status="proses", pct=80)
+        r = subprocess.CompletedProcess([], 0) if inp.get("local") else subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "edpwa.py"), doc["dir"]] + (["--project", doc["project"]] if doc.get("project") else []),
                            capture_output=True, text=True, timeout=3600)
         if r.returncode != 0:
             raise RuntimeError("upload: " + (r.stderr or r.stdout)[-200:])
@@ -474,7 +633,7 @@ def _add(inp, sheet, cfg, W, vid, doc):
         shutil.rmtree(tmp, ignore_errors=True)
     if inp.get("ss") is not None:   # p95: gambar scene dah tak perlu
         _foot_trash(sheet, _foot_clear(dict(doc, files=dict(doc.get("files") or {}))))
-    _put(sheet, vid, mode="add", status="sedia", added=[c["name"] for c in new], ids=[c["id"] for c in new])
+    put(status="sedia", added=[c["name"] for c in new], ids=[c["id"] for c in new], got=got)
 
 
 # ---- B-roll dalam editor (30 Nov 2026, Mira lulus lakaran https://claude.ai/artifact/Ks5QSYNj9zpyawGEW6k9pL) ----

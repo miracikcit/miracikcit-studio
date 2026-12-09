@@ -270,7 +270,18 @@
   window.ED_FOOT = {
     job: input => studioCall('job_add', { type: 'ed_foot', input }),
     poll: async since => { const j = await studioCall('pull', { since: since - 1 }); return ((j.docs || []).find(x => x.p === 'edfoot/' + VID) || {}).d || null; },
-    refresh: async since => { const j = await studioCall('pull', { since: (since || Date.now()) - 1 }); const d = ((j.docs || []).find(x => x.p === 'edpwa/' + VID) || {}).d; const man = d && d.files ? d : await manifest(); window.ED_MAN = man; await toSW(LOCAL ? await manifest() : man); }
+    refresh: async since => { const j = await studioCall('pull', { since: (since || Date.now()) - 1 }); const d = ((j.docs || []).find(x => x.p === 'edpwa/' + VID) || {}).d; const man = d && d.files ? d : await manifest(); window.ED_MAN = man; await toSW(LOCAL ? await manifest() : man); },
+    /* p100 (9 Dis): status kerja dalam doc sendiri (edcat / edswap / edpick), dan muat turun fail baru ke phone sebelum video ditukar (tanpa muat semula editor) */
+    pollDoc: async (path, since) => { const j = await studioCall('pull', { since: since - 1 }); return ((j.docs || []).find(x => x.p === path) || {}).d || null; },
+    warm: async (names, onp) => {
+      if (LOCAL || !window.ED_MAN || !window.ED_MAN.files) return;
+      const sw = navigator.serviceWorker.controller; if (!sw) return;
+      let code = ''; try { code = JSON.parse(localStorage.getItem('mstudio:code') || '""'); } catch (e) {}
+      const api = new URL(STUDIO_CONFIG.api, location.href).href;
+      const ask = (m, ms) => new Promise(res => { const ch = new MessageChannel(), t = setTimeout(() => res(null), ms); ch.port1.onmessage = e => { clearTimeout(t); res(e.data); }; sw.postMessage(m, [ch.port2]); });
+      const tk = setInterval(async () => { const s = await ask({ t: 'edstat', vid: VID, names }, 4000); if (!s || !s.files || !onp) return; let a = 0, b = 0; Object.values(s.files).forEach(f => { a += f.have || 0; b += f.size || 0; }); if (b) onp(Math.min(100, Math.round(100 * a / b))); }, 800);
+      try { await ask({ t: 'edwarm', vid: VID, files: window.ED_MAN.files, code, api, names }, 600000); } finally { clearInterval(tk); }
+    }
   };
   /* 26 Nov 2026: cutout (tukar latar + "Belakang saya"). Mac mini job ed_cut, status doc edcut/<id>; gambar latar dalam editor/bg/ */
   window.ED_CUT = {
