@@ -1,0 +1,197 @@
+<!doctype html><html lang="ms"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Panduan Shoot Hotel</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, travel
+   IDEA a director's shot list for a holiday: each shot a card you tick on location
+   PICTURE the reference video laid out as a film strip, babak coloured at true time scale
+   COLOUR white ground, deep paddy ink, paddy green leads, pool blue supports, sunset coral accent
+   TYPE Archivo 800 display + Inter
+   LAYOUT title + tick counter on one row, strip full width beneath; phone: title, counter, strip, then cards one column */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1714);--ink:light-dark(#11241b,#e8f1ec);--soft:light-dark(#4d5f56,#a9bbb2);--line:light-dark(#dfe7e2,#22332c);--card:light-dark(#f4f8f5,#13211c);--green:light-dark(#2f7d32,#6cc46f);--blue:light-dark(#1597c4,#4cc3ea);--coral:light-dark(#ff5a3c,#ff7a60);--sun:#f2a33a;--night:#2a3d8f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.in{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;letter-spacing:-.02em;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,50px);font-weight:800}
+h2{font-size:clamp(24px,3vw,32px);font-weight:800;margin-bottom:6px}
+h3{font-size:18px;font-weight:700}
+p{margin:0}
+.lead{color:var(--soft);max-width:62ch;margin-top:10px}
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:end}
+.count{text-align:right}
+.count b{font:800 clamp(36px,5vw,52px)/1 Archivo,sans-serif;color:var(--green)}
+.count span{display:block;color:var(--soft);font-size:14px}
+button{font:600 14px Inter,sans-serif;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:10px 16px;min-height:44px;cursor:pointer}
+button:hover{border-color:var(--green)}
+.strip{display:flex;gap:4px;overflow-x:auto;scroll-snap-type:x mandatory;margin-top:22px;padding-bottom:6px}
+.strip figure{margin:0;flex:0 0 74px;scroll-snap-align:start;position:relative}
+.strip img{width:74px;height:114px;object-fit:cover;border-radius:6px;display:block;border-bottom:4px solid var(--c)}
+.strip figcaption{font-size:13px;color:var(--soft);font-variant-numeric:tabular-nums}
+.bar{display:flex;margin-top:12px;border-radius:8px;overflow:hidden;height:42px}
+.bar div{background:var(--c);color:#fff;font-size:13px;font-weight:600;padding:4px 6px;line-height:1.15;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.bar small{display:block;font-weight:400;opacity:.9}
+.txt{position:relative;height:30px;margin-top:6px}
+.txt div{position:absolute;top:0;height:26px;border:1.5px dashed var(--ink);border-radius:6px;font-size:13px;padding:3px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.axis{display:flex;justify-content:space-between;color:var(--soft);font-size:13px;margin-top:4px}
+.note{color:var(--soft);font-size:14px;margin-top:10px}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px 28px;margin-top:18px}
+.rules div{border-top:2px solid var(--green);padding-top:10px}
+.rules b{display:block;margin-bottom:2px}
+.day{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px;margin-top:18px}
+.day div{background:var(--card);border-radius:12px;padding:14px 16px;border-left:6px solid var(--c)}
+.day b{display:block;font-family:Archivo,sans-serif;font-size:17px}
+.day em{font-style:normal;color:var(--soft);font-size:14px;display:block;margin-bottom:6px}
+.day p{font-size:14px}
+.nav{display:flex;gap:8px;overflow-x:auto;padding-block:10px;position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);z-index:2;border-bottom:1px solid var(--line)}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:3}
+.nav a{flex:0 0 auto;text-decoration:none;color:var(--ink);font-size:14px;font-weight:600;padding:8px 14px;border-radius:999px;background:var(--card);border-left:5px solid var(--c)}
+.babak{margin-top:34px;scroll-margin-top:70px}
+.babak>p{color:var(--soft);margin-top:4px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px;margin-top:14px}
+.card{display:grid;grid-template-columns:118px minmax(0,1fr);gap:14px;background:var(--card);border-radius:14px;padding:12px;border:2px solid transparent}
+.card.done{border-color:var(--green)}
+.card.done img{opacity:.55}
+.card img{width:118px;height:182px;object-fit:cover;border-radius:9px;display:block}
+.card .hd{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+.card input{width:24px;height:24px;accent-color:var(--green);flex:0 0 auto;margin:0;cursor:pointer}
+.ang{display:inline-block;margin:6px 0 6px;font-size:13px;font-weight:600;color:var(--c);}
+.card p{font-size:14.5px;line-height:1.45}
+.meta{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px;font-size:13px;color:var(--soft)}
+.meta span{white-space:nowrap}
+ol.edit{margin:16px 0 0;padding-left:22px;display:grid;gap:10px;max-width:72ch}
+.imp{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;margin-top:16px}
+.imp div{border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.imp b{display:block;font-family:Archivo,sans-serif;font-size:17px;margin-bottom:4px;color:var(--coral)}
+.alt{background:var(--card)}
+@media(max-width:600px){.top{grid-template-columns:1fr}.count{text-align:left}.card{grid-template-columns:96px minmax(0,1fr)}.card img{width:96px;height:150px}}
+</style>
+
+<section class="band">
+ <div class="in">
+  <div class="top">
+   <div>
+    <h1>Panduan Shoot Hotel &amp; Percutian</h1>
+    <p class="lead">35 shot dari video villa rujukan, disusun ikut babak. Bawa page ni masa bercuti, tick setiap shot yang dah dapat. Setiap kad: nama shot, sudut kamera, cara rakam.</p>
+   </div>
+   <div class="count"><b id="cnt">0/35</b><span>shot dah dapat</span><button id="reset" type="button" style="margin-top:8px">Trip baru, kosongkan</button></div>
+  </div>
+  <div class="strip" id="strip" aria-label="Semua shot dalam video rujukan ikut susunan"></div>
+  <div class="bar" id="bar"></div>
+  <div class="txt" id="txt"></div>
+  <div class="axis"><span>0 s</span><span>15 s</span><span>30 s</span><span>45 s, loop</span></div>
+  <p class="note">Video rujukan 45 s: potong setiap ±1 saat ikut beat lagu, suara asal mati, hanya dua tulisan kecil (kotak putus-putus). Gambar contoh = frame dari video rujukan.</p>
+ </div>
+</section>
+
+<section class="band alt">
+ <div class="in">
+  <h2>Cara rakam setiap shot</h2>
+  <div class="rules" id="rules"></div>
+ </div>
+</section>
+
+<section class="band">
+ <div class="in">
+  <h2>Shoot ikut waktu</h2>
+  <p class="lead" style="margin-top:4px">Cahaya paling penting. Ikut jadual ni, bukan ikut susunan video.</p>
+  <div class="day" id="day"></div>
+ </div>
+</section>
+
+<nav class="nav band" id="nav" style="padding-block:10px" aria-label="Lompat ke babak"></nav>
+<section class="band" style="padding-top:8px">
+ <div class="in" id="list"></div>
+</section>
+
+<section class="band alt">
+ <div class="in">
+  <h2>Template edit Hotel Tour</h2>
+  <p class="lead" style="margin-top:4px">Ini cara Claude susun footage jadi video (projek pertama: Awana).</p>
+  <ol class="edit">
+   <li><b>40–50 s, ±35 shot.</b> Setiap shot ±1 saat, potong tepat pada beat. Hook 2–2.5 s, shot penutup ditahan 2.5–3 s, kemudian video loop balik ke hook.</li>
+   <li><b>Susunan:</b> Hook (anak lari masuk) → Wow (6 shot terbaik dulu) → Senja → Tiba &amp; ruang → Bilik → Detail &amp; makan → Malam.</li>
+   <li><b>Dua tulisan sahaja,</b> kecil, putih, tengah atas. Tajuk dari 0 s sampai ±13 s. Senarai ✅ masa babak bilik (±7 s), contoh "2 bilik tidur ✅ 2 outdoor bathtub ✅".</li>
+   <li><b>Suara asal mati.</b> Draf tanpa lagu; Mira tambah lagu trending masa post.</li>
+   <li><b>Warna Hidup</b> (luar, siang, cerah). Watermark MIRACIKCIT. Tiada end card.</li>
+   <li><b>Caption</b> = ayat kedua yang sambung tajuk, contoh "Rasa macam kat Bali, tapi sebenarnya kat Malaysia".</li>
+  </ol>
+ </div>
+</section>
+
+<section class="band">
+ <div class="in">
+  <h2>Penambahbaikan dari Claude</h2>
+  <div class="imp" id="imp"></div>
+ </div>
+</section>
+
+<script>
+{
+const B={hook:['Hook','var(--coral)'],wow:['Wow','var(--blue)'],senja:['Senja','var(--sun)'],tiba:['Tiba & ruang','var(--green)'],bilik:['Bilik','#8a5a3c'],makan:['Detail & makan','#7a6a2a'],malam:['Malam','var(--night)']};
+const BP={hook:'Saat pertama tentukan orang berhenti scroll. Gerak + orang + tempat dalam satu shot.',wow:'Enam shot paling cantik terus selepas hook. Jangan simpan yang terbaik untuk hujung.',senja:'Tiga shot tetap waktu matahari terbenam. Langit buat kerja.',tiba:'Rasa macam baru sampai: pintu, laluan, ruang, anak main.',bilik:'Tulisan kedua (senarai ✅) keluar di sini. Bilik dirakam sebelum beg dibuka.',makan:'Detail kecil + ruang makan. Lapisan depan beri rasa mahal.',malam:'Lampu menyala. Shot terakhir ditahan lama, video loop.'};
+// [img, babak, nama, sudut, cara, saat rakam, masa rujukan, waktu]
+const S=[
+['01','hook','Lari Masuk','Ikut dari belakang, paras pinggang','Anak berdiri 5 langkah depan kau, menghadap bangunan atau kolam. Kira 3, anak lari, kau jalan ikut perlahan. Phone rendah, 0.5x, jangan dongak. Ambil 3 kali.',6,'0:01','Tiba'],
+['02','wow','Dek Lebar','Bucu dek, paras dada, 0.5x','Berdiri di bucu supaya bumbung atau payung jadi bingkai atas, pemandangan di tengah. Pan perlahan satu arah.',5,'0:03','Tiba'],
+['35','wow','Terjun Kolam','Belakang anak, rendah dekat lantai','Kolam dan pemandangan dalam frame. Mula rakam sebelum anak lari, biar dia terjun sendiri.',6,'0:04','Petang'],
+['04','wow','Bilik Pandang Luar','Pintu bilik, paras dada, 0.5x','Shot pertama masa masuk bilik. Langsir buka penuh, lampu tepi ON, katil kemas. Tolak phone ke depan perlahan.',5,'0:06','Tiba'],
+['05','wow','Ciri Unik','Paras mata, lebar','Benda yang hotel lain tak ada: bathtub luar, kolam peribadi, view kabus. Pemandangan masuk di belakang.',5,'0:07','Tiba'],
+['06','wow','Dongak Bangunan','Phone hampir lantai, dongak','Dongak ke bumbung atau menara, jalan ke depan perlahan. Paling cantik bila langit biru.',5,'0:08','Tiba'],
+['07','wow','Anak Dalam Kolam','Tepi kolam, tinggi, serong','Anak berenang ke arah kamera, pemandangan di belakang dia.',5,'0:09','Petang'],
+['08','wow','Bangunan + Kolam','Lebar, rendah','Bumbung di atas, kolam dan anak kecil di bawah. Satu frame tunjuk dua benda.',5,'0:10','Petang'],
+['09','senja','Kerusi Senja','Belakang kerusi, paras duduk','Kerusi kosong menghadap matahari terbenam. Phone tetap, jangan gerak.',8,'0:11','Senja'],
+['10','senja','Pantulan Kolam','Rendah, sejengkal dari air','Langit merah memantul dalam kolam. Tetap.',8,'0:12','Senja'],
+['11','senja','Langit Penuh','Lurus ke langit, 1x','Langit paling merah, sikit gunung atau bumbung di bawah. Tekan lama pada langit untuk kunci cahaya.',8,'0:13','Senja'],
+['12','tiba','Pintu Masuk','Depan, tepat di tengah','Grid ON, pintu di tengah frame, tolak ke depan perlahan.',5,'0:14','Tiba'],
+['13','tiba','Laluan Masuk','Rendah, serong ke tangga','Tangga atau laluan dengan hiasan di tepi. Gerak naik ikut tangga.',5,'0:15','Tiba'],
+['14','tiba','Anak Santai','Sisi, paras duduk','Anak baring atau duduk atas sofa besar buat hal sendiri. Jangan suruh pandang kamera.',6,'0:16','Petang'],
+['15','tiba','Ruang Tamu Lebar','Bucu ruang, 0.5x','Gelongsor ke tepi perlahan, bumbung masuk frame.',6,'0:17','Tiba'],
+['16','tiba','Kolam Lebar','Bucu kolam, serong','Kolam memanjang ke pemandangan, kosong atau seorang sahaja.',5,'0:19','Pagi'],
+['17','tiba','Terapung','Dari atas, tepi kolam','Anak terapung atau berenang perlahan, air biru penuh frame.',5,'0:20','Petang'],
+['18','tiba','Bingkai Pokok','Daun atau ranting depan lensa','Rakam melalui pokok supaya ada lapisan depan. Gelongsor ke tepi sikit.',5,'0:21','Pagi'],
+['19','tiba','Baring Baca','Sisi, paras kerusi','Anak baring atas kerusi panjang, baca atau main. Gaya hidup, bukan posing.',6,'0:22','Petang'],
+['20','tiba','Lari Ke Dalam','Belakang, kemudian dongak','Anak lari masuk ruang atau bangunan, kamera ikut kemudian dongak ke struktur.',6,'0:23','Tiba'],
+['21','bilik','Lorong Simetri','Tengah lorong, paras dada','Berdiri tepat di tengah, jalan perlahan ke pintu bilik.',6,'0:25','Tiba'],
+['22','bilik','Katil Dekat','Rendah, sisi katil','Bantal dan kepala katil dekat, gelongsor ke tepi.',5,'0:26','Tiba'],
+['23','bilik','Bilik Air Cantik','Depan sinki, paras mata','Lampu ON, kaunter kosong (alih barang mandi kita dulu).',5,'0:28','Tiba'],
+['24','bilik','Katil Simetri','Kaki katil, tengah','Katil dari depan, kepala katil tepat di tengah.',5,'0:30','Tiba'],
+['25','bilik','Bingkai Dalam Bingkai','Dari dalam bilik ke luar','Pintu kaca atau tingkap jadi bingkai, anak buat sesuatu di luar.',6,'0:31','Petang'],
+['26','bilik','Isi Bathtub','Dekat, atas paip','Air dan buih mengalir. Dekat dan perlahan.',6,'0:33','Malam'],
+['27','bilik','Hiasan Dekat','Dekat, 1x','Satu hiasan unik: patung, lampu, seni dinding.',4,'0:34','Bila-bila'],
+['28','makan','Meja Makan Lebar','Hujung meja, rendah','Meja tersusun dengan pemandangan di belakang. Tolak perlahan sepanjang meja.',6,'0:35','Pagi'],
+['29','makan','Set Meja Dekat','Rendah, serong 45°','Pinggan atau makanan dekat, pemandangan kabur di belakang.',5,'0:37','Pagi'],
+['30','makan','Objek Di Depan','Objek besar dekat lensa','Pasu atau pokok di depan, ruang di belakang. Gelongsor ke tepi untuk rasa 3D.',5,'0:38','Bila-bila'],
+['37','makan','Kerusi + Pemandangan','Belakang kerusi','Dua kerusi kosong menghadap pemandangan siang.',5,'0:39','Pagi'],
+['31','makan','Mira Dalam Frame','Jauh, lebar (suami rakam)','Kau duduk kecil dalam ruang besar, tunjuk skala tempat. Tudung dan lengan panjang.',5,'0:40','Petang'],
+['32','makan','Cahaya Petang','Dinding kena cahaya','Dinding atau bunga kena matahari petang, pemandangan di belakang.',5,'0:41','Petang'],
+['33','malam','Blue Hour','Lebar, dongak sikit','15–20 minit selepas matahari terbenam: langit biru gelap, lampu bangunan menyala.',8,'0:42','Malam'],
+['34','malam','Kolam Malam (penutup)','Hujung kolam, tetap','Lampu kolam ON, phone tetap tanpa gerak. Ini shot terakhir video.',10,'0:43','Malam']];
+// babak timing in the reference (seconds)
+const T=[['hook',0,2.4],['wow',2.4,10.3],['senja',10.3,13.3],['tiba',13.3,24.3],['bilik',24.3,34.3],['makan',34.3,41.3],['malam',41.3,45]];
+const RULES=[['5–8 saat setiap shot','Tahan diam 2 saat sebelum gerak dan 2 saat selepas berhenti.'],['Gerak satu arah, perlahan','Tolak ke depan, gelongsor ke tepi atau dongak. Jangan pusing-pusing.'],['0.5x untuk ruang, 1x untuk detail','Lap lensa dulu. Wide bagi rasa luas macam rujukan.'],['Grid ON, garis lurus','Ufuk dan tiang bangunan lurus. Pintu dan katil tepat di tengah.'],['Menegak 9:16, 4K 30fps','Settings › Camera › Record Video.'],['Rakam bilik masa sampai','Sebelum beg dibuka dan sebelum bersepah.'],['Anak pakai baju terang','Merah, pink, kuning timbul atas hijau dan biru. Dalam rujukan dua budak baju merah dan pink ada dalam 9 shot.'],['Kau dalam frame','Tudung dan lengan panjang. Suami rakam dari jauh supaya tempat nampak besar.']];
+const DAY=[['Sampai, check in','Sebelum buka beg','Lari Masuk, Pintu, Laluan, Dongak Bangunan, Lorong, Bilik Pandang Luar, Katil, Bilik Air, Ruang Tamu, Ciri Unik','var(--green)'],['Petang','3–6 ptg','Terjun, Anak Dalam Kolam, Terapung, Anak Santai, Baring Baca, Mira Dalam Frame, Cahaya Petang','var(--blue)'],['Senja','Alarm 6:45 ptg','Kerusi Senja, Pantulan Kolam, Langit Penuh','var(--sun)'],['Malam','±7:20 mlm','Blue Hour, Kolam Malam, Isi Bathtub','var(--night)'],['Pagi','7–9 pagi','Kolam Lebar kosong, Bingkai Pokok, Meja Makan, Set Meja, Kerusi + Pemandangan, kabus','#8a5a3c']];
+const IMP=[['Letak poll IG','Rujukan dapat 1,810 undi dari satu poll. Contoh: "Nak pergi? 😍 Nak / Simpan dulu". Poll buat orang berhenti dan tekan.'],['Collab dengan hotel','Rujukan dipost sebagai collab dengan akaun villa, jadi keluar juga kepada follower hotel. Tag hotel dan hantar jemputan collab.'],['Jawab "kat mana ni?" awal','Nama tempat, harga semalam dan lokasi dalam caption atau komen pertama. Itu soalan paling banyak untuk video macam ni.'],['Satu trip, dua video','Hotel Tour (lagu, tanpa VO) + video VO atau bajet cara biasa. Footage sama, pembukaan dan penutup lain.'],['Awana kurang 4 shot','Footage Awana tiada senja kuat, dongak bangunan, bilik simetri dan anak lari ke kamera. Draf guna yang ada; trip depan ikut senarai ni.'],['3 take hook = Trial Reels','Rakam Lari Masuk 3 kali. Take lain jadi hook baru untuk Trial Reels tanpa shoot semula.']];
+const KEY='shoothotel-v1';let done={};try{done=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){done={}}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cnt=()=>{document.getElementById('cnt').textContent=Object.values(done).filter(Boolean).length+'/'+S.length};
+document.getElementById('strip').innerHTML=S.map(s=>`<figure style="--c:${B[s[1]][1]}"><img src="ex/${s[0]}.jpg" alt="${esc(s[2])}" loading="lazy"><figcaption>${s[6]}</figcaption></figure>`).join('');
+document.getElementById('bar').innerHTML=T.map(([k,a,b])=>`<div style="--c:${B[k][1]};width:${(b-a)/45*100}%" title="${esc(B[k][0])}">${esc(B[k][0])}<small>${Math.round(b-a)} s</small></div>`).join('');
+document.getElementById('txt').innerHTML=`<div style="left:0;width:${13.3/45*100}%">Tajuk: "Tak sangka kat Malaysia ada villa macam ni 😍"</div><div style="left:${24.3/45*100}%;width:${7/45*100}%">✅ senarai</div>`;
+document.getElementById('rules').innerHTML=RULES.map(r=>`<div><b>${r[0]}</b>${r[1]}</div>`).join('');
+document.getElementById('day').innerHTML=DAY.map(d=>`<div style="--c:${d[3]}"><b>${d[0]}</b><em>${d[1]}</em><p>${d[2]}</p></div>`).join('');
+document.getElementById('imp').innerHTML=IMP.map(d=>`<div><b>${d[0]}</b>${d[1]}</div>`).join('');
+document.getElementById('nav').innerHTML=Object.entries(B).map(([k,v])=>`<a href="#${k}" style="--c:${v[1]}">${v[0]}</a>`).join('');
+let n=0;
+document.getElementById('list').innerHTML=Object.entries(B).map(([k,v])=>{const items=S.filter(s=>s[1]===k);return `<div class="babak" id="${k}"><h2>${v[0]} <span style="color:var(--soft);font-weight:500;font-size:.6em">${items.length} shot</span></h2><p>${BP[k]}</p><div class="cards">${items.map(s=>{n++;const id='s'+s[0];return `<label class="card${done[id]?' done':''}" style="--c:${v[1]}" for="${id}"><img src="ex/${s[0]}.jpg" alt="Contoh ${esc(s[2])}" loading="lazy"><div><div class="hd"><h3>${n}. ${esc(s[2])}</h3><input type="checkbox" id="${id}" ${done[id]?'checked':''}></div><span class="ang">📐 ${esc(s[3])}</span><p>${esc(s[4])}</p><div class="meta"><span>Rakam ${s[5]} s</span><span>Waktu: ${s[7]}</span><span>Rujukan ${s[6]}</span></div></div></label>`}).join('')}</div></div>`}).join('');
+document.getElementById('list').addEventListener('change',e=>{const t=e.target;if(t.type!=='checkbox')return;done[t.id]=t.checked;t.closest('.card').classList.toggle('done',t.checked);try{localStorage.setItem(KEY,JSON.stringify(done))}catch(_){}cnt()});
+const rb=document.getElementById('reset');rb.addEventListener('click',()=>{if(rb.dataset.sure){done={};try{localStorage.removeItem(KEY)}catch(_){}document.querySelectorAll('.card input').forEach(i=>{i.checked=false;i.closest('.card').classList.remove('done')});cnt();rb.textContent='Trip baru, kosongkan';delete rb.dataset.sure}else{rb.dataset.sure=1;rb.textContent='Tekan sekali lagi untuk kosongkan'}});
+cnt();
+}
+</script>
+
+</html>

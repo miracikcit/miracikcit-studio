@@ -14,7 +14,7 @@ V['to-shoot']=()=>{if(!ui.shootTab){try{ui.shootTab=localStorage.getItem('ms:sho
   const key=it=>it.sample?it.sample.postBy:String(it.shootDate||'9');const all=byStage('toshoot').sort((a,b)=>key(a).localeCompare(key(b)));
   const jobs=all.filter(isJob),cre=all.filter(it=>!isJob(it)),ideas=byStage('ideas');
   if(ui.shootTab==='ai')return head('Video AI',`<button class="btn sm solid tab" data-act="go" data-id="aied">Buka AI EDITOR</button>`)+kindSeg('ai',jobs.length,cre.length+ideas.length,'shootTab')+aiShoot();
-  if(ui.shootTab==='creative')return head('Idea dan video creative',`<button class="btn sm solid tab" data-act="tsNew">${IC.plus}Tambah creative</button>`)+kindSeg('creative',jobs.length,cre.length+ideas.length,'shootTab')+airHome()+creList(cre,ideas);
+  if(ui.shootTab==='creative')return head('Idea dan video creative',`<button class="btn sm" data-act="gdShoot">${IC.guides}Guides</button><button class="btn sm solid tab" data-act="tsNew">${IC.plus}Tambah creative</button>`)+kindSeg('creative',jobs.length,cre.length+ideas.length,'shootTab')+airHome()+creList(cre,ideas);
   const list=jobs;
   return head('Paid job dan sample',`<button class="btn sm" data-act="go" data-id="kalendar">${IC.kalendar}Kalendar</button><button class="btn sm solid tab" data-act="smpAdd">${IC.plus}Tambah sample</button>`)+kindSeg('job',jobs.length,cre.length+ideas.length,'shootTab')+airHome()+`<div class="list alt">${list.map(it=>{
     const left=it.shootDate?Math.ceil((new Date(it.shootDate+'T00:00:00')-Date.now())/DAY):null;const col=left===null?'var(--muted)':left>7?'var(--ok)':left>=0?'var(--warn)':'var(--bad)';

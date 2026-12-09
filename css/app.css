@@ -1907,3 +1907,16 @@ div.osopt{cursor:default}.osopt[aria-pressed=true],.osopt.on{border-color:var(--
    tapi iPhone tak perlu kabur ~90 kotak setiap kali skrol. Bar atas, menu bawah, modal dan butang naik ke atas kekal kabur. */
 #main .glass,#main .chk i,#main .tpchip,#main .tptk button,#main .rps,#main .tpd,#main .tpb,#main .tpcell,#main .btn{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 #main .glass{background:color-mix(in srgb,var(--c) 9%,rgba(255,255,255,.72))}
+
+/* Shoot Guides (9 Dis 2026, guides.js) */
+.gdlist{display:grid;gap:12px}
+.gdcard{display:flex;gap:14px;align-items:stretch;text-align:left;padding:12px;border-left:5px solid var(--c);width:100%}
+.gdcard img{width:92px;height:164px;object-fit:cover;border-radius:12px;flex:none}
+.gdtx{display:flex;flex-direction:column;gap:5px;min-width:0}
+.gdtx b{font-size:18px;font-weight:600}
+.gdtag{align-self:flex-start;background:var(--c);color:#fff;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600}
+.gdtx em{font-style:normal;font-size:13px;color:var(--c);font-weight:600;margin-top:auto}
+.gdview{position:fixed;inset:0;z-index:60;background:var(--bg,#fff);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+.gdbar{display:flex;align-items:center;gap:12px;padding:8px 12px;border-bottom:1px solid rgba(0,0,0,.08)}
+.gdbar b{font-weight:600}
+.gdframe{flex:1;width:100%;border:0;background:#fff}
