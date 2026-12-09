@@ -23,7 +23,7 @@ V['to-edit']=()=>{const te=S.sync.toedit;const folders=toEditFolders();
     ${trk(r.d,r.t)}
     ${osAct(r)?'':brSteps(r,e)}
     ${edPartsList(e,r)}${ftFirst(r,e)&&osOn(r)?`<div class="btns" style="margin-top:12px">${ftBtn(r,1)}</div>`:''}${typeof osRows==='function'?osRows(r,e):''}${typeof enRows==='function'?enRows(r,e):''}
-    <div class="btns tem" style="margin-top:12px">${osAct(r)?'':ftFirst(r,e)?(osOn(r)?'':ftBtn(r,1))+edBtns(r,e,busy,off):edBtns(r,e,busy,off)+sbBtn(r)+ftBtn(r)}${r.kind==='f'?`<button class="btn icon sm" data-act="airMore" data-x="${esc(r.stage)}" data-n="${esc(r.name)}" aria-label="Tambah footage dengan AirDrop" title="Tambah footage dengan AirDrop">${IC.up}</button>`:''}<button class="btn icon sm bad" data-act="${r.kind==='f'?'fHide':r.kind==='r'?'redoDel':'delItem'}" data-id="${esc(r.kind==='r'?r.rid:r.key)}" aria-label="Buang">${IC.trash}</button></div>
+    <div class="btns tem" style="margin-top:12px">${edOneBig((osAct(r)?'':ftFirst(r,e)?(osOn(r)?'':ftBtn(r,1))+edBtns(r,e,busy,off):edBtns(r,e,busy,off)+sbBtn(r)+ftBtn(r))+(r.kind==='f'?`<button class="btn icon sm" data-act="airMore" data-x="${esc(r.stage)}" data-n="${esc(r.name)}" aria-label="Tambah footage dengan AirDrop" title="Tambah footage dengan AirDrop">${IC.up}</button>`:'')+`<button class="btn icon sm bad" data-act="${r.kind==='f'?'fHide':r.kind==='r'?'redoDel':'delItem'}" data-id="${esc(r.kind==='r'?r.rid:r.key)}" aria-label="Buang">${IC.trash}</button>`)}</div>
     ${r.kind==='f'?airRowStatus(r):''}${ftFirst(r,e)?`<p class="meta ftfirst">Langkah 1: Tapis footage dulu (buang bahagian yang tak patut masuk video). Lepas tu baru ${osOn(r)?'One Shoot':'EDIT NOW'}.</p>`:''}${edErrBox(r)}${edNote(r,e)}${edNext(r,e)}${tipRep(e)}</div>`}).join('')||`<div class="empty">${te?'Tiada video '+segL+' tunggu edit.':'Belum sync. Tekan Sync folder di Home.'}</div>`}</div>`};
 /* 9 Dis 2026 (Mira: "serabut sangat"): kad dipecah empat segmen (POV ditambah petang 9 Dis) ikut folder utama. Hard Sell = 01; Creative = 02, 03, 04, 05; AI = 06.
    (Trial / YouTube TIDAK di sini, Mira 9 Dis.) Kad tanpa folder: ada produk = Hard Sell, lain = Creative.
@@ -36,6 +36,14 @@ function edSegGet(cnt){let s=ui.edSeg;if(!s)try{s=localStorage.getItem('edSeg')}
   if(!s||(!cnt[s]&&!ui.edSegPick)){const f=ED_SEGS.find(x=>cnt[x[0]]);s=f?f[0]:s||'hs'}ui.edSeg=s;return s}
 const edSegBar=(seg,cnt)=>`<div class="seg edseg" style="margin:0 0 14px">${ED_SEGS.map(([k,l])=>`<button type="button" class="${seg===k?'on':''}" data-act="edSeg" data-x="${k}" aria-pressed="${seg===k}">${l}${cnt[k]?' · '+cnt[k]:''}</button>`).join('')}</div>`;
 A.edSeg=el=>{ui.edSeg=el.dataset.x;ui.edSegPick=1;try{localStorage.setItem('edSeg',ui.edSeg)}catch(e){}render(true);window.scrollTo(0,0)};
+/* 9 Dis (Mira lulus cadangan 4): satu butang besar sahaja = langkah seterusnya (butang solid pertama, baris sendiri);
+   butang lain jadi butang kecil ber-ikon. Tiada butang solid = semua kecil (langkah utama ada di atas, cth 1 · Tapis footage). */
+const ED_SIC=[[/tapis/i,'footage'],[/chat/i,'threads'],[/sesi|sambung|edit now|one video/i,'toedit'],[/storyboard/i,'edit']];
+function edOneBig(h){const t=document.createElement('template');t.innerHTML=h;const B=[...t.content.querySelectorAll('.btn')];
+  const p=B.find(b=>b.classList.contains('solid')&&!b.disabled);
+  B.forEach(b=>{if(b===p){b.classList.add('edbig');return}if(b.classList.contains('icon'))return;b.classList.remove('solid','tab');b.classList.add('edsm');
+    const m=ED_SIC.find(x=>x[0].test(b.textContent||''));if(m&&!b.querySelector('svg,.spin'))b.insertAdjacentHTML('afterbegin',IC[m[1]])});
+  return t.innerHTML}
 /* lompat ke kad (Projects): buka segmen kad tu dulu */
 function edSegFor(it){if(!it)return;ui.edSeg=edSegOf({stage:String(it.folder||'').split('/')[0],pid:it.productId});ui.edSegPick=1}
 /* 29 Nov (Fasa 4): aliran baru di SEBELAH EDIT NOW untuk 01. HARD SELL. "Storyboard auto" = job sb_hs (Mac mini dengar take, padan label shot list,
@@ -71,8 +79,9 @@ function edBtns(r,e,busy,off){if(r.kind==='r'&&!r.clips)return rawBackBtn(String
      sesi mati = butang "Sambung kerja" jadi utama, chat lama jadi butang kecil. Tak pasti (tiada laporan) + sesi lebih 24 jam = butang sesi baru juga ada. */
   const dead=edDead(e),old=!!(e&&isUrl(e.chat)&&!edAlive(e)&&Date.now()-(e.sessionAt||e.updated||0)>864e5);
   /* 5 Dis (Mira: "EDIT NOW tak berfungsi"): dulu butang dimatikan senyap bila Mac mini lambat lapor (>5 min), tekan = tiada apa-apa. Kini tekan = tanya dulu. */
-  const f1=ftFirst(r,e);
-  const now=`<button class="btn sm${(e&&!dead)||f1?'':' solid tab'} edgo${dead?' edgd':''}" data-act="esOpen" data-id="${esc(r.key)}" data-x="${esc(r.stage)}" data-n="${esc(r.name)}"${r.round?` data-r="${r.round}"`:''}${busy||!r.stage||esScan(r.key)?' disabled':''}>${esScan(r.key)?'<i class="spin"></i>Analysing '+Math.round(esScan(r.key).pct||0)+'%':busy?'<i class="spin"></i>'+esc(busy):e?(dead?'▶ Sambung kerja':'Buka sesi baru'):f1?'EDIT NOW':'▶ EDIT NOW'}</button>${tok(TOK.edit,'satu sesi edit Claude, ikut panjang video',TOKM.edit)}`;
+  const f1=ftFirst(r,e);   /* 9 Dis (Mira): kad 03 / 05 (ada One Shoot) = butang EDIT NOW berlabel "One Video Only"; nama EDIT NOW kekal di tempat lain */
+  const osW=!e&&typeof osOn==='function'&&osOn(r);   /* kad One Shoot: butang utama = One Shoot, One Video Only kecil */
+  const now=`<button class="btn sm${(e&&!dead)||f1||osW?'':' solid tab'} edgo${dead?' edgd':''}" data-act="esOpen" data-id="${esc(r.key)}" data-x="${esc(r.stage)}" data-n="${esc(r.name)}"${r.round?` data-r="${r.round}"`:''}${busy||!r.stage||esScan(r.key)?' disabled':''}>${esScan(r.key)?'<i class="spin"></i>Analysing '+Math.round(esScan(r.key).pct||0)+'%':busy?'<i class="spin"></i>'+esc(busy):e?(dead?'▶ Sambung kerja':'Buka sesi baru'):(f1||osW?'':'▶ ')+(typeof osOn==='function'&&osOn(r)?'One Video Only':'EDIT NOW')}</button>${tok(TOK.edit,'satu sesi edit Claude, ikut panjang video',TOKM.edit)}`;
   if(!e)return now;const st=e.status||'';const stuck=/perlu|tiada link/i.test(st);
   const chat=isUrl(e.chat)?`<a class="btn sm${dead?'':' solid tab'}" href="${esc(e.chat)}" target="_blank" rel="noopener">${IC.ext}${dead?'Chat lama':'Buka chat Claude'}</a>`:'';
   /* 1 Dis 2026 (Mira: "flow edit bersepah, tak ada butang chat, dah lulus storyboard tapi tak boleh render draf"). Satu butang utama ikut langkah:

@@ -1889,3 +1889,9 @@ div.osopt{cursor:default}.osopt[aria-pressed=true],.osopt.on{border-color:var(--
 .trn7more{display:block;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:none;padding:8px 10px;font:inherit;font-size:11.5px;color:var(--rose);cursor:pointer}
 .trsw{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px}
 .edseg{display:flex;width:100%}.edseg button{flex:1;white-space:nowrap}
+/* 9 Dis: kad Edit satu butang besar (edOneBig) */
+.btns.tem>.btn.edbig:not(.icon),.btns.tem>a.btn.edbig:not(.icon){flex:1 1 100%;order:-1;min-height:48px;font-size:12px}
+.btns.tem:has(.edbig),.btns.tem:has(.edsm){flex-wrap:wrap;row-gap:8px}
+.btns.tem>.btn.edsm:not(.icon),.btns.tem>a.btn.edsm:not(.icon){flex:0 1 auto;min-width:0;min-height:36px;font-size:9px;padding:0 12px;letter-spacing:.08em;background:rgba(255,255,255,.55)}
+.btns.tem>.btn.edsm svg{width:14px;height:14px}
+.osbox>.btns>.btn.solid.tab:only-child,.osbox>.btns>.btn.osoff:only-child{flex:1 1 100%;min-height:48px;font-size:12px}
