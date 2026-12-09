@@ -1860,3 +1860,7 @@ div.osopt{cursor:default}.osopt[aria-pressed=true],.osopt.on{border-color:var(--
 .tstwo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.tstwo>div{border-radius:14px;padding:11px 13px;font-size:14px;line-height:1.45;min-width:0}.tstwo .good{background:#DDEFE3}.tstwo .bad{background:#F8E1DD}
 .tstwo b{display:block;margin-bottom:4px}.tstwo ul,.tslist{margin:0;padding-left:18px;display:grid;gap:6px}.tslist{font-size:14px;line-height:1.5}
 @media(max-width:480px){.tsnums{grid-template-columns:repeat(2,minmax(0,1fr))}.tstwo{grid-template-columns:minmax(0,1fr)}}
+/* Enhance (9 Dis 2026, ujian): langkah + % dalam kad projek 01. HARD SELL */
+.ensteps{list-style:none;display:flex;gap:6px;margin:4px 0 0;padding:0}.ensteps li{flex:1;min-width:0;padding:5px 2px 0;border-top:3px solid var(--line);font-size:12px;color:var(--muted)}
+.ensteps li.ok{border-color:var(--ok);color:var(--ink)}.ensteps li.on{border-color:var(--c);color:var(--ink);font-weight:600}
+.enpc{display:flex;justify-content:space-between;gap:10px}.enh{margin:10px 0 0;font-weight:600;font-size:15px}.enhow{margin:6px 0 0;padding-left:18px}.enhow li{margin:3px 0}.enbox .meta{line-height:1.45}

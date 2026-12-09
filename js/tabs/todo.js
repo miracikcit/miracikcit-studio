@@ -28,6 +28,8 @@ function todoList(){const td=ymd(new Date()),L=[];
   /* 2b3. Stories (8 Dis 2026): set hari ni untuk dipost + set menunggu approve */
   try{if(typeof stToday==='function'){stToday().forEach(o=>add({k:'story',t:'21:00',title:'Post Stories · '+stTitle(o.d),sub:stKind(o.d)+' · IG + FB Story',done:!!o.done,go:'ready',ids:['st-'+o.d.id,'sttoday']}));
     stBy('semak').forEach(d=>add({k:'storyap',t:'',title:'Approve Stories · '+stTitle(d),sub:stKind(d),done:false,go:'ready',ids:['stc-'+d.id]}))}}catch(e){}
+  /* 2b4. Enhance (9 Dis 2026): Mira perlu export dalam CapCut / tutup CapCut */
+  try{if(typeof enTodo==='function')enTodo().forEach(o=>add(o))}catch(e){}
   /* 2c. Video AI (5 Dis 2026): Flow 22:00 + MuseTalk malam mesti ada kerja setiap hari */
   try{if(typeof aiTodo==='function')aiTodo().forEach(o=>add(o))}catch(e){}
   /* 3. Posting gambar (Photo Editor) hari ni */
@@ -53,7 +55,7 @@ function todoList(){const td=ymd(new Date()),L=[];
   /* susunan: posting hari ni ikut masa dulu (Mira: "publish video hari ni"), kemudian shoot / deadline (lewat dulu), yang siap di bawah */
   const ord=o=>(o.done?'2':/reel|trial|photo/.test(o.k)?'0':'1')+(o.late?'0':'1')+(o.t||'99:99');
   return L.sort((a,b)=>ord(a).localeCompare(ord(b)))}
-const TODO_IC={story:'Stories',storyap:'Stories',reel:'Reels',trial:'Trial IG',yt:'YouTube',pov:'POV',photo:'Gambar',shoot:'Shoot',proj:'Deadline',ai:'Video AI'};
+const TODO_IC={enh:'CapCut',story:'Stories',storyap:'Stories',reel:'Reels',trial:'Trial IG',yt:'YouTube',pov:'POV',photo:'Gambar',shoot:'Shoot',proj:'Deadline',ai:'Video AI'};
 function todoOpen(){if(ui.todoOpen==null){try{ui.todoOpen=localStorage.getItem('ms:todoOpen')==='1'}catch(e){ui.todoOpen=false}}return ui.todoOpen}
 /* 6 Dis 2026: salinan senarai ke sync/todo untuk widget Maskot di Mac mini (collector baca dengan studio.py get, 0 token).
    Ditulis hanya bila Sheet dah dimuat (senarai lengkap) dan isinya berubah. */

@@ -32,7 +32,7 @@ import time
 HOME = os.path.dirname(os.path.abspath(__file__))
 TPL = os.path.expanduser("~/.claude/assets")
 VENV_EDIT = os.path.expanduser("~/.claude/venv-edit/bin/python")
-SKIP_DIRS = {"editor", "sb", "page", "draft", "render", "build", "gambar", "vo", "br", "listing", "photos"}
+SKIP_DIRS = {"raw asal", "editor", "sb", "page", "draft", "render", "build", "gambar", "vo", "br", "listing", "photos"}
 VEXT = (".mov", ".mp4", ".m4v")
 FILLER = {"emm", "em", "erm", "eh", "ah", "aa", "aaa", "aah", "hmm", "hm", "um", "uh", "haa", "ha", "uhm", "mm", "mmm"}
 STOP = set("ni tu yang dan ini itu dia kau aku saya mira kita korang kat dekat dah ada je la lah pun nak ke kan tak ya so macam pakai guna "
@@ -1045,6 +1045,9 @@ def _find_item(sheet, inp, name):
 
 def job_sb_hs(inp, sheet, cfg, W):
     key, stage, name, folder, sid = _load_ctx(inp, sheet, W)
+    import enhance
+    if enhance.live(sheet, key):
+        raise RuntimeError("Enhance belum siap untuk projek ni. Tunggu, atau tekan Skip retouch dulu")
     with LOCK:
         if BUSY.get(sid):
             return {"id": sid, "busy": 1}

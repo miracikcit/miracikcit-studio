@@ -458,7 +458,7 @@ def _walk_stats(path):
     pdf = False
     newest = 0
     for root, dirs, files in os.walk(path):
-        dirs[:] = [d for d in dirs if not d.startswith(".")]
+        dirs[:] = [d for d in dirs if not d.startswith(".") and d != "RAW ASAL" and not (d == "enhance" and os.path.basename(root) == "build")]   # 9 Dis: fail asal Enhance tak dikira dua kali
         for fn in files:
             if fn.startswith("."):
                 continue
@@ -1778,6 +1778,9 @@ def run_edit_now(inp, sheet, cfg):
     if not cli:
         raise RuntimeError("Claude Code tak dijumpai dalam Mac mini.")
     key = os.path.basename(main) + "/" + name
+    import enhance
+    if enhance.live(sheet, key):
+        raise RuntimeError("Enhance belum siap untuk projek ni. Tunggu, atau tekan Skip retouch dulu")
     ed_id = "ed-f-" + re.sub(r"[^a-z0-9]+", "", key.lower())[:40]
     # 2026-11-25 (Mira): START EDIT dari Published = VIDEO BARU dari footage sama. Setiap pusingan ada tracker sendiri.
     try:
@@ -1827,7 +1830,7 @@ def run_edit_now(inp, sheet, cfg):
                   + (" Terus draf (tiada storyboard): draf masuk Editor PWA dalam Studio, tunggu Mira lulus, final ke 00. SIAP POST." if picked else ""))
     else:
         sheet.call("dset", path="editstyle/" + ed_id, data=None)
-    prompt += PARTS_RULE.format(ed=ed_id)
+    prompt += PARTS_RULE.format(ed=ed_id) + enhance.note(os.path.join(main, name))
     # 29 Nov (Imbang Dua Akaun fasa 3): skrip dua muka produk -> akaun + soft/hard setiap video
     pid = re.sub(r"[^a-z0-9-]", "", str(inp.get("product") or ""))[:60]
     if pid and not rnd:
@@ -2621,6 +2624,9 @@ def studio_jobs(sheet, cfg):
             elif j["type"] in ("os_start", "os_go", "os_style"):   # 8 Dis: One Shoot dalam kad Edit (oneshoot.py; buka sesi Claude Opus M / H)
                 import oneshoot
                 outp = getattr(oneshoot, "job_" + j["type"])(inp, sheet, cfg, sys.modules[__name__])
+            elif j["type"] in ("enh_go", "enh_skip", "enh_retry"):   # 9 Dis (ujian): Enhance CapCut sebelum storyboard, 01. HARD SELL (enhance.py, 0 token)
+                import enhance
+                outp = getattr(enhance, "job_" + j["type"])(inp, sheet, cfg, sys.modules[__name__])
             elif j["type"] == "yt_long":
                 outp = run_yt_long(inp, sheet, cfg)
             elif j["type"] == "anim_go":   # 3 Dis: footage tak cukup, Mira pilih gaya animasi dalam app Editor (anim.py; buka sesi Claude Opus M)
@@ -2781,6 +2787,11 @@ def main():
             stories.quick(sheet, cfg, sys.modules[__name__])   # 8 Dis: Stories harian: kemas fail set yang dah post; auto buat satu set sehari bila bank rendah (8-10 malam)
         except Exception as e:
             log.warning("stories gagal: %s", e)
+        try:
+            import enhance
+            enhance.quick(sheet, cfg, sys.modules[__name__])   # 9 Dis: tunggu CapCut ditutup / kesan fail export Mira (0 token)
+        except Exception as e:
+            log.warning("enhance gagal: %s", e)
         try:
             import trial
             trial.quick(sheet, sys.modules[__name__])   # Trial Reels IG: versi zoom + hook baru setiap final (thread sendiri, 0 token render)

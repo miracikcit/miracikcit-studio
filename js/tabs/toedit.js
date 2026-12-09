@@ -21,7 +21,7 @@ V['to-edit']=()=>{const te=S.sync.toedit;const folders=toEditFolders();
     return `<div class="card glass"><div class="rowh">${fnoBadge(r.no)}<div style="flex:1;min-width:0">${r.kind==='r'?`<span class="pill rdp">Video baru #${r.round}</span>`:''}<h3>${esc(r.title||r.name)}</h3>${(b=>b?`<span class="pill sbt-ep" style="--pc:var(--c)">Batch ${b.n}/${b.total}${b.others.length||b.share?' · footage kongsi':''}</span>`:'')(r.kind==='f'?sbtInfo(r.key):null)}<div class="meta">${esc(r.sub)}${r.start?' · masuk '+fmtD(r.start):''}</div></div>${e?`<span class="pill" style="--pc:${edMulti(e)?(edFinN(e)>=edTot(e)?'var(--ok)':'var(--warn)'):edTone(e.status)}">${esc(edMulti(e)?edFinN(e)+'/'+edTot(e)+' siap':e.status||'Draf')}</span>`:''}${voMic(r)}</div>
     ${trk(r.d,r.t)}
     ${brSteps(r,e)}
-    ${edPartsList(e,r)}${typeof osRows==='function'?osRows(r,e):''}
+    ${edPartsList(e,r)}${typeof osRows==='function'?osRows(r,e):''}${typeof enRows==='function'?enRows(r,e):''}
     <div class="btns tem" style="margin-top:12px">${ftFirst(r,e)?ftBtn(r,1)+edBtns(r,e,busy,off):edBtns(r,e,busy,off)+sbBtn(r)+ftBtn(r)}${r.kind==='f'?`<button class="btn icon sm" data-act="airMore" data-x="${esc(r.stage)}" data-n="${esc(r.name)}" aria-label="Tambah footage dengan AirDrop" title="Tambah footage dengan AirDrop">${IC.up}</button>`:''}<button class="btn icon sm bad" data-act="${r.kind==='f'?'fHide':r.kind==='r'?'redoDel':'delItem'}" data-id="${esc(r.kind==='r'?r.rid:r.key)}" aria-label="Buang">${IC.trash}</button></div>
     ${r.kind==='f'?airRowStatus(r):''}${ftFirst(r,e)?`<p class="meta ftfirst">Langkah 1: Tapis footage dulu (buang bahagian yang tak patut masuk video). Lepas tu baru EDIT NOW.</p>`:''}${edErrBox(r)}${edNote(r,e)}${edNext(r,e)}${tipRep(e)}</div>`}).join('')||`<div class="empty">${te?'Tiada video tunggu edit.':'Belum sync. Tekan Sync folder di Home.'}</div>`}</div>`};
 /* 29 Nov (Fasa 4): aliran baru di SEBELAH EDIT NOW untuk 01. HARD SELL. "Storyboard auto" = job sb_hs (Mac mini dengar take, padan label shot list,
@@ -29,7 +29,7 @@ V['to-edit']=()=>{const te=S.sync.toedit;const folders=toEditFolders();
    Video Cerita kekal guna EDIT NOW. Doc sb/<id> = id tracker editor/ed-f-... (ditulis worker mac-mini/sbhs.py). */
 const sbIdOf=key=>'ed-f-'+String(key||'').toLowerCase().replace(/[^a-z0-9]+/g,'').slice(0,40);
 const sbItem=r=>(S.items||[]).find(it=>it.productId&&(it.id===r.key||it.folder===r.key||nrm(it.title)===nrm(r.name)))||null;
-function sbBtn(r){if(!/^01\./.test(r.stage||'')||r.kind==='r')return '';const d0=get('sb',sbIdOf(r.key)),d=d0&&d0.hidden?null:d0,it=sbItem(r),sk=it&&typeof skOf==='function'?skOf(it):null,run=ui.sbRun&&ui.sbRun[r.key];
+function sbBtn(r){if(!/^01\./.test(r.stage||'')||r.kind==='r'||(typeof enLive==='function'&&enLive(r.key)))return '';const d0=get('sb',sbIdOf(r.key)),d=d0&&d0.hidden?null:d0,it=sbItem(r),sk=it&&typeof skOf==='function'?skOf(it):null,run=ui.sbRun&&ui.sbRun[r.key];
   if(d&&d.status==='proses'&&Date.now()-(d.updated||0)<20*60000)return `<span class="pill" style="--pc:var(--warn)"><i class="spin"></i>Storyboard ${Math.round(d.pct||0)}%</span>`;
   if(d&&d.status==='sedia'){const hs=(d.vids||[]).filter(v=>v.kind==='hs'||v.kind==='faceless'),ok=hs.filter(v=>v.st==='sedia').length;
     return `<button class="btn sm solid tab" data-act="edGo" data-u="${esc(EDAPP+'&sb='+d.id)}">${IC.ext}Storyboard${ok?' '+ok+'/'+hs.length:''}</button>`}
