@@ -2192,8 +2192,8 @@ html.tfon #fbFloat { display: none; }
 .tfsheet.big .tfod { grid-template-columns: 50px minmax(0, 1fr) 40px; }
 @media (min-width: 900px) { .tfgr { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; } .tfsheet.big .tfgr { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; } }
 </style>
-<link rel="stylesheet" href="../../ed-capcut.css?v=31ef414fbb">
-<link rel="stylesheet" href="../../../fonts/own.css?v=31ef414fbb">
+<link rel="stylesheet" href="../../ed-capcut.css?v=f2be40ee29">
+<link rel="stylesheet" href="../../../fonts/own.css?v=f2be40ee29">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="i-fback" viewBox="0 0 24 24"><path d="M15 6L7 12l8 6z" fill="currentColor"/><path d="M18 5v14"/></symbol>
@@ -2313,9 +2313,10 @@ html.tfon #fbFloat { display: none; }
 <audio id="vo" preload="metadata"></audio>
 <audio id="bgm" loop preload="none"></audio>
 
-<script src="../../../js/config.js?v=31ef414fbb"></script>
-<script src="../../../js/runtime.js?v=31ef414fbb"></script>
-<script src="../../ed-boot.js?v=31ef414fbb"></script>
+<script src="../../../js/config.js?v=f2be40ee29"></script>
+<script src="../../../js/runtime.js?v=f2be40ee29"></script>
+<script src="../../ed-boot.js?v=f2be40ee29"></script>
+<script>window.EMJ_BASE = "../../../emoji/";</script>
 <script>
 const T0 = performance.now(), DIAG = { id: Date.now().toString(36), ua: navigator.userAgent.slice(0, 120), w: innerWidth, marks: {}, long: [], taps: [] };
 const mark = n => { DIAG.marks[n] = Math.round(performance.now() - T0); };
@@ -7759,5 +7760,45 @@ function bhToggle(w) {
 }
 const bhChip = (x, w) => cutApi() ? chip("Belakang saya", !!(x && x.bh), `data-bh="${w}"`) : "";
 let CAPPLAN = null, capSig = "";
+/* p103: Emoji Kit Mira (9 Dis 2026). Emoji dalam tulisan video = lukisan Mira (emoji/<nama>.png). Render buat benda sama (render_draft emj_html). */
+const EMJ_MAP = {"😍": "suka-mata-hati", "😻": "suka-mata-hati", "😂": "gelak-air-mata", "🤣": "gelak-air-mata", "😹": "gelak-air-mata", "😅": "sengih-malu", "😬": "sengih-malu", "🥹": "terharu", "🥺": "terharu", "😢": "terharu", "😭": "terharu", "❤": "hati", "♥": "hati", "♡": "hati", "🧡": "hati", "💓": "hati", "💕": "dua-hati", "💞": "dua-hati", "💖": "hati-berkilau", "💗": "hati-berkilau", "💝": "hati-berkilau", "😘": "cium", "😚": "cium", "🥰": "senyum-hati", "😊": "senyum", "☺": "senyum", "🙂": "senyum", "😁": "sengih-besar", "😆": "sengih-besar", "😄": "sengih-besar", "😃": "sengih-besar", "😀": "sengih-besar", "🤭": "gelak-tutup-mulut", "😉": "kenyit-mata", "🤩": "mata-bintang", "😌": "senyum-lega", "🫶": "tangan-hati", "🫰": "finger-heart", "👍": "ibu-jari", "👏": "tepuk-tangan", "👇": "tunjuk-bawah", "👉": "tunjuk-kanan", "🙏": "terima-kasih", "👌": "ok", "👋": "lambai", "🙌": "angkat-tangan", "✅": "tick-kotak-hijau", "☑": "tick-kotak-hijau", "✔": "tick-hijau", "✨": "kilauan", "🔥": "api"};
+const EMJ_BASE = window.EMJ_BASE || "emoji/";
+const EMJ_RE = new RegExp("(" + Object.keys(EMJ_MAP).sort((a, b) => b.length - a.length).join("|") + ")[\\u{1F3FB}-\\u{1F3FF}\\uFE0F]*", "gu");
+const EMJ_LONE = /^[\u{1F3FB}-\u{1F3FF}\uFE0F]+$/u;   /* penanda warna kulit / variasi berdiri seorang (span .ch) = baki emoji kit */
+function emjSwap(root) {
+  if (!root || !root.ownerDocument && root !== document) return;
+  const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), L = [];
+  let n;
+  while ((n = tw.nextNode())) {
+    const p = n.parentElement;
+    if (!p || p.closest('[contenteditable="true"],script,style')) continue;
+    EMJ_RE.lastIndex = 0;
+    if (EMJ_RE.test(n.data) || EMJ_LONE.test(n.data)) L.push(n);
+  }
+  for (const t of L) {
+    const s = t.data, f = document.createDocumentFragment();
+    let last = 0, m;
+    EMJ_RE.lastIndex = 0;
+    while ((m = EMJ_RE.exec(s))) {
+      if (m.index > last) f.append(s.slice(last, m.index));
+      const im = document.createElement("img");
+      im.className = "emj"; im.alt = m[1]; im.draggable = false; im.src = EMJ_BASE + EMJ_MAP[m[1]] + ".png";
+      f.append(im); last = m.index + m[0].length;
+    }
+    if (!EMJ_LONE.test(s)) f.append(s.slice(last));
+    t.replaceWith(f);
+  }
+}
+(() => {
+  const st = document.createElement("style");
+  st.textContent = ".emj{height:1.05em;width:auto;vertical-align:-.18em;display:inline-block;margin:0 .03em;pointer-events:none;-webkit-text-fill-color:initial}";
+  document.head.appendChild(st);
+  const stage = document.getElementById("stage");
+  if (!stage) return;
+  emjSwap(stage);
+  new MutationObserver(ms => { for (const m of ms) emjSwap(m.target.nodeType === 3 ? m.target.parentNode : m.target); })
+    .observe(stage, { subtree: true, childList: true, characterData: true });
+})();
+
 ED_READY.then(boot, e => ED_FAIL(e));
 </script>
