@@ -302,10 +302,22 @@ def _noise(words):
     ("Ii! Ii! Ii!", "thea thea thea"). Bukan percakapan = sedikit perkataan berbeza, atau satu perkataan menguasai."""
     tk = [re.sub(r"[^a-z0-9]", "", str(w.get("t") or "").lower()) for w in words]
     tk = [t for t in tk if t]
+    if len(tk) >= 60:   # 9 Dis: take panjang (15 min) ada rekaan MLX berulang ("and and and" x200) di bahagian senyap: buang larian >= 5 dulu
+        out, k = [], 0
+        while k < len(tk):
+            e = k
+            while e < len(tk) and tk[e] == tk[k]:
+                e += 1
+            out += tk[k:e] if e - k < 5 else []
+            k = e
+        if len(out) < len(tk) * 0.5:
+            return True   # kebanyakannya rekaan berulang = bukan percakapan
+        tk = out
     if len(tk) < 2:
         return True
     top = max(tk.count(t) for t in set(tk))
-    return len(tk) >= 6 and (len(set(tk)) / len(tk) < 0.3 or top / len(tk) > 0.45)
+    uniq = len(set(tk)) >= 80 if len(tk) >= 300 else len(set(tk)) / len(tk) >= 0.3   # take panjang: nisbah perkataan berbeza memang jatuh
+    return len(tk) >= 6 and (not uniq or top / len(tk) > 0.45)
 
 
 def _kind(t):
@@ -323,6 +335,14 @@ def _kind(t):
 
 def sheet_ovr(ctx):
     return (ctx.sheet.call("dget", path="sbsel/" + ctx.sid).get("doc") or {}).get("lab") or {}
+
+
+NOSKRIP = {"noskrip": 1, "scripts": [
+    {"label": "Cerita 1", "kind": "cerita", "acc": "miracikcit", "gaya": "soft", "title": "Cerita 1"},
+    {"label": "Cerita 2", "kind": "cerita", "acc": "miracikcit", "gaya": "soft", "title": "Cerita 2"},
+    {"label": "HS1", "kind": "hs", "acc": "miracikcit", "gaya": "hard", "ttOnly": True, "title": "HS1"},
+    {"label": "HS2", "kind": "hs", "acc": "miracikcitjuga", "gaya": "hard", "title": "HS2"},
+    {"label": "HS3", "kind": "hs", "acc": "miracikcitjuga", "gaya": "hard", "title": "HS3"}]}   # tiada HS4: faceless perlu VO / take tangan
 
 
 def _classify(takes, skrip, done):
@@ -1078,8 +1098,10 @@ def _sb_hs_run(ctx, inp, cfg, key, stage, name, folder):
         if not prod:
             raise RuntimeError("Nota produk tiada. Buat nota + skrip HARD SELL dulu (kad Shoot)")
         skrip = prod.get("skrip") or {}
-        if not skrip.get("scripts") or skrip.get("mode") == "vo":
-            raise RuntimeError("Skrip HARD SELL tiada untuk produk ni (tekan HARD SELL dalam kad Shoot dulu)")
+        if skrip.get("mode") == "vo":
+            raise RuntimeError("Produk ni guna skrip VO. Storyboard auto untuk take Hard Sell depan kamera sahaja")
+        if not skrip.get("scripts"):
+            skrip = NOSKRIP   # 9 Dis (Mira): dah shoot tanpa skrip, cakap ikut suka; video dipecah dari apa yang Mira cakap sahaja
         vids = _videos(folder)
         if not vids:
             raise RuntimeError("Tiada video dalam folder " + key)
@@ -1212,6 +1234,8 @@ def _sb_hs_run(ctx, inp, cfg, key, stage, name, folder):
             plan["miss"] = ["Take HS%s tak dijumpai (cakap depan kamera)" % m[1:] for m in miss]
         else:
             plan["miss"] = [("C8 faceless tiada: HS4 tak boleh dibuat (shoot take tangan sahaja)" if m == "C8" else "%s tiada dalam folder" % names.get(m, m)) for m in miss]
+            if skrip.get("noskrip"):
+                plan["miss"] = [m for m in plan["miss"] if not m.startswith(("V1", "V2", "C8"))]   # tanpa skrip: hook diambil dari take, tiada HS4
         if not picks:
             plan["miss"].append("Tiada B-roll close-up yang lulus brollpick: video guna A-roll sahaja")
         # 5. Claude
