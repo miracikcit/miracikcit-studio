@@ -71,7 +71,9 @@ function osPart0(d,p,r,e){const id=d.id,ep=edParts(e).find(x=>x.id===p.k)||null,
 function osRows(r,e){if(!osOn(r))return '';const d=get('oneshoot',sbIdOf(r.key)),jk='os:'+sbIdOf(r.key),er=jbErr(jk);
   const err=er?`<div class="kalwarn jbf"><b>Did not work</b><span>${esc(er.m)}</span></div>`:'';
   const chat=d&&d.chat?`<a class="btn sm" href="${esc(d.chat)}" target="_blank" rel="noopener">${IC.ext}Open Claude chat</a>`:'';
-  if(!d||!d.st||d.closed)return `<div class="osbox"><div class="btns"><button class="btn solid tab" data-act="osOpen" ${osAt(r)}>One Shoot</button></div><p class="meta">Satu footage, banyak video. Claude tengok footage sekali sahaja.</p>${err}</div>`;
+  if((!d||!d.st||d.closed)&&e)return err;   /* 9 Dis: projek dah guna EDIT NOW = tiada butang One Shoot (satu kad satu cara) */
+  if(!d||!d.st||d.closed){const lock=typeof ftState==='function'&&!ftState(r.key).ok;   /* 9 Dis (Mira: "kenapa TAPIS tak disuruh dulu"): One Shoot berkunci sampai Tapis siap */
+    return `<div class="osbox"><div class="btns">${lock?`<button class="btn osoff" disabled aria-disabled="true">2 · One Shoot</button>`:`<button class="btn solid tab" data-act="osOpen" ${osAt(r)}>2 · One Shoot</button>`}</div><p class="meta">${lock?'Buka selepas langkah 1 Tapis footage siap.':'Satu footage, banyak video. Claude tengok footage sekali sahaja.'}</p>${err}</div>`}
   if(d.st==='scan'||d.st==='style'){const old=Date.now()-(d.sessionAt||d.updated||0)>45*60000,sty=d.st==='style';
     return `<div class="osbox"><p class="eyebrow">One Shoot</p><div class="meta">${sty?'Claude belajar gaya baru "'+esc(d.sname||'')+'", kemudian buat video pertama':'Claude sedang tengok footage'} · ${esc(d.status||'Sesi dibuka')}${sty?'':' · '+(+d.pct||0)+'%'}</div>${sty?'':`<div class="pvbar"><i style="width:${Math.max(2,Math.min(100,+d.pct||0))}%"></i></div>`}
       ${old&&!sty?'<p class="pvq">No news for over 45 minutes. Open the chat, or start again.</p>':''}<div class="btns pvb">${jbOf(jk)?jbBtn(jk,'Opening session')+jbWait(jk):chat}${sty||old?`<button class="btn sm" data-act="osOpen" ${osAt(r)}>${sty?'Continue One Shoot':'Start again'}</button>`:''}</div>${err}</div>`}
