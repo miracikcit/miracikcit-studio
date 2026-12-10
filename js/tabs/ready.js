@@ -40,7 +40,7 @@ V.ready=()=>{const sv=sheetView();const items=appReady(sv);
   const aiG=groups.filter(x=>x.rows.length&&x.rows.every(({r})=>isAiRow(r))),nG=groups.filter(x=>!aiG.includes(x)).map(tpCard).join('');
   /* 8 Dis 2026: Today · Bank · Plan · Cards (tpseg.js) */
   const seg=tpSegGet(),td=ymd(new Date());const T=tpTodayData(allG,plan);const left=SCHED_ACC.reduce((n,a)=>n+T[a].rows.filter(o=>!o.empty&&!o.fin).length,0)+stToday().filter(o=>!o.done).length+(typeof ytTodayN==='function'?(n=>n.t-n.d)(ytTodayN()):0)+(typeof trTodayL==='function'?trTodayL().due.length:0);stWantSync(sv);   /* 10 Dis: YouTube + Trial dikira sama (satu senarai Today) */
-  const noCard=fresh.filter(({g})=>!(g&&sv.ready.some(x=>x.group.tab===g.tab&&x.group.start===g.start)));
+  const noCard=fresh.filter(({f,g})=>!(f.sr&&srRow(f.sr,allG))&&!(g&&sv.ready.some(x=>x.group.tab===g.tab&&x.group.start===g.start)));   /* 10 Dis (Mira "ini apa?"): video yang dah ada baris Sheet sendiri (termasuk yang dah Settled) BUKAN tanpa kad */
   const bar=tpSegBar({today:left,bank:tpBankAp(sv,plan,allG),cards:groups.length});
   let body='';
   if(seg==='today')body=tpToday(sv,plan,allG,o=>tpVid(o.r,1,1));
