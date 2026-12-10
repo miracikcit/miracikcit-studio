@@ -38,7 +38,7 @@ function schedPlan(groups,now){const M=rmScope();if(M&&!now&&groups===M.ps){if(!
 function schedPlan0(groups,now){now=now||new Date();const today=ymd(now),nowT=pad(now.getHours())+':'+pad(now.getMinutes());
   /* 8 Dis: slot ikut tarikh (2 + 2 mulai SCHED_22). resort: sekali sahaja selepas peraturan 4 + 4, semua Auto disusun semula (settings sched.v) */
   const resort=(((S.settings||{}).sched||{}).v||0)<5;   /* v5 (10 Dis): creative pindah ke 7am, susun semula sekali */   /* v4 (9 Dis): susun semula sekali ikut peraturan hari render + produk lain-lain sehari */
-  const out=new Map(),occ=new Map(),last={},prodDay=new Set(),moved=new Map();const later=(d,t)=>d>today||(d===today&&t>nowT);
+  const out=new Map(),occ=new Map(),last={},prodDay=new Set(),moved=new Map();const later=(d,t)=>d>=today;   /* 10 Dis (Mira): slot hari ni yang masa dah lepas tetap diisi sampai habis hari, Mira post terus */
   const rows=[];groups.forEach(g=>g.rows.forEach(r=>{if(g.tab==='PRODUCTS'&&!r.vid)return;rows.push(r)}));
   const pkey=r=>r.tab==='NON'?'':nrm(r.group.name);
   const put=(r,v)=>{if(moved.has(schKey(r)))v.moved=moved.get(schKey(r));out.set(schKey(r),v);if(v.date&&v.time){occ.set(v.date+'|'+v.time+'|'+v.acc,r);const p=pkey(r);if(p){prodDay.add(p+'|'+v.acc+'|'+v.date);if(!last[p]||last[p]<v.date)last[p]=v.date}}};
@@ -50,6 +50,8 @@ function schedPlan0(groups,now){now=now||new Date();const today=ymd(now),nowT=pa
     if(/^excluded$/i.test(st)){put(r,Object.assign(base(r),{date:'',time:'',status:'Excluded'}));return}
     /* 25 Nov (Mira): tarikh dah lepas dan belum settled = masuk semula barisan, dapat slot kosong seterusnya */
     if(s.date&&s.date<today&&!r.sched.some(Boolean)){moved.set(schKey(r),s.date);todo.push(r);return}
+    /* 10 Dis (Mira): dah tick schedule / posted di platform (hari ni atau akan datang) = Mira dah letak di platform, jangan alih (contoh Bantal 4pm: tick semua, belum Settled) */
+    if(s.date&&s.time&&s.date>=today&&(r.sched.some(Boolean)||r.posted.some(Boolean))){put(r,Object.assign(base(r),{date:s.date,time:s.time,acc:s.acc,status:/^auto$/i.test(st)||!st?'Scheduled':st}));return}
     if(isAiRow(r)&&s.acc==='miracikcit'&&!schFixed(st)){if(/^auto$/i.test(st))aiOff.add(schKey(r));todo.push(r);return}   /* 6 Dis: slot auto lama video AI di @miracikcit = cari slot @miracikcitjuga */
     if(creFix&&r.tab==='NON'&&!isAiRow(r)&&!schFixed(st)){if(creMis(r))aiOff.add(schKey(r));todo.push(r);return}   /* 8 Dis: ada creative Auto di @miracikcitjuga = susun semula semua creative Auto di @miracikcit ikut turutan asal */
     if(s.date&&s.time&&/^auto$/i.test(st)&&later(s.date,s.time)&&!schFixed(st)){if(resort||!schedSlotOk(r,s))todo.push(r);else keep.push(r);return}   /* 6 Dis: Auto disimpan dulu, video urgent boleh ambil slotnya */
@@ -130,6 +132,24 @@ function schedPlan0(groups,now){now=now||new Date();const today=ymd(now),nowT=pa
         const okA=r=>a!=='miracikcit'||!isAiRow(r);if(!q.rows.some(okA))return;   /* AI: slot @miracikcitjuga sahaja */
         let i=q.rows.findIndex(r=>okA(r)&&(r.sch.acc===a||r.acc[0]===a));if(i<0)i=q.rows.findIndex(r=>okA(r)&&!SCHED_ACC.includes(r.sch.acc)&&!SCHED_ACC.includes(r.acc[0]));if(i<0)i=q.rows.findIndex(okA);
         const r=q.rows.splice(i,1)[0];put(r,Object.assign(base(r),{date,time:s.t,acc:a,status:'Auto'}));q.started=true})}}
+  /* 10 Dis 2026 (Mira: "kenapa masih ada slot kosong, ada je video hard sell belum post"): slot kosong (termasuk hari ni yang masa dah lepas)
+     = tarik video Auto dari hari kemudian ke depan. Ikut masa; slot yang ditinggal diisi pula dari hari lebih jauh. Tetap / Scheduled / Posted tak disentuh.
+     Pilihan terbaik dulu: jenis slot betul (creative ke slot creative), akaun dalam Sheet, produk lain-lain sehari, jarak 2 hari; kalau tiada, tetap isi. */
+  {const R=new Map(rows.map(r=>[schKey(r),r])),own=new Map();
+   out.forEach((v,k)=>{const r=R.get(k);if(r&&v.status==='Auto'&&v.date&&v.time&&occ.get(v.date+'|'+v.time+'|'+v.acc)===r&&!r.sched.some(Boolean)&&!r.posted.some(Boolean))own.set(k,r)});
+   const pDates=(p,skip)=>{const D=[];out.forEach((v,k)=>{const r=R.get(k);if(k!==skip&&r&&v.date&&v.status!=='Excluded'&&pkey(r)===p)D.push([v.date,v.acc])});return D};
+   const povDay=(date,skip)=>[...out.entries()].some(([k,v])=>k!==skip&&v.date===date&&isPovRow(R.get(k)));
+   for(let d=0;d<14;d++){const date=addDays(today,d);
+     for(const x of schedSlots(date)){if(occ.has(date+'|'+x.t+'|'+x.a))continue;let best=null;
+       own.forEach((r,k)=>{const v=out.get(k);if(!v||v.date<=date)return;
+         if(isAiRow(r)?x.a!=='miracikcitjuga':isPovRow(r)?!(x.k==='J'&&x.a==='miracikcit')||povDay(date,k):r.tab==='NON'&&!(x.k==='C'&&x.a==='miracikcit'))return;   /* hard sell boleh slot creative, tapi creative didahulukan (sc[0]) */
+         const p=pkey(r),D=p?pDates(p,k):[];if(p&&D.some(([dd,aa])=>dd===date&&aa===x.a))return;   /* satu produk sekali sehari setiap akaun */
+         const des=accDesig(r);
+         const sc=[r.tab!=='NON'&&x.k==='C'?1:0,des&&des!==x.a?1:0,D.some(([dd])=>dd===date)?1:0,D.some(([dd])=>Math.abs(dayDiff(dd,date))<2)?1:0,v.date+v.time];
+         const i=best?sc.findIndex((c,j)=>c!==best.sc[j]):-1;if(!best||(i>=0&&sc[i]<best.sc[i]))best={k,r,v,sc}});
+       if(!best)continue;const {k,r,v}=best,p=pkey(r);
+       occ.delete(v.date+'|'+v.time+'|'+v.acc);if(p)prodDay.delete(p+'|'+v.acc+'|'+v.date);
+       const nv=Object.assign({},v,{date,time:x.t,acc:x.a});out.set(k,nv);occ.set(date+'|'+x.t+'|'+x.a,r);if(p)prodDay.add(p+'|'+x.a+'|'+date)}}}
   /* 6 Dis: video AI yang tadi di slot auto @miracikcit tapi tiada slot @miracikcitjuga kosong = kosongkan slot lama dalam Sheet.
      Tanpa ni baris kekal tertulis @miracikcit (autoSched kekalkan nilai lama bila baris tiada dalam pelan). Kosong = cuba lagi pusingan seterusnya.
      Hanya slot Auto (aiOff); Tetap / Scheduled / tarikh lepas tak disentuh. */
