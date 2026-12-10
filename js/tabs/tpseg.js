@@ -115,13 +115,17 @@ A.tpApGo=el=>{ui.tpSeg='approval';ui.tpApF=el.dataset.id||'';render(true);window
 A.tpApOpen=el=>{const x=el.dataset.id,i=x.indexOf('|'),k=x.slice(0,i),id=x.slice(i+1);ui.tpSeg='bank';ui.tpBank=k;let tg='';
   if(k==='ai'){const u=aiUi();u.tab='bank';u.bk=id}else tg=k==='yt'?'ys-'+id:k==='pv'?'pv-'+id:k==='st'?'stc-'+id:k==='tr'?'trlearn':'';
   render(true);window.scrollTo(0,0);if(tg)setTimeout(()=>{const c=document.getElementById(tg);if(c){let p=c.parentElement;while(p){if(p.tagName==='DETAILS')p.open=true;p=p.parentElement}tpFlash(c)}},80)};
+A.tpBack=()=>{ui.tpSeg='plan';ui.tpApF='';render(true);window.scrollTo(0,0)};
+(function(){const b=document.createElement('button');b.type='button';b.className='tpback tpbackf';b.setAttribute('aria-label','Back to Overview');b.textContent='‹ Back';b.addEventListener('click',()=>A.tpBack());
+  const t=()=>{const r=document.querySelector('#main .tpchips2 .tpback:not(.tpbackf)');b.classList.toggle('on',!!r&&r.getBoundingClientRect().top<110)};addEventListener('scroll',t,{passive:true});setInterval(t,800);
+  const go=()=>{document.body.appendChild(b);t()};document.body?go():addEventListener('DOMContentLoaded',go)})();
 function tpApproval(){const L=tpApList(),f=ui.tpApF&&TP_APK[ui.tpApF]?ui.tpApF:'',now=Date.now();
   const chips=[['','All']].concat(Object.entries(TP_APK)).map(([k,l])=>{const n=L.filter(o=>!k||o.k===k).length;return k&&!n?'':`<button type="button" class="tpf" data-act="tpApF" data-id="${k}" aria-pressed="${f===k}">${l} ${n}</button>`}).join('');
   const it=o=>{const w=Math.floor((now-o.since)/864e5);
     return `<div class="tpap" id="ap-${o.k}-${esc(o.oid)}" style="--c:${TP_STR[o.k][1]}"><div class="tpaph">${tpStrTag(o.k)}<b>${esc(o.dt)}</b><span class="tpapw${w>=3?' old':''}">${w?'waiting '+w+(w>1?' days':' day'):'new today'}</span></div>
      <div class="tpapb"><div><span class="tpapn">${esc(o.name)}</span><span class="tpapm">${esc(o.meta)}</span></div><div class="tpapbt">${o.btns.map(([l,a,id],j)=>`<button type="button" class="btn sm${j?'':' go'}" data-act="${a}" data-id="${esc(id)}">${l}</button>`).join('')}</div></div></div>`};
   const V=L.filter(o=>!f||o.k===f);
-  return `<div class="bkbig${L.length?'':' ok'}"><span>Waiting for your approval</span><b>${L.length}</b></div>${L.length?`<div class="tpchips2">${chips}</div>`:''}
+  return `<div class="bkbig${L.length?'':' ok'}"><span>Waiting for your approval</span><b>${L.length}</b></div><div class="tpchips2"><button type="button" class="tpback" data-act="tpBack" aria-label="Back to Overview">‹ Back</button>${L.length?chips:''}</div>
    ${V.map(it).join('')||`<div class="empty">${L.length?'Nothing waiting here. Press All.':'Nothing is waiting for you.'}</div>`}`}
 
 /* ---------- BANK: dashboard setiap aliran ---------- */

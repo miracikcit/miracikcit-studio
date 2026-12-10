@@ -2026,3 +2026,8 @@ button.k14{cursor:pointer}button.k14:active{transform:scale(.92)}
 .bksteps .bkfs span.z{opacity:.45}.bksteps .bkfs span.you{background:#C2534F;border-color:#C2534F;color:#fff}.bksteps .bkfs span.you b{color:#fff}
 .bksteps .bkfs span.bad{border-color:#C2534F;color:#C2534F}.bksteps .bkfs span.bad b{color:#C2534F}
 .bksteps .bkfs i{font-style:normal;color:var(--muted);font-size:13px}
+
+.tpback{font:inherit;font-size:12.5px;font-weight:600;border:0;background:#3a2e30;color:#fff;border-radius:999px;padding:6px 14px;white-space:nowrap;cursor:pointer;letter-spacing:0;text-transform:none;flex:none}
+.tpbackf{position:fixed;left:max(16px,env(safe-area-inset-left,0px));top:calc(env(safe-area-inset-top,0px) + 116px);z-index:41;padding:9px 16px;box-shadow:0 6px 18px rgba(0,0,0,.22);opacity:0;transform:translateY(-10px);pointer-events:none;transition:opacity .2s,transform .2s}
+.tpbackf.on{opacity:1;transform:none;pointer-events:auto}
+@media (prefers-reduced-motion:reduce){.tpbackf{transition:none}}
