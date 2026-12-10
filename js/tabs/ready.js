@@ -6,7 +6,7 @@ function capVariants(cap,link){const c=noEmoji(cap);const ps=c.split(/\n\s*\n/).
 /* 7 Dis 2026 (Mira): Link Shopee pada SEMUA kad, sebelah Settled. Ada link = copy; tiada = "+ Link Shopee" untuk tampal.
    x: p|<baris> = Sheet PRODUCTS (medan tampal dalam kad), n|<metaKey> = NON PRODUCT (readymeta.shopee), i|<id> = kad dari app (items.shopee) */
 const lkBtn=(u,x)=>u?`<button type="button" class="btn solid shopee" data-act="copy" data-x="${esc(u)}">${IC.links}Link Shopee</button>`:`<button type="button" class="btn shopee lkadd" data-act="lkAdd" data-x="${esc(x)}">+ Link Shopee</button>`;
-A.lkAdd=el=>{const x=el.dataset.x;if(x[0]==='p'){const n=document.getElementById('rs-'+x.slice(2));if(n){n.focus();n.scrollIntoView({block:'center'})}return}
+A.lkAdd=el=>{const x=el.dataset.x;if(x[0]==='p'){const n=document.getElementById('rs-'+x.slice(2));if(n){if(n.closest('[hidden]')){ui.tpQ='';const q=document.getElementById('tpQ');if(q)q.value='';tpQApply()}const d=n.closest('details');if(d)d.open=true;n.focus();n.scrollIntoView({block:'center'})}return}
   modal(`<h2>Link Shopee</h2><input class="inp" id="lkNew" placeholder="Paste Shopee link here" inputmode="url"><div class="btns" style="justify-content:space-between;margin-top:14px"><button class="btn" data-act="closeModal">Cancel</button><button class="btn solid tab" data-act="lkAddSave" data-x="${esc(x)}">Save</button></div>`);const n=$('#lkNew');n&&n.focus()};
 A.lkAddSave=el=>{const u=($('#lkNew')||{}).value.trim(),c=el.dataset.x[0]==='i'?'items':'readymeta',id=el.dataset.x.slice(2);if(!isUrl(u)){toast('Link must start with https://');return}
   save(c,Object.assign({},get(c,id)||{id},{shopee:u}));A.closeModal(el);toast('Shopee link saved')};
@@ -30,16 +30,6 @@ V.ready=()=>{const sv=sheetView();const items=appReady(sv);
   /* 25 Nov (Mira): rupa baru. Tajuk nombor + kalendar mini + cip + jadual dua akaun (jadual.js), kemudian kad posting padat. */
   const allG=sv.groups||parseSheet()||[];
   /* 6 Dis 2026 (Mira): video AI kumpulan sendiri, kotak hijau berasingan di bawah kad biasa */
-  const tpCard=({g,rows})=>{
-    const sug=!g.shopee&&S.items.find(it=>it.shopee&&nrm(g.name).startsWith(nrm(it.title).slice(0,8)));
-    const isNew=fresh.some(x=>x.g===g);
-    const v0=plan.get(schKey(rows[0].r))||{},k0=tpKind(rows[0].r,sv?rowFile(rows[0].r,sv):null)[0],acc0=v0.acc==='miracikcitjuga'?'j':v0.acc==='miracikcit'?'m':'';
-    const q0=[g.name].concat(rows.map(({r})=>tpHook(r))).join(' ').toLowerCase();
-    return `<div class="card glass tpc" id="rg-${g.tab}-${g.start}" data-q="${esc(q0)}" data-pf="${acc0} ${k0}"${isNew?' style="box-shadow:0 0 0 1.5px var(--ok) inset"':''}><div class="rowh"><div><h3 style="font-size:14px">${isNew?'<span class="pill" style="--pc:var(--ok);margin-right:6px">New</span>':''}${esc(g.name)}</h3><div class="meta">${g.tab==='PRODUCTS'?'No. '+esc(g.no)+' · ':''}${rows.length} video${rows.length>1?'s':''} waiting</div></div>
-     <div style="display:flex;align-items:center;gap:8px;flex:none">${lkBtn(g.shopee,g.tab==='PRODUCTS'?'p|'+g.start:'n|'+rmKey(rows[0].r))}${chk(rows.every(({r})=>(get('readymeta',rmKey(r))||{}).settled),'settleG',rows.map(({r})=>rmKey(r)).join(','),'Settled')}</div></div>
-    ${g.tab==='PRODUCTS'&&!g.shopee?`<div class="btns" style="margin-top:8px;flex-wrap:nowrap"><input class="inp" id="rs-${g.start}" data-lk="${g.start}|s" value="${esc(sug?sug.shopee:'')}" placeholder="Paste Shopee link here" inputmode="url"><button class="btn solid shopee" data-act="lkSave" data-id="${g.start}">Save</button></div>`:''}
-    ${rows.map(o=>tpVid(o.r,rows.length>1,0)).join('')}</div>`};
-  const aiG=groups.filter(x=>x.rows.length&&x.rows.every(({r})=>isAiRow(r)));
   /* 10 Dis 2026: Overview · Schedule · Bank · To Post (tpseg.js; lakaran 4 gabung Approval ke Bank) */
   const seg=tpSegGet();const T=tpTodayData(allG,plan);const left=SCHED_ACC.reduce((n,a)=>n+T[a].rows.filter(o=>!o.empty&&!o.fin).length,0);stWantSync(sv);
   const noCard=fresh.filter(({f,g})=>!(f.sr&&srRow(f.sr,allG))&&!(g&&sv.ready.some(x=>x.group.tab===g.tab&&x.group.start===g.start)));   /* 10 Dis (Mira "ini apa?"): video yang dah ada baris Sheet sendiri (termasuk yang dah Settled) BUKAN tanpa kad */
@@ -49,18 +39,12 @@ V.ready=()=>{const sv=sheetView();const items=appReady(sv);
   if(seg==='today')body=tpSchedule(sv,plan,allG,o=>tpVid(o.r,1,1));
   else if(seg==='bank')body=tpBank(sv,plan,allG);
   else if(seg==='plan')body=`<p class="tpday" style="padding-top:0">Next 14 days · every slot</p>`+tpPlan14(plan,allG)+`<p class="tpday" style="margin-top:14px">Posts by platform</p>`+tpBoard(ymd(new Date()),tpCounts(plan,allG,schedX(allG,plan)));
-  else if(ui.tpCardDay){const d=ui.tpCardDay,X=schedX(allG,plan);let n=0;
-    const dg=groups.map(x=>{const rows=x.rows.map(o=>Object.assign({t:tpRowOnDay(o.r,d,plan,X)},o)).filter(o=>o.t).sort((a,b)=>a.t.localeCompare(b.t));n+=rows.length;return rows.length?{g:x.g,rows,t:rows[0].t}:null}).filter(Boolean).sort((a,b)=>a.t.localeCompare(b.t));
-    body=tpCardDayBar(d,n)+`<div class="list">${dg.map(tpCard).join('')||`<div class="empty">No posting cards on this day.</div>`}</div>`}
-  else{const pf=ui.tpPF||'',PF=[['','All'],['m','miracikcit'],['j','miracikcitjuga'],['h','Hard sell'],['c','Creative'],['p','POV'],['ai','Video AI']];
-    const fit=x=>{if(!pf)return true;const r=x.rows[0].r,v=plan.get(schKey(r))||{};if(pf==='m'||pf==='j')return v.acc===(pf==='j'?'miracikcitjuga':'miracikcit');return tpKind(r,sv?rowFile(r,sv):null)[0]===pf};
-    const nG2=groups.filter(x=>!aiG.includes(x)&&fit(x)),aiG2=aiG.filter(fit),tot=nG2.length+aiG2.length;
-    body=`<label class="tpq"><span aria-hidden="true">⌕</span><input type="search" id="tpQ" value="${esc(ui.tpQ||'')}" placeholder="Search product or hook" autocomplete="off" aria-label="Search product or hook"></label>
-    <div class="tpchips2">${PF.map(([k,l])=>`<button type="button" class="tpf" data-act="tpPF" data-id="${k}" aria-pressed="${pf===k}">${l}</button>`).join('')}</div>`
-    +freshStrip(noCard)+lsChoice()+`<p class="tpday" style="margin-top:6px" id="tpQn" data-n="${tot}">${pf?'Found '+tot+' of '+groups.length:'Posting cards · '+groups.length}</p><div class="list">${nG2.map(tpCard).join('')||(items.length||aiG2.length?'':`<div class="empty">${pf?'No cards here. Press All.':'All videos settled.'}</div>`)}</div>${aiG2.length?`<div class="tp-ai"><p class="tpday">Video AI · miracikcitjuga · ${aiG2.length}</p><div class="list">${aiG2.map(tpCard).join('')}</div></div>`:''}
-    <p class="empty tpqnone" hidden>No product with that name. Check the spelling or press All.</p>
+  else{/* 11 Dis 2026 (Mira lulus lakaran 5, artifact 9xtJYWVsBPpFqYQv99JNeL): To Post = baris kecil (gaya baris Schedule) ikut hari + tab akaun dengan grid IG (tpseg.js tpPostView) */
+    const X=schedX(allG,plan),day=ui.tpCardDay||'',W=tpPostView(sv,plan,X,groups,day,o=>tpVid(o.r,1,1));
+    body=(day?tpCardDayBar(day,W.n)+W.list:`<label class="tpq"><span aria-hidden="true">⌕</span><input type="search" id="tpQ" value="${esc(ui.tpQ||'')}" placeholder="Search product or hook" autocomplete="off" aria-label="Search product or hook"></label>`
+    +W.chips+freshStrip(noCard)+lsChoice()+W.grid+`<p class="tpday" style="margin-top:6px" id="tpQn" data-n="${W.n}">${W.n<W.all?'Found '+W.n+' of '+W.all:'Posting cards · '+W.all}</p>`+W.list+`<p class="empty tpqnone" hidden>No product with that name. Check the spelling or press All.</p>`)+(day?'':`
   ${itemReady(items)}
-  ${sv.unmatched.length?`<p class="eyebrow" style="margin-top:22px">In the folder, not in the Sheet · ${sv.unmatched.length}</p><div class="list">${sv.unmatched.map(f=>`<div class="card glass"><div class="rowh"><div><h3>${esc(f.name.replace(/\.(mp4|mov|m4v)$/i,'').replace(/_FINAL$/i,'').replace(/[_-]+/g,' '))}</h3><div class="meta">${esc(f.name)}</div></div><button class="btn sm" data-act="filePub" data-x="${esc(f.name)}">${IC.check}Published</button></div>${trk(deadline(f.mtime,7),'Publish within 1 week')}</div>`).join('')}</div>`:''}`;
+  ${sv.unmatched.length?`<p class="eyebrow" style="margin-top:22px">In the folder, not in the Sheet · ${sv.unmatched.length}</p><div class="list">${sv.unmatched.map(f=>`<div class="card glass"><div class="rowh"><div><h3>${esc(f.name.replace(/\.(mp4|mov|m4v)$/i,'').replace(/_FINAL$/i,'').replace(/[_-]+/g,' '))}</h3><div class="meta">${esc(f.name)}</div></div><button class="btn sm" data-act="filePub" data-x="${esc(f.name)}">${IC.check}Published</button></div>${trk(deadline(f.mtime,7),'Publish within 1 week')}</div>`).join('')}</div>`:''}`);
     if(ui.tpQ)setTimeout(tpQApply,0)}
   return `<div class="tp">${bar}${sheetNote()}${body}</div>`};
 const itemReady=items=>items.length?`<p class="eyebrow" style="margin-top:22px">Dari app, belum dalam sheet · ${items.length}</p><div class="list">${items.map(it=>`<div class="card glass"><div class="rowh"><div><h3>${esc(it.title)}</h3><div class="meta">${esc([it.account,it.note].filter(Boolean).join(' · '))}</div></div>${dlBtn(itemFile(it),it.downloaded,it.id,'dlItem')}</div>${it.sample?sampleBlock(it):trk(deadline((it.stageAt&&it.stageAt.ready)||it.created,7),'Publish dalam 1 minggu')}<div class="btns" style="margin-top:12px"><button class="btn sm solid tab" data-act="itemPub" data-id="${it.id}">${IC.check}Settled</button>${lkBtn(it.shopee,'i|'+it.id)}<button class="btn icon sm bad" data-act="delItem" data-id="${it.id}" aria-label="Padam">${IC.trash}</button></div></div>`).join('')}</div>`:'';
@@ -306,7 +290,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&rpAskGet(
 /* 10 Dis 2026: carian To Post (nama produk + teks hook / caption). Tapis terus dalam DOM supaya papan kekunci tak tertutup */
 function tpQApply(){const q=String(ui.tpQ||'').trim().toLowerCase(),C=[...document.querySelectorAll('.tp .tpc[data-q]')];let n=0;
   C.forEach(c=>{const ok=!q||c.dataset.q.includes(q);c.hidden=!ok;if(ok)n++});
-  document.querySelectorAll('.tp .tp-ai').forEach(s=>{s.hidden=!!q&&!s.querySelector('.tpc[data-q]:not([hidden])')});
+  document.querySelectorAll('.tp .tpdg').forEach(s=>{s.hidden=!s.querySelector('.tpc[data-q]:not([hidden])')});
   const h=document.getElementById('tpQn');if(h){const t=+h.dataset.n||C.length;h.textContent=q||ui.tpPF?'Found '+n+' of '+C.length:'Posting cards · '+t}
   const z=document.querySelector('.tp .tpqnone');if(z)z.hidden=!q||n>0}
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='tpQ'){ui.tpQ=e.target.value;tpQApply()}});

@@ -42,6 +42,8 @@ function schedPlan0(groups,now){now=now||new Date();const today=ymd(now),nowT=pa
   const rows=[];groups.forEach(g=>g.rows.forEach(r=>{if(g.tab==='PRODUCTS'&&!r.vid)return;rows.push(r)}));
   const pkey=r=>r.tab==='NON'?'':nrm(r.group.name);
   const put=(r,v)=>{if(moved.has(schKey(r)))v.moved=moved.get(schKey(r));out.set(schKey(r),v);if(v.date&&v.time){occ.set(v.date+'|'+v.time+'|'+v.acc,r);const p=pkey(r);if(p){prodDay.add(p+'|'+v.acc+'|'+v.date);if(!last[p]||last[p]<v.date)last[p]=v.date}}};
+  /* 11 Dis 2026 (grid IG To Post): IG / FB hard sell slot @miracikcit yang Mira SERET ke satu slot @miracikcitjuga (readymeta xd / xt + xpin) pegang slot tu; video Auto lain tak boleh masuk */
+  rows.forEach(r=>{if(r.tab==='NON'||isAiRow(r))return;const rm=get('readymeta',rmKey(r))||{};if(rm.xpin&&rm.xd&&rm.xd>=today&&!isSettled(r)&&r.sch.acc==='miracikcit'&&!/^excluded$/i.test(r.sch.status||''))occ.set(rm.xd+'|'+(rm.xt||'')+'|miracikcitjuga',{})});
   const base=r=>({acc:r.sch.acc,kind:r.tab==='NON'?'Creative':'Jualan',prod:r.tab==='NON'?r.group.name:r.group.name});
   const todo=[],aiOff=new Set(),keep=[];   /* aiOff: video AI slot Auto @miracikcit yang kena cari slot @miracikcitjuga */
   const creMis=r=>r.tab==='NON'&&!isAiRow(r)&&r.sch.acc==='miracikcitjuga'&&/^auto$/i.test(r.sch.status)&&!isSettled(r),creFix=rows.some(creMis);
@@ -245,7 +247,9 @@ function schedX(groups,plan,now){const M=rmScope();if(M&&!now&&groups===M.ps){if
 function schedX0(groups,plan,now){now=now||new Date();const today=ymd(now),nowT=pad(now.getHours())+':'+pad(now.getMinutes());const out=new Map(),used=new Set(),L=[];
   plan.forEach(v=>{if(v.acc==='miracikcitjuga'&&v.date&&v.time)used.add(v.date+'|'+v.time)});
   (groups||[]).forEach(g=>g.rows.forEach(r=>{const v=plan.get(schKey(r));if(!schedXNeed(r,v))return;const rm=get('readymeta',rmKey(r))||{},k=schKey(r);
-    if(rm.xd){out.set(k,{date:rm.xd,time:rm.xt||'',fix:1});used.add(rm.xd+'|'+(rm.xt||''));return}
+    const tk=r.sched[1]||r.sched[2];
+    /* 11 Dis: xpin = Mira seret dalam grid IG (belum tick): masih boleh diseret (fix 0); tarikh dah lepas tanpa tick = lepas, kira semula */
+    if(rm.xd&&(!rm.xpin||tk||rm.xd>=today)){out.set(k,{date:rm.xd,time:rm.xt||'',fix:rm.xpin&&!tk?0:1});used.add(rm.xd+'|'+(rm.xt||''));return}
     if(v.status==='Posted'||r.sched[1]||r.sched[2]){out.set(k,{date:v.date||'',time:v.time||'',fix:1});return}   /* ditanda sebelum 8 Dis: kira pada hari TikTok */
     if(v.date)L.push({k,v})}));
   L.sort((a,b)=>(a.v.date+a.v.time).localeCompare(b.v.date+b.v.time)).forEach(({k,v})=>{const d0=v.date>today?v.date:today;

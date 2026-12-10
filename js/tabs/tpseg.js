@@ -20,7 +20,8 @@ function tpSegBar(n){return `<div class="tpseg five" role="tablist">${TP_SEGS.ma
 /* buka segmen yang ada kad `id` (Do Now, lompat dari Home / jadual). Pulang true kalau segmen ditukar */
 function tpSegFor(id){id=String(id||'');
   const seg=/^(tpboard|tp14)/.test(id)?'plan':/^(trbox|trg-|trv-|trbank|trwon|trlearn|stc-)/.test(id)?'bank':/^(tpd-|pp-|trt-|trtoday|yttoday|sttoday|st-)/.test(id)?'today':/^(ap-|bk-|bka-)/.test(id)?'bank':/^rg-/.test(id)?'cards':/^rv-/.test(id)?(tpTodayHas(id)?'today':'cards'):'';
-  if(!seg)return false;const bank=seg==='bank'?(/^stc-/.test(id)?'st':'tr'):'';const ch=tpSegGet()!==seg||(ui.tpBank||'')!==bank;ui.tpSeg=seg;ui.tpBank=bank;
+  if(!seg)return false;const bank=seg==='bank'?(/^stc-/.test(id)?'st':'tr'):'';let ch=tpSegGet()!==seg||(ui.tpBank||'')!==bank;ui.tpSeg=seg;ui.tpBank=bank;
+  if(seg==='cards'&&(ui.tpAT||ui.tpPF||ui.tpQ||ui.tpCardDay)){ui.tpAT='';ui.tpPF='';ui.tpFO=0;ui.tpQ='';ui.tpCardDay='';ch=true}   /* 11 Dis: lompat ke kad = buang tapisan To Post supaya kad tu ada */
   if(seg==='today'){ui.tpDay=/^tpd-/.test(id)?id.slice(4):'';(ui.tdO=ui.tdO||{})[id]=true}return ch}
 function tpTodayHas(id){try{const G=parseSheet()||[],plan=schedPlan(G),td=ymd(new Date());return G.some(g=>g.rows.some(r=>'rv-'+r.tab+'-'+r.row===id&&(plan.get(schKey(r))||{}).date===td))}catch(e){return false}}
 
@@ -89,7 +90,7 @@ function tpPlan14(plan,G){const td=ymd(new Date()),sv=sheetView(),W=schedWarn(pl
    <div class="p14leg"><span><i class="k14 h sch"></i>Hard sell</span><span><i class="k14 c sch"></i>Creative</span><span><i class="k14 p sch"></i>POV</span><span><i class="k14 ai sch"></i>Video AI</span><span><i class="k14 y sch"></i>YouTube</span></div>`}
 /* tekan tarikh = Schedule hari tu; tekan petak = kad posting video tu dalam To Post */
 A.tp14Go=el=>{ui.tpSeg='today';ui.tpDay=el.dataset.id;render(true);window.scrollTo(0,0)};
-A.tpSq=el=>{const id=el.dataset.id;ui.tpSeg='cards';ui.tpCardDay='';ui.tpQ='';ui.tpPF='';render(true);
+A.tpSq=el=>{const id=el.dataset.id;ui.tpSeg='cards';ui.tpCardDay='';ui.tpQ='';ui.tpPF='';ui.tpAT='';ui.tpFO=0;render(true);
   setTimeout(()=>{const c=document.getElementById(id);if(c){let d=c.parentElement;while(d){if(d.tagName==='DETAILS')d.open=true;d=d.parentElement}tpFlash(c)}else toast('Posting card not found')},60)};
 A.tpCardDay=el=>{ui.tpCardDay=el.dataset.id||'';render(true);window.scrollTo(0,0)};
 /* video yang ada post pada hari d: tarikh utama (TikTok / akaun asal) atau IG + FB di @miracikcitjuga (schedX) */
@@ -169,7 +170,7 @@ const noHead=h=>String(h).replace(/^\s*<div class="head">[\s\S]*?<\/div><\/div>/
 /* hari stok: dari hari ni sampai `until` (termasuk); tiada = 0 */
 const bkDays=b=>{const td=ymd(new Date());return b.until&&b.until>=td?dayDiff(td,b.until)+1:0};
 const bkLv=n=>n<2?'bad':n<4?'low':'good';
-A.tpKindGo=el=>{ui.tpSeg='cards';ui.tpCardDay='';ui.tpQ='';ui.tpPF=el.dataset.id;render(true);window.scrollTo(0,0)};
+A.tpKindGo=el=>{ui.tpSeg='cards';ui.tpCardDay='';ui.tpQ='';ui.tpAT='';ui.tpPF=el.dataset.id;render(true);window.scrollTo(0,0)};
 
 /* ---------- BANK (lakaran 4, Mira lulus 10 Dis 2026 https://claude.ai/artifact/CTpAuPYJGZerHpiPpcThqq) ----------
    Carta "Days of stock left" di atas (nama = butang ke kad; OFF = bar berjalur, stok tetap nampak). Satu kad satu aliran, satu warna:
@@ -277,3 +278,109 @@ function trWonBox(){if(!S.trials.length)return '';const td=ymd(new Date()),from=
     <div class="wbars">${L.slice(0,5).map((x,i)=>bar(tl(x),sb(x),x.v,i?'':'win')).join('')}${bar('Average of '+L.length+' trials','',avg,'avg')}</div>
     <div class="wduo"><div><b>${A0==null?'–':nf(A0)}</b>A · Zoom, average</div><div><b>${B0==null?'–':nf(B0)}</b>B / C · new hook, average</div></div>
     <p class="bkwhy">${A0!=null&&B0!=null?(A0>B0?'Zoom versions are doing better than new-hook versions.':B0>A0?'New-hook versions are doing better than Zoom versions.':'Zoom and new-hook versions are level.'):'Only one type has views so far.'} Lowest: ${esc(tl(L[L.length-1]))} (${nf(L[L.length-1].v)}).</p></div>${learn}`}
+
+/* ---------- 11 Dis 2026 (Mira lulus lakaran 5, artifact 9xtJYWVsBPpFqYQv99JNeL): To Post baru ----------
+   All = SEMUA kad sebagai baris kecil (gaya baris Schedule, tekan = versi posting tpVid), disusun ikut hari.
+   Jalur kiri = jenis video, gambar bulat = akaun, pil = status, petak TT / IG / FB / SV hijau bila dah ditanda.
+   Tab miracikcit / miracikcitjuga = grid IG (3 lajur, 3:4, terbaru di atas) + baris akaun tu.
+   Grid: tekan lama lalu lepas = pergi ke kad; tekan lama lalu seret = tukar giliran (slot masa kekal, video bergilir, status jadi Tetap, schMany).
+   Berkunci (tak boleh seret): dah ada tick / Scheduled / Posted, Photo posts. IG hard sell slot @miracikcit yang tumpang slot @miracikcitjuga (schedX) BOLEH diseret: IG + FB sahaja pindah (xd / xt + xpin), TikTok kekal di slot @miracikcit.
+   Trial TAK masuk grid (Mira). Schedule (tpSchedule) TAK diubah. */
+const TPM_K=[['h','Hard sell'],['c','Creative'],['p','POV'],['ai','Video AI']];
+const tpAT=()=>ui.tpAT==='m'||ui.tpAT==='j'?ui.tpAT:'';
+const tpATn=a=>a==='j'?'miracikcitjuga':'miracikcit';
+A.tpAT=el=>{ui.tpAT=el.dataset.id||'';ui.tpGridAll=0;render(true)};
+A.tpFO=()=>{ui.tpFO=!ui.tpFO;if(!ui.tpFO)ui.tpPF='';render(true)};
+A.tpGridAll=()=>{ui.tpGridAll=!ui.tpGridAll;render(true)};
+function tpMini(o,vid,first){const r=o.r,v=o.v,g=o.g,id='rv-'+r.tab+'-'+r.row,k=tpKind(r,o.f),j=v.acc==='miracikcitjuga',exc=v.status==='Excluded';
+  const L=rowRoute(r).filter(p=>!p.none),pa=v.status==='Posted'||tpPostedAll(r),fin=pa||tpDone(r);
+  const st=exc?['any','Anytime']:pa?['ok','✓ Posted']:fin?['sch','Scheduled']:['todo','To schedule'];
+  const lk=g.shopee?'':g.tab==='PRODUCTS'?(first?`<div class="btns tpm-lk"><input class="inp" id="rs-${g.start}" data-lk="${g.start}|s" placeholder="Paste Shopee link here" inputmode="url"><button class="btn solid shopee" data-act="lkSave" data-id="${g.start}">Save</button></div>`:`<div class="btns tpm-lk">${lkBtn('','p|'+g.start)}</div>`):`<div class="btns tpm-lk">${lkBtn('','n|'+rmKey(r))}</div>`;
+  const all=first&&o.gk&&o.gk.length>1?`<div class="btns tpm-lk tpm-all">${chk(o.gk.every(x=>(get('readymeta',x)||{}).settled),'settleG',o.gk.join(','),'Settled · all '+o.gk.length+' videos of '+esc(g.name))}</div>`:'';
+  return `<details class="tyr tpm tpc k-${k[0]}${fin?' fin':''}"${first?` id="rg-${g.tab}-${g.start}"`:''} data-td="${id}" data-q="${esc((g.name+' '+tpHook(r)).toLowerCase())}"${(ui.tdO||{})[id]?' open':''}><summary>${o.t||v.time?tpTm(o.t||v.time):'<span class="tyt">–</span>'}<span class="tym"><b>${v.acc?`<img class="tpm-a ${j?'j':'m'}" src="icons/acc-${j?'j':'m'}.jpg" alt="${j?'miracikcitjuga':'miracikcit'}" width="16" height="16">`:''}${esc(g.name)}${r.vid?' · VID '+esc(r.vid):''}</b><span>${tpTag(k)}${esc(tpHook(r))}</span></span><span class="tpm-r"><span class="tyst ${st[0]}">${st[1]}</span><span class="tpm-pd">${L.map(p=>`<i class="${tpOn(r,p.i)?'d':''}">${TP_SH[p.pl]}</i>`).join('')}</span></span></summary>${fin&&pa?`<p class="tynote">All platforms posted. Press Settled when you are done with this video.</p>`:''}${vid(o)}${lk}${all}</details>`}
+function tpMiniList(O,vid,day){const seen=new Set(),by=new Map(),key=o=>o.d+'|'+(o.t||o.v.time||'')+'|'+(o.v.acc||'');
+  O.forEach(o=>{o.d=day||(o.v.status==='Excluded'?'~x':o.v.date||'~')});
+  O.slice().sort((a,b)=>key(a).localeCompare(key(b))).forEach(o=>{if(!by.has(o.d))by.set(o.d,[]);by.get(o.d).push(o)});
+  return [...by].map(([d,L])=>`<section class="tpdg">${day?'':`<p class="tpday">${d==='~x'?'Post anytime · not counted':d==='~'?'No slot yet':esc(tpDayLbl(d))} · ${L.length}</p>`}<div class="tpmbox">${L.map(o=>{const f1=!seen.has(o.g);seen.add(o.g);return tpMini(o,vid,f1)}).join('')}</div></section>`).join('')}
+/* boleh diseret dalam grid IG akaun `acc`? */
+const tpgMov=(r,v,acc,td)=>!!(v&&v.acc===acc&&v.date&&v.time&&v.date>=td&&/^(auto|tetap|)$/i.test(v.status||'')&&!r.sched.some(Boolean)&&!r.posted.some(Boolean)&&!schedXNeed(r,v));
+/* IG / FB hard sell slot @miracikcit yang tumpang slot @miracikcitjuga: boleh diseret selagi belum ada tick dan belum dibekukan oleh tick */
+const tpgMovX=(r,v,x,td)=>!!(x&&x.date&&x.time&&!x.fix&&x.date>=td&&/^(auto|tetap|)$/i.test(v.status||'')&&!r.sched.some(Boolean)&&!r.posted.some(Boolean));
+function tpGrid(a,O,X){const acc=tpATn(a),td=ymd(new Date()),T=[];
+  O.forEach(o=>{const r=o.r,v=o.v;if(v.status==='Excluded')return;
+    if(schedXNeed(r,v)){const x=X.get(schKey(r));if(a==='j'&&x&&x.date)T.push({o,d:x.date,t:x.time||'',x:1,mov:tpgMovX(r,v,x,td)});return}
+    if(v.acc===acc&&v.date)T.push({o,d:v.date,t:v.time||'',mov:tpgMov(r,v,acc,td)})});
+  (typeof ppPlanC==='function'?ppPlanC():[]).forEach(p=>{if(p.date&&p.acc===acc&&(p.u.rows||[]).some(x=>x.p==='ig'))T.push({pp:p,d:p.date,t:p.time||''})});
+  T.sort((x,y)=>(y.d+y.t).localeCompare(x.d+x.t));
+  const nMov=T.filter(x=>x.mov).length,cut=!ui.tpGridAll&&T.length>12,show=cut?T.slice(0,12):T;
+  const when=x=>esc(bk4Day(x.d)+(x.t?' · '+timeLbl(x.t):''));
+  const tile=x=>{if(x.pp){const p=x.pp.p;return `<button type="button" class="igt k-ph lock" data-id="pp-${esc(p.id)}-${x.pp.i}" data-pp="${esc(x.d)}" aria-label="Photo post ${esc(p.title||'')}, ${when(x)}">${p.th?`<img src="${p.th}" alt="" draggable="false">`:''}<b>${esc(p.title||'Photo post')}</b><i class="igk"></i><span class="igd">${when(x)}</span></button>`}
+    const r=x.o.r,k=x.o.k,nm=x.o.g.name+(r.vid?' · '+r.vid:''),f=x.o.f;
+    return `<button type="button" class="igt k-${k}${x.mov?'':' lock'}" data-k="${esc(schKey(r))}" data-id="rv-${r.tab}-${r.row}"${x.mov?' data-mov="1"':''} aria-label="${esc(nm)}, ${when(x)}${x.mov?'':', locked'}">${f&&f.drive?bk4Img(f.drive).replace('<img ','<img draggable="false" '):''}<b>${esc(nm)}</b><i class="igk"></i><span class="igd">${x.mov?'':'🔒 '}${when(x)}</span></button>`};
+  const undo=ui.tpUndo&&ui.tpUndo.a===a&&Date.now()-ui.tpUndo.at<6e5&&!schedBusy;
+  return `<div class="igbox ${a}" id="tpig"><div class="ighd">${tpAcc(acc,1)}<span class="tyw">IG grid</span><span class="tyn">${nMov} can move</span></div>
+   ${schedBusy?`<div class="igbusy">${ldr((schedProg&&schedProg.txt)||'Updating schedule',schedProg&&schedProg.pct)}</div>`:''}
+   ${T.length?`<div class="iggrid">${show.map(tile).join('')}</div>`:`<p class="meta" style="padding:10px">Nothing going to IG @${acc} yet.</p>`}
+   <div class="igft"><span>Hold a tile, then let go = open its card. Hold and drag = change the order. 🔒 = already scheduled or fixed.</span><span class="igbt">${undo?`<button type="button" class="btn sm" data-act="tpUndo">Undo last move</button>`:''}${T.length>12?`<button type="button" class="btn sm" data-act="tpGridAll">${cut?'Show all '+T.length:'Show less'}</button>`:''}</span></div></div>`}
+/* semua bahagian To Post untuk V.ready (ready.js): chips, grid, list, kiraan */
+function tpPostView(sv,plan,X,groups,day,vid){const at=day?'':tpAT(),pf=day?'':(TPM_K.some(x=>x[0]===ui.tpPF)?ui.tpPF:'');
+  const O=groups.flatMap(x=>x.rows.map(({r})=>{const v=plan.get(schKey(r))||{},f=rowFile(r,sv);return {r,g:x.g,v,f,k:tpKind(r,f)[0],gk:x.rows.map(y=>rmKey(y.r)),t:day?tpRowOnDay(r,day,plan,X):''}}));
+  const nA=a=>O.filter(o=>o.v.acc===tpATn(a)).length;
+  const L=day?O.filter(o=>o.t):O.filter(o=>(!at||o.v.acc===tpATn(at))&&(!pf||o.k===pf));
+  const fo=ui.tpFO||pf;
+  const chips=`<div class="tpchips2 tpat">${[['','All',O.length],['m','miracikcit',nA('m')],['j','miracikcitjuga',nA('j')]].map(([k,l,n])=>`<button type="button" class="tpf${k?' '+k:''}" data-act="tpAT" data-id="${k}" aria-pressed="${at===k}">${k?`<img src="icons/acc-${k}.jpg" alt="" width="18" height="18">`:''}${l} · ${n}</button>`).join('')}<button type="button" class="tpf tpfo" data-act="tpFO" aria-pressed="${!!fo}" aria-label="Filter by video type">${fo?'Filter ✕':'Filter'}</button></div>`
+    +(fo?`<div class="tpchips2">${TPM_K.map(([k,l])=>`<button type="button" class="tpf fk k-${k}" data-act="tpPF" data-id="${pf===k?'':k}" aria-pressed="${pf===k}">${l}</button>`).join('')}</div>`:'');
+  const list=L.length?tpMiniList(L,vid,day):`<div class="empty">${day?'No posting cards on this day.':at||pf?'No cards here. Press All.':'All videos settled.'}</div>`;
+  return {chips,grid:at?tpGrid(at,O,X):'',list,n:L.length,all:O.length}}
+/* seret selesai: a ke tempat b. Slot masa kekal, video yang boleh gerak bergilir.
+   Baris akaun sendiri = tarikh Sheet berubah (TikTok + IG + FB ikut, status Tetap). Baris X (hard sell slot @miracikcit) = IG + FB sahaja, simpan readymeta xd / xt + xpin. */
+const tpXSave=L=>L.forEach(o=>{const rm=get('readymeta',o.id)||{id:o.id};save('readymeta',Object.assign({},rm,{xd:o.xd,xt:o.xt,xpin:o.xpin}))});
+async function tpGridMove(a,b){const at=tpAT();if(!at)return;const acc=tpATn(at),td=ymd(new Date()),G=parseSheet()||[],plan=schedPlan(G),X=schedX(G,plan),L=[];
+  G.forEach(g=>g.rows.forEach(r=>{const v=plan.get(schKey(r));if(!v||isSettled(r))return;
+    if(schedXNeed(r,v)){const x=X.get(schKey(r));if(at==='j'&&tpgMovX(r,v,x,td)){const rm=get('readymeta',rmKey(r))||{};L.push({k:schKey(r),x:1,id:rmKey(r),d:x.date,t:x.time,pv:{xd:rm.xd||'',xt:rm.xt||'',xpin:rm.xpin||0}})}return}
+    if(tpgMov(r,v,acc,td))L.push({k:schKey(r),d:v.date,t:v.time,st:/^tetap$/i.test(v.status)?'Tetap':'Auto'})}));
+  L.sort((x,y)=>(x.d+x.t).localeCompare(y.d+y.t));const slots=L.map(o=>[o.d,o.t]);
+  const i=L.findIndex(o=>o.k===a),j=L.findIndex(o=>o.k===b);if(i<0||j<0||i===j)return;
+  const m=L.splice(i,1)[0];L.splice(j,0,m);
+  const ch=L.map((o,n)=>Object.assign({nd:slots[n][0],nt:slots[n][1]},o)).filter(o=>o.nd!==o.d||o.nt!==o.t);if(!ch.length)return;
+  const xs=ch.filter(o=>o.x),ms=ch.filter(o=>!o.x).map(o=>({k:o.k,date:o.nd,time:o.nt,status:'Tetap',old:{date:o.d,time:o.t,status:o.st}}));
+  const msg='Schedule updated · '+ch.length+' video'+(ch.length>1?'s':'')+' moved';
+  let pinned=0;const pin=()=>{pinned=1;tpXSave(xs.map(o=>({id:o.id,xd:o.nd,xt:o.nt,xpin:1})));dataBump()};
+  if(!ms.length)pin();
+  else if(!(await schMany(ms,msg,pin))){if(pinned){tpXSave(xs.map(o=>Object.assign({id:o.id},o.pv)));dataBump()}render(true);return}
+  ui.tpUndo={a:at,at:Date.now(),xs:xs.map(o=>Object.assign({id:o.id},o.pv)),L:ms.map(o=>({k:o.k,date:o.old.date,time:o.old.time,status:o.old.status,old:{date:o.date,time:o.time}}))};
+  if(!ms.length)toast(msg);render(true)}
+A.tpUndo=async()=>{const u=ui.tpUndo;if(!u)return;const ids=new Set((u.xs||[]).map(o=>o.id)),ks=new Set(u.L.map(o=>o.k));
+  if((parseSheet()||[]).some(g=>g.rows.some(r=>(ids.has(rmKey(r))||ks.has(schKey(r)))&&(r.sched.some(Boolean)||r.posted.some(Boolean))))){ui.tpUndo=null;toast('Cannot undo: one of these videos is already scheduled');render(true);return}
+  const now=(u.xs||[]).map(o=>{const rm=get('readymeta',o.id)||{};return {id:o.id,xd:rm.xd||'',xt:rm.xt||'',xpin:rm.xpin||0}});
+  let put=0;const back=()=>{put=1;tpXSave(u.xs||[]);dataBump()};
+  if(!u.L.length)back();
+  else if(!(await schMany(u.L,'Order restored',back))){if(put){tpXSave(now);dataBump()}render(true);return}
+  ui.tpUndo=null;if(!u.L.length)toast('Order restored');render(true)};
+function tpGridJump(el){const id=el.dataset.id;
+  if(el.dataset.pp){ui.tpSeg='today';ui.tpDay=el.dataset.pp;render(true);window.scrollTo(0,0);setTimeout(()=>tpFlash(document.getElementById(id)),80);return}
+  let c=document.getElementById(id);
+  if(!c||c.closest('[hidden]')){ui.tpPF='';ui.tpFO=0;ui.tpQ='';render(true);c=document.getElementById(id)}
+  if(!c){ui.tpAT='';render(true);c=document.getElementById(id)}
+  if(!c){toast('Posting card not found');return}
+  const d=c.closest('details');if(d)d.open=true;setTimeout(()=>tpFlash(d||c),40)}
+/* tekan lama pada petak grid: lepas = pergi ke kad, seret = alih. Sentuh biasa (gerak sebelum 0.38 s) = skrol macam biasa. */
+(function(){let D=null;
+  const end=cancel=>{if(!D)return;clearTimeout(D.tm);const d=D;D=null;window.plHold=false;if(typeof renderPending!=='undefined'&&renderPending)setTimeout(()=>{if(renderPending)render()},0);d.t.classList.remove('lift');if(d.g)d.g.remove();if(d.over)d.over.classList.remove('over');
+    if(cancel||!d.lift)return;
+    if(!d.moved){tpGridJump(d.t);return}
+    if(d.over)tpGridMove(d.t.dataset.k,d.over.dataset.k)};
+  document.addEventListener('pointerdown',e=>{const t=e.target.closest&&e.target.closest('.igt');if(!t||e.button>0)return;
+    D={t,x:e.clientX,y:e.clientY,lift:0,moved:0,g:null,over:null};
+    D.tm=setTimeout(()=>{if(!D)return;D.lift=1;window.plHold=true;t.classList.add('lift')},380)});
+  document.addEventListener('pointermove',e=>{if(!D)return;const far=Math.hypot(e.clientX-D.x,e.clientY-D.y);
+    if(!D.lift){if(far>9){clearTimeout(D.tm);D=null}return}
+    if(far>7&&!D.moved){if(!D.t.dataset.mov){if(!D.warn){D.warn=1;toast(schedBusy?'Schedule is updating':'This one is locked')}return}
+      if(schedBusy){if(!D.warn){D.warn=1;toast('Schedule is updating')}return}
+      D.moved=1;D.g=D.t.cloneNode(true);D.g.className=D.t.className.replace('lift','')+' igghost';D.g.style.width=D.t.offsetWidth+'px';document.body.appendChild(D.g)}
+    if(D.g){D.g.style.left=e.clientX+'px';D.g.style.top=e.clientY+'px';
+      const o=document.elementFromPoint(e.clientX,e.clientY),ot=o&&o.closest&&o.closest('.igt[data-mov]');
+      if(D.over&&D.over!==ot)D.over.classList.remove('over');D.over=ot&&ot!==D.t?ot:null;if(D.over)D.over.classList.add('over')}});
+  document.addEventListener('pointerup',()=>end(0));document.addEventListener('pointercancel',()=>end(1));
+  document.addEventListener('touchmove',e=>{if(D&&D.lift)e.preventDefault()},{passive:false});
+  document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('.igt'))e.preventDefault()})})();

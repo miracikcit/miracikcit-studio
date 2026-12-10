@@ -50,7 +50,8 @@ A.edCopy=()=>copyText(EDAPP,'Link app Editor dicopy');
 (function(){const b=document.createElement('button');b.type='button';b.className='gback';b.setAttribute('aria-label','Back');b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
   b.addEventListener('click',()=>{if(ui.view==='ready'&&ui.tpSeg==='bank'&&ui.tpBank){ui.tpBank='';render(true);scrollTo(0,0);return}if(ui.view==='ready'&&ui.tpSeg&&ui.tpSeg!=='plan'){ui.tpSeg='plan';render(true);scrollTo(0,0);return}if(history.length>1&&location.hash)history.back();else go('home')});
   const t=()=>{b.hidden=!ui.view||ui.view==='home'||document.body.classList.contains('edapp')};setInterval(t,500);
-  const go2=()=>{document.body.appendChild(b);t()};document.body?go2():addEventListener('DOMContentLoaded',go2)})();
+  /* 11 Dis 2026 (Mira, lakaran 5): butang Back duduk DALAM menu terapung bawah, kiri Home (dulu terapung bawah header) */
+  const go2=()=>{const n=document.querySelector('.nav');n?n.insertBefore(b,n.firstChild):document.body.appendChild(b);t()};document.body?go2():addEventListener('DOMContentLoaded',go2)})();
 (function(){const b=document.createElement('button');b.type='button';b.className='totop';b.setAttribute('aria-label','Naik ke atas');b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
   b.addEventListener('click',()=>scrollTo({top:0,behavior:'smooth'}));const t=()=>b.classList.toggle('on',scrollY>innerHeight*0.6);addEventListener('scroll',t,{passive:true});
   const go=()=>{document.body.appendChild(b);t()};document.body?go():addEventListener('DOMContentLoaded',go)})();

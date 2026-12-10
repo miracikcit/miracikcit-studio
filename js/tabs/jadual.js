@@ -43,6 +43,29 @@ async function schSet(k,patch,msg){const [tab,row]=k.split('|');const t=SH[tab];
     const a=sheetRaw[tab][+row-1]||(sheetRaw[tab][+row-1]=[]);vals.forEach((x,i)=>a[t.sc+i]=x);dataBump();
     schedProg={pct:70,txt:'Susun semula slot lain'};schedBusy=false;await autoSched(true);toast(msg||'Saved')}
   catch(e){toast('Could not save to the Sheet')}finally{schedBusy=false;schedProg=null;render()}}
+/* 11 Dis 2026 (grid IG To Post): tulis banyak baris sekali (seret tukar giliran). L = [{k,date,time,status,old:{date,time}}].
+   Batal kalau jadual berubah sejak dilihat atau mana-mana video dah ditanda di platform. pre() jalan selepas semakan lulus, sebelum tulis (pin IG silang akaun).
+   Tulis gagal di tengah = baris yang dah ditulis dipulangkan ke nilai asal (semakan Codex 11 Dis). */
+async function schMany(L,msg,pre){if(!MCP||L.some(o=>!sheetRaw[o.k.split('|')[0]])){toast('Sheet is not connected yet');return false}
+  if(schedBusy){toast('Schedule is updating');return false}
+  schedBusy=true;schedProg={pct:5,txt:'Saving the new order'};let ok=false;const done=[];
+  const wr=async(tab,row,vals)=>{const t=SH[tab],c0=String.fromCharCode(65+t.sc),c1=String.fromCharCode(65+t.sc+5);await sheetWrite(`${t.q}!${c0}${row}:${c1}${row}`,[vals],false);
+    const a=sheetRaw[tab][+row-1]||(sheetRaw[tab][+row-1]=[]);vals.forEach((x,j)=>a[t.sc+j]=x);dataBump()};
+  try{render();await schedRefresh();const G=parseSheet()||[],plan=schedPlan(G),R=new Map();G.forEach(g=>g.rows.forEach(r=>R.set(schKey(r),r)));
+    if(L.some(o=>{const v=plan.get(o.k);return !v||v.date!==o.old.date||timeLbl(v.time)!==timeLbl(o.old.time)})){toast('The schedule just changed. Try again');return false}
+    if(L.some(o=>{const r=R.get(o.k);return !r||r.sched.some(Boolean)||r.posted.some(Boolean)})){toast('One of these videos is already scheduled. Not moved');return false}
+    if(pre)pre();
+    for(let i=0;i<L.length;i++){const o=L[i],[tab,row]=o.k.split('|'),t=SH[tab];
+      const v=Object.assign({},plan.get(o.k),{date:o.date,time:o.time,status:o.status});
+      const cur=[0,1,2,3,4,5].map(n=>String((sheetRaw[tab][+row-1]||[])[t.sc+n]??''));
+      await wr(tab,row,[v.date||'',v.time||'',v.acc||'',v.kind||'',v.prod||'',v.status||'']);done.push([tab,row,cur]);
+      schedProg={pct:5+Math.round((i+1)/L.length*75),txt:'Saving the new order'};render()}
+    MCP.invalidate(GS,'get_values').catch(()=>{});
+    schedProg={pct:88,txt:'Checking the other slots'};schedBusy=false;await autoSched(true);ok=true;toast(msg||'Saved')}
+  catch(e){if(!ok&&done.length&&done.length<L.length){schedProg={pct:50,txt:'Putting the order back'};try{for(const [tab,row,cur] of done)await wr(tab,row,cur);toast('Could not save. The old order is back')}catch(e2){toast('Could not save. Check the schedule')}MCP.invalidate(GS,'get_values').catch(()=>{})}
+    else if(!ok)toast('Could not save to the Sheet')}
+  finally{schedBusy=false;schedProg=null;render()}
+  return ok}
 A.schExc=el=>{const k=el.dataset.id;const on=el.getAttribute('aria-pressed')!=='true';schSet(k,on?{status:'Excluded',date:'',time:''}:{status:'',date:'',time:''},on?'Excluded: not counted':'Back in the schedule')};
 A.schEdit=el=>{const k=el.dataset.id;const v=schedPlan(parseSheet()).get(k)||{};const times=[...new Set(schedSlots().map(s=>s.t))].sort();
   modal(`<h2>Change slot</h2><p class="meta">${esc(v.prod||'')}</p>
