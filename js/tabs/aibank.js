@@ -18,16 +18,25 @@ const bkOk=d=>{const s=bkSel(d.id);return d.imgs.filter(im=>(s.img||{})[im.k]===
 const bkNeed=d=>d.need||3;
 const bkFlow3=d=>bkOk(d).slice(0,bkNeed(d)).map(im=>im.k);
 const bkMarked=d=>{const s=bkSel(d.id);return d.imgs.every(im=>(s.img||{})[im.k])};
-function bkStage(d){const t=d.tr||{},ok=bkOk(d).length;
+/* 10 Dis 2026 (lakaran 4, Mira lulus): status JUJUR. 'run' = betul-betul ada kerja jalan / dalam giliran Mac mini; 'stuck' = tiada apa
+   mulakan langkah ni sendiri (dulu tertulis "Claude is making" walaupun tiada kerja). Produk tanpa imgs (cth Ecowin Seashell, dibuat sebelum Bank)
+   = gambar + Flow dikira siap. Draf: Start draft (bk4Draft) tulis aibanksel.drafreq; sesi Claude tulis tr.draf.st 'tunggu' bila siap. */
+function bkStage(d){const t=d.tr||{},noImg=!d.imgs,ok=noImg?99:bkOk(d).length,on=typeof tpStreamOn!=='function'||tpStreamOn('ai'),sel=bkSel(d.id);
   const st=[];
-  const nd=bkNeed(d);st.push(ok>=nd?['ok',nd+' ✓']:(t.regen&&t.regen.st==='jalan')?['run','Claude is generating new images']:bkMarked(d)?['run','Waiting for new images']:['you',`Tanda gambar (${ok}/${nd} ✓)`]);
-  const f=t.flow||{};st.push(ok<nd?['off','Flow']:f.st==='siap'?['ok','Flow done']:f.st==='jalan'?['run',`Flow ${f.n||0}/${f.of||nd}`]:['run','Flow queue']);
-  const b=t.sb||{};st.push(f.st!=='siap'&&!b.st?['off','Storyboard']:b.st==='lulus'?['ok','Storyboard approved']:b.st==='tunggu'?['you','Storyboard waiting for you']:b.st==='gagal'?['you','Storyboard failed, tap again']:['run','Claude is making the storyboard']);
-  if(b.st==='buat'||(bkSel(d.id).sbreq&&!b.st))st[2]=['run','Claude is making the storyboard'];
-  const m=t.muse||{};st.push(b.st!=='lulus'?['off','MuseTalk']:m.st==='siap'?['ok','MuseTalk done']:['run',`MuseTalk ${m.n||0}/${m.of||'?'}`]);
-  const r=t.draf||{};st.push(m.st!=='siap'?['off','Draf']:r.st==='lulus'?['ok','Final']:r.st==='tunggu'?['you','Draft waiting for you']:['run','Claude is making the draft']);
+  const nd=bkNeed(d);st.push(noImg||ok>=nd?['ok',noImg?'Images':nd+' ✓']:(t.regen&&t.regen.st==='jalan')?['run','Claude is generating new images']:bkMarked(d)?['stuck','Not enough ✓ images']:['you',`Mark images (${ok}/${nd} ✓)`]);
+  const f=t.flow||{};st.push(noImg?['ok','Flow done']:ok<nd?['off','Flow']:f.st==='siap'?['ok','Flow done']:f.st==='jalan'?['run',`Flow ${f.n||0}/${f.of||nd}`+(on?'':' · paused')]:['run',on?'Flow queue · 10 pm':'Flow queue · paused']);
+  const fDone=noImg||f.st==='siap',b=t.sb||{};
+  st.push(!fDone&&!b.st?['off','Storyboard']:b.st==='lulus'||(get('aisel',d.id)||{}).status==='lulus'?['ok','Storyboard approved']:b.st==='tunggu'?['you','Approve storyboard']:b.st==='gagal'?['stuck','Storyboard failed · press again']:b.st==='buat'?['run','Mac mini is making the storyboard']:sel.sbreq?['run','Storyboard queued on Mac mini']:['stuck','Storyboard not started']);
+  const sbOk=st[2][0]==='ok',m=t.muse||{};
+  st.push(!sbOk?['off','MuseTalk']:m.st==='siap'?['ok','MuseTalk done']:m.err?['stuck','MuseTalk failed']:['run',`MuseTalk ${m.n||0}/${m.of||'?'}`+(on?' · tonight':' · paused')]);
+  const r=t.draf||{};
+  st.push(m.st!=='siap'?['off','Draft']:r.st==='lulus'?['ok','Final']:r.st==='tunggu'?['you','Check draft']:r.st==='buat'||(sel.drafreq&&Date.now()-sel.drafreq<6*3600e3)?['run','Claude session is making the draft']:['stuck','Draft not started']);
   return st}
-const BK_ST=['Images','Flow','Storyboard','MuseTalk','Draf'];
+/* senarai papan Video AI: produk Bank + projek lama tanpa gambar (aibank tanpa imgs tapi ada aied), tak termasuk yang dibuang */
+function bkBoardList(){const L=bkList().slice(),have=new Set(L.map(d=>d.id));
+  (S.aibank||[]).forEach(d=>{if(!d||!d.id||d.id[0]==='_'||have.has(d.id)||d.imgs&&d.imgs.length||bkDrop(d.id))return;const e=get('aied',d.id);if(!e)return;L.unshift(Object.assign({},d,{name:d.name||e.name}))});
+  return L}
+const BK_ST=['Images','Flow','Storyboard','MuseTalk','Draft'];
 A.bkNote=el=>{const s=bkSel(el.dataset.id);const v=el.value.slice(0,600);if(v===(s.note||''))return;s.note=v;s.at=Date.now();save('aibanksel',s);toast('Note saved')};
 document.addEventListener('change',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('bk-note'))A.bkNote(t)});
 function bkTracker(){const L=bkList();if(!L.length)return '<div class="empty">No products yet.</div>';
@@ -37,7 +46,7 @@ function bkTracker(){const L=bkList();if(!L.length)return '<div class="empty">No
   return `<p class="bk-prog"><b>${you}</b> produk tunggu kau · ${L.length} produk</p><div class="bk-tr">${now.map(([d,st])=>{const i=st.findIndex(s=>s[0]!=='ok'),c=i<0?['ok','Ready']:st[i];
    return `<div class="card glass bk-trr"><button type="button" class="bk-tro" data-act="bkOpen" data-id="${esc(d.id)}"><span class="bk-trn"><b>${esc(d.name)}</b><small class="bk-trs ${c[0]}">${esc(c[1])}</small></span>
     <span class="bk-dots" aria-label="${esc(st.map((s,j)=>BK_ST[j]+': '+s[1]).join(', '))}">${st.map((s,j)=>`<i class="${s[0]}" title="${BK_ST[j]}"></i>`).join('')}</span></button><button type="button" class="btn sm bk-trx" data-act="bkDropP" data-id="${esc(d.id)}" aria-label="Remove this product">${IC.x}</button></div>`}).join('')}</div>
-   <p class="meta bk-leg"><i class="ok"></i> siap <i class="run"></i> Claude buat <i class="you"></i> tunggu kau <i class="off"></i> belum</p>`}
+   <p class="meta bk-leg"><i class="ok"></i> siap <i class="run"></i> Claude buat <i class="you"></i> tunggu kau <i class="stuck"></i> tersangkut <i class="off"></i> belum</p>`}
 function bkCounts(){let left=0,prod=0,done=0;bkList().forEach(d=>{const n=d.imgs.length-bkDone(d);left+=n;prod++;if(!n)done++});return {left,prod,done}}
 
 A.bkTab=el=>{const u=aiUi();u.tab=el.dataset.x;u.bk='';render(true);window.scrollTo(0,0)};
@@ -107,9 +116,9 @@ let bkVidEl=null;
 .bk-trs{font-size:12px;opacity:.85}.bk-trs.you{color:#d1495b;font-weight:600}.bk-trs.run{color:#5E7F6E}.bk-trs.ok{color:var(--ok)}
 .bk-dots{display:flex;gap:5px;flex:none}.bk-dots i,.bk-leg i{width:10px;height:10px;border-radius:50%;display:inline-block;background:rgba(127,127,127,.25)}
 .bk-dots i.ok,.bk-leg i.ok{background:var(--ok)}.bk-dots i.run,.bk-leg i.run{background:#5E7F6E;box-shadow:0 0 0 2px rgba(94,127,110,.25)}
-.bk-dots i.you,.bk-leg i.you{background:#d1495b}.bk-leg{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:10px}.bk-leg i{margin-left:8px}
+.bk-dots i.you,.bk-leg i.you{background:#d1495b}.bk-dots i.stuck,.bk-leg i.stuck{background:repeating-linear-gradient(135deg,#d1495b 0 2px,#fff 2px 4px);box-shadow:0 0 0 1px #d1495b}.bk-leg{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:10px}.bk-leg i{margin-left:8px}
 .bk-dots.big{flex-wrap:wrap;gap:6px;margin:0 0 12px}.bk-dots.big span{display:flex;align-items:center;gap:5px;font-size:12px;padding:4px 9px;border-radius:999px;background:rgba(127,127,127,.12)}
-.bk-dots.big span i{width:8px;height:8px;border-radius:50%;background:rgba(127,127,127,.4)}.bk-dots.big .ok i{background:var(--ok)}.bk-dots.big .run i{background:#5E7F6E}.bk-dots.big .you i{background:#d1495b}.bk-dots.big .you{font-weight:600}
+.bk-dots.big span i{width:8px;height:8px;border-radius:50%;background:rgba(127,127,127,.4)}.bk-dots.big .ok i{background:var(--ok)}.bk-dots.big .run i{background:#5E7F6E}.bk-dots.big .you i{background:#d1495b}.bk-dots.big .you{font-weight:600}.bk-dots.big .stuck i{background:repeating-linear-gradient(135deg,#d1495b 0 2px,#fff 2px 4px);box-shadow:0 0 0 1px #d1495b}.bk-dots.big .stuck{font-weight:600;color:#9A322E}
 .bk-fl{font-size:10px;padding:1px 6px;border-radius:999px;background:#5E7F6E;color:#fff;vertical-align:middle}
 .bk-note{width:100%}`;document.head.appendChild(st)}
 /* To Do Home (5 Dis 2026, Mira): "jangan bagi aku bazir satu hari tanpa Flow atau Muse". Kerja Mira untuk Video AI hari ni.

@@ -2,11 +2,11 @@
    Stories setiap hari di @miracikcit. Koleksi `stories`, st: buat (sesi Claude) → semak (Mira approve) → ok (bank) → posted | buang.
    creative = klip >= 10 s tanpa tulisan; hardsell = gambar + satu ayat + link produk dalam kad. Enjin: mac-mini/stories.py (job story_go, Opus M).
    Hari post dikira dalam app (stPlan, 0 token): satu set sehari, gilir creative / hard sell; bank lebih 7 set = dua sehari.
-   `stories/_set` = {auto, want}: auto hidup (lalai) = Mac mini buka SATU sesi sehari (8–10 malam) bila bank bawah 3 set; want = video tanpa Stories ikut turutan. */
+   `stories/_set` = {auto, want}: auto hidup (hanya bila auto===true, 10 Dis) = Mac mini buka SATU sesi sehari (8–10 malam) bila bank bawah 3 set; want = video tanpa Stories ikut turutan. */
 const stAll=()=>(S.stories||[]).filter(d=>d&&d.id&&d.id[0]!=='_'&&d.src);
 const stBy=(...s)=>stAll().filter(d=>s.includes(d.st));
 const stSet=()=>get('stories','_set')||{id:'_set'};
-const stAuto=()=>stSet().auto!==false;
+const stAuto=()=>stSet().auto===true;   /* 10 Dis: sama dengan stories.py quick (`not st.get("auto")` = OFF bila tiada); dulu app kata ON bila medan tiada */
 const stKind=d=>d.kind==='creative'?'Creative':'Hard sell';
 const stTitle=d=>String(d.hook||d.name||d.src||'').replace(/\.(mp4|mov|m4v)$/i,'').replace(/[_-]+/g,' ');
 const stView=id=>'https://drive.google.com/file/d/'+encodeURIComponent(id)+'/view';
@@ -109,5 +109,5 @@ function bankST(sv){const chk=stBy('semak').length,mk=stBy('buat').length,P=stPl
   const st=!bank.length?(chk?'you':mk?'low':'emp'):dayDiff(td,last)<2?'low':'run';
   const why=!bank.length?(chk?`Nothing approved: ${chk} set${chk===1?'':'s'} wait for you.`:mk?'Claude is making '+mk+' set'+(mk===1?'':'s')+'. Nothing ready yet.':'No Stories yet. '+(stAuto()?'Auto is on: the first set is made tonight (8–10 pm), or press Make Stories.':'Press Make Stories.')):st==='low'?`Approved sets cover until ${bkUntil(last)} only.`:'One set a day on miracikcit.';
   return {id:'st',name:'Stories',st,why,ap:chk,bank:bank.length,until:last,
-    flow:[['Daily · miracikcit',[['No Stories yet',M],['Claude making',mk],['To approve',chk,1],['Approved',bank.length],['Posted 7d',posted]]],['In bank by type',[['Creative clips',c('creative')],['Hard sell photos',c('hardsell')]]]],
+    flow:[['Daily · miracikcit',[['No Stories yet',M],['Claude making',mk,3],['To approve',chk,1],['In bank',bank.length,4],['Posted 7d',posted,4]]],['In bank by type',[['Creative clips',c('creative')],['Hard sell photos',c('hardsell')]]]],
     you:[chk?chk+' set'+(chk>1?'s':'')+' to approve':''].filter(Boolean)}}

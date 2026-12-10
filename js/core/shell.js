@@ -48,7 +48,7 @@ A.edCopy=()=>copyText(EDAPP,'Link app Editor dicopy');
 
 /* 2 Dis 2026 (Mira: "aku perlukan button untuk naik semula ke atas"): butang bulat ↑ di kanan bawah, atas menu, keluar bila skrol jauh */
 (function(){const b=document.createElement('button');b.type='button';b.className='gback';b.setAttribute('aria-label','Back');b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
-  b.addEventListener('click',()=>{if(ui.view==='ready'&&ui.tpSeg&&ui.tpSeg!=='plan'){ui.tpSeg='plan';ui.tpApF='';render(true);scrollTo(0,0);return}if(history.length>1&&location.hash)history.back();else go('home')});
+  b.addEventListener('click',()=>{if(ui.view==='ready'&&ui.tpSeg==='bank'&&ui.tpBank){ui.tpBank='';render(true);scrollTo(0,0);return}if(ui.view==='ready'&&ui.tpSeg&&ui.tpSeg!=='plan'){ui.tpSeg='plan';render(true);scrollTo(0,0);return}if(history.length>1&&location.hash)history.back();else go('home')});
   const t=()=>{b.hidden=!ui.view||ui.view==='home'||document.body.classList.contains('edapp')};setInterval(t,500);
   const go2=()=>{document.body.appendChild(b);t()};document.body?go2():addEventListener('DOMContentLoaded',go2)})();
 (function(){const b=document.createElement('button');b.type='button';b.className='totop';b.setAttribute('aria-label','Naik ke atas');b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';

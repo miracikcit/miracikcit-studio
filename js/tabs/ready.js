@@ -40,14 +40,13 @@ V.ready=()=>{const sv=sheetView();const items=appReady(sv);
     ${g.tab==='PRODUCTS'&&!g.shopee?`<div class="btns" style="margin-top:8px;flex-wrap:nowrap"><input class="inp" id="rs-${g.start}" data-lk="${g.start}|s" value="${esc(sug?sug.shopee:'')}" placeholder="Paste Shopee link here" inputmode="url"><button class="btn solid shopee" data-act="lkSave" data-id="${g.start}">Save</button></div>`:''}
     ${rows.map(o=>tpVid(o.r,rows.length>1,0)).join('')}</div>`};
   const aiG=groups.filter(x=>x.rows.length&&x.rows.every(({r})=>isAiRow(r)));
-  /* 10 Dis 2026: Overview · Schedule · Approval · Bank · To Post (tpseg.js, lakaran 2) */
+  /* 10 Dis 2026: Overview · Schedule · Bank · To Post (tpseg.js; lakaran 4 gabung Approval ke Bank) */
   const seg=tpSegGet();const T=tpTodayData(allG,plan);const left=SCHED_ACC.reduce((n,a)=>n+T[a].rows.filter(o=>!o.empty&&!o.fin).length,0);stWantSync(sv);
   const noCard=fresh.filter(({f,g})=>!(f.sr&&srRow(f.sr,allG))&&!(g&&sv.ready.some(x=>x.group.tab===g.tab&&x.group.start===g.start)));   /* 10 Dis (Mira "ini apa?"): video yang dah ada baris Sheet sendiri (termasuk yang dah Settled) BUKAN tanpa kad */
-  const apN=(()=>{try{return tpApList().length}catch(e){return 0}})();
-  const bar=tpSegBar({today:left,approval:apN,approvalRed:1,cards:groups.length});
+  const apN=(()=>{try{return tpTurnN(sv)}catch(e){return 0}})();
+  const bar=tpSegBar({today:left,bank:apN,bankRed:1,cards:groups.length});
   let body='';
   if(seg==='today')body=tpSchedule(sv,plan,allG,o=>tpVid(o.r,1,1));
-  else if(seg==='approval')body=tpApproval();
   else if(seg==='bank')body=tpBank(sv,plan,allG);
   else if(seg==='plan')body=`<p class="tpday" style="padding-top:0">Next 14 days · every slot</p>`+tpPlan14(plan,allG)+`<p class="tpday" style="margin-top:14px">Posts by platform</p>`+tpBoard(ymd(new Date()),tpCounts(plan,allG,schedX(allG,plan)));
   else if(ui.tpCardDay){const d=ui.tpCardDay,X=schedX(allG,plan);let n=0;
