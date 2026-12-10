@@ -2192,8 +2192,8 @@ html.tfon #fbFloat { display: none; }
 .tfsheet.big .tfod { grid-template-columns: 50px minmax(0, 1fr) 40px; }
 @media (min-width: 900px) { .tfgr { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; } .tfsheet.big .tfgr { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; } }
 </style>
-<link rel="stylesheet" href="../../ed-capcut.css?v=f2be40ee29">
-<link rel="stylesheet" href="../../../fonts/own.css?v=f2be40ee29">
+<link rel="stylesheet" href="../../ed-capcut.css?v=ad2617658c">
+<link rel="stylesheet" href="../../../fonts/own.css?v=ad2617658c">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="i-fback" viewBox="0 0 24 24"><path d="M15 6L7 12l8 6z" fill="currentColor"/><path d="M18 5v14"/></symbol>
@@ -2313,9 +2313,9 @@ html.tfon #fbFloat { display: none; }
 <audio id="vo" preload="metadata"></audio>
 <audio id="bgm" loop preload="none"></audio>
 
-<script src="../../../js/config.js?v=f2be40ee29"></script>
-<script src="../../../js/runtime.js?v=f2be40ee29"></script>
-<script src="../../ed-boot.js?v=f2be40ee29"></script>
+<script src="../../../js/config.js?v=ad2617658c"></script>
+<script src="../../../js/runtime.js?v=ad2617658c"></script>
+<script src="../../ed-boot.js?v=ad2617658c"></script>
 <script>window.EMJ_BASE = "../../../emoji/";</script>
 <script>
 const T0 = performance.now(), DIAG = { id: Date.now().toString(36), ua: navigator.userAgent.slice(0, 120), w: innerWidth, marks: {}, long: [], taps: [] };
@@ -4570,7 +4570,7 @@ function hlMigrate() {
     const like = (p, q) => p === q || (p.length > 3 && q.length > 3 && p.slice(0, 3) === q.slice(0, 3) && Math.abs(p.length - q.length) <= 1), hit = q => { const w = norm(S.words[q.i].t); return !!w && toks.some(t => like(w, t)); };   // "resepi" on the sticker, "resipi" in the transcript
     let best = null; cand.forEach((_, a) => { let n = 0; while (a + n < cand.length && n < toks.length + 2 && hit(cand[a + n])) n++; if (n && (!best || n > best.n || (n === best.n && Math.abs(cand[a].es - x.t) < Math.abs(cand[best.a].es - x.t)))) best = { a, n }; });
     let ids = best ? cand.slice(best.a, best.a + best.n).map(q => q.i) : [];
-    if (!old) { if (!ids.length || gone) { if (!gone && !DEL78.includes(x.k)) keep.push(x); return; } if (!ids.some(i => isKey(S.words[i]))) { ids.forEach(i => { S.words[i].hl = 1; }); const f0 = L.find(q => q.i === ids[0]); S.hlx[ids[0]] = { ...(S.hlx[ids[0]] || {}), dt: +Math.max(-1, Math.min(1, x.t - f0.es)).toFixed(3), d: +Math.min(4, Math.max(1.2, x.d || 1.6)).toFixed(2), ...(x.bh ? { bh: 1 } : {}) }; } return; }   /* dah highlight = effect berganda dibuang */
+    if (!old) { if (!ids.length || gone) { if (!gone && !DEL78.includes(x.k)) keep.push(x); return; } if (!ids.some(i => isKey(S.words[i]))) { ids.forEach(i => { S.words[i].hl = 1; }); const f0 = L.find(q => q.i === ids[0]); S.hlx[ids[0]] = { ...(S.hlx[ids[0]] || {}), dt: +Math.max(-1, Math.min(1, x.t - f0.es)).toFixed(3), d: +Math.min(4, Math.max(1.2, x.d || 1.6)).toFixed(2), ...(x.bh ? { bh: 1 } : {}), ...(x.kind && HLK[x.kind] ? { kind: x.kind } : {}), ...(x.look && HLL[x.look] ? { look: x.look } : {}), ...(x.color ? { color: x.color } : {}), ...(x.fx ? { fx: x.fx } : {}) }; } return; }   /* p104: gaya highlight setiap perkataan */   /* dah highlight = effect berganda dibuang */
     if (!ids.length && !DEL78.includes(x.k)) { const near = L.reduce((b, q) => !b || Math.abs(q.es - x.t) < Math.abs(b.es - x.t) ? q : b, null); if (near && Math.abs(near.es - x.t) < 1.5) ids = [near.i]; }
     if (!ids.length || ids.some(i => S.words[i].hl === 1 && S.hlx[i])) { if (!DEL78.includes(x.k)) keep.push(x); return; }   // nothing is said there: it stays a plain text effect
     const first = L.find(q => q.i === ids[0]);
