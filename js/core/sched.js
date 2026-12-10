@@ -46,7 +46,11 @@ function schedPlan0(groups,now){now=now||new Date();const today=ymd(now),nowT=pa
   const todo=[],aiOff=new Set(),keep=[];   /* aiOff: video AI slot Auto @miracikcit yang kena cari slot @miracikcitjuga */
   const creMis=r=>r.tab==='NON'&&!isAiRow(r)&&r.sch.acc==='miracikcitjuga'&&/^auto$/i.test(r.sch.status)&&!isSettled(r),creFix=rows.some(creMis);
   rows.forEach(r=>{const s=r.sch,st=s.status;
-    if(isSettled(r)){put(r,Object.assign(base(r),{date:s.date,time:s.time,status:'Posted'}));return}
+    if(isSettled(r)){let d=s.date,t=s.time;
+      /* 10 Dis (Mira): dah post tapi tarikh Sheet masih akan datang (contoh BATH GARDEN 11 & 13 Dis) = tarikh jadi hari Settled, slot dilepaskan untuk video lain.
+         Tiada rekod Settled = hari ni tanpa masa (tak pegang slot). */
+      if(d&&d>today){const sa=(get('readymeta',rmKey(r))||{}).settledAt;const sd=sa?ymd(new Date(sa)):'';if(sd&&sd<=today)d=sd;else{d=today;t=''}}
+      put(r,Object.assign(base(r),{date:d,time:t,status:'Posted'}));return}
     if(/^excluded$/i.test(st)){put(r,Object.assign(base(r),{date:'',time:'',status:'Excluded'}));return}
     /* 25 Nov (Mira): tarikh dah lepas dan belum settled = masuk semula barisan, dapat slot kosong seterusnya */
     if(s.date&&s.date<today&&!r.sched.some(Boolean)){moved.set(schKey(r),s.date);todo.push(r);return}
