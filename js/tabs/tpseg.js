@@ -231,9 +231,16 @@ function bk4ShelfH(L){if(!L.length)return '<p class="bk4none">Empty. Nothing fin
   return `<div class="bk4sh">${L.slice(0,M).map(o=>`<a class="bk4th"${o.drive?` href="${esc(bk4Dv(o.drive))}" target="_blank" rel="noopener"`:''}><i>${o.drive?bk4Img(o.drive):''}</i><span>${esc(o.name)}</span><em class="${o.date?'g':''}">${o.date?esc(bk4Day(o.date)):esc(o.tag||'no slot')}</em></a>`).join('')}${L.length>M?`<span class="bk4more">+${L.length-M} more</span>`:''}</div>`}
 const bk4Flow=L=>`<div class="bk4fl">${L.map(([l,n,m])=>`<span class="${!n?'z':m===1?'you':m===2?'stuck':m===3?'wait':m===4?'ok':''}"><b>${n}</b>${esc(l)}</span>`).join('')}</div>`;
 /* papan Video AI: setiap produk IMG · FLOW · STORY · MUSE · DRAFT; produk yang baru dalam giliran Flow digabung satu baris */
+/* 10 Dis (Mira "jadikan butang kecil tu butang terus tengok storyboard"): petak papan Video AI boleh ditekan.
+   STORY / MUSE / DRAFT = buka storyboard (aiDetail); IMG / FLOW = gambar (bkDetail); DRAFT siap = Editor. */
+A.bk4Sq=el=>{const id=el.dataset.id,k=+el.dataset.k,u=aiUi(),d=bkBoardList().find(o=>o.id===id),r=((d&&d.tr)||{}).draf||{};
+  if(k===4&&r.st==='tunggu')return A.edGo(el);
+  if(k>=2){if(!get('aied',id)){toast('No storyboard yet for this product');return}ui.tpSeg='bank';ui.tpBank='ai';u.tab='';u.bk='';u.open=id;u.v='V1';u.lapuk=false}
+  else{ui.tpSeg='bank';ui.tpBank='ai';u.tab='bank';u.open='';u.bk=id}
+  render(true);window.scrollTo(0,0)};
 function bk4Board(){const L=bkBoardList().map(d=>{const s=bkStage(d),i=s.findIndex(x=>x[0]!=='ok');return {d,s,i}});
   const q=L.filter(o=>o.i===1&&!((o.d.tr||{}).flow||{}).st),R=L.filter(o=>!q.includes(o));const rk=o=>o.i<0?9:({you:0,stuck:1,run:2,off:3})[o.s[o.i][0]]??4;R.sort((a,b)=>rk(a)-rk(b)||a.i-b.i);
-  const row=o=>{const c=o.i<0?'ok':o.s[o.i][0],t=o.i<0?'Final ✓':o.s[o.i][1];return `<div class="bk4br"><b>${esc(o.d.name||o.d.id)}<small class="${c}">${esc(t)}</small></b>${o.s.map(x=>`<i class="d ${x[0]}"></i>`).join('')}</div>`};
+  const row=o=>{const c=o.i<0?'ok':o.s[o.i][0],t=o.i<0?'Final ✓':o.s[o.i][1];return `<div class="bk4br"><b>${esc(o.d.name||o.d.id)}<small class="${c}">${esc(t)}</small></b>${o.s.map((x,k)=>`<button type="button" class="d ${x[0]}" data-act="bk4Sq" data-id="${esc(o.d.id)}" data-k="${k}" aria-label="${['Images','Flow','Storyboard','MuseTalk','Draft'][k]}">${k===2&&get('aied',o.d.id)?'<span>SEE</span>':''}</button>`).join('')}</div>`};
   return `<div class="bk4bd"><div class="bk4br h"><span></span><span>IMG</span><span>FLOW</span><span>STORY</span><span>MUSE</span><span>DRAFT</span></div>${R.map(row).join('')}
    ${q.length?`<div class="bk4br"><b>+ ${q.length} products<small class="run">images picked · in Flow queue${tpStreamOn('ai')?'':' · paused'}</small></b><i class="d ok"></i><i class="d run"></i><i class="d off"></i><i class="d off"></i><i class="d off"></i></div>`:''}</div>`}
 /* angka merah tab Bank = semua item giliran Mira (termasuk Video AI tersangkut yang perlu Mira tekan) */
