@@ -8,7 +8,7 @@ const sheetRaw={PRODUCTS:null,NON:null};
 /* 3 Dis 2026: data Sheet dari cache phone (storedAt 0) belum segar; autoSheet tulis ikut nombor baris, jadi tunggu data dari internet */
 const sheetLive={};const sheetIsLive=()=>Object.keys(sheetRaw).every(k=>!sheetRaw[k]||sheetLive[k]);let sheetState='off',sheetErr=null,sheetAt=0;
 const isT=v=>v===true||String(v).toUpperCase()==='TRUE';
-function parseSheet(){const M=window.__rm;if(M){if(!('ps' in M))M.ps=parseSheet0();return M.ps}return parseSheet0()}
+function parseSheet(){const M=rmScope();if(M){if(!('ps' in M))M.ps=parseSheet0();return M.ps}return parseSheet0()}
 function parseSheet0(){
   if(!sheetRaw.PRODUCTS&&!sheetRaw.NON)return null;
   const groups=[];let g=null,seq=0;
@@ -41,7 +41,7 @@ function matchFile(name,groups){{const r=srRow(fileSr(name),groups);if(r)return 
   if(c.length>1&&t2&&/^\d+$/.test(t2)){const c2=c.filter(g=>nrm(g.name).startsWith(t1+t2));if(c2.length)c=c2}
   if(c.length>1){const open=c.filter(g=>g.rows.some(r=>!isSettled(r)));c=open.length?open:[c[c.length-1]]}
   return c.length?c[0]:null}
-function sheetView(){const M=window.__rm;if(M){if(!('sv' in M))M.sv=sheetView0();return M.sv}return sheetView0()}
+function sheetView(){const M=rmScope();if(M){if(!('sv' in M))M.sv=sheetView0();return M.sv}return sheetView0()}
 function sheetView0(){
   const groups=parseSheet();if(!groups)return null;
   const files=((S.sync.topost||{}).files)||[];const gf=new Map();const unmatched=[];
@@ -60,7 +60,7 @@ async function initSheet(){
   sheetState='loading';
   Object.entries(SH).forEach(([k,t])=>MCP.watchTool(GS,'get_values',{spreadsheetId:SHEET_ID,range:t.range},ev=>{
     if(ev.type==='data'){const nv=(ev.result.payload||{}).values||[];if(sheetState==='ok'&&!sheetErr&&sheetRaw[k]&&JSON.stringify(sheetRaw[k])===JSON.stringify(nv)){sheetLive[k]=sheetLive[k]||!!(ev.result.cache&&ev.result.cache.storedAt);return}   /* 9 Dis: Sheet sama = tak lukis semula */
-      sheetRaw[k]=nv;sheetLive[k]=!!(ev.result.cache&&ev.result.cache.storedAt);sheetState='ok';sheetAt=(ev.result.cache&&ev.result.cache.storedAt)||Date.now();sheetErr=null;setTimeout(autoSheet,1500)}
+      sheetRaw[k]=nv;dataBump();sheetLive[k]=!!(ev.result.cache&&ev.result.cache.storedAt);sheetState='ok';sheetAt=(ev.result.cache&&ev.result.cache.storedAt)||Date.now();sheetErr=null;setTimeout(autoSheet,1500)}
     else{sheetErr=ev.error&&ev.error.code;if(['needs_reauth','server_not_connected','blocked_by_policy','approval_required','not_in_manifest','not_granted','capability_disabled','selection_required','consent_required'].includes(sheetErr)){sheetRaw[k]=null;sheetState='err'}}
     renderSoon()},{refetchInterval:60000}));
   MCP.watchTool(GS,'get_values',{spreadsheetId:SHEET_ID,range:JOBS_RANGE},ev=>{if(ev.type==='data'){jobsRaw=(ev.result.payload||{}).values||[];jobsFromSheet()}},{refetchInterval:60000});

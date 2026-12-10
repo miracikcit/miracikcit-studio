@@ -1743,8 +1743,12 @@ div.tyr{cursor:default}.tyr>summary::-webkit-details-marker{display:none}
 .tpv1 .chk:last-child{margin-left:auto}
 .tpv2{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:5px}.tpv2 .tptg{margin-right:0}
 .tpv .tptitle{margin-top:5px}
-.rpg.rp2{grid-template-columns:1fr 1fr;gap:5px}
-.rpc{display:grid;grid-template-columns:minmax(0,1fr) 44px 30px;gap:3px;min-width:0}
+.rpg.rp2{grid-template-columns:1fr 1fr;gap:6px 14px}
+.rpc{display:grid;grid-template-columns:30px minmax(0,1fr) 44px;gap:4px;min-width:0;align-items:center}
+/* 10 Dis: bulatan tanda posted, kiri butang platform (jauh dari Copy) */
+.rpk{width:30px;height:30px;border-radius:50%;border:2px solid #A77B5C;background:transparent;padding:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;font:inherit;font-size:15px;font-weight:700;color:#fff;justify-self:center}
+.rpk.on{background:#3E7D52;border-color:#3E7D52}
+.rpk:focus-visible{outline:2px solid #C98F66;outline-offset:2px}
 .rp2 .rpb{padding:0 4px;font-size:11.5px}.rp2 .rps{padding:0}
 .rp2 .rpx{margin:0}
 /* Plan 14 hari */

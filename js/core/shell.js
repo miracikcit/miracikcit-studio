@@ -9,7 +9,7 @@ const edStandalone=()=>!!(navigator.standalone||(window.matchMedia&&matchMedia('
 
 function route(){let h=location.hash.slice(1);if(h==='gaya'||h==='resipi')h='inspiration';if(h==='lab')h='media-kit';if(h==='inspire')h='inspiration';if(h==='products')h='links';if(h==='b-roll'||h==='broll')h='footage';if(h==='jobs')h='links';ui.view=TAB[h]?h:'home';render(true);window.scrollTo(0,0)}
 window.addEventListener('hashchange',route);
-function render(force){
+function render(force){dataBump();
   if(!force&&window.plHold){renderPending=true;return}   /* 3 Dis: Photo Editor sedang seret slide, sync tunggu jari lepas */
   const ae=document.activeElement;
   if(!force&&ae&&ae.closest&&ae.closest('#main')&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)&&ae.type!=='checkbox'){renderPending=true;return}
@@ -26,7 +26,7 @@ function render(force){
    (17 kali / 30 s tanpa disentuh, seluruh skrin dilukis semula = skrol tersekat, ketik hilang). Kini renderSoon(): banyak kemaskini = SATU render,
    dan tunggu jari lepas / skrol berhenti dulu. Tindakan Mira sendiri (render(true), save) kekal terus. */
 let rsT=0,touchOn=false,scrollAt=0;
-function renderSoon(){if(rsT)return;rsT=setTimeout(function f(){if(touchOn||Date.now()-scrollAt<500){rsT=setTimeout(f,350);return}rsT=0;render()},150)}
+function renderSoon(){dataBump();if(rsT)return;rsT=setTimeout(function f(){if(touchOn||Date.now()-scrollAt<500){rsT=setTimeout(f,350);return}rsT=0;render()},150)}
 addEventListener('touchstart',()=>{touchOn=true},{passive:true,capture:true});
 addEventListener('touchend',()=>{touchOn=false},{passive:true,capture:true});addEventListener('touchcancel',()=>{touchOn=false},{passive:true,capture:true});
 addEventListener('scroll',()=>{scrollAt=Date.now()},{passive:true});

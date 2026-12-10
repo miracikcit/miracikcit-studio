@@ -13,13 +13,13 @@ function localLoad(){try{const d=JSON.parse(localStorage.getItem('miracikcit-stu
 const freshData=()=>!(window.Studio&&Studio.fresh)||Studio.fresh();
 if(window.Studio&&Studio.afterPull)Studio.afterPull(()=>{if(mode!=='live')return;autoAdvance();autoLinkFolders()});
 function save(col,obj,silent){
-  if(!obj.id)obj.id=uid();obj.updated=Date.now();if(!obj.created)obj.created=obj.updated;
+  dataBump();if(!obj.id)obj.id=uid();obj.updated=Date.now();if(!obj.created)obj.created=obj.updated;
   const arr=S[col];const i=arr.findIndex(x=>x.id===obj.id);if(i>=0)arr[i]=obj;else arr.push(obj);
   if(!silent)render();
   if(DB){const body=clean(obj);queue(col+'/'+obj.id,()=>DB.collection(col).doc(obj.id).set(body))}else localSave();
   return obj}
-function del(col,id){S[col]=S[col].filter(x=>x.id!==id);render();if(DB)queue(col+'/'+id,()=>DB.collection(col).doc(id).delete());else localSave()}
-function saveDoc(path,body){if(DB)queue(path,()=>DB.doc(path).set(clean(body)));else localSave()}
+function del(col,id){dataBump();S[col]=S[col].filter(x=>x.id!==id);render();if(DB)queue(col+'/'+id,()=>DB.collection(col).doc(id).delete());else localSave()}
+function saveDoc(path,body){dataBump();if(DB)queue(path,()=>DB.doc(path).set(clean(body)));else localSave()}
 const get=(col,id)=>S[col].find(x=>x.id===id);
 async function initStore(){
   const timer=setTimeout(()=>{if(mode==='loading'){mode='slow';render()}},10000);

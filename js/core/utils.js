@@ -8,6 +8,11 @@ const BULAN=['Jan','Feb','Mac','Apr','Mei','Jun','Jul','Ogo','Sep','Okt','Nov','
 const HARI=['Ahad','Isnin','Selasa','Rabu','Khamis','Jumaat','Sabtu'];
 const fmtD=t=>{if(!t)return '';const d=typeof t==='string'?new Date(t+'T00:00:00'):new Date(t);return isNaN(d)?'':d.getDate()+' '+BULAN[d.getMonth()]+' '+d.getFullYear()};
 const noEmoji=s=>String(s||'').replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}\u{1F3FB}-\u{1F3FF}\u{20E3}]/gu,'').replace(/[ \t]+\n/g,'\n').replace(/[ \t]{2,}/g,' ').replace(/ +([,.!?])/g,'$1').trim();
+/* 10 Dis 2026 (Mira "Studio asyik stuck"): kiraan Sheet / jadual di LUAR render (todoSync selepas setiap render, autoSched, timer)
+   dulu dikira semula setiap panggilan: rowRoute satu baris = parseSheet + schedPlan baru, schedPrio = sheetView baru setiap produk.
+   Diukur di Mac: 2 kali beku ~5 s masa buka (iPhone lebih lama). Kini hasil disimpan sampai data berubah (dataBump) atau minit bertukar. */
+let dataVer=0;const dataBump=()=>{dataVer++;window.__mm=null};
+function rmScope(){if(window.__rm)return window.__rm;const k=dataVer+'|'+Math.floor(Date.now()/60000);let m=window.__mm;if(!m||m.k!==k)m=window.__mm={k};return m}
 const nrm=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]/g,'');
 const lines=t=>String(t||'').split('\n').map(x=>x.trim()).filter(Boolean);
 const clean=o=>JSON.parse(JSON.stringify(o));

@@ -9,9 +9,10 @@ const SCHED_ACC=['miracikcit','miracikcitjuga'];
    8 Dis 2026 (Mira, ganti 70/30): Creative @miracikcit SAHAJA (2 creative + 3 jualan), @miracikcitjuga hard sell sahaja (4 jualan). Bilangan post sehari kekal 9.
    Slot creative kosong (tiada stok creative) boleh diisi video jualan akaun yang sama, supaya tiada slot terbiar. */
 /* 8 Dis 2026 (Mira lulus lakaran https://claude.ai/artifact/JjNJFNEPeEFsMBPtcFjw2P, ganti 9 post sehari): 4 + 4, masa sama.
+   10 Dis 2026 (Mira): creative @miracikcit setiap hari = slot 7am (dulu 12pm).
    @miracikcit 3 hard sell + 1 creative sekarang; mulai SCHED_22 jadi 2 + 2 (k2: 7pm jadi creative). @miracikcitjuga 4 hard sell. */
 const SCHED_22='2027-02-08';
-const SCHED_DEF=[{t:'07:00',a:'miracikcit',k:'J'},{t:'12:00',a:'miracikcit',k:'C'},{t:'16:00',a:'miracikcit',k:'J'},{t:'19:00',a:'miracikcit',k:'J',k2:'C'},
+const SCHED_DEF=[{t:'07:00',a:'miracikcit',k:'C'},{t:'12:00',a:'miracikcit',k:'J'},{t:'16:00',a:'miracikcit',k:'J'},{t:'19:00',a:'miracikcit',k:'J',k2:'C'},
   {t:'07:00',a:'miracikcitjuga',k:'J'},{t:'12:00',a:'miracikcitjuga',k:'J'},{t:'16:00',a:'miracikcitjuga',k:'J'},{t:'19:00',a:'miracikcitjuga',k:'J'}];
 const MIX_GOAL={miracikcit:70,miracikcitjuga:0};   /* matlamat % Creative/Tips seminggu */
 /* 6 Dis 2026 (Mira): video AI TAK PERNAH ke @miracikcit. Kenal pasti: akaun Sheet ada abangwah (final AI tulis "miracikcitjuga + abangwah") atau nama produk mula "AI ". */
@@ -33,10 +34,10 @@ function schedPrio(g){/* deadline sample paling dekat dulu */
   const it=(typeof activeSamples==='function'?activeSamples():[]).find(x=>itMatch(x,g.name));return it&&it.sample&&it.sample.postBy||'9999-99-99'}
 
 /* Pelan penuh: kekalkan slot Tetap/Scheduled/Auto yang masih akan datang, isi baris lain ke slot kosong seterusnya. */
-function schedPlan(groups,now){const M=window.__rm;if(M&&!now&&groups===M.ps){if(!M.sp)M.sp=schedPlan0(groups);return M.sp}return schedPlan0(groups,now)}
+function schedPlan(groups,now){const M=rmScope();if(M&&!now&&groups===M.ps){if(!M.sp)M.sp=schedPlan0(groups);return M.sp}return schedPlan0(groups,now)}
 function schedPlan0(groups,now){now=now||new Date();const today=ymd(now),nowT=pad(now.getHours())+':'+pad(now.getMinutes());
   /* 8 Dis: slot ikut tarikh (2 + 2 mulai SCHED_22). resort: sekali sahaja selepas peraturan 4 + 4, semua Auto disusun semula (settings sched.v) */
-  const resort=(((S.settings||{}).sched||{}).v||0)<4;   /* v4 (9 Dis): susun semula sekali ikut peraturan hari render + produk lain-lain sehari */
+  const resort=(((S.settings||{}).sched||{}).v||0)<5;   /* v5 (10 Dis): creative pindah ke 7am, susun semula sekali */   /* v4 (9 Dis): susun semula sekali ikut peraturan hari render + produk lain-lain sehari */
   const out=new Map(),occ=new Map(),last={},prodDay=new Set(),moved=new Map();const later=(d,t)=>d>today||(d===today&&t>nowT);
   const rows=[];groups.forEach(g=>g.rows.forEach(r=>{if(g.tab==='PRODUCTS'&&!r.vid)return;rows.push(r)}));
   const pkey=r=>r.tab==='NON'?'':nrm(r.group.name);
@@ -155,7 +156,7 @@ function schedWarn(plan,groups,now){now=now||new Date();const today=ymd(now);con
 let schedBusy=false,schedAt=0,schedProg=null;
 async function schedRefresh(){
   const tabs=Object.keys(SH),rows=await Promise.all(tabs.map(tab=>sheetRead(SH[tab].range)));
-  tabs.forEach((tab,i)=>{sheetRaw[tab]=rows[i];if(typeof sheetLive==='object')sheetLive[tab]=true})}
+  tabs.forEach((tab,i)=>{sheetRaw[tab]=rows[i];if(typeof sheetLive==='object')sheetLive[tab]=true});dataBump()}
 async function autoSched(force){if(schedBusy||mode!=='live'||!MCP||!sheetRaw.PRODUCTS||!sheetRaw.NON)return;if(!force&&Date.now()-schedAt<120000)return;schedAt=Date.now();
   schedBusy=true;let n=0;
   try{await schedRefresh();const groups=parseSheet(),plan=schedPlan(groups);const tabs=Object.keys(SH);
@@ -170,9 +171,9 @@ async function autoSched(force){if(schedBusy||mode!=='live'||!MCP||!sheetRaw.PRO
       if(!ch)continue;const range=`${t.q}!${c0}5:${c1}${last}`;
       const live=await sheetRead(range);
       if(curs.some((cur,i)=>cur.some((x,j)=>x!==String(((live[i]||[])[j])??'')))){await schedRefresh();render();return}
-      await sheetWrite(range,vals,false);vals.forEach((nx,i)=>{const a=raw[i+4]=(raw[i+4]||[]).slice();nx.forEach((x,j)=>a[t.sc+j]=x)});n+=ch}
+      await sheetWrite(range,vals,false);vals.forEach((nx,i)=>{const a=raw[i+4]=(raw[i+4]||[]).slice();nx.forEach((x,j)=>a[t.sc+j]=x)});dataBump();n+=ch}
     let mv=0;groups.forEach(g=>g.rows.forEach(r=>{const v=plan.get(schKey(r));if(v&&v.moved&&v.date){const id=rmKey(r);const rm=get('readymeta',id)||{id};if(rm.moved!==v.moved||rm.movedTo!==v.date){save('readymeta',Object.assign({},rm,{moved:v.moved,movedTo:v.date}));mv++}}}));
-    if((((S.settings||{}).sched||{}).v||0)<4&&typeof saveSettings==='function')saveSettings({sched:Object.assign({},(S.settings||{}).sched,{v:4})});   /* susun semula sekali dah ditulis */
+    if((((S.settings||{}).sched||{}).v||0)<5&&typeof saveSettings==='function')saveSettings({sched:Object.assign({},(S.settings||{}).sched,{v:5})});   /* susun semula sekali dah ditulis */
     if(n){render();toast(mv?mv+' missed video'+(mv>1?'s':'')+' moved to a new date':'Posting schedule updated: '+n+' video'+(n>1?'s':''))}}
   catch(e){toast('Tak dapat tulis jadual ke Sheet')}finally{if(n)MCP.invalidate(GS,'get_values').catch(()=>{});schedBusy=false;schedProg=null}}
 
@@ -216,7 +217,7 @@ function prodPlanC(){if(!prodCache||Date.now()-prodAt>5000){try{prodCache=prodPl
    pada slot @miracikcitjuga yang KOSONG (hari tu atau hari lain, cari 14 hari), tarikh tu ditunjuk dalam kad yang sama. Hard sell / AI @miracikcitjuga: semua hari sama.
    Shopee Video: hard sell sahaja. Tarikh IG / FB dibekukan (readymeta xd / xt) sebaik IG atau FB ditanda; sebelum tu ia ikut slot kosong semasa. 0 token. */
 const schedXNeed=(r,v)=>r.tab!=='NON'&&!isAiRow(r)&&v&&v.acc==='miracikcit'&&v.status!=='Excluded';
-function schedX(groups,plan,now){const M=window.__rm;if(M&&!now&&groups===M.ps){if(!M.sx)M.sx=schedX0(groups,plan);return M.sx}return schedX0(groups,plan,now)}
+function schedX(groups,plan,now){const M=rmScope();if(M&&!now&&groups===M.ps){if(!M.sx)M.sx=schedX0(groups,plan);return M.sx}return schedX0(groups,plan,now)}
 function schedX0(groups,plan,now){now=now||new Date();const today=ymd(now),nowT=pad(now.getHours())+':'+pad(now.getMinutes());const out=new Map(),used=new Set(),L=[];
   plan.forEach(v=>{if(v.acc==='miracikcitjuga'&&v.date&&v.time)used.add(v.date+'|'+v.time)});
   (groups||[]).forEach(g=>g.rows.forEach(r=>{const v=plan.get(schKey(r));if(!schedXNeed(r,v))return;const rm=get('readymeta',rmKey(r))||{},k=schKey(r);

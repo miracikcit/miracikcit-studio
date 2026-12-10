@@ -40,7 +40,7 @@ async function schSet(k,patch,msg){const [tab,row]=k.split('|');const t=SH[tab];
     const vals=[v.date||'',v.time||'',v.acc||'',v.kind||'',v.prod||'',v.status||''];
     const c0=String.fromCharCode(65+t.sc),c1=String.fromCharCode(65+t.sc+5);
     await sheetWrite(`${t.q}!${c0}${row}:${c1}${row}`,[vals]);
-    const a=sheetRaw[tab][+row-1]||(sheetRaw[tab][+row-1]=[]);vals.forEach((x,i)=>a[t.sc+i]=x);
+    const a=sheetRaw[tab][+row-1]||(sheetRaw[tab][+row-1]=[]);vals.forEach((x,i)=>a[t.sc+i]=x);dataBump();
     schedProg={pct:70,txt:'Susun semula slot lain'};schedBusy=false;await autoSched(true);toast(msg||'Saved')}
   catch(e){toast('Could not save to the Sheet')}finally{schedBusy=false;schedProg=null;render()}}
 A.schExc=el=>{const k=el.dataset.id;const on=el.getAttribute('aria-pressed')!=='true';schSet(k,on?{status:'Excluded',date:'',time:''}:{status:'',date:'',time:''},on?'Excluded: not counted':'Back in the schedule')};
@@ -113,7 +113,7 @@ const tpSel=()=>{const t=ymd(new Date());return ui.tpDay&&ui.tpDay>=t&&ui.tpDay<
 /* bulat platform dalam sel jadual: ikut laluan; IG / FB hard sell @miracikcit bawa "juga · tarikh" */
 const tpChips=(r,v,X)=>`<div class="tpck">${plRoute(r,v,X).map(p=>`<button type="button" class="${p.pl}${p.none?' none':''}" data-act="tick" data-x="${r.tab}|${r.row}|sched|${p.i}" aria-pressed="${!!r.sched[p.i]}" aria-label="Scheduled ${p.l} ${p.a==='shopee'?'':'@'+esc(p.a)}${p.x?(p.none?', no empty slot':', '+tpXd(p.d)):''}">${TP_SH[p.pl]}${p.x?`<small>${p.none?'no slot':'juga · '+esc(tpXd(p.d))}</small>`:''}</button>`).join('')}</div>`;
 /* kiraan post setiap hari: {tarikh: {mtt:[dah,jumlah], mig, mfb, myt, jtt, jig, jfb, ssv}}. IG / FB hard sell @miracikcit dikira pada tarikh @miracikcitjuga */
-function tpCounts(plan,groups,X){const M=window.__rm;if(M&&M.tc&&groups===M.ps)return M.tc;const by={};
+function tpCounts(plan,groups,X){const M=rmScope();if(M&&M.tc&&groups===M.ps)return M.tc;const by={};
   const add=(d,k,on)=>{if(!d)return;const c=by[d]||(by[d]={});const o=c[k]||(c[k]=[0,0]);o[1]++;if(on)o[0]++};
   (groups||[]).forEach(g=>g.rows.forEach(r=>{const v=plan.get(schKey(r));if(!v||!v.date||v.status==='Excluded')return;const st=v.status==='Posted';
     plRoute(r,v,X).forEach(p=>{if(!p.none)add(p.d,(p.a==='shopee'?'s':p.a==='miracikcit'?'m':'j')+p.pl,st||tpOn(r,p.i))})}));
