@@ -2027,7 +2027,6 @@ button.k14{cursor:pointer}button.k14:active{transform:scale(.92)}
 .bksteps .bkfs span.bad{border-color:#C2534F;color:#C2534F}.bksteps .bkfs span.bad b{color:#C2534F}
 .bksteps .bkfs i{font-style:normal;color:var(--muted);font-size:13px}
 
-.tpback{font:inherit;font-size:12.5px;font-weight:600;border:0;background:#3a2e30;color:#fff;border-radius:999px;padding:6px 14px;white-space:nowrap;cursor:pointer;letter-spacing:0;text-transform:none;flex:none}
-.tpbackf{position:fixed;left:max(16px,env(safe-area-inset-left,0px));top:calc(env(safe-area-inset-top,0px) + 116px);z-index:41;padding:9px 16px;box-shadow:0 6px 18px rgba(0,0,0,.22);opacity:0;transform:translateY(-10px);pointer-events:none;transition:opacity .2s,transform .2s}
-.tpbackf.on{opacity:1;transform:none;pointer-events:auto}
-@media (prefers-reduced-motion:reduce){.tpbackf{transition:none}}
+.gback{position:fixed;left:max(22px,calc(env(safe-area-inset-left,0px) + 22px));top:calc(env(safe-area-inset-top,0px) + 112px);z-index:41;width:38px;height:38px;border-radius:50%;border:1px solid rgba(0,0,0,.06);background:rgba(255,255,255,.55);box-shadow:0 4px 12px rgba(0,0,0,.12);display:grid;place-items:center;cursor:pointer;padding:0;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.gback svg{width:18px;height:18px;fill:none;stroke:#7a3b45;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.gback[hidden]{display:none}
