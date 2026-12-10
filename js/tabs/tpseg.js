@@ -1,6 +1,6 @@
 /* ---------- To Publish: Today · Bank · Plan · Cards (8 Dis 2026, Mira lulus lakaran https://claude.ai/artifact/F8DB1ojBprzaXere7wPwLF v7) ----------
    Satu skrol panjang dipecah empat segmen (ui.tpSeg). Semua label English (keputusan Mira 8 Dis).
-   Today = apa kena post hari ni ikut akaun (miracikcit 4: hard sell / creative / POV; miracikcitjuga 4: hard sell / Video AI), kemudian Extras (YouTube, Trial, gambar).
+   Today = SEMUA yang kena post hari ni dalam satu senarai kotak gaya sama (10 Dis): miracikcit 4, miracikcitjuga 4, Stories, YouTube 1, Trial IG, gambar.
    Bank  = dashboard setiap aliran (YouTube, Video AI, Trial, POV): berapa tunggu Mira, berapa di setiap langkah, stok tahan sampai bila, status + sebab. Tekan = tab aliran tu.
    Plan  = 14 hari ke depan (satu petak setiap slot), kalendar 7 hari + papan kira, Production plan, jadual slot.
    Cards = kad posting. 0 token. */
@@ -32,10 +32,12 @@ function tpTodayData(G,plan){const td=ymd(new Date()),slots=schedSlots(td),sv=sh
     o.rows.sort((x,y)=>String(x.v.time||'').localeCompare(String(y.v.time||'')));o.total=o.rows.length;o.done=o.rows.filter(x=>x.fin).length});
   return out}
 const tpTm=t=>{const m=String(timeLbl(t)).match(/^(.*?)(am|pm)$/)||[0,timeLbl(t)||'–',''];return `<span class="tyt">${m[1]}<small>${m[2].toUpperCase()}</small></span>`};
+/* 10 Dis 2026 (Mira: "kumpul semua kad dalam tempat yang sama"): semua yang kena post hari ni dalam SATU senarai kotak gaya sama:
+   miracikcit, miracikcitjuga, Stories, YouTube (1 sehari), Trial IG (sentiasa ada), Photo posts. Tiada lagi tajuk "Extras". */
 function tpToday(sv,plan,G,vid){const D=tpTodayData(G,plan),td=ymd(new Date());ui.tdO=ui.tdO||{};
-  const yt=typeof ytDue==='function'?ytDue():[],tr=typeof trDayItems==='function'?trDayItems(td).filter(o=>o.k!=='feed90'):[];
+  const yn=typeof ytTodayN==='function'?ytTodayN():{d:0,t:0},TL=typeof trTodayL==='function'?trTodayL():{due:[],fin:[]};
   const ph=typeof ppPlanC==='function'?ppPlanC().filter(o=>o.date===td):[];
-  const xd=yt.filter(y=>y.done).length+tr.filter(o=>o.posted).length,xt=yt.length+tr.length;const SL=stToday(),sd=SL.filter(o=>o.done).length,stn=Math.max(1,SL.length);
+  const xd=yn.d+TL.fin.length,xt=yn.t+TL.due.length+TL.fin.length;const SL=stToday(),sd=SL.filter(o=>o.done).length,stn=Math.max(1,SL.length);
   const cell=(d,t,l)=>`<div class="${t&&d>=t?'ok':''}"><b>${d}/${t}</b>${l}</div>`;
   const row=o=>{if(o.empty)return `<div class="tyr emp">${tpTm(o.v.time)}<span class="tym"><b>Empty slot</b><span>needs ${o.k==='C'?'a creative':'a hard sell'} video</span></span></div>`;
     const r=o.r,id='rv-'+r.tab+'-'+r.row,k=tpKind(r,o.f),st=isSettled(r);
@@ -45,10 +47,9 @@ function tpToday(sv,plan,G,vid){const D=tpTodayData(G,plan),td=ymd(new Date());u
     return `<details class="tyr${o.fin?' fin':''}" data-td="${id}"${open?' open':''}><summary>${sm}</summary>${o.fin?`<p class="tynote">All platforms posted. Press Settled when you are done with this video.</p>`:''}${vid(o)}</details>`};
   const box=a=>{const o=D[a],left=o.total-o.done;return `<div class="tybox ${a==='miracikcitjuga'?'j':'m'}"><div class="tygh">${tpAcc(a,1)}<span class="tyw">${a==='miracikcitjuga'?'hard sell · Video AI':'hard sell · creative · POV'}</span><span class="tyn${left?'':' ok'}">${left?left+' left':'Done ✓'}</span></div>${o.rows.map(row).join('')||'<div class="tyr emp"><span class="tym"><b>No slots today</b></span></div>'}</div>`};
   const ytH=typeof ytToday==='function'?ytToday(sv):'',trH=typeof trToday==='function'?trToday():'';
-  return `<div class="tysum four">${cell(D.miracikcit.done,D.miracikcit.total,'miracikcit')}${cell(D.miracikcitjuga.done,D.miracikcitjuga.total,'miracikcitjuga')}${cell(sd,stn,'Stories')}${cell(xd,xt,'Extras')}</div>
-   ${box('miracikcit')}${box('miracikcitjuga')}${stTodayBox()}
-   <p class="tpday tyx">Extras · not counted in the 4${xt?` · ${xt-xd} left`:''}</p>
-   ${ytH||trH||ph.length?'':'<div class="empty">No YouTube or Trial today.</div>'}${ytH}${trH}${ph.length?ppDay(ph):''}`}
+  const phH=ph.length&&typeof ppCard==='function'?`<div class="tybox pp"><div class="tygh"><span class="tpac pph">Photo posts</span><span class="tyw">carousel / photo</span><span class="tyn">${ph.length}</span></div><div class="pp-list typp">${ph.map(ppCard).join('')}</div></div>`:'';
+  return `<div class="tysum four">${cell(D.miracikcit.done,D.miracikcit.total,'miracikcit')}${cell(D.miracikcitjuga.done,D.miracikcitjuga.total,'miracikcitjuga')}${cell(sd,stn,'Stories')}${cell(xd,xt,'YouTube + Trial')}</div>
+   ${box('miracikcit')}${box('miracikcitjuga')}${stTodayBox()}${ytH}${trH}${phH}`}
 document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.dataset&&d.dataset.td)(ui.tdO=ui.tdO||{})[d.dataset.td]=d.open},true);
 
 /* ---------- PLAN: 14 hari, satu petak setiap slot ---------- */

@@ -128,20 +128,25 @@ A.ytSaveTh=async el=>{const {d}=ytDocOf(el.dataset.k);if(!d||!d.thumb)return;con
     await navigator.share({files:[f]});toast('Pick "Save Image", then choose it in YouTube')}catch(e){if(!(e&&e.name==='AbortError'))toast('Could not get the thumbnail')}finally{el.disabled=false}};
 A.ytCopyDesc=el=>{const {d}=ytDocOf(el.dataset.k);if(d&&String(d.desc||'').trim())copyText(d.desc,'Description copied');else toast('No description yet')};
 
-/* ---- Kotak merah YOUTUBE TODAY dalam To Publish: Shorts bertarikh hari ni / lewat yang belum post (+ yang dipost hari ni) ---- */
-function ytDue(all){const today=ymd(new Date());return (S.ytplan||[]).filter(y=>!y.skip&&(all||ytOk(y)||y.done)&&y.date&&y.date<=today&&(!y.done||ymd(new Date(y.doneAt||0))===today))
-  .sort((a,b)=>((a.date||'')+(a.time||'')).localeCompare((b.date||'')+(b.time||'')))}
+/* ---- YouTube dalam To Publish › Today (10 Dis 2026, Mira: "bukan 1 sehari ke? samakan rupa macam kad lain"):
+   SATU Short sehari sahaja. Dah post satu hari ni (walaupun yang lewat) = itu Short hari ni; yang lain tunggu esok.
+   Belum post = Short lulus paling awal yang dah sampai tarikh. Kotak gaya sama kotak akaun (tybox / tyr). ---- */
+function ytDue(all){const today=ymd(new Date()),P=(S.ytplan||[]).filter(y=>!y.skip&&y.date);
+  const dn=P.filter(y=>y.done&&ymd(new Date(y.doneAt||0))===today);if(dn.length)return dn;
+  const nx=P.filter(y=>!y.done&&(all||ytOk(y))&&y.date<=today).sort((a,b)=>((a.date||'')+(a.time||'')).localeCompare((b.date||'')+(b.time||'')))[0];return nx?[nx]:[]}
 /* Shorts belum lulus yang jatuh dalam 2 hari (atau lewat): peringatan dalam kotak hari ni + To Do */
 function ytNeedOk(){const lim=addDays(ymd(new Date()),2);return (S.ytplan||[]).filter(y=>!y.done&&!y.skip&&!ytOk(y)&&y.date&&y.date<=lim)}   /* termasuk Needs fix (semakan Codex) */
-function ytToday(sv){const L=ytDue(),W=ytNeedOk();if(!L.length&&!W.length)return '';const files=ytFiles(sv);const left=L.filter(y=>!y.done).length;const today=ymd(new Date());
-  return `<div class="ytbox" id="yttoday"><p class="ytbh">YouTube today${left?` <span class="ytdot">${left}</span>`:L.length?' ✓':''}</p>${W.length?`<button type="button" class="ytneed" data-act="ytCheck">${W.length} Short${W.length>1?'s':''} need${W.length>1?'':'s'} your OK before posting · Check</button>`:''}${L.map(y=>{const x=esc(y.id);const f=ytPick(y,files);
-    const late=y.date<today?`<span class="ytlate">from ${esc(ytDay(y.date))}</span>`:'';
+function ytToday(sv){const L=ytDue(),W=ytNeedOk(),files=ytFiles(sv),today=ymd(new Date()),left=L.filter(y=>!y.done).length;ui.tdO=ui.tdO||{};
+  const row=y=>{const x=esc(y.id),id='yt-'+y.id,f=ytPick(y,files);
     const ask=!y.done&&ytAskGet()===y.id?`<div class="rpask" role="group" aria-label="Posted on YouTube?"><b>Posted on YouTube?</b><button type="button" class="rps y" data-act="ytYes" data-id="${x}">✓ Yes</button><button type="button" class="rps" data-act="ytNo">Not yet</button></div>`:'';
     const main=y.done?`<button type="button" class="rpb yt on" data-act="ytUndo" data-id="${x}">✓ Posted on YouTube</button>`:ask+ytMainBtn(y,f);
-    return `<div class="ytrow"><div class="ythd"><b>${esc(ytName(y.id))}</b><span>Short · ${esc(ytTime(y.time))}${ytEn(y)?' · English':' · Malay'}</span>${late}</div>
-      <button type="button" class="yttap" data-act="ytCopy" data-id="${x}" title="Copy title">${esc(ytT(y))}</button>
-      ${y.done?'':`<div class="ytxtra"><button type="button" class="btn sm" data-act="ytCopyDesc" data-k="short|${x}">Copy description</button>${y.thumb?`<button type="button" class="btn sm" data-act="ytSaveTh" data-k="short|${x}">Save thumbnail</button>`:''}</div>`}
-      <div class="rpg ytg">${main}${y.done?'':`<button type="button" class="rps" data-act="ytYes" data-id="${x}">✓ Posted</button>`}</div></div>`}).join('')}</div>`}
+    const sm=`${tpTm(y.time||'20:00')}<span class="tym"><b>${esc(ytName(y.id))}</b><span><i class="tptg ys">SHORT</i>${ytEn(y)?'English':'Malay'}${!y.done&&y.date<today?' · from '+esc(ytDay(y.date)):''}</span></span>${y.done?'<span class="tyok" aria-label="Posted">✓</span>':'<span class="hpdots"><u style="--pc:var(--yt)"></u></span>'}`;
+    const open=ui.tdO[id]!=null?ui.tdO[id]:!y.done;
+    return `<details class="tyr${y.done?' fin':''}" data-td="${esc(id)}"${open?' open':''}><summary>${sm}</summary><div class="ytc">${y.done?'':`<button type="button" class="yttap" data-act="ytCopy" data-id="${x}" title="Copy title">${esc(ytT(y))}</button><div class="ytxtra"><button type="button" class="btn sm" data-act="ytCopyDesc" data-k="short|${x}">Copy description</button>${y.thumb?`<button type="button" class="btn sm" data-act="ytSaveTh" data-k="short|${x}">Save thumbnail</button>`:''}</div>`}
+      <div class="rpg ytg">${main}${y.done?'':`<button type="button" class="rps" data-act="ytYes" data-id="${x}">✓ Posted</button>`}</div></div></details>`};
+  const none=`<div class="tyr emp">${tpTm('20:00')}<span class="tym"><b>No approved Short for today</b><span>${W.length?W.length+' Short'+(W.length>1?'s':'')+' waiting for your OK':'nothing scheduled'}</span></span>${W.length?'<button type="button" class="btn sm" data-act="ytCheck">Check</button>':''}</div>`;
+  return `<div class="tybox yt" id="yttoday"><div class="tygh"><span class="tpac yth">YouTube</span><span class="tyw">Shorts · 1 every day</span><span class="tyn${left||!L.length?'':' ok'}">${L.length?(left?left+' left':'Done ✓'):'None'}</span></div>${L.map(row).join('')||none}</div>`}
+const ytTodayN=()=>{const L=ytDue();return {d:L.filter(y=>y.done).length,t:L.length}};
 /* butang Post: phone = ambil video (sekeping-sekeping, macam kad posting) lalu helaian kongsi + tajuk dicopy; komputer = buka Drive + copy tajuk */
 function ytMainBtn(y,f){const x=esc(y.id);
   if(!f||!f.drive)return `<button type="button" class="rpb wait" disabled>Video not in Drive</button>`;

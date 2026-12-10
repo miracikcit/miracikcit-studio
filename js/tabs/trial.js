@@ -225,11 +225,15 @@ function trPostBtn(o){const t=o.t,k=o.k,key=t.id+'|'+k;const id=esc(key);const s
   return `<div class="trpb"><button type="button" class="btn trpost${q.busy?' ldbar':''}" data-act="trNow" data-trvp="${id}"${q.busy?` style="--p:${q.pct||0}%"`:''}>${q.busy?ldTxt(q):'<i class="spin"></i>Get first'}</button><button type="button" class="btn sm trcap" data-act="trCapAgain" data-id="${id}">Copy caption</button>${skip}</div>`}
 /* Today › kotak Trial IG (9 Dis 2026, Mira lulus lakaran 6XjTecvY3eWQDMmrEUCpVk): SATU-SATUNYA tempat post trial.
    Gaya sama kotak akaun (tybox / tyr): masa, tajuk satu baris, tanda + akaun, bulat kanan. Tekan baris = butang. Feed again masuk sini bila sampai hari. */
-function trToday(){if(!S.trials.length)return '';const today=ymd(new Date());const P=trPlan();
+/* 10 Dis 2026 (Mira: "Trial kenapa asing?"): kotak Trial SENTIASA ada dalam Today, walaupun tiada trial hari ni (sebab ditulis) */
+function trTodayL(){if(!S.trials.length)return {due:[],fin:[],L:[]};const today=ymd(new Date()),P=trPlan();
   const done=o=>o.k==='feed90'?!!trStep(o.t.id,o.k).posted:!!o.posted;
   const due=trDue().concat(P.filter(o=>o.k==='feed90'&&o.date<=today&&!done(o)&&!o.skip));
   const fin=P.filter(o=>o.date===today&&!o.skip&&done(o));
-  const L=due.concat(fin).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'));if(!L.length)return '';
+  return {due,fin,done,L:due.concat(fin).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'))}}
+function trToday(){const {due,done,L}=trTodayL();
+  const hd=n=>`<div class="tygh"><span class="tpac trh">Trial IG</span><span class="tyw">IG only · up to 3 a day</span><span class="tyn${n?'':' ok'}">${n?n+' left':L.length?'Done ✓':'None'}</span></div>`;
+  if(!L.length){const off=typeof trOff==='function'&&trOff();return `<div class="tybox tr" id="trtoday">${hd(0)}<div class="tyr emp"><span class="tyt">–</span><span class="tym"><b>No trial today</b><span>${off?'Trial posting is stopped':'nothing scheduled'}</span></span><button type="button" class="btn sm" data-act="tpBankGo" data-id="tr">Open</button></div></div>`}
   if(due.length&&trPhone()&&trLive())setTimeout(trvQueue,0);
   const isBad=o=>{const s=trFile(o.t,o.k);return s.st==='error'||trIg(o.t,o.k).st==='error'};const first=due.filter(o=>!isBad(o)).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'))[0];ui.tdO=ui.tdO||{};
   const row=o=>{const id='trt-'+o.t.id+'-'+o.k,key=esc(o.t.id+'|'+o.k),d=done(o),s=trFile(o.t,o.k);const bad=!d&&(s.st==='error'||trIg(o.t,o.k).st==='error');
@@ -240,7 +244,7 @@ function trToday(){if(!S.trials.length)return '';const today=ymd(new Date());con
       :bad?`<div class="trpb"><span class="meta" style="flex:1 1 100%">The Mac could not make this video. Skip it for now.</span><button type="button" class="btn sm" data-act="trSkip" data-id="${key}">Skip</button></div>`
       :`${ht?`<p class="trhk1">Hook: ${esc(ht)}</p>`:''}${trPostBtn(o)}`;
     return `<details class="tyr${d?' fin':''}" id="${esc(id)}" data-td="${esc(id)}"${open?' open':''}><summary>${sm}</summary>${body?`<div class="trtb">${body}</div>`:''}</details>`};
-  return `<div class="tybox tr" id="trtoday"><div class="tygh"><span class="tpac trh">Trial IG</span><span class="tyw">IG only</span><span class="tyn${due.length?'':' ok'}">${due.length?due.length+' left':'Done ✓'}</span></div>${L.map(row).join('')}</div>`}
+  return `<div class="tybox tr" id="trtoday">${hd(due.length)}${L.map(row).join('')}</div>`}
 /* Jadual: sel dalam hari (dipanggil dari tpSched) */
 function trDayItems(date){return S.trials.length?trPlan().filter(o=>o.date===date&&!o.skip):[]}
 function trDay(L){if(!L.length)return '';const times=[...new Set(L.map(o=>o.time||''))].sort((a,b)=>(a||'99').localeCompare(b||'99'));

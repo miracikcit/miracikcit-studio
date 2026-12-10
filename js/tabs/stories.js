@@ -42,7 +42,7 @@ async function stFetch(key,it){const q=STV[key]=STV[key]||{};if(q.busy||q.file)r
     const photo=it.type==='photo';const b=new Blob(parts,{type:photo?'image/jpeg':'video/mp4'});if(b.size!==total)throw new Error('short');
     q.file=new File([b],it.name||(photo?'story.jpg':'story.mp4'),{type:b.type});q.pct=100}
   catch(e){q.err=1}
-  q.busy=0;if(ui.view==='ready')render(true)}
+  q.busy=0;if(location.hash.replace('#','')==='ready')(typeof renderSoon==='function'?renderSoon():render(true))}
 function stPaint(key){document.querySelectorAll('[data-stv]').forEach(b=>{if(b.dataset.stv===key){const q=STV[key]||{};b.classList.add('ldbar');b.style.setProperty('--p',(q.pct||0)+'%');b.innerHTML='<i class="spin"></i>'+(q.pct||0)+'%'}})}
 function stShareBtn(d,it,i){const key=d.id+'|'+it.k,q=STV[key]||{},lbl=it.type==='photo'?'Share photo':'Share clip';const a=`data-id="${esc(d.id)}" data-k="${esc(it.k)}"`;
   if(!it.drive)return `<button type="button" class="rpb wait" disabled>No file</button>`;
@@ -70,7 +70,10 @@ function stPostCard(o){const d=o.d,p=d.p||{},jk='story:'+d.id;
     <div class="stit">${(d.items||[]).map((it,i)=>`<div class="stir"><span>${stItemL(d,it,i)}${it.line?` · <em>${esc(it.line)}</em>`:''}</span>${stShareBtn(d,it,i)}</div>`).join('')}</div>
     <div class="stbt">${stPhone()&&(d.items||[]).some(it=>!(STV[d.id+'|'+it.k]||{}).file)?`<button type="button" class="btn sm" data-act="stGetAll" data-id="${esc(d.id)}">↓ Get all</button>`:''}${d.link?`<button type="button" class="btn sm shopee" data-act="copy" data-x="${esc(d.link)}">${IC.links}Copy link</button>`:d.kind==='hardsell'?`<span class="meta">No product link on this card</span>`:''}</div>
     <div class="rpg rp2 stpl">${tick('ig','IG Story')}${tick('fb','FB Story')}</div></div></details>`}
-function stTodayBox(){const L=stToday(),left=L.filter(o=>!o.done).length;
+/* 10 Dis 2026: klip Stories hari ni diambil sendiri ke phone bila Today dibuka (satu demi satu), jadi butang terus jadi Share */
+let stQRun=0;async function stQueue(){if(stQRun||!stPhone())return;stQRun=1;
+  try{for(const o of stToday()){if(o.done)continue;for(const it of o.d.items||[]){const q=STV[o.d.id+'|'+it.k]||{};if(it.drive&&!q.file&&!q.busy&&!q.err)await stFetch(o.d.id+'|'+it.k,it)}}}catch(e){}stQRun=0}
+function stTodayBox(){const L=stToday(),left=L.filter(o=>!o.done).length;if(left&&stPhone())setTimeout(stQueue,0);
   return `<div class="tybox m" id="sttoday"><div class="tygh">${tpAcc('miracikcit',1)}<span class="tyw">Stories · 1 set every day</span><span class="tyn${left||!L.length?'':' ok'}">${L.length?(left?left+' left':'Done ✓'):'None ready'}</span></div>
    ${L.map(stPostCard).join('')||`<div class="tyr emp"><span class="tyt">9<small>PM</small></span><span class="tym"><b>No Stories approved for today</b><span>open Bank › Stories to approve or make one</span></span><button type="button" class="btn sm" data-act="tpBankGo" data-id="st">Open</button></div>`}</div>`}
 

@@ -31,13 +31,13 @@ now = lambda: int(time.time() * 1000)
 
 RULES = ("PERATURAN STORIES (Mira 8 Dis 2026). Sumber: {path}. Jenis: {kind}. "
          "Tengok video dulu (ffmpeg: grid frame setiap 2 s) dan baca caption / hook: `python3 ~/MiracikcitTranscribe/studio.py get stories/{id}`. "
-         "CREATIVE = potong 2 hingga 4 scene paling menarik dan ada impact (aksi jelas, sebelum-selepas, reaksi, shot paling cantik), bilangan ikut kesesuaian footage. "
+         "CREATIVE (Mira 9 Dis) = FOOTAGE RAW asal projek (folder footage dalam CLAUDE EDITS, BUKAN video final; tiada VO, tiada tulisan): pilih 2 hingga 4 klip paling menarik (aksi jelas, anak main, shot paling cantik), bilangan ikut kesesuaian footage. "
          "Setiap klip SEKURANG-KURANGNYA 10 saat, mula dan habis pada sempadan ayat / aksi (jangan potong tengah perkataan), TIADA tulisan tambahan: "
          "python3 ~/MiracikcitTranscribe/stories.py clip {id} \"<mp4>\" <mula s> <panjang s>. "
-         "HARD SELL = 1 hingga 3 gambar: pilih frame paling tajam dan cantik (produk + tangan / muka jelas; elak frame yang penuh tulisan, blur, Mira tak bertudung / lengan pendek), "
+         "HARD SELL (Mira 9 Dis) = fokus PRODUK + USP: gambar dari footage RAW (tanpa tulisan): 1 gambar produk close-up tajam, kemudian gambar yang tunjuk USP utama berlaku (aksi produk). Ayat setiap gambar = satu USP sebenar dari transkrip / skrip video, bukan ayat masalah rawak. JANGAN guna produk Moom (Mira buang). 1 hingga 3 gambar: pilih frame paling tajam dan cantik (produk + tangan / muka jelas; elak frame yang penuh tulisan, blur, Mira tak bertudung / lengan pendek), "
          "dan untuk setiap gambar tulis SATU ayat paling menarik perhatian dari video tu, diolah jadi cerita / rasa ingin tahu supaya TAK bunyi hard sell "
          "(tiada harga, tiada 'beli sekarang', tiada 'beg kuning', tiada nama kedai; paling banyak 9 patah perkataan; suara Mira ikut ~/.claude/skills/caption-mira/voice.md; setiap gambar ayat lain): "
-         "python3 ~/MiracikcitTranscribe/stories.py photo {id} \"<mp4>\" <saat> \"<ayat>\" [top|mid|low] (letak ayat di kawasan yang tak tutup muka Mira atau produk). "
+         "~/MiracikcitTranscribe/venv/bin/python3 ~/MiracikcitTranscribe/stories.py photo {id} \"<mp4>\" <saat> \"<ayat>\" [top|mid|low] (letak ayat di kawasan yang tak tutup muka Mira atau produk). "
          "Lapor langkah: python3 ~/MiracikcitTranscribe/stories.py pct {id} <0-99> \"<langkah>\". "
          "SEMAK setiap hasil sebelum hantar (buka jpg; tengok frame awal / tengah / hujung setiap klip): tajam, ayat boleh dibaca, tiada salah eja. "
          "Kemudian: python3 ~/MiracikcitTranscribe/stories.py semak {id}. JANGAN ubah video final, JANGAN tulis Sheet, JANGAN post. Mira approve dalam Studio.")
@@ -310,7 +310,7 @@ def semak(W, sheet, sid):
     if d0.get("kind") == "creative" and any(x["type"] != "clip" and x.get("line") for x in m):   # 8 Dis: gambar TANPA ayat dibenarkan (One Shoot Story Photos)
         raise SystemExit("Set creative = klip sahaja")
     old = {it.get("file"): it.get("drive") for it in d0.get("items") or [] if it.get("drive")}
-    parent = sheet.call("dpath", base="studio", path=["STORIES"], share=True)["id"]
+    parent = sheet.call("dpath", base="studio", path=["TO POST FINAL", "STORIES"], share=True)["id"]   # 10 Dis: mesti dalam TO POST FINAL, kalau tak Apps Script file_chunk tolak (Share gagal di phone)
     items = []
     for i, x in enumerate(m):
         if not os.path.isfile(x["file"]):
@@ -378,7 +378,7 @@ def quick(sheet, cfg, W):
     want = st.get("want") or []          # ditulis app: senarai {src, kind, name, hook, link, tab, row} video tanpa Stories, yang patut dibuat dulu
     have = {d.get("src") for d in docs}
     for w in want:
-        if w.get("src") and w["src"] not in have and os.path.isfile(os.path.join(TOPOST, os.path.basename(w["src"]))):
+        if w.get("src") and not str(w["src"]).lower().startswith("moom") and w["src"] not in have and os.path.isfile(os.path.join(TOPOST, os.path.basename(w["src"]))):
             _q["day"] = today
             W.log.info("Stories harian: %s", w["src"])
             job_story_go(dict(w, mode="build"), sheet, cfg, W)

@@ -1932,3 +1932,10 @@ div.osopt{cursor:default}.osopt[aria-pressed=true],.osopt.on{border-color:var(--
 .gdbar{display:flex;align-items:center;gap:12px;padding:8px 12px;border-bottom:1px solid rgba(0,0,0,.08)}
 .gdbar b{font-weight:600}
 .gdframe{flex:1;width:100%;border:0;background:#fff}
+/* 10 Dis 2026: YouTube + Photo posts dalam Today, gaya sama kotak akaun (tybox / tyr) */
+.tybox.yt{--yt:#C4302B;--yt-p:rgba(244,200,196,.85);--yt-t:#8E2420;border-color:rgba(196,48,43,.25)}.tybox.yt .tygh{background:#FBE3E1}.tybox.yt .tyn{background:#C4302B}.tybox.yt .tyn.ok{background:#DDEBDD;color:#3C6A45}
+.tpac.yth{background:#C4302B;padding:2px 10px;font-size:12px;font-weight:600}
+.tptg.y{background:#FBE3E1;color:#8E2420}.tptg.ys{background:#F3ECE6;color:#6B5A4E}
+.ytc{padding:0 10px 10px 62px}.ytc .yttap{margin-top:0}.ytc .rpg.ytg{grid-template-columns:minmax(0,1fr) 88px}
+.tybox.yt .rpb.yt{background:var(--yt-p);color:var(--yt-t)}.tybox.yt .rpb.yt.on{background:var(--yt);color:#fff}
+.tybox.pp .tygh{background:#EAF0E6}.tpac.pph{background:#4E6B47;padding:2px 10px;font-size:12px;font-weight:600}.typp{padding:8px 10px}
