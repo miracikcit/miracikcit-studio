@@ -304,7 +304,10 @@ def quick(sheet, cfg, W):
     if datetime.datetime.now().hour not in range(9, 21) or time.time() - _q["t"] < 3 * 3600:
         return
     _q["t"] = time.time()
-    docs = [dict(x["d"], id=x["p"][4:]) for x in sheet.call("pull", since=0).get("docs", []) if x["p"].startswith("pov/") and x.get("d")]
+    pulled = sheet.call("pull", since=0).get("docs", [])
+    if any(x["p"] == "tpbank/on" and (x.get("d") or {}).get("pv") is False for x in pulled):
+        return   # 10 Dis 2026 (Mira): Bank › POV OFF = tiada klip mingguan baru
+    docs = [dict(x["d"], id=x["p"][4:]) for x in pulled if x["p"].startswith("pov/") and x.get("d")]
     d = pilih(docs, week())
     if d:
         W.log.info("POV mingguan: %s", d["id"])

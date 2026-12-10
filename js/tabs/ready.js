@@ -33,25 +33,36 @@ V.ready=()=>{const sv=sheetView();const items=appReady(sv);
   const tpCard=({g,rows})=>{
     const sug=!g.shopee&&S.items.find(it=>it.shopee&&nrm(g.name).startsWith(nrm(it.title).slice(0,8)));
     const isNew=fresh.some(x=>x.g===g);
-    return `<div class="card glass tpc" id="rg-${g.tab}-${g.start}"${isNew?' style="box-shadow:0 0 0 1.5px var(--ok) inset"':''}><div class="rowh"><div><h3 style="font-size:14px">${isNew?'<span class="pill" style="--pc:var(--ok);margin-right:6px">New</span>':''}${esc(g.name)}</h3><div class="meta">${g.tab==='PRODUCTS'?'No. '+esc(g.no)+' · ':''}${rows.length} video${rows.length>1?'s':''} waiting</div></div>
+    const v0=plan.get(schKey(rows[0].r))||{},k0=tpKind(rows[0].r,sv?rowFile(rows[0].r,sv):null)[0],acc0=v0.acc==='miracikcitjuga'?'j':v0.acc==='miracikcit'?'m':'';
+    const q0=[g.name].concat(rows.map(({r})=>tpHook(r))).join(' ').toLowerCase();
+    return `<div class="card glass tpc" id="rg-${g.tab}-${g.start}" data-q="${esc(q0)}" data-pf="${acc0} ${k0}"${isNew?' style="box-shadow:0 0 0 1.5px var(--ok) inset"':''}><div class="rowh"><div><h3 style="font-size:14px">${isNew?'<span class="pill" style="--pc:var(--ok);margin-right:6px">New</span>':''}${esc(g.name)}</h3><div class="meta">${g.tab==='PRODUCTS'?'No. '+esc(g.no)+' · ':''}${rows.length} video${rows.length>1?'s':''} waiting</div></div>
      <div style="display:flex;align-items:center;gap:8px;flex:none">${lkBtn(g.shopee,g.tab==='PRODUCTS'?'p|'+g.start:'n|'+rmKey(rows[0].r))}${chk(rows.every(({r})=>(get('readymeta',rmKey(r))||{}).settled),'settleG',rows.map(({r})=>rmKey(r)).join(','),'Settled')}</div></div>
     ${g.tab==='PRODUCTS'&&!g.shopee?`<div class="btns" style="margin-top:8px;flex-wrap:nowrap"><input class="inp" id="rs-${g.start}" data-lk="${g.start}|s" value="${esc(sug?sug.shopee:'')}" placeholder="Paste Shopee link here" inputmode="url"><button class="btn solid shopee" data-act="lkSave" data-id="${g.start}">Save</button></div>`:''}
     ${rows.map(o=>tpVid(o.r,rows.length>1,0)).join('')}</div>`};
-  const aiG=groups.filter(x=>x.rows.length&&x.rows.every(({r})=>isAiRow(r))),nG=groups.filter(x=>!aiG.includes(x)).map(tpCard).join('');
-  /* 8 Dis 2026: Today · Bank · Plan · Cards (tpseg.js) */
-  const seg=tpSegGet(),td=ymd(new Date());const T=tpTodayData(allG,plan);const left=SCHED_ACC.reduce((n,a)=>n+T[a].rows.filter(o=>!o.empty&&!o.fin).length,0)+stToday().filter(o=>!o.done).length+(typeof ytTodayN==='function'?(n=>n.t-n.d)(ytTodayN()):0)+(typeof trTodayL==='function'?trTodayL().due.length:0);stWantSync(sv);   /* 10 Dis: YouTube + Trial dikira sama (satu senarai Today) */
+  const aiG=groups.filter(x=>x.rows.length&&x.rows.every(({r})=>isAiRow(r)));
+  /* 10 Dis 2026: Overview · Schedule · Approval · Bank · To Post (tpseg.js, lakaran 2) */
+  const seg=tpSegGet();const T=tpTodayData(allG,plan);const left=SCHED_ACC.reduce((n,a)=>n+T[a].rows.filter(o=>!o.empty&&!o.fin).length,0);stWantSync(sv);
   const noCard=fresh.filter(({f,g})=>!(f.sr&&srRow(f.sr,allG))&&!(g&&sv.ready.some(x=>x.group.tab===g.tab&&x.group.start===g.start)));   /* 10 Dis (Mira "ini apa?"): video yang dah ada baris Sheet sendiri (termasuk yang dah Settled) BUKAN tanpa kad */
-  const bar=tpSegBar({today:left,bank:tpBankAp(sv,plan,allG),cards:groups.length});
+  const apN=(()=>{try{return tpApList().length}catch(e){return 0}})();
+  const bar=tpSegBar({today:left,approval:apN,approvalRed:1,cards:groups.length});
   let body='';
-  if(seg==='today')body=tpToday(sv,plan,allG,o=>tpVid(o.r,1,1));
+  if(seg==='today')body=tpSchedule(sv,plan,allG,o=>tpVid(o.r,1,1));
+  else if(seg==='approval')body=tpApproval();
   else if(seg==='bank')body=tpBank(sv,plan,allG);
-  else if(seg==='plan')body=`<p class="tpday" style="padding-top:0">Next 14 days · every slot</p>`+tpPlan14(plan,allG)+`<p class="tpday" style="margin-top:10px">To fill the gaps</p>`+prodBox()+`<p class="tpday" style="margin-top:14px">This week · posts by platform</p>`+tpTop(plan,allG,sv.ready,0,1)+`<p class="tpday" style="margin-top:14px">Slots · next 7 days</p>`+tpSched(plan,allG);
+  else if(seg==='plan')body=`<p class="tpday" style="padding-top:0">Next 14 days · every slot</p>`+tpPlan14(plan,allG)+`<p class="tpday" style="margin-top:14px">Posts by platform</p>`+tpBoard(ymd(new Date()),tpCounts(plan,allG,schedX(allG,plan)));
   else if(ui.tpCardDay){const d=ui.tpCardDay,X=schedX(allG,plan);let n=0;
     const dg=groups.map(x=>{const rows=x.rows.map(o=>Object.assign({t:tpRowOnDay(o.r,d,plan,X)},o)).filter(o=>o.t).sort((a,b)=>a.t.localeCompare(b.t));n+=rows.length;return rows.length?{g:x.g,rows,t:rows[0].t}:null}).filter(Boolean).sort((a,b)=>a.t.localeCompare(b.t));
     body=tpCardDayBar(d,n)+`<div class="list">${dg.map(tpCard).join('')||`<div class="empty">No posting cards on this day.</div>`}</div>`}
-  else body=freshStrip(noCard)+lsChoice()+`<p class="tpday" style="margin-top:6px">Posting cards · ${groups.length-aiG.length}</p><div class="list">${nG||(items.length||aiG.length?'':`<div class="empty">All videos settled.</div>`)}</div>${aiG.length?`<div class="tp-ai"><p class="tpday">Video AI · miracikcitjuga · ${aiG.length}</p><div class="list">${aiG.map(tpCard).join('')}</div></div>`:''}
+  else{const pf=ui.tpPF||'',PF=[['','All'],['m','miracikcit'],['j','miracikcitjuga'],['h','Hard sell'],['c','Creative'],['p','POV'],['ai','Video AI']];
+    const fit=x=>{if(!pf)return true;const r=x.rows[0].r,v=plan.get(schKey(r))||{};if(pf==='m'||pf==='j')return v.acc===(pf==='j'?'miracikcitjuga':'miracikcit');return tpKind(r,sv?rowFile(r,sv):null)[0]===pf};
+    const nG2=groups.filter(x=>!aiG.includes(x)&&fit(x)),aiG2=aiG.filter(fit),tot=nG2.length+aiG2.length;
+    body=`<label class="tpq"><span aria-hidden="true">⌕</span><input type="search" id="tpQ" value="${esc(ui.tpQ||'')}" placeholder="Search product or hook" autocomplete="off" aria-label="Search product or hook"></label>
+    <div class="tpchips2">${PF.map(([k,l])=>`<button type="button" class="tpf" data-act="tpPF" data-id="${k}" aria-pressed="${pf===k}">${l}</button>`).join('')}</div>`
+    +freshStrip(noCard)+lsChoice()+`<p class="tpday" style="margin-top:6px" id="tpQn" data-n="${tot}">${pf?'Found '+tot+' of '+groups.length:'Posting cards · '+groups.length}</p><div class="list">${nG2.map(tpCard).join('')||(items.length||aiG2.length?'':`<div class="empty">${pf?'No cards here. Press All.':'All videos settled.'}</div>`)}</div>${aiG2.length?`<div class="tp-ai"><p class="tpday">Video AI · miracikcitjuga · ${aiG2.length}</p><div class="list">${aiG2.map(tpCard).join('')}</div></div>`:''}
+    <p class="empty tpqnone" hidden>No product with that name. Check the spelling or press All.</p>
   ${itemReady(items)}
   ${sv.unmatched.length?`<p class="eyebrow" style="margin-top:22px">In the folder, not in the Sheet · ${sv.unmatched.length}</p><div class="list">${sv.unmatched.map(f=>`<div class="card glass"><div class="rowh"><div><h3>${esc(f.name.replace(/\.(mp4|mov|m4v)$/i,'').replace(/_FINAL$/i,'').replace(/[_-]+/g,' '))}</h3><div class="meta">${esc(f.name)}</div></div><button class="btn sm" data-act="filePub" data-x="${esc(f.name)}">${IC.check}Published</button></div>${trk(deadline(f.mtime,7),'Publish within 1 week')}</div>`).join('')}</div>`:''}`;
+    if(ui.tpQ)setTimeout(tpQApply,0)}
   return `<div class="tp">${bar}${sheetNote()}${body}</div>`};
 const itemReady=items=>items.length?`<p class="eyebrow" style="margin-top:22px">Dari app, belum dalam sheet · ${items.length}</p><div class="list">${items.map(it=>`<div class="card glass"><div class="rowh"><div><h3>${esc(it.title)}</h3><div class="meta">${esc([it.account,it.note].filter(Boolean).join(' · '))}</div></div>${dlBtn(itemFile(it),it.downloaded,it.id,'dlItem')}</div>${it.sample?sampleBlock(it):trk(deadline((it.stageAt&&it.stageAt.ready)||it.created,7),'Publish dalam 1 minggu')}<div class="btns" style="margin-top:12px"><button class="btn sm solid tab" data-act="itemPub" data-id="${it.id}">${IC.check}Settled</button>${lkBtn(it.shopee,'i|'+it.id)}<button class="btn icon sm bad" data-act="delItem" data-id="${it.id}" aria-label="Padam">${IC.trash}</button></div></div>`).join('')}</div>`:'';
 /* Download: video final dari 00. SIAP POST, disalin ke Drive oleh Mac mini. */
@@ -292,3 +303,12 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
   const h=rpFind(tab,+row);const p=rpPlOf(i);if(h&&p)copyText(rpCap(h,p[0]),p[0]==='sv'?'Hashtags copied. Shopee product page opened':p[2]+' caption copied. Video opened in Drive');rpAskSet(x,h&&h.r);setTimeout(()=>render(true),400)});
 /* lukis semula hanya dalam To Publish tanpa medan sedang ditaip (trvShow), jangan ganggu tab lain (semakan Codex 4 Dis) */
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&rpAskGet()&&typeof trvShow==='function')trvShow()});
+
+/* 10 Dis 2026: carian To Post (nama produk + teks hook / caption). Tapis terus dalam DOM supaya papan kekunci tak tertutup */
+function tpQApply(){const q=String(ui.tpQ||'').trim().toLowerCase(),C=[...document.querySelectorAll('.tp .tpc[data-q]')];let n=0;
+  C.forEach(c=>{const ok=!q||c.dataset.q.includes(q);c.hidden=!ok;if(ok)n++});
+  document.querySelectorAll('.tp .tp-ai').forEach(s=>{s.hidden=!!q&&!s.querySelector('.tpc[data-q]:not([hidden])')});
+  const h=document.getElementById('tpQn');if(h){const t=+h.dataset.n||C.length;h.textContent=q||ui.tpPF?'Found '+n+' of '+C.length:'Posting cards · '+t}
+  const z=document.querySelector('.tp .tpqnone');if(z)z.hidden=!q||n>0}
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='tpQ'){ui.tpQ=e.target.value;tpQApply()}});
+A.tpPF=el=>{ui.tpPF=el.dataset.id||'';render(true)};

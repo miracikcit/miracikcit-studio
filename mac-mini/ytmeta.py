@@ -399,8 +399,10 @@ def process(sheet, W, cfg, kind, d, allow_claude=True):
 
 
 def _items(sheet):
-    out, docs = [], {}
+    out, docs, off = [], {}, False
     for x in sheet.call("pull", since=0).get("docs", []):
+        if x.get("p") == "tpbank/on" and (x.get("d") or {}).get("yt") is False:
+            off = True   # 10 Dis 2026 (Mira): Bank › YouTube OFF = tiada kerja Claude untuk Short baru yang belum lulus
         c, _, i = str(x.get("p") or "").partition("/")
         if c in ("ytplan", "ytlong") and x.get("d"):
             docs.setdefault(c, []).append(dict(x["d"], id=i))
@@ -408,7 +410,7 @@ def _items(sheet):
         for d in docs.get(col, []):
             if not isinstance(d, dict) or not d.get("id"):
                 continue
-            if kind == "short" and (d.get("done") or d.get("skip")):
+            if kind == "short" and (d.get("done") or d.get("skip") or (off and not d.get("ok"))):
                 continue
             if kind == "long" and d.get("st") != "export":
                 continue

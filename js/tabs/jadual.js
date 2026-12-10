@@ -146,8 +146,8 @@ function tpWeek(plan,groups){const today=ymd(new Date());const by={};
   (groups||[]).forEach(g=>g.rows.forEach(r=>{const v=plan.get(schKey(r));if(!v||!v.date||v.status==='Excluded')return;(by[v.date]=by[v.date]||[]).push({r,v,g})}));
   return Array.from({length:7},(_,i)=>{const date=addDays(today,i);return {date,rows:by[date]||[]}})}
 /* 7 hari: "dah / jumlah" POST (bukan video) setiap hari. Merah = ada slot TikTok kosong. sel = hari yang papan kira tunjuk */
-function tpCal(plan,groups,act,sel){const today=ymd(new Date()),W=schedWarn(plan,groups),C=tpCounts(plan,groups,schedX(groups,plan));
-  return W.days.slice(0,7).map(({date,empty})=>{const x=new Date(date+'T00:00:00');const [d,t]=tpTot(C[date]);
+function tpCal(plan,groups,act,sel,off){off=off||0;const today=ymd(new Date()),W=schedWarn(plan,groups),C=tpCounts(plan,groups,schedX(groups,plan));
+  return W.days.slice(off,off+7).map(({date,empty})=>{const x=new Date(date+'T00:00:00');const [d,t]=tpTot(C[date]);
     return `<button type="button" class="tpd${date===today?' today':''}${date===sel?' sel':''}${t?'':' none'}${empty.length?' low':''}" data-act="${act||'tpDay'}" data-id="${date}" aria-pressed="${date===sel}" aria-label="${tpDayLbl(date)}, ${t?d+' of '+t+' posts done':'no post'}${empty.length?', '+empty.length+' empty slots':''}"><span>${TP_DOW[x.getDay()]}</span><b>${x.getDate()}</b><em>${t?d+'/'+t:'none'}</em></button>`}).join('')}
 function tpTop(plan,groups,ready,nNew,noHd){const W=schedWarn(plan,groups);const today=ymd(new Date()),sel=tpSel();const C=tpCounts(plan,groups,schedX(groups,plan));
   const t0=tpTot(C[today]),n=t0[1]-t0[0];
@@ -163,20 +163,13 @@ function tpTop(plan,groups,ready,nNew,noHd){const W=schedWarn(plan,groups);const
    <div class="tpcal glass"><div class="tpcalh"><span class="eyebrow">Next 7 days · posts done</span></div><div class="tpgrid">${tpCal(plan,groups,'tpDay',sel)}</div></div>
    ${tpBoard(sel,C)}
    <div class="tpchips">${trHomeChip()}${chips.join('')}<span style="margin-left:auto">${busy}</span></div>`}
-/* Jadual: rel masa di kiri, @miracikcit dan @miracikcitjuga sebelah-menyebelah. Slot kosong = kotak putus-putus. */
-function tpSched(plan,groups){const W=schedWarn(plan,groups);const wk=tpWeek(plan,groups);const today=ymd(new Date());const PH=ppPlanC();const X=schedX(groups,plan);   /* 27 Nov: posting gambar di bawah Reels (photopost.js) */
-  return wk.map(({date,rows},di)=>{const emp=(W.days[di]||{empty:[]}).empty;const slots=schedSlots(date);
-    const times=[...new Set(rows.map(o=>o.v.time).concat(emp.map(s=>s.t)))].filter(Boolean).sort();const ph=PH.filter(o=>o.date===date);const tr=trDayItems(date);if(!times.length&&!ph.length&&!tr.length)return '';
-    return `<div class="tpday" id="tpd-${date}">${tpDayLbl(date)}</div>${(ph.length||tr.length)&&times.length?'<p class="pp-sec">Reels</p>':''}<div class="tpslots">${times.length?`<div class="tpslot tpcolh"><span></span>${SCHED_ACC.map(tpWho).join('')}</div>`:''}${times.map(t=>{const m=String(timeLbl(t)).match(/^(.*?)(am|pm)$/)||[0,timeLbl(t),''];
-      return `<div class="tpslot"><span class="tptm">${m[1]}<small>${m[2].toUpperCase()}</small></span>${SCHED_ACC.map(a=>{const o=rows.find(x=>x.v.time===t&&x.v.acc===a);
-        if(!o)return emp.some(s=>s.t===t&&s.a===a)?`<div class="tpcell e">Empty</div>`:slots.some(s=>s.t===t&&s.a===a)?`<div class="tpcell x"></div>`:`<div></div>`;
-        const r=o.r;const fin=tpFin(o);const late=!fin&&!r.sched.some(Boolean)&&dayDiff(today,date)<=3;
-        return `<div class="tpcell glass${fin?' all':''}${late?' late':''}"><span class="tpkind ${r.tab==='NON'?'c':'h'}">${isAiRow(r)?'AI':r.tab==='NON'?'Creative':'Hard sell'}</span>${isSettled(r)?`<span class="tpok" aria-label="Settled">✓</span>`:`<button type="button" class="tpjump" data-act="tpJump" data-id="rv-${r.tab}-${r.row}" aria-label="Jump to posting card">↓</button>`}<span class="tpprod">${esc(o.g.name)}</span><span class="tphook">${r.vid?'VID '+esc(r.vid)+' · ':''}${esc(noEmoji(String(r.caption).split('\n')[0]))}</span>${tpMoved(r,o.v)}${tpChips(r,o.v,X)}</div>`}).join('')}</div>`}).join('')}</div>${ppDay(ph)}${trDay(tr)}`}).join('')+ppWait(PH)}
+/* tpSched (Slots · next 7 days) dibuang 10 Dis 2026: ganti segmen Schedule (tpseg.js) */
 function tpFlash(c){if(!c)return;c.scrollIntoView({behavior:'smooth',block:'center'});c.animate&&c.animate([{boxShadow:'0 0 0 3px #E2B38F'},{boxShadow:'0 0 0 0 transparent'}],{duration:1600})}
 A.tpJump=el=>{const id=el.dataset.id;if(tpSegFor(id))render(true);setTimeout(()=>{const c=document.getElementById(id);if(c){let d=c.parentElement;while(d){if(d.tagName==='DETAILS')d.open=true;d=d.parentElement}tpFlash(c)}else toast('Posting card not found')},60)};
 /* 8 Dis: tekan hari = papan kira tukar ke hari tu (tak lompat); "Slots for this day" baru lompat ke jadual hari tu */
-A.tpDay=el=>{if(el.dataset.id==='new'){ui.tpSeg='cards';render(true);return}ui.tpDay=el.dataset.id;render(true)};
-A.tpDayGo=el=>{const c=document.getElementById('tpd-'+el.dataset.id);if(c)c.scrollIntoView({behavior:'smooth',block:'start'});else toast('No video on this day')};
+A.tpDay=el=>{if(el.dataset.id==='new'){ui.tpSeg='cards';render(true);return}ui.tpDay=el.dataset.id;if(tpSegGet()==='plan')ui.tpSeg='today';render(true)};
+/* 10 Dis: "Slots for this day" = segmen Schedule hari tu */
+A.tpDayGo=el=>{ui.tpSeg='today';ui.tpDay=el.dataset.id;render(true);window.scrollTo(0,0)};
 A.tpShort=el=>toast('Under 3 videos per account: '+el.dataset.x);
 
 /* 25 Nov (Mira): kad Home baru. Kad 1 To Publish (nombor, kalendar 7 hari, 3 video seterusnya, cip). Kad 2 Posting Schedule
@@ -192,4 +185,4 @@ function homePub(){const sv=sheetView();const groups=parseSheet();if(!sv||!group
    ${rows?`<p class="eyebrow" style="margin:10px 0 5px">Schedule these next</p>${rows}`:`<p class="meta" style="margin:10px 0 0">Nothing waiting. All videos scheduled.</p>`}
    ${ppHome()}${chips?`<div class="tpchips">${chips}</div>`:''}<button type="button" class="ccmore hpmore" data-act="go" data-id="ready">Open To Publish ${IC.next}</button></div>`}
 A.tpGo=el=>{const id=el.dataset.id;tpSegFor(id);go('ready');setTimeout(()=>{const c=document.getElementById(id);if(c){let d=c.parentElement;while(d){if(d.tagName==='DETAILS')d.open=true;d=d.parentElement}}tpFlash(c)},450)};
-A.tpGoDay=el=>{const id='tpd-'+el.dataset.id;ui.tpDay=el.dataset.id;ui.tpSeg='plan';go('ready');setTimeout(()=>{const c=document.getElementById(id);if(c)c.scrollIntoView({behavior:'smooth',block:'start'})},450)};
+A.tpGoDay=el=>{ui.tpDay=el.dataset.id;ui.tpSeg='today';go('ready');setTimeout(()=>window.scrollTo(0,0),60)};

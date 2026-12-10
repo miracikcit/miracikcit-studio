@@ -272,7 +272,7 @@ function trAutoBox(){const set=trSet(),st=trStat();const conn=st.conn||{};const 
 function trLearnBox(){const L=get('trauto','learn');const set=trSet();const H=get('trauto','hooks')||{};const slot=trSlotTip();
   const fresh=L&&L.status==='baru'&&!(set.learnSkip||[]).includes(L.week)&&!(H.ok||[]).some(x=>x.week===L.week);
   if(!fresh&&!slot)return '';
-  return `<div class="card glass tpc tr trlearn"><div class="rowh"><h3 style="font-size:14px">What won${fresh?' · week '+esc(String(L.week).split('-W')[1]||''):''}</h3>${tok(fresh?6000:0,'laporan mingguan','Sonnet')}</div>
+  return `<div class="card glass tpc tr trlearn" id="trlearn"><div class="rowh"><h3 style="font-size:14px">What won${fresh?' · week '+esc(String(L.week).split('-W')[1]||''):''}</h3>${tok(fresh?6000:0,'laporan mingguan','Sonnet')}</div>
     ${fresh?`<ul class="insol">${(L.points||[]).map(p=>`<li>${esc(p)}</li>`).join('')}</ul>
     ${(L.hooks||[]).length?`<p class="tpgl">Winning hooks</p><div class="trhk">${L.hooks.map(h=>`<span>${esc(h)}</span>`).join('')}</div>`:''}
     ${(L.avoid||[]).length?`<p class="tpgl" style="margin-top:8px">Avoid</p><ul class="insol">${L.avoid.map(p=>`<li>${esc(p)}</li>`).join('')}</ul>`:''}

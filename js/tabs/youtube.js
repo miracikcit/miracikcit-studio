@@ -48,7 +48,7 @@ function ytShortsView(){const sv=sheetView();const files=ytFiles(sv);
     const fixn=(live&&y.fix?`<div class="ytfix"><b>Needs fix:</b> ${esc(y.fix)}</div>`:'')+notyet;
     const top=`<div class="ytmtop">${ytThumbEl('short',y,f&&f.drive?ytDriveUrl(f):'')}<div style="min-width:0;flex:1"><h3 style="font-size:14px;overflow-wrap:anywhere">${esc(ytName(y.id))}</h3>
       <div class="meta">${when}<br>${lang}</div>${live?'':`<div class="yttl">${esc(String(y.title||'').trim()||'No title')}</div>`}</div></div>`;
-    return `<div class="card glass ytc${y.done?' done':''}${y.skip?' skip':''}">${top}${live?ytMetaEd('short',y):''}
+    return `<div class="card glass ytc${y.done?' done':''}${y.skip?' skip':''}" id="ys-${x}">${top}${live?ytMetaEd('short',y):''}
       ${fixn}<div class="btns ytbtns">${apv}${sw}${sk}${st}</div>${live&&!ytOk(y)?'<div class="meta ytone">One ✓ approves the video, thumbnail, title and description</div>':''}</div>`};
   return ytStyleLine()+(wait.length?`<p class="tpday ytwh" id="ytwait" style="margin-top:14px">Check first · ${wait.length}</p><p class="meta" style="margin:0 4px 8px">Watch each Short. Only approved Shorts go into the schedule and YouTube today.</p><div class="list">${wait.map(card).join('')}</div>`:'')
     +(fix.length?`<p class="tpday" style="margin-top:18px">Needs fix · ${fix.length}</p><p class="meta" style="margin:0 4px 8px">Tell Claude "semak fix YouTube" and it fixes these from your notes.</p><div class="list">${fix.map(card).join('')}</div>`:'')

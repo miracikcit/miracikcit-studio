@@ -67,7 +67,7 @@ async function ppGive(fs,el){const d={files:fs},label=IC.dl+(el.dataset.story===
   else{for(const f of fs){DL_save(f);await new Promise(r=>setTimeout(r,350))}toast(fs.length+' photo'+(fs.length>1?'s':'')+' downloaded')}}
 A.ppDel=el=>confirmBox('Buang posting gambar ni? Gambarnya dalam Drive dibuang sekali. Caption kekal dalam Senarai Posting Gambar.',()=>{const p=get('photos',el.dataset.id);if(!p)return;
   Object.values(p.imgs||{}).flat().concat((p.units||[]).flatMap(u=>u.story||[])).forEach(id=>{if(ASSETS)ASSETS.delete(id).catch(()=>{})});ppC=null;del('photos',p.id);toast('Dibuang')},'Ya, buang');
-A.ppJump=()=>{if(tpSegGet()!=='plan'){ui.tpSeg='plan';render(true)}const o=ppOpen()[0];const c=o&&document.getElementById(o.date?'pp-'+o.p.id+'-'+o.i:'pp-wait');if(c)tpFlash(c)};
+A.ppJump=()=>{const o=ppOpen()[0];ui.tpSeg='today';ui.tpDay=o&&o.date||'';render(true);const c=o&&document.getElementById(o.date?'pp-'+o.p.id+'-'+o.i:'pp-wait');if(c)tpFlash(c)};
 /* Published: senarai posting gambar di bawah senarai video */
 (()=>{const base=V.published;V.published=()=>{const h=base();return ui.carOpen&&get('carousel',ui.carOpen)?h:h+ppPublished()}})();
 
