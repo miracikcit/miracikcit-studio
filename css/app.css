@@ -2611,9 +2611,3 @@ button.tyst.trgo{border:0;font:inherit;font-size:11px;font-weight:700;padding:6p
 .tebd .btns.tem.tesm>.testf::after{content:"";position:absolute;inset:-6px -3px}
 .tebd .btns.tem.tesm>.testf img{height:34px;width:auto;display:block}
 .tebd .btns.tem.tesm>.testf[disabled]{cursor:default}.tebd .btns.tem.tesm>.testf[disabled] img{opacity:.35;filter:grayscale(1)}
-/* 12 Dis 2026 (Mira): Your turn = tulisan biasa kecil; Filter footage bawah = sticker */
-.tytx{font-size:9.5px;font-weight:700;letter-spacing:.04em;line-height:1;white-space:nowrap;color:var(--muted)}.tytx.me{color:#C2534F}.tytx.run{color:#9A7214}
-.tebd .btns.tem.tesm>.testf{flex:none;background:none;border:0;padding:0;margin:0;line-height:0;cursor:pointer;-webkit-appearance:none;appearance:none;position:relative}
-.tebd .btns.tem.tesm>.testf::after{content:"";position:absolute;inset:-6px -3px}
-.tebd .btns.tem.tesm>.testf img{height:34px;width:auto;display:block}
-.tebd .btns.tem.tesm>.testf[disabled]{cursor:default}.tebd .btns.tem.tesm>.testf[disabled] img{opacity:.35;filter:grayscale(1)}
