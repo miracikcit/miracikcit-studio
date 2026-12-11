@@ -2546,7 +2546,7 @@ button.tyst.trgo{border:0;font:inherit;font-size:11px;font-weight:700;padding:6p
 .trm .trtb{padding:0 10px 8px 50px}
 .trm .trtb .trpb{gap:5px;margin-top:2px}
 .trm .trtb .btn{min-height:28px;padding:0 10px;font-size:9.5px;letter-spacing:.06em}.trm .trtb .trpost{min-height:28px;font-size:10px;padding:0 12px;flex:0 1 auto}
-.trft{display:flex;gap:2px;margin-top:6px;flex-wrap:wrap}
-.trft button{background:none;border:0;padding:3px 8px 3px 0;font:inherit;font-size:11.5px;color:var(--muted);cursor:pointer}
+.trft{display:flex;gap:2px;margin-top:2px;flex-wrap:wrap}
+.trft button{background:none;border:0;min-height:34px;padding:0 8px 0 0;font:inherit;font-size:11.5px;color:var(--muted);cursor:pointer}
 .trft button+button::before{content:"·";margin-right:8px;color:var(--line)}
 .trft .trskip{color:var(--bad)}

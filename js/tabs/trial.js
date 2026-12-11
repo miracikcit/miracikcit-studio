@@ -322,7 +322,7 @@ function trNext7(){if(!S.trials.length)return '';const today=ymd(new Date()),end
   const row=o=>{const id='trv-'+o.t.id+'-'+o.k,key=esc(o.t.id+'|'+o.k);const [st,c]=trStLbl(o);const ht=o.k!=='zoom'?trHookTxt(o.t,o.k):'';const dx=new Date(o.date+'T00:00:00'),dl=o.date===today?'Today':TP_DOW[dx.getDay()]+' '+dx.getDate();
     const m=o.time?(String(timeLbl(o.time)).toUpperCase()):'ANY';
     const sm=`<span class="tyt">${esc(dl)}<small>${esc(m)}</small></span><span class="tym"><b>${esc(trTitle2(o.t))}</b><span>${trTag(o.k)} @${esc(o.acc||'')} · <i class="${c}">${esc(st)}</i></span></span><span></span>`;
-    const open=!!ui.tdO[id];
+    const open=!!(ui.tdO||{})[id];
     return `<details class="tyr${o.skip?' fin':''}" id="${esc(id)}" data-td="${esc(id)}"${open?' open':''}><summary>${sm}</summary><div class="trtb">
       ${ht?`<p class="trhk1">Hook: ${esc(ht)}</p>`:o.k!=='zoom'?`<p class="trhk1">Hook: ${trPaused()?'not written yet':'writing…'}</p>`:''}
       <div class="trpb"><button type="button" class="btn sm" data-act="trMove" data-id="${key}">✎ Date / account</button>${o.k!=='zoom'?`<button type="button" class="btn sm" data-act="trHook" data-id="${key}">✎ Hook</button>`:''}<button type="button" class="btn sm" data-act="trSkip" data-id="${key}">${o.skip?'Undo skip':'Skip'}</button>${o.date<=today&&!o.skip?`<button type="button" class="btn sm" data-act="trGo">Post in Today ↑</button>`:''}</div></div></details>`};
@@ -466,15 +466,18 @@ function trBankV(){if(!S.trials.length)return '<div class="empty">No trial reels
   const list=[...by].map(([d,R])=>`<p class="tpday">${esc(tpDayLbl(d))} · ${R.length}</p><div class="tpmbox">${R.map(o=>trRow2(o,d===td)).join('')}</div>`).join('')
     ||'<div class="tpmbox"><div class="tyr emp"><span class="tyt">–</span><span class="tym"><b style="color:var(--muted)">No trial this week</b></span><span></span></div></div>';
   return `<div class="trtop">${trLv('z','0 token')}<span class="meta">Only buttons with a coloured dot use Claude</span></div>${mac}${views}${ap}${nShot?`<p class="trn7m">${nShot} approved hook${nShot>1?'s':''} waiting for the Mac to pick the opening shot.</p>`:''}${chips}${list}${later?`<p class="trn7m">${later} more after this week.</p>`:''}`}
+/* 12 Dis 2026 (Mira: "compact macam kad publish"): baris tertutup sendiri, jalur ungu kiri, hook dalam baris kedua,
+   pil kanan = butang Post IG terus bila video dah ada dalam phone; buka baris = butang kecil satu baris + Date · Hook · Skip */
 function trRow2(o,today){const t=o.t,k=o.k,id='trv-'+t.id+'-'+k,key=esc(t.id+'|'+k);const [st,c]=trStLbl(o);const j=o.acc==='miracikcitjuga';const th=trThumb(t,k);
   const ht=k!=='zoom'?trHookTxt(t,k):'';const sheetNo=!trRow(t).r&&!trMeta(t.id).sheet;
-  const right=today&&sheetNo?'<span class="tyst todo">Pick card</span>':today&&st==='ready'?'<span class="tyst trpi">Post IG</span>':`<span class="tyst ${c==='bad'?'todo':'any'}">${esc(st)}</span>`;
-  const open=ui.tdO[id]!=null?ui.tdO[id]:today;
-  const body=`${ht?`<p class="trhk1">Hook: ${esc(ht)}</p>`:''}${today&&sheetNo?trPinBtns(t,key):''}${today?trPostBtn(o,1):''}
-    <div class="trpb"><button type="button" class="btn sm" data-act="trMove" data-id="${key}">✎ Date</button>${k!=='zoom'?`<button type="button" class="btn sm" data-act="trHook" data-id="${key}">✎ Hook</button>`:''}<button type="button" class="btn sm trskip" data-act="trSkip" data-id="${key}">Skip · delete</button></div>`;
+  const q=trvOf(t.id+'|'+k,trFile(t,k));const go=today&&!sheetNo&&st==='ready'&&q.file&&trPhone()&&trAskGet()!==t.id+'|'+k;
+  const right=today&&sheetNo?'<span class="tyst todo">Pick card</span>':go?`<button type="button" class="tyst trpi trgo" data-act="trIg" data-id="${key}">Post IG</button>`:today&&st==='ready'?'<span class="tyst trpi">Post IG</span>':`<span class="tyst ${c==='bad'?'todo':'any'}">${esc(st)}</span>`;
+  const open=!!(ui.tdO||{})[id];
+  const body=`${today&&sheetNo?trPinBtns(t,key):''}${today?trPostBtn(o,1):''}
+    <div class="trft"><button type="button" data-act="trMove" data-id="${key}">✎ Date</button>${k!=='zoom'?`<button type="button" data-act="trHook" data-id="${key}">✎ Hook</button>`:''}<button type="button" class="trskip" data-act="trSkip" data-id="${key}">Skip · delete</button></div>`;
   return `<details class="tyr tpm trm" id="${esc(id)}" data-td="${esc(id)}"${open?' open':''}><summary>${o.time?tpTm(o.time):'<span class="tyt">–</span>'}
     <span class="trmm">${th?`<button type="button" class="trth" data-act="trPv" data-id="${key}" style="background-image:url('${th}')" aria-label="Watch video"></button>`:'<span class="trth none"></span>'}
-    <span class="tym"><b><img class="tpm-a ${j?'j':'m'}" src="icons/acc-${j?'j':'m'}.jpg" alt="${esc(o.acc)}" width="16" height="16">${esc(trTitle2(t))}</b><span>${trTag(k)}</span></span></span>
+    <span class="tym"><b><img class="tpm-a ${j?'j':'m'}" src="icons/acc-${j?'j':'m'}.jpg" alt="${esc(o.acc)}" width="16" height="16">${esc(trTitle2(t))}</b><span>${trTag(k)}${ht?' '+esc(ht):''}</span></span></span>
     <span class="tpm-r">${right}</span></summary><div class="trtb">${body}</div></details>`}
 /* 'No caption in Sheet' = pilih kad Sheet (semua kad produk sama, atau cari) */
 function trPinBtns(t,key){const gs=parseSheet()||[];if(trSibs(t,gs))return '';const sib=[];const t1=nrm((t.src||'').split(/[_-]/)[0]).slice(0,5);
