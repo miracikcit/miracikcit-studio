@@ -2543,10 +2543,12 @@ body:has(.pd) .nav{display:none}
 .trm .tym>span{display:block}.trm .tym>span .trtag{display:inline-flex;vertical-align:1px;font-size:8.5px;padding:2px 6px;letter-spacing:.08em;margin-right:3px}
 .trm .trth{width:30px;height:40px;border-radius:6px}
 button.tyst.trgo{border:0;font:inherit;font-size:11px;font-weight:700;padding:6px 12px;border-radius:999px;cursor:pointer;box-shadow:0 2px 6px rgba(107,79,214,.3)}button.tyst.trgo:active{transform:scale(.95)}
-.trm .trtb{padding:0 10px 8px 50px}
-.trm .trtb .trpb{gap:5px;margin-top:2px}
-.trm .trtb .btn{min-height:28px;padding:0 10px;font-size:9.5px;letter-spacing:.06em}.trm .trtb .trpost{min-height:28px;font-size:10px;padding:0 12px;flex:0 1 auto}
-.trft{display:flex;gap:2px;margin-top:2px;flex-wrap:wrap}
-.trft button{background:none;border:0;min-height:34px;padding:0 8px 0 0;font:inherit;font-size:11.5px;color:var(--muted);cursor:pointer}
-.trft button+button::before{content:"·";margin-right:8px;color:var(--line)}
-.trft .trskip{color:var(--bad)}
+.trm .trtb{padding:0 10px 9px 50px}
+.trm .trtb .trpb{gap:5px;margin:0 0 6px}
+.trm .trtb .btn{min-height:30px;padding:0 10px;font-size:9.5px;letter-spacing:.06em}
+.trbar{display:flex;gap:6px;align-items:center;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.trbar::-webkit-scrollbar{display:none}
+.trbt{flex:none;height:32px;min-height:32px;max-height:32px;min-width:32px;line-height:1;box-sizing:border-box;padding:0 11px;border-radius:999px;border:1px solid var(--line);background:#fff;font:inherit;font-size:12px;font-weight:600;color:var(--ink,#3a2a24);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap}
+.trbt.ic{width:32px;padding:0;font-size:14px}
+.trbt.pri{background:#6B4FD6;border-color:#6B4FD6;color:#fff}
+.trbt.del{color:var(--bad)}
+.trbt:active{transform:scale(.94)}
