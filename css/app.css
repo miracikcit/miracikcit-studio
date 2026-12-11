@@ -2433,3 +2433,15 @@ body:has(.pd) .nav{display:none}
 .tebd .edpart.todo .edpst{flex:0 1 auto;flex-wrap:nowrap;max-width:62%}.tebd .edpst .pill{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tebd .edparts .btn.sm.edpgo{min-height:30px;padding:0 10px;flex:none}
 
 .phup .airx{display:inline-block;padding:10px 8px;margin:-10px -4px;font-size:13px}
+/* TAB EDIT: isi baris seragam (11 Dis petang) */
+.tebig{display:flex;align-items:center;gap:10px;margin-top:10px}.tebig>.btn{flex:1;min-width:0;min-height:46px;font-size:12px}.tebig>.tkd{width:16px;height:16px}
+.tevs{margin-top:10px}.tev{display:grid;grid-template-columns:10px minmax(0,1fr) auto auto;gap:8px;align-items:center;min-height:40px;padding:4px 0;border-top:1px dashed var(--line);font-size:13px}.tev:first-child{border-top:0}
+.tev .sq{width:10px;height:10px;border-radius:3px;background:var(--t)}.tev .nm{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tevp{display:inline-block;max-width:128px;font-size:10px;font-weight:600;line-height:1.2;border-radius:999px;padding:3px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#EAE2DB;color:#6E5D52}
+.tevp.ok{background:#DDEBDD;color:#3C6A45}.tevp.me{background:#F6DEDC;color:#8E2F2B}.tevp.run{background:#F7EBCB;color:#7A5A10}.tevp .spin{margin-right:4px}
+.tev .ac{display:flex;align-items:center;gap:6px}
+.tebd .tev .btn,.tebd .tesm>.btn,.tebd .tesm>a.btn,.tebd .temore .btn{flex:0 0 auto;height:32px;min-height:32px;padding:0 12px;border-radius:999px;font-size:9.5px;letter-spacing:.08em;background:rgba(255,255,255,.75);color:var(--ink);border:1px solid var(--line);box-shadow:none}
+.tebd .tev .btn{min-width:58px;justify-content:center}.tebd .tesm{margin-top:10px;gap:6px;row-gap:6px;align-items:center}.tebd .tesm .btn svg{width:13px;height:13px}.tebd .temore .btn.bad{color:#C2534F}
+.temore>summary{min-width:36px;height:32px;border-radius:999px}.tebd .micb{width:32px;height:32px}
+.tefold{margin-top:10px;font-size:12px}.tefold>summary{list-style:none;cursor:pointer;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);padding:4px 0}.tefold>summary::-webkit-details-marker{display:none}.tefold>summary::after{content:" ▾"}.tefold[open]>summary::after{content:" ▴"}
+.tebd .osbox,.tebd .enbox{margin-top:10px;border-top:1px dashed var(--line)}

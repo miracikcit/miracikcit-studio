@@ -64,17 +64,46 @@ function teDots(h){const t=document.createElement('template');t.innerHTML=h;
   t.content.querySelectorAll('.tokn,.pvlv').forEach(x=>{const c=x.classList,s=x.getAttribute('style')||'';
     const l=c.contains('pvlv')?(c.contains('high')?'hi':c.contains('medium')?'md':c.contains('none')?'no':'lo'):c.contains('free')?'no':/--bad/.test(s)?'hi':/--warn/.test(s)?'md':'lo';
     x.insertAdjacentHTML('afterend',teDot(l));x.remove()});
-  t.content.querySelectorAll('.btns.tem>.edbig').forEach(b=>{const n=b.nextElementSibling;if(n&&n.classList.contains('tkd'))n.classList.add('bigd');else b.insertAdjacentHTML('afterend',teDot('no',' bigd'))});
   return t.innerHTML}
-function teRow(r,off){const e=r.ed,busy=ui.edNow&&ui.edNow[r.key],tu=r.tu,id='te-'+sbIdOf(r.key),d=r.d,act=osAct(r),f1=ftFirst(r,e);
+/* 11 Dis 2026 petang (Mira: "kenapa semua design lain-lain, bagi sama"): isi baris yang dibuka = SATU susunan untuk semua projek:
+   langkah One Shoot → satu butang besar + bulat → senarai video satu gaya (tev: petak warna · nama · pil status · butang kecil) → kotak khas (Enhance / One Shoot tengah jalan)
+   → butang kecil sama saiz + ⋯ → lipatan Footage. Senarai lama edparts / osrows tak dipakai dalam tab ni (video tak lagi muncul dua kali). */
+const TE_ST=[[/^siap|^done/i,'Done'],[/draf dalam editor|^draf|^draft/i,'Draft'],[/storyboard/i,'Storyboard'],[/lulus/i,'Approved'],[/semak|check/i,'Check'],[/belum mula/i,'Not started']];
+const teStL=s=>{const m=TE_ST.find(x=>x[0].test(s||''));return m?m[1]:String(s||'')};
+function teAct(e,r,p){if(p.final)return '';
+  if(isEdUrl(p.url))return `<button type="button" class="btn sm" data-act="edGo" data-u="${esc(p.url)}">Open</button>`;
+  if(isUrl(p.url))return `<a class="btn sm" href="${esc(p.url)}" target="_blank" rel="noopener">Open</a>`;
+  if(isUrl(e.chat)&&!edDead(e))return `<a class="btn sm" href="${esc(e.chat)}" target="_blank" rel="noopener">Chat</a>`;
+  return /b-?roll/i.test(p.status||'')?`<button type="button" class="btn sm" data-act="esOpen" data-id="${esc(r.key)}" data-x="${esc(r.stage)}" data-n="${esc(r.name)}"${macOff()||(ui.edNow&&ui.edNow[r.key])?' disabled':''}>Continue</button>`:''}
+const teV=(col,name,cls,st,btn,spin)=>`<div class="tev"><i class="sq" style="--t:${col}"></i><span class="nm">${esc(name)}</span><span class="tevp ${cls}" title="${esc(st)}">${spin?'<i class="spin"></i>':''}${esc(st)}</span><span class="ac">${String(btn||'').replace(/ solid( tab)?/g,'').replace(/<svg[\s\S]*?<\/svg>/g,'')}</span></div>`;
+function teVids(r,e,osRun){
+  if(osRun)return teOsParts(get('oneshoot',sbIdOf(r.key)),r,e).map(x=>teV(OS_T[x.p.t][1],x.p.name,x.done?'ok':x.spin?'run':x.btn?'me':'idle',x.done?'Done':x.st||'',x.done?'':x.btn,x.spin&&!x.done)).join('');
+  return (e?edParts(e):[]).map(p=>{const a=teAct(e,r,p),sb=/storyboard|lulus/i.test(p.status||'');
+    return teV('var(--kc,#B9AAA0)',p.name||p.id||'Video',p.final?'ok':a&&(sb||isEdUrl(p.url))?'me':p.status?'run':'idle',p.final?'Done':teStL(p.status||'Belum mula'),a)}).join('')}
+/* satu butang besar = langkah seterusnya (butang solid pertama, kalau tiada = butang pertama yang boleh ditekan); lain = kecil sama saiz */
+function teSplit(h,nobig){const t=document.createElement('template');t.innerHTML=edOneBig(h);
+  const p=nobig?null:t.content.querySelector('.btn.edbig')||[...t.content.querySelectorAll('.btn:not(.icon)')].find(b=>!b.disabled);let big='';
+  if(p){const n=p.nextElementSibling,dot=n&&(n.classList.contains('tokn')||n.classList.contains('pvlv'))?n:null;
+    p.classList.remove('sm','edsm','edbig');p.classList.add('solid','tab');big=p.outerHTML.replace(/\d · /,'')+(dot?dot.outerHTML:teDot('no'));p.remove();if(dot)dot.remove()}
+  t.content.querySelectorAll('.btn').forEach(b=>{b.classList.remove('solid','tab','edbig');b.classList.add('edsm')});
+  return {big,small:t.innerHTML}}
+function teRow(r,off){const e=r.ed,busy=ui.edNow&&ui.edNow[r.key],tu=r.tu,sid=sbIdOf(r.key),id='te-'+sid,d=r.d,act=osAct(r),f1=ftFirst(r,e),os=typeof osOn==='function'&&osOn(r);
   const dl=!d?'<span class="tyt tedl">–</span>':`<span class="tyt tedl${d.left<=3?' red':d.left<=7?' amb':''}" title="${esc(r.t||'')}">${Math.abs(d.left)}<small>${d.left<0?'late':d.left===0?'today':d.left===1?'day':'days'}</small></span>`;
   const b=r.kind==='f'?sbtInfo(r.key):null;
   const sub=[r.kind==='r'?'New video #'+r.round:'',b?'Batch '+b.n+'/'+b.total:'',tu.t||String(r.sub||'').split(' · ').slice(1).join(' · ')].filter(Boolean).join(' · ');
-  const vo=voStepOn(r)&&typeof voState==='function'?voState(r):null;
-  const btns=edOneBig((act?'':f1?(osOn(r)?'':ftBtn(r,1))+edBtns(r,e,busy,off):edBtns(r,e,busy,off)+sbBtn(r)+ftBtn(r))+(vo&&!vo.ok?`<button class="btn sm" data-act="voGo" data-id="${esc(vo.id)}" data-x="${esc(r.stage||'')}" data-n="${esc(r.name)}">VO · ${esc(vo.lab)}</button>`:''))+voMic(r)
-    +`<details class="temore"><summary aria-label="More actions" title="More">⋯</summary><div class="btns">${r.kind==='f'?`<button class="btn sm" data-act="airMore" data-x="${esc(r.stage)}" data-n="${esc(r.name)}">${IC.up}Add footage</button>`:''}<button class="btn sm bad" data-act="${r.kind==='f'?'fHide':r.kind==='r'?'redoDel':'delItem'}" data-id="${esc(r.kind==='r'?r.rid:r.key)}">${IC.trash}Remove</button></div></details>`;
-  const body=teOsFlow(r,e)+edPartsList(e,r)+(f1&&osOn(r)?`<div class="btns" style="margin-top:10px">${ftBtn(r,1)}</div>`:'')+(typeof osRows==='function'?osRows(r,e):'')+(typeof enRows==='function'?enRows(r,e):'')
-    +`<div class="btns tem" style="margin-top:10px">${btns}</div>`+(r.kind==='f'?airRowStatus(r):'')+edErrBox(r)+(e&&edDead(e)?'':edNote(r,e))+tipRep(e);
+  const vo=voStepOn(r)&&typeof voState==='function'?voState(r):null,od=os?get('oneshoot',sid):null,osRun=act&&od.st==='run',jk='os:'+sid;
+  let raw,box='',en=typeof enRows==='function'?enRows(r,e):'';
+  if(osRun)raw=`<button class="btn sm" data-act="osOpen" data-add="1" ${osAt(r)}>+ Add video</button>${osLv('Low')}`+(jbOf(jk)?jbBtn(jk,'Opening session')+jbWait(jk):'');
+  else if(act){raw='';box=osRows(r,e)}
+  else if(os&&!e){const lock=typeof ftState==='function'&&!ftState(r.key).ok;
+    raw=(lock?ftBtn(r,1)+`<button class="btn sm" disabled aria-disabled="true">One Shoot</button>`:`<button class="btn sm solid tab" data-act="osOpen" ${osAt(r)}>One Shoot</button>`)+edBtns(r,e,busy,off)+(lock?'':ftBtn(r))}
+  else raw=f1?ftBtn(r,1)+edBtns(r,e,busy,off):edBtns(r,e,busy,off)+sbBtn(r)+ftBtn(r);
+  if(/data-act="enOpen"/.test(en)){raw=`<button class="btn sm solid tab" data-act="enOpen" ${enAt(r)}${off2()?' disabled':''}>Enhance</button>`+raw.replace(/ solid tab/g,'');en=''}
+  if(os&&!box){const er=jbErr(jk);if(er)box=`<div class="kalwarn jbf"><b>Did not work</b><span>${esc(er.m)}</span></div>`}
+  const sp=teSplit(raw+(vo&&!vo.ok?`<button class="btn sm" data-act="voGo" data-id="${esc(vo.id)}" data-x="${esc(r.stage||'')}" data-n="${esc(r.name)}">VO · ${esc(vo.lab)}</button>`:''),osRun),vids=teVids(r,e,osRun),air=r.kind==='f'?airRowStatus(r):'';
+  const more=`<details class="temore"><summary aria-label="More actions" title="More">⋯</summary><div class="btns">${osRun?`<button class="btn sm" data-act="osClose" data-id="${esc(r.key)}">Close One Shoot</button>`:''}${r.kind==='f'?`<button class="btn sm" data-act="airMore" data-x="${esc(r.stage)}" data-n="${esc(r.name)}">${IC.up}Add footage</button>`:''}<button class="btn sm bad" data-act="${r.kind==='f'?'fHide':r.kind==='r'?'redoDel':'delItem'}" data-id="${esc(r.kind==='r'?r.rid:r.key)}">${IC.trash}Remove</button></div></details>`;
+  const body=teOsFlow(r,e)+(sp.big?`<div class="tebig">${sp.big}</div>`:'')+(vids?`<div class="tevs">${vids}</div>`:'')+box+en
+    +`<div class="btns tem tesm">${sp.small}${voMic(r)}${more}</div>`+(air?`<details class="tefold"${/class="spin"|baki \d/.test(air)?' open':''}><summary>Footage</summary>${air}</details>`:'')+edErrBox(r)+(e&&edDead(e)?'':edNote(r,e))+tipRep(e);
   return `<details class="tyr tpm ter k-${TE_K[r.seg]||'c'}" data-td="${esc(id)}"${(ui.tdO||{})[id]?' open':''}><summary>${dl}<span class="tym"><b>${esc(r.title||r.name)}</b><span>${esc(sub)}</span></span><span class="tpm-r"><span class="tyst ${tu.k==='me'?'todo':tu.k==='run'?'sch':'any'}">${tu.k==='me'?'Your turn':tu.k==='run'?'Working':'Start'}</span>${teSteps(r,e)}</span></summary><div class="tebd">${teDots(body)}</div></details>`}
 function teView(rows,segL,te,off){rows.forEach(r=>{r.tu=teTurn(r,r.ed)});const q=S.sync.macq,bz=!off&&q&&q.busy&&Date.now()-(q.at||0)<20*60000;
   const mac=`<p class="temac ${off?'off':bz?'busy':'on'}"><i></i>${off?'Mac mini off':bz?'Mac mini busy · '+esc(macqL(q.busy))+(q.left?' · '+q.left+' more':''):'Mac mini on'}</p>`;
