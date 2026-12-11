@@ -31,7 +31,7 @@ function pdTool(t,im,L,tool){
   if(tool==='text')return `<button type="button" class="pd-row ai${t.pdAi?' on':''}" data-act="pdAi"><span>✦ One sentence<small>Type one idea, Claude makes the slides</small></span><em class="pd-lv">Low</em></button>
     ${t.pdAi?`<div class="pd-sub">${plMakeBox(t)}${typeof plFixBox==='function'&&t.imgs.length>1?plFixBox(t):''}</div>`:''}
     ${Object.entries(PC_ADD).map(([f,a])=>`<button type="button" class="pd-row" data-act="pcAddT" data-x="${f}"><span style="font:${plFS(f).replace('SZ',f==='n'?'13':'21')}">${f==='s'?'Big title':f==='h'?'Hand note':'SMALL LABEL'}</span>${IC.plus}</button>`).join('')}
-    <button type="button" class="pd-row" data-act="plGaya"><span>My style<small>Fonts and colours for all photo posts</small></span>${typeof gsPlOff==='function'&&gsPlOff()?'<i class="pl-dot" aria-label="Off style"></i>':''}</button>`;
+    <button type="button" class="pd-row" data-act="pdStyle"><span>My style<small>${typeof gsStarId==='function'&&gsStarId()?(gsPlOff()?'Off style · tap to go back to ★ ':'★ ')+esc(gsName(gsStarId())):'Pick a ★ set in Gaya › Set'}</small></span>${typeof gsPlOff==='function'&&gsPlOff()?'<i class="pl-dot" aria-label="Off style"></i>':''}</button>`;
   if(tool==='kit'){const k=t.pcKit||'muka',kept=typeof ktItems==='function'?ktItems('ok'):[];
     const tab=(x,l,n)=>`<button type="button" class="pd-chip${k===x?' on':''}" data-act="pcKit" data-x="${x}">${l} · ${n}</button>`;
     const cell=(src,lab,kit)=>`<button type="button" class="pd-ki" data-act="pcElAdd" data-src="${esc(src)}"${kit?' data-kit="1"':''} aria-label="Add ${esc(lab)}"><img src="${esc(src)}" alt="" loading="lazy"></button>`;
@@ -60,7 +60,7 @@ function pdSel(t,im,L){const l=t.plSel!=null?L.lines[t.plSel]:null,el=t.pcSel!=n
   if(l)return `<input class="pd-in" id="pdTx" data-pdl="1" value="${esc(l.t||'')}" placeholder="Type here" enterkeyhint="done" aria-label="Text">
     <div class="pd-chips">${Object.keys(PL_F).map(x=>`<button type="button" class="pd-chip${l.f===x?' on':''}" data-act="plFont" data-x="${x}" style="font:${plFS(x).replace('SZ','15')}">${x==='s'?'Title':x==='h'?'Hand':'Small'}</button>`).join('')}</div>
     <div class="pd-sw">${PL_INK.map(c=>`<button type="button" class="${(l.c||'')===c?'on':''}" style="background:${c}" data-act="plInk" data-x="${c}" aria-label="Colour ${c}"></button>`).join('')}<button type="button" class="pd-auto${l.c?'':' on'}" data-act="plInk" data-x="">Auto</button></div>
-    <div class="pd-acts"><button type="button" data-act="plSz" data-x="-" aria-label="Smaller">A−<small>Smaller</small></button><button type="button" data-act="plSz" data-x="+" aria-label="Bigger">A+<small>Bigger</small></button>${l.r?`<button type="button" data-act="pcStraight">⟲<small>Straight</small></button>`:''}<button type="button" class="bad" data-act="plDelL">${IC.trash}<small>Delete</small></button><button type="button" class="ok" data-act="plDesel">✓<small>Done</small></button></div>`;
+    <div class="pd-acts"><button type="button" data-act="pdHl"${l.hl?' class="on"':''} aria-pressed="${!!l.hl}">✦<small>Highlight</small></button><button type="button" data-act="plSz" data-x="-" aria-label="Smaller">A−<small>Smaller</small></button><button type="button" data-act="plSz" data-x="+" aria-label="Bigger">A+<small>Bigger</small></button>${l.r?`<button type="button" data-act="pcStraight">⟲<small>Straight</small></button>`:''}<button type="button" class="bad" data-act="plDelL">${IC.trash}<small>Delete</small></button><button type="button" class="ok" data-act="plDesel">✓<small>Done</small></button></div>`;
   if(el)return `<p class="pd-h">Drag it on the slide. Pinch or pull the round dot to resize and turn.</p>
     <div class="pd-acts"><button type="button" data-act="pcElSz" data-x="-" aria-label="Smaller">−<small>Smaller</small></button><button type="button" data-act="pcElSz" data-x="+" aria-label="Bigger">＋<small>Bigger</small></button>${el.r?`<button type="button" data-act="pcStraight">⟲<small>Straight</small></button>`:''}<button type="button" data-act="pcElFront">⧉<small>To front</small></button><button type="button" class="bad" data-act="pcElDel">${IC.trash}<small>Delete</small></button><button type="button" class="ok" data-act="plDesel">✓<small>Done</small></button></div>`;
   return ''}
@@ -129,3 +129,9 @@ V.threads=()=>{const t=thUi(),sg=pp2View(t);
   peDrLoad();return (t.step||1)>=3?pdDoneView(t):pdView(t)};
 const pdNew0=A.pp2New;
 A.pp2New=async el=>{await pdNew0(el);const t=thUi();t.pdNew=1;render(true)};   /* + New post = kertas kosong terus */
+
+/* Fasa 5 B: Highlight perkataan akhir tulisan (jenis + warna dari set bintang, Gaya › Set) */
+A.pdHl=()=>{const l=plLine();if(!l)return;plSnap();l.hl=l.hl?0:1;if(l.hl&&!plGaya().hk)toast('Pick the highlight look in Gaya › Set');thDirty();render(true)};
+
+/* Fasa 5 D (11 Dis): font satu-satu (Gaya aku) dibuang. My style = set bintang; lari = balik ke bintang; tiada bintang = buka Gaya › Set */
+A.pdStyle=()=>{const st=typeof gsStarId==='function'?gsStarId():'';if(st&&gsPlOff()){gsPlApply(st,1);render(true);toast('Back to ★ '+gsName(st));return}ui.inSeg='set';go('inspiration')};

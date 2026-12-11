@@ -7,7 +7,6 @@
   const m = location.pathname.match(/\/editor\/v\/([^/]+)\//);
   const VID = m ? decodeURIComponent(m[1]) : '';
   window.ED_VID = VID;
-  window.MK_BASE = new URL('mk/', document.currentScript.src.split('?')[0]).href;   // Fasa 4: enjin MediaPipe + model muka untuk pratonton makeup (editor/mk/)
   try { sessionStorage.removeItem('ed404'); } catch (e) {}
   const LOCAL = location.hostname === 'localhost';
   const orig = claude.use.bind(claude);
@@ -83,9 +82,21 @@
       window.ED_GSETS = () => gsL;
       window.ED_GSAVE = o => base.doc('gsets/' + o.id).set(o);
       /* p44: set lalai ikut folder (settings/main.gsFold). Folder dibaca dari laluan projek: .../CLAUDE EDITS/01. HARD SELL/... */
-      let gsFoldMap = {}, gsStar = '';   /* Gaya Mira Fasa 1 (11 Dis 2026): settings/main.gsStar = set bintang, lalai bila folder tiada set sendiri */
-      try { base.doc('settings/main').onSnapshot(sn => { gsFoldMap = (sn.exists && sn.data().gsFold) || {}; { const s0 = gsStar; gsStar = (sn.exists && sn.data().gsStar) || ''; if (s0 !== gsStar && window.gsLoad) try { window.gsLoad(gsL); } catch (e) {} } window.RAK_SW = (sn.exists && sn.data().rak) || {}; if (window.rakLoad) window.rakLoad(window.RAK_SW); window.PERANAN = (sn.exists && sn.data().peranan) || {}; if (window.perLoad) window.perLoad(window.PERANAN);   /* p88 3b */   /* p86 Rak Font */ }); } catch (e) {}
-      window.ED_GSDEF = () => { const m = String((window.ED_MAN || {}).dir || '').match(/CLAUDE EDITS\/(\d\d)\./); return (m && gsFoldMap[m[1]]) || gsStar || ''; };
+      let gsFoldMap = {}, gsStar = '', gcDef = null, gcCards = {};   /* p111 (11 Dis 2026): lalai ikut JENIS video = settings/main.gcDef {hs, cr, pov, ai} -> doc gcard/<id>.s (set id; '' / '*' = set bintang) */
+      /* Gaya Mira Fasa 1 (11 Dis 2026): settings/main.gsStar = set bintang, lalai bila folder tiada set sendiri */
+      try { base.doc('settings/main').onSnapshot(sn => { gsFoldMap = (sn.exists && sn.data().gsFold) || {}; { const g = sn.exists && sn.data().gcDef; gcDef = g && typeof g === 'object' ? g : null; } { const s0 = gsStar; gsStar = (sn.exists && sn.data().gsStar) || ''; if (s0 !== gsStar && window.gsLoad) try { window.gsLoad(gsL); } catch (e) {} } window.RAK_SW = (sn.exists && sn.data().rak) || {}; if (window.rakLoad) window.rakLoad(window.RAK_SW); window.PERANAN = (sn.exists && sn.data().peranan) || {}; if (window.perLoad) window.perLoad(window.PERANAN);   /* p88 3b */   /* p86 Rak Font */ }); } catch (e) {}
+      /* jenis video dari laluan projek: CLAUDE EDITS/01. = hs, 06. = ai, folder projek mula "POV " = pov, folder CLAUDE EDITS lain = cr */
+      const gsType = () => { const m = String((window.ED_MAN || {}).dir || '').match(/CLAUDE EDITS\/(\d\d)\.[^/]*(?:\/([^/]*))?/); if (!m) return ''; return m[1] === '01' ? 'hs' : m[1] === '06' ? 'ai' : /^POV\s/i.test(m[2] || '') ? 'pov' : 'cr'; };
+      /* jenis -> kad (gcDef) -> kad.s -> kosong / '*' / tiada = set bintang -> ''. gcDef belum wujud = cara lama (gsFold ikut folder) supaya tiada yang rosak */
+      window.ED_GSDEF = () => {
+        const dir = String((window.ED_MAN || {}).dir || '');
+        if (!gcDef) { const m = dir.match(/CLAUDE EDITS\/(\d\d)\./); return (m && gsFoldMap[m[1]]) || gsStar || ''; }
+        const t = gsType(), cid = t && gcDef[t], c = cid ? gcCards[cid] : null, sid = c && c.status === 'aktif' && typeof c.s === 'string' ? c.s.trim() : '';
+        /* set kad dah dipadam = set bintang (Codex 11 Dis); set bina dalam = id tanpa u- */
+        const ok = sid && sid !== '*' && (sid.indexOf('u-') !== 0 || (Array.isArray(gsL) && gsL.some(g => g && 'u-' + g.id === sid && g.status === 'aktif')));
+        return ok ? sid : gsStar || '';
+      };
+      window.ED_GSTYPE = gsType;
       window.ED_GSSTAR = () => gsStar;
       /* Gaya Mira Fasa 1: Templat saya (effect) + template tajuk yang disorok dikongsi semua device: doc settings/ed-fxMine + settings/ed-ttHide. Enjin: lsSet -> ED_SYNCOUT, edSyncIn */
       /* satu doc setiap senarai (settings/ed-fxMine, settings/ed-ttHide = {list, updated}) supaya dua device yang ubah senarai berlainan tak saling timpa */
@@ -93,6 +104,7 @@
         window.ED_SYNCOUT = (k, v) => { if (!seen[k]) { pend[k] = v; return; } base.doc('settings/ed-' + k).set({ list: v, updated: Date.now() }); };
         ['fxMine', 'ttHide'].forEach(k => base.doc('settings/ed-' + k).onSnapshot(sn => { const first = !seen[k]; seen[k] = 1; got[k] = sn.exists && Array.isArray(sn.data().list) ? sn.data().list : null;
           if (window.edSyncIn) window.edSyncIn({ [k]: got[k] }, k); if (first && k in pend) { const v = pend[k]; delete pend[k]; window.ED_SYNCOUT(k, v); } })); } catch (e) {}
+      try { base.collection('gcard').onSnapshot(snap => { const o = {}; snap.docs.forEach(d => { o[d.id] = d.data() || {}; }); gcCards = o; }); } catch (e) {}   /* p111: kad gaya ikut jenis video */
       try { base.collection('gsets').onSnapshot(snap => { gsL = snap.docs.map(d => Object.assign({ id: d.id }, d.data())); if (window.gsLoad) window.gsLoad(gsL); }); } catch (e) {} }
   })();
 

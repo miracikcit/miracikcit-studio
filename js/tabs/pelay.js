@@ -81,7 +81,10 @@ function plDraw(cv,im,opt){opt=opt||{};const L=im.deco.L,x=cv.getContext('2d'),W
     const cx=ln.al==='l'?ln.x*W+bw/2:ln.x*W,top=o.y-bh/2;
     x.save();if(ln.r){const my=top+bh/2;x.translate(cx,my);x.rotate(ln.r*Math.PI/180);x.translate(-cx,-my)}x.textBaseline='middle';x.globalAlpha=ph?.38:1;x.fillStyle=ln.c||(light?'#ffffff':(L.ink||'#1d1b22'));
     if(light){x.shadowColor='rgba(0,0,0,.35)';x.shadowBlur=10*u;x.shadowOffsetY=2*u}
-    rows.forEach((r,k)=>{let px=ln.al==='l'?ln.x*W:cx-r.w/2;const py=top+lh*(k+.5);r.segs.forEach(s=>{x.font=plFont(ln,u,s.it);x.textAlign='left';x.fillText(s.t,px,py);px+=s.w})});
+    const HK=ln.hl&&!ph?(plGaya().hk||'block'):'',HC=plGaya().hc||'#ff8fb1';   /* Fasa 5 B (11 Dis): highlight perkataan akhir ikut set bintang */
+    rows.forEach((r,k)=>{let px=ln.al==='l'?ln.x*W:cx-r.w/2;const py=top+lh*(k+.5),hw=HK&&k===rows.length-1,hs=hw?r.segs.map(q=>!!String(q.t).trim()).lastIndexOf(true):-1;r.segs.forEach((s,si)=>{x.font=plFont(ln,u,s.it);x.textAlign='left';
+      if(hw&&si===hs){const t=s.t.replace(/\s+$/,''),j=t.lastIndexOf(' ')+1,a=t.slice(0,j),w=t.slice(j);if(a){x.fillText(a,px,py);px+=x.measureText(a).width}plHlWord(x,w,px,py,ln.sz*u,HK,HC);px+=x.measureText(w).width;return}
+      x.fillText(s.t,px,py);px+=s.w})});
     x.restore();out.lines.push({x:(cx-bw/2)/W,y:top/H,w:bw/W,h:bh/H,r:ln.r||0})});
   const tg=plGaya().tag;if(tg){x.save();x.font=plFont({f:'n',sz:24},u);x.textAlign='right';x.textBaseline='bottom';x.globalAlpha=.75;x.fillStyle=light?'#ffffff':(L.ink||'#1d1b22');x.fillText(tg,W-40*u,H-26*u);x.restore()}
   return out}
@@ -244,3 +247,12 @@ function plEditStart(i){const t=thUi(),im=t.imgs[t.sel],ov=$('#plOv'),cv=$('#plC
   inp.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();inp.blur()}});inp.addEventListener('blur',()=>plEditEnd());
   ov.appendChild(inp);inp.focus();try{inp.setSelectionRange(inp.value.length,inp.value.length)}catch(_){}}
 function plEditEnd(){const t=thUi();if(t.plEdit==null)return;t.plEdit=null;document.querySelectorAll('.pl-in').forEach(n=>n.remove());render(true)}
+
+/* ---- Fasa 5 B (11 Dis 2026): 4 jenis highlight sama dengan Gaya › Set (block / line / big / colour), warna utama set ---- */
+const plLum=c=>{const m=String(c||'').replace('#','');const h=m.length===3?m.split('').map(q=>q+q).join(''):m.slice(0,6);const v=[0,2,4].map(i=>parseInt(h.substr(i,2),16)/255);return isNaN(v[0])?1:.2126*v[0]+.7152*v[1]+.0722*v[2]};
+function plHlWord(x,w,px,py,h,k,c){if(!w)return;const ww=x.measureText(w).width;x.save();
+  if(k==='block'){const p=h*.14;x.shadowColor='transparent';x.fillStyle=c;x.beginPath();if(x.roundRect)x.roundRect(px-p,py-h*.56,ww+2*p,h*1.12,h*.2);else x.rect(px-p,py-h*.56,ww+2*p,h*1.12);x.fill();x.fillStyle=plLum(c)>.6?'#1d1b22':'#ffffff';x.fillText(w,px,py)}
+  else if(k==='line'){x.fillText(w,px,py);x.shadowColor='transparent';x.strokeStyle=c;x.lineWidth=Math.max(3,h*.09);x.lineCap='round';const y=py+h*.44;x.beginPath();x.moveTo(px,y);x.quadraticCurveTo(px+ww*.3,y+h*.12,px+ww*.55,y);x.quadraticCurveTo(px+ww*.8,y-h*.1,px+ww,y+h*.04);x.stroke()}
+  else if(k==='big'){x.fillStyle=c;x.translate(px,py);x.scale(1.2,1.2);x.fillText(w,0,0)}
+  else{x.fillStyle=c;x.fillText(w,px,py)}
+  x.restore()}

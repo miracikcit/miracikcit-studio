@@ -61,7 +61,7 @@ A.peStep=el=>{thUi().step=+el.dataset.x;render(true);window.scrollTo(0,0);peSave
 
 /* 1 · Gambar */
 function peGambar(){const t=thUi();
-  if(!t.imgs.length)return plMakeBox(t)+`<div class="card big glass"><span class="num">1 · Gambar</span><div class="pe-act"><button class="btn solid tab" data-act="thPick">${IC.up}Upload gambar</button><button class="btn" data-act="peCar">Dari video</button><button class="btn" data-act="peDesign">Dari Design</button><button class="btn" data-act="peKit">Kit Design</button></div><div class="pe-act"><button class="btn" data-act="peStep" data-x="3">Tanpa gambar</button></div></div>`;
+  if(!t.imgs.length)return plMakeBox(t)+`<div class="card big glass"><span class="num">1 · Gambar</span><div class="pe-act"><button class="btn solid tab" data-act="thPick">${IC.up}Upload gambar</button><button class="btn" data-act="peCar">Dari video</button><button class="btn" data-act="peDesign">Dari Design</button></div><div class="pe-act"><button class="btn" data-act="peStep" data-x="3">Tanpa gambar</button></div></div>`;
   return plMakeBox(t)+`<div class="card big glass"><div class="rowh" style="align-items:center"><span class="num">1 · Gambar</span><span class="meta">${t.imgs.length}/10</span></div>
     <div class="pe-grid">${t.imgs.map((x,i)=>`<div class="pe-tile"><button type="button" data-act="peGo" data-x="${i}" aria-label="Edit gambar ${i+1}">${plThumb(x)}</button><b>${i+1}</b><button type="button" class="pe-x" data-act="peDelAt" data-x="${i}" aria-label="Buang gambar ${i+1}">${IC.x}</button></div>`).join('')}${t.imgs.length<10?`<button type="button" class="pe-tile add" data-act="thPick" aria-label="Tambah gambar">${IC.plus}</button>`:''}</div>
     <div class="pe-act"><button class="btn" data-act="peCar">Dari video</button><button class="btn" data-act="peDesign">Dari Design</button><button class="btn solid tab" data-act="peStep" data-x="2">Seterusnya: Edit</button></div></div>`}
@@ -270,10 +270,6 @@ async function peSave(){const t=ui.th;if(!t||t.done||peEmpty(t))return;clearTime
     await peTx('readwrite',s=>s.put(d));const L=ui.peDr||(ui.peDr=[]);const i=L.findIndex(x=>x.id===d.id);if(i<0)L.unshift(d);else L[i]=d;
     const n=$('#peDrN');if(n)n.textContent=L.length}catch(e){}}
 async function peDrLoad(){if(ui.peDr)return;ui.peDr=[];try{const a=await peTx('readonly',s=>s.getAll());ui.peDr=(a||[]).sort((x,y)=>(y.updated||0)-(x.updated||0));if(ui.view==='threads'&&ui.peDr.length)render(true)}catch(e){}}
-function peDrList(){const L=ui.peDr||[];
-  if(!L.length)return `<div class="card glass"><p class="meta" style="margin:0 0 12px">Tiada draf.</p><button class="btn solid tab" data-act="peNew">${IC.plus}Posting baru</button></div>`;
-  return `<div class="list">${L.map(d=>{const n=(d.imgs||[]).length,ti=String(d.dtxt||d.points||'').split('\n')[0].trim()||'Tanpa tajuk';
-    return `<div class="col card glass"><div class="rowh" style="align-items:center;gap:10px">${d.th?`<img class="thlth" src="${d.th}" alt="">`:''}<button type="button" class="pe-drb" data-act="peOpen" data-id="${d.id}"><h3>${esc(ti)}</h3><span class="meta">${fmtD(d.updated)} · ${n} gambar · langkah ${d.step||1}: ${PE_STEP[(d.step||1)-1]}${d.id===thUi().did?' · sedang dibuka':''}</span></button><button class="btn icon sm bad" data-act="peDDel" data-id="${d.id}" aria-label="Buang draf">${IC.trash}</button></div></div>`}).join('')}</div>`}
 const peClear=()=>{const o=ui.th;if(o){clearTimeout(o._sv);peStoryClear(o);o.imgs.forEach(x=>URL.revokeObjectURL(x.url))}ui.th=null;return thUi()};
 A.peNew=async()=>{await peSave();peClear();render(true);window.scrollTo(0,0)};
 A.peOpen=async el=>{await peSave();const d=(ui.peDr||[]).find(x=>x.id===el.dataset.id);if(!d)return;const t=peClear();
@@ -370,7 +366,6 @@ function thList(){const t=thUi();const n=thPosts().filter(thFinal).length;
   return `<div class="card glass"><input class="inp" id="thQ" data-thf="q" type="search" placeholder="Cari perkataan atau nombor (cth 12)" value="${esc(t.q)}">
     <div class="btns" style="gap:6px;margin-top:10px">${[['all','Semua'],['th','Threads'],['fb','Facebook'],['ig','Instagram'],['tt','TikTok'],['img','Ada gambar']].map(([k,l])=>`<button class="btn sm ${t.lf===k?'solid tab':''}" data-act="thLf" data-x="${k}">${l}</button>`).join('')}</div></div>
     <p class="eyebrow" style="margin-top:16px">${n} posting · gambar dalam Google Drive</p><div class="list" id="thLs">${thListRows()}</div>`}
-A.thSeg=el=>{const t=thUi();t.seg=el.dataset.x;if(t.seg==='list'&&mode==='live')thNoFix();render(true)};
 A.thLf=el=>{thUi().lf=el.dataset.x;render(true)};
 A.thReuse=el=>{const p=get('threads',el.dataset.id);if(!p)return;const t=thUi();t.points=p.points||p.final;t.seg='buat';t.pe2=1;t.step=3;render(true);window.scrollTo(0,0);toast('Point dimasukkan semula')};
 A.thHCopy=el=>{const p=get('threads',el.dataset.id);if(p)copyText(thParts(p.final).join('\n\n'),'Dicopy')};
@@ -508,4 +503,3 @@ A.peAutoGo=async el=>{const d=(S.phdraft||[]).find(x=>x.id===el.dataset.id);if(!
 
 /* 29 Nov 2026 (Fasa 3): Design digabung ke Posting Gambar. Kit Design (doodle / comel / majalah) dibuka dari langkah Gambar;
    bila siap, "Hantar ke Posting Gambar" bawa slide balik ke sini. Tile Design dibuang dari Lagi. */
-A.peKit=()=>{ui.crFromPe=1;go('design')};

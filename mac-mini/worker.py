@@ -845,7 +845,13 @@ def _ed_parts_sync(d, files, nk):
     k = nk(str(d["folder"]).split("/")[-1])
     if len(k) < 4:
         return None
-    after = (d.get("created") or 0) - 3600000
+    t0 = d.get("created") or 0
+    if isinstance(t0, str):                            # 10 Dis: tarikh teks "2026-12-02" (sama macam editor_autosync)
+        try:
+            t0 = int(datetime.datetime.strptime(t0[:10], "%Y-%m-%d").timestamp() * 1000)
+        except Exception:
+            t0 = 0
+    after = t0 - 3600000
     finals = list(d.get("finals") or [])
     parts = [dict(p) for p in _ed_parts(d)]
     changed = False
@@ -2630,6 +2636,9 @@ def studio_jobs(sheet, cfg):
             elif j["type"] in ("os_start", "os_go", "os_style"):   # 8 Dis: One Shoot dalam kad Edit (oneshoot.py; buka sesi Claude Opus M / H)
                 import oneshoot
                 outp = getattr(oneshoot, "job_" + j["type"])(inp, sheet, cfg, sys.modules[__name__])
+            elif j["type"] == "gc_teach":   # 11 Dis: Gaya > Rujukan > Ajar gaya dari video (gcard.py; satu sesi Claude Opus M, hasil kad 'semak')
+                import gcard
+                outp = gcard.job_gc_teach(inp, sheet, cfg, sys.modules[__name__])
             elif j["type"] == "kit_go":   # 9 Dis: Kit Mira, Codex lukis bahan dari gambar contoh (kit.py, thread sendiri, 0 token Claude)
                 import kit
                 outp = kit.job_kit_go(inp, sheet, cfg, sys.modules[__name__])

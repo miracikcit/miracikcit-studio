@@ -2298,3 +2298,53 @@ body:has(.pd) .nav{display:none}
 .pd-dr.on i{background:var(--rose);border-color:var(--rose);color:#fff}
 .pd-dr small{color:var(--muted);font-size:12px}
 .pd svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+.pd-acts button.on{border-color:#2fb5a8;background:rgba(47,181,168,.25)}
+/* Fasa 5 B (11 Dis 2026): satu skrin Set (gsEdit) + kad set ringkas */
+.gsrl .gsdot{display:inline-block;width:22px;height:22px;border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.15);vertical-align:middle}
+.gsrl .gshl{font-size:16px;color:var(--ink)}
+.gsbt{margin-top:10px;gap:8px}
+.modal:has(.gse){max-height:94dvh}
+.gse{display:flex;flex-direction:column;gap:12px}
+.gse-top{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center}
+.gse-top .inp{min-height:38px;font-size:16px}
+.gse-pv{position:relative;height:clamp(170px,30dvh,240px);border-radius:16px;overflow:hidden;background:linear-gradient(160deg,#8fa9a0,#c9b79d 55%,#7a5f52) center/cover no-repeat;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:14px;color:#fff;text-align:center}
+.gse-pv::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 35%,rgba(0,0,0,.45))}
+.gse-pv>*{position:relative}
+.gse-lab{position:absolute!important;top:8px;left:8px;font-size:11px;background:rgba(0,0,0,.45);padding:2px 8px;border-radius:20px}
+.gse-ti{font-size:clamp(24px,7vw,32px);line-height:1.15;text-shadow:0 1px 6px rgba(0,0,0,.35)}
+.gse-cap{font-size:13px;margin-top:6px;background:rgba(0,0,0,.5);padding:3px 9px;border-radius:6px}
+@keyframes gseFade{from{opacity:0}}@keyframes gseSlide{from{transform:translateX(40%);opacity:0}}@keyframes gseZoom{from{transform:scale(1.35);opacity:0}}
+@media (prefers-reduced-motion:no-preference){.gse-ti.tr-fade{animation:gseFade .6s}.gse-ti.tr-slide{animation:gseSlide .45s}.gse-ti.tr-zoom{animation:gseZoom .45s}}
+.gse-seg{display:grid;grid-template-columns:repeat(4,1fr);width:100%}
+.gse-seg button{padding:8px 2px;letter-spacing:.06em}
+.gse-body{display:flex;flex-direction:column;gap:10px;min-height:150px}
+.gse-l{margin:0;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.gse-chips{display:flex;flex-wrap:wrap;gap:8px}
+.gse-chips .chip{font-size:15px;min-height:40px;padding:6px 14px;color:var(--ink)}
+.gse-chips .chip.on{color:#fff}
+.gse-sw{display:flex;flex-wrap:wrap;gap:10px}
+.gse-s{width:40px;height:40px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.18);cursor:pointer;padding:0}
+.gse-s.on{box-shadow:0 0 0 3px var(--c)}
+.gse-pick{align-self:flex-start;cursor:pointer}
+.gse-hl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.gse-h{border:2px solid var(--line);background:rgba(255,255,255,.7);border-radius:14px;padding:14px 6px;display:grid;gap:6px;justify-items:center;cursor:pointer;color:var(--ink)}
+.gse-h.on{border-color:var(--c)}
+.gse-hs{display:inline-block;font-size:18px;color:#fff;background:#8a7466;padding:4px 12px;border-radius:8px}
+.gse-h small{font-size:12px;color:var(--muted)}
+.gse-note{margin:0}
+/* Fasa 5 C (11 Dis 2026): kad gaya video dalam Gaya › Rujukan */
+.gcdef{padding:4px 14px}
+.gcdr{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:8px;align-items:center;width:100%;min-height:46px;border:0;border-top:1px solid rgba(0,0,0,.06);background:none;text-align:left;font:inherit;color:var(--ink);cursor:pointer;padding:6px 0}
+.gcdr:first-child{border-top:0}
+.gcdr i{font-style:normal;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.gcdr b{font-weight:500;font-size:15px;overflow-wrap:anywhere}
+.gcrow{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:12px 14px;margin-bottom:8px;font:inherit;color:var(--ink);cursor:pointer}
+.gcrow>div{flex:1;min-width:0;display:grid;gap:2px}
+.gcrow b{font-weight:500;font-size:15px}
+.gcrow.on{outline:2px solid var(--c)}
+.gcrow img{width:44px;height:58px;object-fit:cover;border-radius:8px;flex:none}
+.gcvids{max-height:52dvh;overflow:auto;margin-top:10px}
+.gckv{display:grid;grid-template-columns:78px minmax(0,1fr);gap:6px 10px;align-items:start}
+.gckv>span{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);padding-top:10px}
+.gcln{width:100%;text-align:left;border:1px solid var(--line);background:rgba(255,255,255,.6);border-radius:12px;padding:9px 11px;font:inherit;font-size:15px;line-height:1.35;color:var(--ink);cursor:pointer;min-height:42px}

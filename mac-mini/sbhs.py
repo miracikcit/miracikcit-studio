@@ -113,13 +113,36 @@ def _probe(W, path):
 
 
 # Gaya Mira Fasa 1 (11 Dis 2026, Mira): draf pertama auto ikut set lalai, bukan font lama "mont".
-# Set folder (settings/main.gsFold) dulu, kalau tiada = set bintang (gsStar). Sama dengan gsFromDoc / GSETS dalam enjin Editor (src/editor.js):
-# gaya caption, kata kunci dan palet sahaja; tajuk templat set masuk bila video dibuka dalam Editor (p44). Apa-apa gagal = gaya lama.
+# Kad gaya (11 Dis, Fasa 5 C): jenis video ikut folder (01 = hs, 06 = ai, projek "POV ..." = pov, lain = cr) -> kad lalai
+# settings/main.gcDef[jenis] (gcard/<id>, status 'aktif' sahaja) -> kad.s ('' / '*' = set bintang) -> set bintang gsStar
+# -> settings/main.gsFold (lama) sebagai sandaran terakhir. SAMA dengan ED_GSDEF dalam enjin Editor (ed-boot.js) dan gcard.py lalai.
+# Gaya caption, kata kunci dan palet sahaja (gsFromDoc / GSETS, src/editor.js); tajuk templat set masuk bila video dibuka dalam Editor (p44). Apa-apa gagal = gaya lama.
 GS_BUILT = {"halus": "bigkey", "krim": "bigkey", "pastel": "bigkey", "tinggi": "bigkey", "butter": "bigkey", "campur": "biasa", "sign": "bigkey", "lilac": "biasa"}
 
 
+GS_HLK = {"block": "hl", "line": "underline", "big": "bigkey", "colour": "biasa", "color": "biasa"}   # sama p111 enjin Editor
+GS_TRN = {"cut": "cut", "fade": "dip", "slide": "whip", "zoom": "zoomin"}
+GS_PALT = {"tinggi": "#fff6e4"}   # warna teks palet gs-<set> (lain = putih)
+
+
 def gs_style(sid, doc=None):
-    """Gaya video (style projek) untuk satu id set: 'krim' (bina dalam) atau doc set sendiri. None = tak dikenali."""
+    """Gaya video + medan skrin Set (hlk, mo.tr, col.k salinan bina dalam). None = tak dikenali."""
+    st = gs_style0(sid, doc)
+    o = doc or {}
+    if st is None or not o:
+        return st
+    if GS_HLK.get(o.get("hlk")):
+        st["capStyle"] = GS_HLK[o["hlk"]]
+    tr = GS_TRN.get((o.get("mo") or {}).get("tr") or "")
+    if tr:
+        st["trans"] = tr
+    col = o.get("col") or {}
+    if o.get("base") in GS_BUILT and o.get("ck") and re.fullmatch(r"#[0-9a-fA-F]{6}", str(col.get("k") or "")):
+        st["pal"], st["palDef"] = "gsx", [GS_PALT.get(o["base"], "#ffffff"), col["k"]]
+    return st
+
+
+def gs_style0(sid, doc=None):
     if sid in GS_BUILT:
         return {"pal": "gs-" + sid, "font": "gs-" + sid, "capStyle": GS_BUILT[sid]}
     o = doc or {}
@@ -145,12 +168,20 @@ def gs_style(sid, doc=None):
 def gs_default(ctx, folder):
     try:
         st = ctx.sheet.call("dget", path="settings/main").get("doc") or {}
-        m = re.search(r"CLAUDE EDITS/(\d\d)\.", str(folder or ""))
-        sid = ((st.get("gsFold") or {}).get(m.group(1)) if m else "") or st.get("gsStar") or ""
+        m = re.search(r"CLAUDE EDITS/(\d\d)\.[^/]*(?:/([^/]+))?", str(folder or ""))
+        typ = ("hs" if m.group(1) == "01" else "ai" if m.group(1) == "06" else "pov" if (m.group(2) or "").startswith("POV ") else "cr") if m else ""
+        cid = str((st.get("gcDef") or {}).get(typ) or "") if typ else ""
+        card = (ctx.sheet.call("dget", path="gcard/" + cid).get("doc") or {}) if re.fullmatch(r"[A-Za-z0-9_-]{2,90}", cid) else {}
+        cs = str(card.get("s") or "").strip() if card.get("status") == "aktif" else ""
+        sid = (cs if cs not in ("", "*") else "") or st.get("gsStar") or ((st.get("gsFold") or {}).get(m.group(1)) if m else "") or ""
         if not sid:
             return {"font": "mont"}
         doc = ctx.sheet.call("dget", path="gsets/" + sid[2:]).get("doc") if sid.startswith("u-") else None
-        return gs_style(sid, doc) or {"font": "mont"}
+        got = gs_style(sid, doc)
+        star = str(st.get("gsStar") or "")
+        if got is None and star and star != sid:   # set kad dah dipadam = guna set bintang (Codex 11 Dis)
+            got = gs_style(star, ctx.sheet.call("dget", path="gsets/" + star[2:]).get("doc") if star.startswith("u-") else None)
+        return got or {"font": "mont"}
     except Exception:
         return {"font": "mont"}
 

@@ -1745,12 +1745,8 @@ input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; }
 .gseg button { height: 34px; padding: 0; border: 0; border-radius: 10px; background: none; color: inherit; opacity: .55; display: grid; place-items: center; cursor: pointer; }
 .gseg button .ic { width: 20px; height: 20px; }
 .gseg button[aria-pressed="true"] { background: rgba(255,255,255,.8); opacity: 1; }
-.preset i.mkc { aspect-ratio: 16 / 10; background-size: cover; background-position: center; }   /* p82: cip gincu / mata */
-.preset i.mkth { position: relative; overflow: hidden; aspect-ratio: 1 / .78; background: radial-gradient(circle at 20% 52%, var(--b) 0, transparent 26%), radial-gradient(circle at 80% 52%, var(--b) 0, transparent 26%), #e6b999; }
-.preset i.mkth::after { content: ""; position: absolute; left: 31%; right: 31%; bottom: 14%; height: 20%; border-radius: 50% 50% 60% 60% / 45% 45% 75% 75%; background: var(--l); }
 .mkcmp { position: absolute; left: 8px; top: 8px; z-index: 40; width: 40px; height: 40px; padding: 0; border-radius: 50%; border: 1px solid rgba(255,255,255,.28); background: rgba(10,10,14,.55); color: #fff; display: grid; place-items: center; cursor: pointer; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; }
 .mkcmp[hidden] { display: none; }
-.mkcmp.mkzb { left: auto; right: 8px; }   /* p83: zum ke muka */
 .mkcmp.sthd { left: auto; right: 8px; top: 56px; touch-action: manipulation; font: 700 12px/1 system-ui, sans-serif; letter-spacing: .02em; }   /* p85: gambar HD pegun */
 .mkcmp.sthd b { font-weight: 700; pointer-events: none; }
 .mkcmp.sthd.busy { border-color: #58c7d6; color: #58c7d6; font-size: 11px; letter-spacing: 0; }
@@ -1758,18 +1754,6 @@ input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; }
 .sthdp[hidden] { display: none; }
 .sthdp em { display: block; height: 3px; margin-top: 6px; border-radius: 2px; background: rgba(255,255,255,.2); overflow: hidden; }
 .sthdp u { display: block; height: 100%; width: 4%; background: #58c7d6; transition: width .35s linear; }
-.mkbox { inset: 0; pointer-events: none; z-index: 39; transform-origin: 50% 45%; }
-.mkbox[hidden] { display: none; }
-.mkbox b { position: absolute; display: block; opacity: .3; }
-.mkbox.on b { animation: mkbx 2.2s ease-out forwards; }
-@keyframes mkbx { 0% { opacity: 0; transform: scale(1.06); } 12% { opacity: 1; transform: none; } 70% { opacity: 1; } 100% { opacity: .3; } }
-.mkbox i { position: absolute; width: 16%; height: 13%; border: 0 solid #fff; filter: drop-shadow(0 0 2px rgba(0,0,0,.65)); }
-.mkbox i:nth-child(1) { left: 0; top: 0; border-left-width: 2px; border-top-width: 2px; }
-.mkbox i:nth-child(2) { right: 0; top: 0; border-right-width: 2px; border-top-width: 2px; }
-.mkbox i:nth-child(3) { left: 0; bottom: 0; border-left-width: 2px; border-bottom-width: 2px; }
-.mkbox i:nth-child(4) { right: 0; bottom: 0; border-right-width: 2px; border-bottom-width: 2px; }
-.stage.mkz > :not(#mv):not(#mvb):not(#gc):not(#mkCmp):not(#mkZoom):not(#mkBox):not(#stHd):not(#stHdP) { visibility: hidden !important; }
-@media (prefers-reduced-motion: reduce) { .mkbox.on b { animation: none; opacity: .6; } }
 .mkcmp[aria-pressed="true"] { background: #58c7d6; border-color: #58c7d6; color: #06262b; }
 .pwrap .preset, .pwrap .zcard { width: 100%; }
 /* confirm box + undo bar */
@@ -2192,8 +2176,8 @@ html.tfon #fbFloat { display: none; }
 .tfsheet.big .tfod { grid-template-columns: 50px minmax(0, 1fr) 40px; }
 @media (min-width: 900px) { .tfgr { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; } .tfsheet.big .tfgr { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; } }
 </style>
-<link rel="stylesheet" href="../../ed-capcut.css?v=f7632fe15f">
-<link rel="stylesheet" href="../../../fonts/own.css?v=f7632fe15f">
+<link rel="stylesheet" href="../../ed-capcut.css?v=ed0376c5aa">
+<link rel="stylesheet" href="../../../fonts/own.css?v=ed0376c5aa">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="i-fback" viewBox="0 0 24 24"><path d="M15 6L7 12l8 6z" fill="currentColor"/><path d="M18 5v14"/></symbol>
@@ -2250,9 +2234,6 @@ html.tfon #fbFloat { display: none; }
           <canvas id="gc" class="gc" hidden></canvas>
           <canvas id="cbg" class="cutc" hidden aria-hidden="true"></canvas>
           <canvas id="cfg" class="cutc" hidden aria-hidden="true"></canvas>
-          <div id="mkBox" class="mkbox" hidden><b><i></i><i></i><i></i><i></i></b></div>
-          <button id="mkCmp" class="mkcmp" aria-label="Tekan lama: tengok tanpa makeup" aria-pressed="false" hidden><svg class="ic"><use href="#i-cmp"/></svg></button>
-          <button id="mkZoom" class="mkcmp mkzb" aria-label="Zum ke muka" aria-pressed="true" hidden><svg class="ic"><use href="#i-zoomf"/></svg></button>
           <button id="stHd" class="mkcmp sthd" aria-label="Gambar HD untuk frame ni" aria-pressed="false" hidden><b>HD</b></button>
           <div id="stHdP" class="sthdp" role="status" hidden><span></span><em><u></u></em></div>
           <div id="ovl"></div>
@@ -2313,9 +2294,9 @@ html.tfon #fbFloat { display: none; }
 <audio id="vo" preload="metadata"></audio>
 <audio id="bgm" loop preload="none"></audio>
 
-<script src="../../../js/config.js?v=f7632fe15f"></script>
-<script src="../../../js/runtime.js?v=f7632fe15f"></script>
-<script src="../../ed-boot.js?v=f7632fe15f"></script>
+<script src="../../../js/config.js?v=ed0376c5aa"></script>
+<script src="../../../js/runtime.js?v=ed0376c5aa"></script>
+<script src="../../ed-boot.js?v=ed0376c5aa"></script>
 <script>window.EMJ_BASE = "../../../emoji/";</script>
 <script>
 const T0 = performance.now(), DIAG = { id: Date.now().toString(36), ua: navigator.userAgent.slice(0, 120), w: innerWidth, marks: {}, long: [], taps: [] };
@@ -2806,8 +2787,31 @@ function gsHff(o, L) {
   const h = o.hl || {}, F = q => q && q.f ? { f: String(q.f), w: +q.w || 400, i: q.i ? 1 : 0 } : null, b = F(h.b), s = F(h.s);
   return b || s ? { a: { ...L("a"), ...(s || {}) }, b: { ...L("b"), ...(b || {}) }, c: { ...L("c"), ...(s || {}) } } : null;
 }
+/* p111 (11 Dis 2026): medan pilihan dari Studio › Gaya › Set. hlk -> capStyle, mo.tr -> trans, mo.cap -> S.capMode (g.x), one = satu fon.
+   Id sedia ada sahaja (render_draft sokong). mo.cap "off" tiada padanan (tiada mod tanpa caption), diabaikan. */
+const GS_HLK = { block: "hl", line: "underline", big: "bigkey", colour: "biasa", color: "biasa" };
+const GS_TR = { cut: "cut", fade: "dip", slide: "whip", zoom: "zoomin" };
+const GS_CAP = { word: "single", line: "line" };
+function gsOne(o) {   /* one: 1 = semua baris tajuk, highlight, kata kunci dan caption guna keluarga fon o.b.f */
+  if (!o.one) return o; const f = o.b.f, F = q => q && typeof q === "object" ? { ...q, f } : q, r = { ...o, a: F(o.a), c: F(o.c), key: F(o.key), cap: F(o.cap) || { f, w: o.b.w } };
+  if (o.hl) r.hl = { b: F(o.hl.b), s: F(o.hl.s) };
+  if (o.base) { const t = o.tf || {}; r.tf = { a: F(t.a || o.b), b: F(t.b || o.b), c: F(t.c || o.b) }; r.capx = 1; }
+  return r;
+}
+function gsMo(o, g) {
+  if (!g) return g; const mo = o.mo && typeof o.mo === "object" ? o.mo : {};
+  if (GS_HLK[o.hlk]) g.s.capStyle = GS_HLK[o.hlk];
+  if (GS_TR[mo.tr]) g.s.trans = GS_TR[mo.tr];
+  if (GS_CAP[mo.cap]) g.x = { capMode: GS_CAP[mo.cap] };
+  /* salinan set bina dalam + warna utama dipilih Mira (ck): palet gsx = warna teks asal + col.k (Codex 11 Dis) */
+  if (o.base && o.ck && o.col && /^#[0-9a-f]{6}$/i.test(o.col.k || "")) { const P = OPTS.pal.find(p => p.id === g.s.pal); g.s.pal = "gsx"; g.s.palDef = [(P && P.t) || "#ffffff", o.col.k]; }
+  return g;
+}
 function gsFromDoc(o) {
   if (!o || !o.id || !o.b || !o.b.f || o.status === "semak" || o.off) return null;
+  return gsMo(o, gsFromDoc0(gsOne(o)));
+}
+function gsFromDoc0(o) {
   const B0 = o.base ? GSETS.find(q => !q.user && q.id === o.base) : null;   /* p88 3a2 */
   if (B0) {
     const F = q => q && q.f ? { f: String(q.f), w: +q.w || 400, i: q.i ? 1 : 0 } : null, tf = o.tf || {}, ff = {}, h = o.hl || {}, hb = F(h.b), hs = F(h.s);
@@ -2829,7 +2833,7 @@ window.gsLoad = list => {
 };
 try { if (window.ED_GSETS) window.gsLoad(window.ED_GSETS()); } catch (e) {}
 const gsSame = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-function gsOn(g) { const hx = hookFx(), st = S.style; return (!hx || (hx.k === "e-hook" + g.hook && !hx.sk && (g.ff ? hx.fset === "gs:" + g.id : !hx.fset))) && Object.keys(g.s).every(k => gsSame(st[k], g.s[k])); }
+function gsOn(g) { const hx = hookFx(), st = S.style; return (!hx || (hx.k === "e-hook" + g.hook && !hx.sk && (g.ff ? hx.fset === "gs:" + g.id : !hx.fset))) && Object.keys(g.s).every(k => gsSame(st[k], g.s[k])) && Object.keys(g.x || {}).every(k => gsSame(S[k], g.x[k])); }   /* p111: g.x */
 function gsLines(x, g, main) {   /* templat + fon setiap baris pada satu sticker tajuk (main = tajuk utama, bukan highlight) */
   x.k = "e-hook" + g.hook; delete x.sk;
   if (g.ff) { x.ff = JSON.parse(JSON.stringify(!main && g.hff ? g.hff : g.ff)); x.hz = { ...(g.hz || {}) }; x.fset = "gs:" + g.id; if (g.ord) x.ord = g.ord.slice(); else delete x.ord; } else { delete x.ff; delete x.fset; delete x.ord; if (main) delete x.hz; }
@@ -2843,7 +2847,7 @@ function gsRow(smp) {
 function gsApply(id) {
   const g = GSETS.find(q => q.id === id); if (!g) return; snapshot();
   const st = { ...S.style, ...g.s }; if (!g.s.capFont) delete st.capFont; if (!g.s.fontDef) { delete st.fontDef; delete st.palDef; }
-  S.ttLast = g.hook; S.style = st;
+  S.ttLast = g.hook; S.style = st; if (g.x) Object.assign(S, g.x);   /* p111 */
   let hx = hookFx();
   if (!hx) {   /* video tanpa tajuk editor: tambah tajuk templat set (laluan data-hadd sedia ada) */
     refreshGroups(); const hb = document.createElement("button"); hb.dataset.hadd = "e-hook" + g.hook; hb.hidden = true; $("panel").appendChild(hb); hb.click(); hb.remove();
@@ -3571,7 +3575,7 @@ function tfPv() {
 /* ---- helaian ---- */
 function tfInit() {
   if ($("tfSheet")) return;
-  const st = $("stage"), pv = document.createElement("div"); pv.id = "tfPv"; pv.className = "tfpv"; pv.hidden = true; pv.innerHTML = "<b></b>"; $("mkBox").before(pv);
+  const st = $("stage"), pv = document.createElement("div"); pv.id = "tfPv"; pv.className = "tfpv"; pv.hidden = true; pv.innerHTML = "<b></b>"; $("stHd").before(pv);
   const cb = document.createElement("button"); cb.id = "tfCmp"; cb.className = "tfcmp"; cb.hidden = true; cb.type = "button"; st.appendChild(cb);
   cb.addEventListener("click", e => { e.stopPropagation(); TF.asal = !TF.asal; tfPvK = ""; tfPv(); });
   const sh = document.createElement("div"); sh.id = "tfSheet"; sh.className = "tfsheet"; sh.hidden = true; sh.setAttribute("role", "dialog"); sh.setAttribute("aria-label", "Tukar footage"); document.body.appendChild(sh);
@@ -5252,47 +5256,28 @@ function glDraw(once) {
   if (!glOn) return;
   if (once !== true) requestAnimationFrame(glDraw);
   const v = $("mv"), G = GL, gl = G.gl, cv = G.cv; if (v.readyState < 2 || !v.videoWidth) return;
-  if (!playing && !dr && glDirty <= 0 && cv.style.transform === (MK.zm ? "none" : v.style.transform)) return;
-  if (playing && !dr && glDirty <= 0 && vfLive() && glVf === VF.n && cv.style.transform === (MK.zm ? "none" : v.style.transform) && cv.style.transformOrigin === v.style.transformOrigin) return;   /* p47: tiada frame video baru, zoom tak berubah */
+  if (!playing && !dr && glDirty <= 0 && cv.style.transform === v.style.transform) return;
+  if (playing && !dr && glDirty <= 0 && vfLive() && glVf === VF.n && cv.style.transform === v.style.transform && cv.style.transformOrigin === v.style.transformOrigin) return;   /* p47: tiada frame video baru, zoom tak berubah */
   glVf = VF.n;
   const hs = hdSrc(v);   /* p85 */
   if (glDirty > 0 || !glW) glW = Math.round(cv.clientWidth * Math.min(hs ? 3 : 2, devicePixelRatio || 1)) || 240;   /* p47: saiz kanvas diukur bila ada perubahan sahaja (clientWidth setiap frame = layout paksa) */
   if (glDirty > 0) glDirty--;
-  const W = MK.snap && MK.snapW ? MK.snapW : glW, H = Math.round(W * 16 / 9);
+  const W = glW, H = Math.round(W * 16 / 9);
   if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
   gl.viewport(0, 0, W, H);
   { const t1 = performance.now(); try { if (hs) { if (G.txHd !== hs) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, hs); G.txHd = hs; } } else { G.txHd = null; gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, v); } } catch (e) { if (hs) { hdOff(); return; } return glFail(); } slowLog("gl", t1); }
   const sw = hs ? hs.naturalWidth : v.videoWidth, sh = hs ? hs.naturalHeight : v.videoHeight, va = sw / sh, ca = W / H; let cr = [0, 0, 1, 1];
   if (va > ca) { const w = ca / va; cr = [(1 - w) / 2, 0, w, 1]; } else { const h = va / ca; cr = [0, (1 - h) / 2, 1, h]; }
   const g = glG, M = gradeMatrix({ ...g, t: 0, sa: 0 });   /* p80: M = rona (Hue) sahaja; Temp dan Saturation dikira dalam shader */
-  G.crLast = cr; let zm = false;   /* p83: zum ke muka (panel Makeup, video dijeda, muka dah dijumpai pada frame ni) */
-  if (MK.zoom && MK.tabOn && MK.roi2 && !MK.snap && !playing && !dr && MK.src === v.currentSrc && Math.abs(v.currentTime - MK.at) < .03) { const r = MK.roi2, zs = Math.min(1, Math.max(.25, r[3] / cr[3] * 1.5)), zx = Math.min(1 - zs, Math.max(0, (r[0] + r[2] / 2 - cr[0]) / cr[2] - zs / 2)), zy = Math.min(1 - zs, Math.max(0, (r[1] + r[3] / 2 - cr[1]) / cr[3] - zs / 2)); if (zs < .98) { cr = [cr[0] + zx * cr[2], cr[1] + zy * cr[3], cr[2] * zs, cr[3] * zs]; zm = true; } }   /* muka dah penuh skrin: tiada zum, lapisan lain kekal */
+  G.crLast = cr;
   gl.uniform4f(G.cr, cr[0], cr[1], cr[2], cr[3]);
   gl.uniformMatrix3fv(G.M, false, [M[0][0], M[1][0], M[2][0], M[0][1], M[1][1], M[2][1], M[0][2], M[1][2], M[2][2]]);
   gl.uniform4f(G.C, g.br / 100, g.ct / 100, g.bl / 100, g.b / 100); gl.uniform2f(G.SV, g.sa / 100, g.t / 100);
   gl.uniform1f(G.SH, g.sh / 100 * .6);
   gl.uniform2f(G.px, 1 / sw, 1 / sh);
-  let on = 0; const mm = mkOf(S.clips[curIdx]);   /* makeup (p82): hanya frame pegun yang dah disolek oleh mkScan; hasil ditambah sebagai beza */
-  if (mm && MK.pts && MK.out && !MK.hide && !MK.snap && !playing && !dr && MK.src === v.currentSrc && Math.abs(v.currentTime - MK.at) < .03) {
-    on = 1;
-    if (MK.up) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, G.mkTex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, MK.out.w, MK.out.h, 0, gl.RGBA, gl.UNSIGNED_BYTE, MK.out.px); gl.activeTexture(gl.TEXTURE0); MK.up = false; }
-    gl.uniform4f(G.mkR, MK.roi[0], MK.roi[1], MK.roi[2], MK.roi[3]);
-  }
-  gl.uniform1f(G.mkOn, on); gl.uniform1f(G.mkJw, 0);
+  gl.uniform1f(G.mkOn, 0); gl.uniform1f(G.mkJw, 0);   /* p110: makeup dibuang; uniform mk* dalam shader sentiasa 0 */
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-  cv.style.transform = zm ? "none" : v.style.transform; cv.style.transformOrigin = v.style.transformOrigin; glGood = performance.now();
-  if (!MK.snap) mkView(v, cr, zm);
-}
-function mkViewOff() { MK.zm = false; MK.bxKey = ""; const st = $("stage"), bx = $("mkBox"); if (st) st.classList.remove("mkz"); if (bx) bx.hidden = true; }   /* WebGL dimatikan: zum dan kotak mesti hilang sekali */
-function mkView(v, cr, zm) {   /* p83: masa zum, lapisan lain atas video disorok; kotak penjuru dilukis sekeliling muka */
-  if (MK.zm !== zm) { MK.zm = zm; $("stage").classList.toggle("mkz", zm); }
-  const bx = $("mkBox"); if (!bx) return;
-  const show = MK.tabOn && !!MK.roi2 && !playing && MK.src === v.currentSrc && Math.abs(v.currentTime - MK.at) < .03, key = show ? cr.join() + "|" + MK.roi2.join() + "|" + MK.at + "|" + (zm ? "z" : v.style.transform) : "";
-  if (key === MK.bxKey) return; MK.bxKey = key; bx.hidden = !show; if (!show) return;
-  const r = MK.roi2, b = bx.firstElementChild, c01 = x => Math.min(1, Math.max(0, x)), x0 = c01((r[0] - cr[0]) / cr[2]), y0 = c01((r[1] - cr[1]) / cr[3]), x1 = c01((r[0] + r[2] - cr[0]) / cr[2]), y1 = c01((r[1] + r[3] - cr[1]) / cr[3]);   /* kotak dihadkan dalam bingkai */
-  b.style.left = x0 * 100 + "%"; b.style.top = y0 * 100 + "%"; b.style.width = (x1 - x0) * 100 + "%"; b.style.height = (y1 - y0) * 100 + "%";
-  bx.style.transform = zm ? "none" : v.style.transform; bx.style.transformOrigin = v.style.transformOrigin;
-  const k2 = MK.at + "|" + MK.src; if (MK.bxAt !== k2) { MK.bxAt = k2; bx.classList.remove("on"); void bx.offsetWidth; bx.classList.add("on"); }
+  cv.style.transform = v.style.transform; cv.style.transformOrigin = v.style.transformOrigin; glGood = performance.now();
 }
 /* Close match with plain CSS filters. It sits on the video itself, under the WebGL frame, so the picture changes the instant a slider moves
    even when the exact frame is not ready yet (iPhone before the first Play shows only the poster). */
@@ -5326,13 +5311,12 @@ function presetK(g) {
 }
 const presetOf = g => presetK(g)[0];
 function drawPresetState() { const c = S.clips[sel], id = presetOf(gradeOf(c)); document.querySelectorAll("#panel .preset").forEach(b => b.setAttribute("aria-pressed", b.dataset.gp === id)); }
-function glFail() { glOn = false; GL = false; $("gc").hidden = true; mkViewOff(); lastGrade = ""; applyGrade(S.clips[curIdx]); }
+function glFail() { glOn = false; GL = false; $("gc").hidden = true; lastGrade = ""; applyGrade(S.clips[curIdx]); }
 function applyGrade(c) {
-  const g = gradeOf(c), mk = mkOf(c), key = GK.map(k => g[k]).join("|") + (mk ? "|" + mk.l + mk.k : "") + (MK.tabOn ? "|z" : "") + (HD.img ? "|h" : ""); if (key === lastGrade) return; lastGrade = key;
+  const g = gradeOf(c), key = GK.map(k => g[k]).join("|") + (HD.img ? "|h" : ""); if (key === lastGrade) return; lastGrade = key;
   const v = $("mv"), cv = $("gc");
   glDirty = 6;
-  if (mk || MK.tabOn) mkQueue();
-  if (!gradeOn(g) && !(((mk || MK.tabOn) && window.MK_BASE || HD.img) && glInit())) { v.style.filter = ""; glOn = false; cv.hidden = true; mkViewOff(); return; }
+  if (!gradeOn(g) && !(HD.img && glInit())) { v.style.filter = ""; glOn = false; cv.hidden = true; return; }
   if (glInit()) { glG = g; v.style.filter = cssGrade(g); cv.hidden = false; if (!glOn) { glOn = true; requestAnimationFrame(glDraw); } return; }
   const M = gradeMatrix(g); $("grM").setAttribute("values", M.map(r => r.map(x => x.toFixed(4)).join(" ") + " 0 0").join(" ") + " 0 0 0 1 0");
   const curve = g.br || g.ct || g.bl || g.b, tv = curve ? blackCurve(g).map(x => x.toFixed(4)).join(" ") : "";
@@ -5341,273 +5325,7 @@ function applyGrade(c) {
   v.style.filter = "url(#grF)";
 }
 
-/* ===== Fasa 4 (24 Nov 2026, Mira lulus lakaran): makeup muka =====
-   Klip simpan c.mk = { l: "soft|merah|glam", k: 20-150 }. Solekan sebenar dibuat masa render (makeup.py, render_draft.py p26).
-   Di sini hanya PRATONTON pada frame pegun: bila video berhenti, MediaPipe Face Landmarker cari 478 titik muka, topeng kulit dilukis
-   pada kanvas kecil dan shader warna (glInit) licinkan kulit dalam topeng itu. Masa video main, tiada makeup (jimat bateri).
-   MK_LOOKS, senarai titik dan formula MESTI sama dengan LOOKS / smooth_skin dalam makeup.py. Kesan dibina satu-satu: setakat ini "sm" (smooth kulit), "lp" (bibir, warna = lip) "bl" (blush), "br" (kening), "ls" (bulu mata nipis + helai), "ey" (mata hijau gaya contact), "es" (eyeshadow, warna = shadow), "hl" (highlight hidung). "jw" (jaw runcing) dibuang dari look (Mira, 24 Nov); kodnya kekal tak dipakai.
-   Enjin MediaPipe hanya ada dalam Studio PWA (ed-boot.js beri window.MK_BASE); dalam artifact, look boleh dipilih tapi tiada pratonton. */
-/* MKE-START: enjin makeup pratonton (v15, 4 Dis 2026). Salinan SATU-SATU fungsi core() dan pembantunya dalam makeup.py.
-   Ubah di sana = ubah di sini, kemudian jalankan ujian banding. MKP_BASE, MKP_LIPS, MKP_EYES MESTI sama dengan BASE, LIPS, EYES dalam makeup.py. */
-const MKP_BASE = { sm: 30, gl: 100, bl: 40, bc: "#d9758a", br: 50, ls: 70, es: 55, ec: "#7a4352", hl: 40 };
-/* id: [nama, lc, lp, ld, warna cip (sasaran di atas bibir)] */
-const MKP_LIPS = { rose3: ["Deep rose", "#94314d", 95, 9, "#9b4e58"], brick2: ["Classic brick", "#9f2719", 95, 19, "#a04740"], brick3: ["Deep brick", "#78120d", 95, 53, "#8c3835"], cran: ["Dark cranberry", "#73001f", 95, 72, "#872b3b"], crimson: ["Deep crimson", "#6e0200", 95, 78, "#842a28"], burg: ["True burgundy", "#650029", 95, 78, "#7e2941"], berry: ["Berry burgundy", "#58003a", 95, 80, "#77284c"], bord: ["Deep bordeaux", "#600015", 95, 88, "#792633"] };
-/* id: [nama, fail kanta, ey, warna cip] */
-const MKP_EYES = { hazel: ["Hazelnut", "lens_hazel", 60, "#a87f55"], purple: ["Light purple", "lens_purple", 60, "#9488c2"], green: ["Light green", "lens", 60, "#7f9a72"] };
-const MKP_OLD = { soft: "rose3+green", merah: "brick2+green", glam: "bord+green" };
-const MKP_FX = ["sm", "gl", "bl", "br", "ls", "es", "hl", "lp", "ey"];
-const MKE = (() => {
-  const OVAL = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377, 152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127, 162, 21, 54, 103, 67, 109];
-  const EYE_L = [263, 249, 390, 373, 374, 380, 381, 382, 362, 398, 384, 385, 386, 387, 388, 466], EYE_R = [33, 7, 163, 144, 145, 153, 154, 155, 133, 173, 157, 158, 159, 160, 161, 246];
-  const BROW_L = [300, 293, 334, 296, 336, 285, 295, 282, 283, 276], BROW_R = [70, 63, 105, 66, 107, 55, 65, 52, 53, 46];
-  const LIPS_O = [61, 146, 91, 181, 84, 17, 314, 405, 321, 375, 291, 409, 270, 269, 267, 0, 37, 39, 40, 185], LIPS_IN = [78, 95, 88, 178, 87, 14, 317, 402, 318, 324, 308, 415, 310, 311, 312, 13, 82, 81, 80, 191];
-  const EYE_UP_R = [33, 246, 161, 160, 159, 158, 157, 173, 133], EYE_UP_L = [263, 466, 388, 387, 386, 385, 384, 398, 362];
-  const EYE_LO_R = [33, 7, 163, 144, 145, 153, 154, 155, 133], EYE_LO_L = [263, 249, 390, 373, 374, 380, 381, 382, 362];
-  const EYES2 = [[EYE_UP_R, EYE_LO_R, EYE_R, [189, 221, 222, 223, 224, 225, 113], 468, [469, 470, 471, 472]], [EYE_UP_L, EYE_LO_L, EYE_L, [413, 441, 442, 443, 444, 445, 342], 473, [474, 475, 476, 477]]];
-  const BLUSH = [[117, 50, 127], [346, 280, 356]], LIP_S = [[0, 13], [17, 14], [37, 82], [267, 312], [84, 87], [314, 317]], CHEEKS = [50, 280, 205, 425, 118, 347, 101, 330];
-  const BROW_COL = "#3a2a22", LASH_COL = "#2b1b15", LINER_FADE = [[0, .6], [.12, 1], [.55, .75], [1, 0]];
-  const sq = t => t * t * (3 - 2 * t), cl = (v, a, b) => v < a ? a : v > b ? b : v, hyp = Math.hypot;
-  const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];   /* RGB */
-  const lumaOf = (r, g, b) => .299 * r + .587 * g + .114 * b;
-  const pick = (q, idx) => idx.map(i => q[i]);
-  function lookParams(mk) {
-    const l = mk && mk.l; if (typeof l !== "string" || !l) return null;
-    const [lip, eye = "none"] = (MKP_OLD[l] || l).split("+");
-    if ((lip !== "none" && !MKP_LIPS[lip]) || (eye !== "none" && !MKP_EYES[eye])) return null;
-    const k = (+mk.k || 100) / 100, p = { ...MKP_BASE };
-    if (MKP_LIPS[lip]) { p.lp = MKP_LIPS[lip][2]; p.lc = MKP_LIPS[lip][1]; p.ld = MKP_LIPS[lip][3]; }
-    if (MKP_EYES[eye]) { p.ey = MKP_EYES[eye][2]; p.ic = MKP_EYES[eye][1]; }
-    for (const n of MKP_FX) if (p[n] != null) p[n] = Math.min(100, p[n] * k);
-    return p;
-  }
-  function gauss(a, w, h, sigma, c = 1) {
-    const r = Math.max(1, Math.ceil(3 * sigma)), k = new Float32Array(2 * r + 1); let s = 0;
-    for (let i = 0; i <= 2 * r; i++) { k[i] = Math.exp(-((i - r) * (i - r)) / (2 * sigma * sigma)); s += k[i]; }
-    for (let i = 0; i <= 2 * r; i++) k[i] /= s;
-    const t = new Float32Array(a.length), o = new Float32Array(a.length);
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) for (let ch = 0; ch < c; ch++) { let v = 0; for (let j = -r; j <= r; j++) v += k[j + r] * a[(y * w + cl(x + j, 0, w - 1)) * c + ch]; t[(y * w + x) * c + ch] = v; }
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) for (let ch = 0; ch < c; ch++) { let v = 0; for (let j = -r; j <= r; j++) v += k[j + r] * t[(cl(y + j, 0, h - 1) * w + x) * c + ch]; o[(y * w + x) * c + ch] = v; }
-    return o;
-  }
-  function box3(a, w, h, r) {   /* purata petak jejari r, tiga kali, tepi diulang */
-    let s = a; const n = 2 * r + 1;
-    for (let p = 0; p < 3; p++) {
-      const t = new Float32Array(s.length), o = new Float32Array(s.length);
-      for (let y = 0; y < h; y++) { let v = 0; for (let j = -r; j <= r; j++) v += s[y * w + cl(j, 0, w - 1)]; for (let x = 0; x < w; x++) { t[y * w + x] = v / n; v += s[y * w + cl(x + r + 1, 0, w - 1)] - s[y * w + cl(x - r, 0, w - 1)]; } }
-      for (let x = 0; x < w; x++) { let v = 0; for (let j = -r; j <= r; j++) v += t[cl(j, 0, h - 1) * w + x]; for (let y = 0; y < h; y++) { o[y * w + x] = v / n; v += t[cl(y + r + 1, 0, h - 1) * w + x] - t[cl(y - r, 0, h - 1) * w + x]; } }
-      s = o;
-    }
-    return s;
-  }
-  let CV = null;
-  function draw(w, h, ops) {   /* ops: [[titik, nilai 0-255, tebal garis atau 0 = isi]] dilukis ikut turutan atas latar hitam -> topeng 0-1 */
-    CV = CV || document.createElement("canvas"); CV.width = w; CV.height = h; const g = CV.getContext("2d", { willReadFrequently: true });
-    g.fillStyle = "#000"; g.fillRect(0, 0, w, h); g.lineJoin = g.lineCap = "round";
-    for (const [pts, v, lw] of ops) { const c = `rgb(${v},${v},${v})`; g.beginPath(); pts.forEach((p, i) => { const x = Math.round(p[0]) + .5, y = Math.round(p[1]) + .5; i ? g.lineTo(x, y) : g.moveTo(x, y); });
-      if (lw) { g.strokeStyle = c; g.lineWidth = lw; g.stroke(); } else { g.closePath(); g.fillStyle = c; g.fill(); g.strokeStyle = c; g.lineWidth = 1; g.stroke(); } }   /* isi + garis tepi 1 px: sama dengan fillPoly LINE_AA */
-    const d = g.getImageData(0, 0, w, h).data, o = new Float32Array(w * h); for (let i = 0; i < w * h; i++) o[i] = d[i * 4] / 255; return o;
-  }
-  const fill = (w, h, pts) => draw(w, h, [[pts, 255, 0]]);
-  const scale = (q, g) => { let cx = 0, cy = 0; q.forEach(p => { cx += p[0]; cy += p[1]; }); cx /= q.length; cy /= q.length; return q.map(p => [cx + (p[0] - cx) * g, cy + (p[1] - cy) * g]); };
-  const shift = (q, x0, y0) => q.map(p => [p[0] - x0, p[1] - y0]);
-  function median(v) { const a = Float32Array.from(v).sort(), n = a.length; return n % 2 ? a[n >> 1] : (a[n / 2 - 1] + a[n / 2]) / 2; }
-  function bilateral(a, w, h, r, sc, ss) {
-    const o = new Float32Array(a.length), off = [];
-    for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (i * i + j * j <= r * r) off.push([i, j, Math.exp(-(i * i + j * j) / (2 * ss * ss))]);
-    const k2 = 1 / (2 * sc * sc);
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const p = (y * w + x) * 3, r0 = a[p], g0 = a[p + 1], b0 = a[p + 2]; let sr = 0, sg = 0, sb = 0, ws = 0;
-      for (const [i, j, wsp] of off) { const n = (cl(y + j, 0, h - 1) * w + cl(x + i, 0, w - 1)) * 3, d = Math.abs(a[n] - r0) + Math.abs(a[n + 1] - g0) + Math.abs(a[n + 2] - b0), wt = wsp * Math.exp(-d * d * k2); sr += a[n] * wt; sg += a[n + 1] * wt; sb += a[n + 2] * wt; ws += wt; }
-      o[p] = sr / ws; o[p + 1] = sg / ws; o[p + 2] = sb / ws; }
-    return o;
-  }
-  function area(src, sw, sh, tw, th) {   /* purata kawasan (h, w) -> (th, tw) */
-    const wm = (n, t) => { const s = n / t, m = []; for (let i = 0; i < t; i++) { const a = i * s, b = (i + 1) * s, row = []; for (let k = Math.floor(a); k < Math.min(n, Math.ceil(b)); k++) row.push([k, (Math.min(b, k + 1) - Math.max(a, k)) / s]); m.push(row); } return m; };
-    const wy = wm(sh, th), wx = wm(sw, tw), t = new Float32Array(th * sw), o = new Float32Array(th * tw);
-    for (let y = 0; y < th; y++) for (const [k, wgt] of wy[y]) for (let x = 0; x < sw; x++) t[y * sw + x] += src[k * sw + x] * wgt;
-    for (let y = 0; y < th; y++) for (let x = 0; x < tw; x++) { let v = 0; for (const [k, wgt] of wx[x]) v += t[y * sw + k] * wgt; o[y * tw + x] = v; }
-    return o;
-  }
-  function bilin(tex, tw, th, c, x, y, ch) {   /* koordinat indeks piksel; luar gambar = 0 */
-    const x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0; let v = 0;
-    for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 2; dx++) { const xi = x0 + dx, yi = y0 + dy; if (xi < 0 || xi >= tw || yi < 0 || yi >= th) continue; v += tex[(yi * tw + xi) * c + ch] * (dx ? fx : 1 - fx) * (dy ? fy : 1 - fy); }
-    return v;
-  }
-  function box(q, pad, w, h) { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; q.forEach(p => { a = Math.min(a, p[0]); b = Math.min(b, p[1]); c = Math.max(c, p[0]); d = Math.max(d, p[1]); });
-    return [Math.max(0, Math.floor(a - pad)), Math.max(0, Math.floor(b - pad)), Math.min(w, Math.ceil(c + pad) + 1), Math.min(h, Math.ceil(d + pad) + 1)]; }
-  const unit = v => { const l = Math.max(1e-3, hyp(v[0], v[1])); return [v[0] / l, v[1] / l]; };
-  function along(q, t) { const seg = []; let tot = 0; for (let i = 0; i < q.length - 1; i++) { seg.push(hyp(q[i + 1][0] - q[i][0], q[i + 1][1] - q[i][1])); tot += seg[i]; }
-    let d = t * tot, i = 0; while (i < seg.length - 1 && d > seg[i]) { d -= seg[i]; i++; } const k = d / Math.max(1e-3, seg[i]); return [q[i][0] + (q[i + 1][0] - q[i][0]) * k, q[i][1] + (q[i + 1][1] - q[i][1]) * k]; }
-  function field(q, gw, gh, X, Y) {   /* setiap piksel grid (X(x), Y(y)): titik terdekat pada garis q -> tt, dist, fx, fy, L */
-    const n = gw * gh, tt = new Float32Array(n), ds = new Float32Array(n).fill(1e9), fx = new Float32Array(n), fy = new Float32Array(n), seg = [], cum = [0];
-    for (let i = 0; i < q.length - 1; i++) { seg.push(hyp(q[i + 1][0] - q[i][0], q[i + 1][1] - q[i][1])); cum.push(cum[i] + seg[i]); }
-    for (let i = 0; i < seg.length; i++) { const ax = q[i][0], ay = q[i][1], dx = q[i + 1][0] - ax, dy = q[i + 1][1] - ay, dd = Math.max(1e-6, dx * dx + dy * dy);
-      for (let y = 0; y < gh; y++) { const py0 = Y(y); for (let x = 0; x < gw; x++) { const px0 = X(x), u = cl(((px0 - ax) * dx + (py0 - ay) * dy) / dd, 0, 1), px = ax + u * dx, py = ay + u * dy, d2 = (px0 - px) * (px0 - px) + (py0 - py) * (py0 - py), k = y * gw + x;
-        if (d2 < ds[k]) { ds[k] = d2; tt[k] = cum[i] + u * seg[i]; fx[k] = px; fy[k] = py; } } } }
-    for (let k = 0; k < n; k++) ds[k] = Math.sqrt(ds[k]);
-    return [tt, ds, fx, fy, cum[cum.length - 1]];
-  }
-  function erf(x) { const s = x < 0 ? -1 : 1; x = Math.abs(x); const t = 1 / (1 + .3275911 * x); return s * (1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - .284496736) * t + .254829592) * t * Math.exp(-x * x)); }
-  const interp = (x, pts) => { if (x <= pts[0][0]) return pts[0][1]; for (let i = 1; i < pts.length; i++) if (x <= pts[i][0]) return pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * (x - pts[i - 1][0]) / (pts[i][0] - pts[i - 1][0]); return pts[pts.length - 1][1]; };
-  const TEX = {};
-  async function load(base) {   /* lukisan: jalur bulu mata (alfa) dan kanta (piramid) */
-    const img = n => new Promise((ok, no) => { const i = new Image(); i.onload = () => { const c = document.createElement("canvas"); c.width = i.naturalWidth; c.height = i.naturalHeight; const g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(i, 0, 0); ok(g.getImageData(0, 0, c.width, c.height)); }; i.onerror = no; i.src = base + n + ".png"; });
-    for (const n of ["lash_up1", "lash_up2", "lash_lo1", "lash_lo2"]) { const d = await img(n), a = new Float32Array(d.width * d.height); for (let i = 0; i < a.length; i++) a[i] = d.data[i * 4]; TEX[n] = { a, w: d.width, h: d.height }; }
-    for (const nm of ["lens", "lens_hazel", "lens_purple"]) { const d = await img(nm), n = d.width, R = n / 2 / 1.1; let t = new Float32Array(n * n * 3), s = 0, k = 0;
-      for (let i = 0; i < n * n; i++) { t[i * 3] = d.data[i * 4]; t[i * 3 + 1] = d.data[i * 4 + 1]; t[i * 3 + 2] = d.data[i * 4 + 2]; const rr = hyp(i % n - (n - 1) / 2, Math.floor(i / n) - (n - 1) / 2); if (rr > .5 * R && rr < .85 * R) { s += lumaOf(t[i * 3], t[i * 3 + 1], t[i * 3 + 2]); k++; } }
-      const m = Math.max(1, s / k); for (let i = 0; i < t.length; i++) t[i] /= m;
-      const lv = [{ a: t, n, r: R }];
-      while (lv[lv.length - 1].n > 32) { const p = lv[lv.length - 1], h2 = p.n / 2, o = new Float32Array(h2 * h2 * 3); for (let y = 0; y < h2; y++) for (let x = 0; x < h2; x++) for (let c = 0; c < 3; c++) o[(y * h2 + x) * 3 + c] = (p.a[((2 * y) * p.n + 2 * x) * 3 + c] + p.a[((2 * y + 1) * p.n + 2 * x) * 3 + c] + p.a[((2 * y) * p.n + 2 * x + 1) * 3 + c] + p.a[((2 * y + 1) * p.n + 2 * x + 1) * 3 + c]) / 4; lv.push({ a: o, n: h2, r: p.r / 2 }); }
-      TEX[nm] = lv; }
-    return true;
-  }
-  function cheekRef(src, w, h, q, fw) {   /* median (Y, Cr, Cb) tompok pipi, atau null. src: RGB float */
-    const r = Math.max(2, Math.floor(fw * .02)), ys = [], crs = [], cbs = [];
-    for (const i of CHEEKS) { const cx = Math.trunc(q[i][0]), cy = Math.trunc(q[i][1]);
-      for (let y = Math.max(0, cy - r); y < Math.min(h, Math.max(0, cy + r)); y++) for (let x = Math.max(0, cx - r); x < Math.min(w, Math.max(0, cx + r)); x++) { const p = (y * w + x) * 3, Y = lumaOf(src[p], src[p + 1], src[p + 2]); ys.push(Y); crs.push((src[p] - Y) * .713 + 128); cbs.push((src[p + 2] - Y) * .564 + 128); } }
-    return ys.length ? [median(ys), median(crs), median(cbs)] : null;
-  }
-  function lipSeen(src, w, h, q, fw, ref) {   /* satu frame: bibir nampak kalau lebih merah dari pipi (median 6 tompok >= 3) */
-    const r = Math.max(1, Math.floor(fw * .008)), ds = [];
-    for (const [a, b] of LIP_S) { const cx = Math.trunc((q[a][0] + q[b][0]) / 2), cy = Math.trunc((q[a][1] + q[b][1]) / 2); if (cx - r < 0 || cy - r < 0 || cx + r >= w || cy + r >= h) return false; const v = [];
-      for (let y = cy - r; y <= cy + r; y++) for (let x = cx - r; x <= cx + r; x++) { const p = (y * w + x) * 3; v.push((src[p] - lumaOf(src[p], src[p + 1], src[p + 2])) * .713 + 128); } ds.push(median(v) - ref[1]); }
-    return median(ds) >= 3;
-  }
-  function core(src, w, h, q, fw, P, ref, lipA = 1) {   /* src: RGB float (w * h * 3). Pulang RGB float. Sama dengan core() dalam makeup.py */
-    const f = {}; for (const n of MKP_FX) f[n] = Math.min(1, (+P[n] || 0) / 100);
-    const N = w * h, Y = new Float32Array(N), Cr = new Float32Array(N), Cb = new Float32Array(N), gate = new Float32Array(N);
-    const ex = Math.min(1.3, Math.max(.5, ref[0] / 170));
-    for (let i = 0; i < N; i++) { const y = lumaOf(src[i * 3], src[i * 3 + 1], src[i * 3 + 2]); Y[i] = y; Cr[i] = (src[i * 3] - y) * .713 + 128; Cb[i] = (src[i * 3 + 2] - y) * .564 + 128;
-      gate[i] = Math.exp(-((Cr[i] - ref[1]) ** 2 + (Cb[i] - ref[2]) ** 2) / 392) * cl((y - ref[0] * .35) / (ref[0] * .25 + 1e-3), 0, 1); }
-    let out = Float32Array.from(src);
-    const addYcc = (i, dy, dcr, dcb) => { out[i * 3] += dy + 1.403 * dcr; out[i * 3 + 1] += dy - .714 * dcr - .344 * dcb; out[i * 3 + 2] += dy + 1.773 * dcb; };
-    const mixTo = (i, r, g, b, a) => { out[i * 3] += (r - out[i * 3]) * a; out[i * 3 + 1] += (g - out[i * 3 + 1]) * a; out[i * 3 + 2] += (b - out[i * 3 + 2]) * a; };
-
-    if (f.sm > 0 || f.gl > 0) {   /* kulit */
-      let m = fill(w, h, scale(pick(q, OVAL), .97));
-      for (const [idx, g] of [[EYE_L, 1.5], [EYE_R, 1.5], [BROW_L, 1.25], [BROW_R, 1.25], [LIPS_O, 1.12]]) { const hole = fill(w, h, scale(pick(q, idx), g)); for (let i = 0; i < N; i++) m[i] *= 1 - hole[i]; }
-      m = gauss(m, w, h, .3 + .0054 * fw); const gg = gauss(gate, w, h, Math.max(.6, .003 * fw)); for (let i = 0; i < N; i++) m[i] *= gg[i];
-      if (f.sm > 0) { const low = bilateral(src, w, h, Math.max(2, Math.round(fw * .007)), 10 + 14 * f.sm, Math.max(1, fw * .012)), bl = gauss(src, w, h, Math.max(.8, fw * .006), 3), k = Math.min(1, f.sm * 1.15);
-        for (let i = 0; i < N; i++) { const a = m[i] * k; for (let c = 0; c < 3; c++) { const s = src[i * 3 + c]; out[i * 3 + c] = s + (low[i * 3 + c] - s) * a + (s - bl[i * 3 + c]) * a * .5; } } }
-      if (f.gl > 0) { const yb = box3(Y, w, h, Math.max(1, Math.round(fw * .16))); for (let i = 0; i < N; i++) { const mg = m[i] * f.gl; addYcc(i, .18 * cl(ref[0] - yb[i], 0, 70) * mg, 4.5 * mg, 0); } }
-    }
-    if (f.bl > 0) {   /* blush */
-      const fb = Math.max(fw, .72 * hyp(q[10][0] - q[152][0], q[10][1] - q[152][1])), rx = .2 * fb * 1.2, ry = .085 * fb * 1.2, col = hex(P.bc || "#d9758a").map(v => v * ex);
-      for (const [i, j, k] of BLUSH) { let c = [(q[i][0] + q[j][0]) / 2, (q[i][1] + q[j][1]) / 2]; const ax = unit([q[k][0] - c[0], q[k][1] - c[1]]), v = cl((hyp(q[k][0] - q[4][0], q[k][1] - q[4][1]) / (.42 * fb) - .35) / .45, 0, 1); c = [c[0] + ax[0] * .035 * fb, c[1] + ax[1] * .035 * fb];
-        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const n = y * w + x, lx = (x - c[0]) * ax[0] + (y - c[1]) * ax[1], ly = -(x - c[0]) * ax[1] + (y - c[1]) * ax[0], al = Math.exp(-(lx * lx / (rx * rx) + ly * ly / (ry * ry))) * gate[n] * f.bl * .44 * sq(v); if (al < 1e-4) continue;
-          const kk = cl(Y[n] / Math.max(1, ref[0]), .6, 1.4); mixTo(n, cl(col[0] * kk, 0, 255), cl(col[1] * kk, 0, 255), cl(col[2] * kk, 0, 255), al); } }
-    }
-    if (f.hl > 0) {   /* highlight hidung */
-      const tip = q[4], a = q[197], b = q[5], st = .026 * fw, sb = .013 * fw, [x0, y0, x1, y1] = box([tip, a, b], 3 * st, w, h), ab = [b[0] - a[0], b[1] - a[1]], abb = Math.max(1e-3, ab[0] * ab[0] + ab[1] * ab[1]);
-      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const n = y * w + x, t = cl(((x - a[0]) * ab[0] + (y - a[1]) * ab[1]) / abb, 0, 1), ds = (x - a[0] - t * ab[0]) ** 2 + (y - a[1] - t * ab[1]) ** 2;
-        const mm = Math.max(Math.exp(-((x - tip[0]) ** 2 + (y - tip[1]) ** 2) / (2 * st * st)), .55 * Math.exp(-ds / (2 * sb * sb))); mixTo(n, 255, 244, 232, mm * gate[n] * f.hl * .32); }
-    }
-    EYES2.forEach(([up, lo, eye, crease, ci, ring], en) => {
-      if (f.es > 0) {   /* eyeshadow */
-        const [x0, y0, x1, y1] = box(pick(q, up.concat(crease, lo)), .06 * fw, w, h), bw = x1 - x0, bh = y1 - y0;
-        if (bw >= 4 && bh >= 4) { const S = idx => shift(pick(q, idx), x0, y0);
-          const m = gauss(draw(bw, bh, [[S(lo.slice(0, 7)), 150, Math.max(1, Math.round(fw * .022))], [S(up.concat(crease)), 190, 0], [S(up), 255, Math.max(1, Math.round(fw * .03))]]), bw, bh, Math.max(1, fw * .012));
-          const op = gauss(fill(bw, bh, S(eye)), bw, bh, Math.max(.6, fw * .004)), col = hex(P.ec || "#7a4352").map(v => v * ex);
-          for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) { const n = (y + y0) * w + x + x0, al = m[y * bw + x] * (1 - op[y * bw + x]) * gate[n] * f.es * .7; if (al < 1e-4) continue; const kk = cl(Y[n] / Math.max(1, ref[0]), .5, 1.3); mixTo(n, cl(col[0] * kk, 0, 255), cl(col[1] * kk, 0, 255), cl(col[2] * kk, 0, 255), al); } }
-      }
-      const lens = f.ey > 0 && P.ic ? TEX[P.ic] : null, c = q[ci]; let r = 0; ring.forEach(i => { r += hyp(q[i][0] - c[0], q[i][1] - c[1]); }); r /= ring.length;
-      if (lens && r >= 1.5 && c[0] > -r && c[0] < w + r && c[1] > -r && c[1] < h + r) {   /* kanta (iris mesti dalam kawasan muka) */
-        const sg = Math.max(.8, fw * .006), [x0, y0, x1, y1] = box([c], 1.4 * r + 3 * sg + 2, w, h), bw = x1 - x0, bh = y1 - y0, m = new Float32Array(bw * bh), U = new Float32Array(bw * bh);
-        const eo = gauss(fill(bw, bh, shift(pick(q, eye), x0, y0)), bw, bh, sg), in5 = [];
-        for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) { const k = y * bw + x, u = hyp(x + x0 - c[0], y + y0 - c[1]) / r; U[k] = u; m[k] = (1 - sq(cl((u - .64) / .36, 0, 1))) * cl((u - .34) / .16, 0, 1) * sq(cl((eo[k] - .5) / .45, 0, 1)); if (m[k] > .5) in5.push(Y[(y + y0) * w + x + x0]); }
-        const iy = in5.length ? Math.max(8, median(in5)) : 60, lv = lens.find(l => l.r <= 3 * r) || lens[lens.length - 1], cc = (lv.n - 1) / 2;
-        for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) { const k = y * bw + x, n = (y + y0) * w + x + x0, ys = Y[n], al = m[k] * (1 - sq(cl(ys / iy - 1.8, 0, 1))) * f.ey * .78; if (al < 1e-4) continue;
-          const tx = cc + (x + x0 - c[0]) / r * lv.r, ty = cc + (y + y0 - c[1]) / r * lv.r, g0 = bilin(lv.a, lv.n, lv.n, 3, tx, ty, 0), g1 = bilin(lv.a, lv.n, lv.n, 3, tx, ty, 1), g2 = bilin(lv.a, lv.n, lv.n, 3, tx, ty, 2);
-          const gl = Math.max(lumaOf(g0, g1, g2), .05), kk = cl(gl, .7, 1.35) / gl * (ys * .9 + .26 * ref[0]) * (1 - .18 * sq(cl((U[k] - .72) / .2, 0, 1))); mixTo(n, cl(g0 * kk, 0, 255), cl(g1 * kk, 0, 255), cl(g2 * kk, 0, 255), al); }
-      }
-      if (f.ls > 0) {   /* bulu mata + garis mata */
-        const [x0, y0, x1, y1] = box(pick(q, up.concat(lo)), .075 * fw + 2, w, h), bw = x1 - x0, bh = y1 - y0;
-        if (bw >= 4 && bh >= 4) { const Z = 2, gw = bw * Z, gh = bh * Z, X = x => (x + .5) / Z + x0, Yg = y => (y + .5) / Z + y0; let m = new Float32Array(gw * gh);
-          let cx = 0, cy = 0; eye.forEach(i => { cx += q[i][0]; cy += q[i][1]; }); cx /= eye.length; cy /= eye.length;
-          for (const [lidI, name, hgt, top, gain] of [[up, "lash_up" + (en + 1), fw * .05 * [1, .94][en], false, 1.6], [lo, "lash_lo" + (en + 1), fw * .032, true, 1.6 * 1.05]]) {
-            const tex = TEX[name], lid = pick(q, lidI); let tot = 0; for (let i = 0; i < lid.length - 1; i++) tot += hyp(lid[i + 1][0] - lid[i][0], lid[i + 1][1] - lid[i][1]); if (!tex || tot < 4) continue;
-            const e = unit([lid[0][0] - lid[1][0], lid[0][1] - lid[1][1]]), [tt, ds, fx, fy, L] = field([[lid[0][0] + e[0] * .06 * tot, lid[0][1] + e[1] * .06 * tot]].concat(lid), gw, gh, X, Yg);
-            const tw = Math.max(8, Math.trunc(L * Z * 1.5)), th = Math.max(4, Math.trunc(hgt * Z * 1.5)), t = area(tex.a, tex.w, tex.h, tw, th);
-            for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) { const k = y * gw + x; if (!((X(x) - fx[k]) * (fx[k] - cx) + (Yg(y) - fy[k]) * (fy[k] - cy) > 0 && ds[k] < hgt && tt[k] > 0 && tt[k] < L)) continue;
-              const mv = ds[k] / hgt * (th - 1), s = bilin(t, tw, th, 1, (1 - tt[k] / L) * (tw - 1), top ? mv : (th - 1) - mv, 0) * (.45 + .55 * (1 - tt[k] / L)) * (1 - .5 * Math.pow(cl(ds[k] / hgt, 0, 1), 1.5)); m[k] = Math.max(m[k], cl(s * gain, 0, 255) / 255); } }
-          m = gauss(m, gw, gh, Math.max(.6, fw * .0011 * Z));
-          const upq = pick(q, up), line = []; for (let i = 0; i < 17; i++) line.push(along(upq, .01 + .84 * i / 16));
-          const wl = .0032 * fw, sl = .005 * fw * 1.4142, prof = (d, wd) => .5 * (erf((d + wd / 2) / sl) - erf((d - wd / 2) / sl));
-          { const [tt, ds, , , L] = field(line, gw, gh, X, Yg); if (L >= 1) for (let k = 0; k < gw * gh; k++) m[k] = Math.max(m[k], interp(tt[k] / L, LINER_FADE) * prof(ds[k], wl) * (150 / 255)); }
-          { const p0 = along(upq, 0), p1 = along(upq, .1), a = unit([p0[0] - p1[0], p0[1] - p1[1]]), b = unit([q[10][0] - q[152][0], q[10][1] - q[152][1]]), dr = unit([a[0] * .55 + b[0] * .45, a[1] * .55 + b[1] * .45]);
-            const [tt, ds, , , L] = field([p0, [p0[0] + dr[0] * .02 * fw, p0[1] + dr[1] * .02 * fw]], gw, gh, X, Yg); for (let k = 0; k < gw * gh; k++) m[k] = Math.max(m[k], LINER_FADE[0][1] * (1 - tt[k] / L * .857) * prof(ds[k], wl * (1 - tt[k] / L * .923)) * (150 / 255)); }
-          const lc = hex(LASH_COL), ks = Math.min(1, f.ls * 1.5);
-          for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) { const a = (m[(2 * y) * gw + 2 * x] + m[(2 * y) * gw + 2 * x + 1] + m[(2 * y + 1) * gw + 2 * x] + m[(2 * y + 1) * gw + 2 * x + 1]) / 4 * ks; if (a < 1e-4) continue;
-            const n = (y + y0) * w + x + x0, mu = (out[n * 3] + out[n * 3 + 1] + out[n * 3 + 2]) / 3 / 255 * .5 + .5; for (let c = 0; c < 3; c++) out[n * 3 + c] = out[n * 3 + c] * (1 - a) + lc[c] * a * mu; } }
-      }
-    });
-    if (f.br > 0) {   /* kening */
-      const col = hex(BROW_COL).map(v => v * ex);
-      for (const idx of [BROW_R, BROW_L]) { const [x0, y0, x1, y1] = box(pick(q, idx), .08 * fw, w, h), bw = x1 - x0, bh = y1 - y0; if (bw < 4 || bh < 4) continue;
-        const p = shift(pick(q, idx), x0, y0); let cx = 0, cy = 0; p.forEach(v => { cx += v[0]; cy += v[1]; }); cx /= p.length; cy /= p.length; let sxx = 0, sxy = 0, syy = 0; p.forEach(v => { const dx = v[0] - cx, dy = v[1] - cy; sxx += dx * dx; sxy += dx * dy; syy += dy * dy; });
-        const th = .5 * Math.atan2(2 * sxy, sxx - syy), ax = [Math.cos(th), Math.sin(th)], pr = [-Math.sin(th), Math.cos(th)];
-        const p2 = p.map(v => { const dx = v[0] - cx, dy = v[1] - cy, al = (dx * ax[0] + dy * ax[1]) * 1.05, ac = (dx * pr[0] + dy * pr[1]) * 1.4; return [cx + al * ax[0] + ac * pr[0], cy + al * ax[1] + ac * pr[1]]; });
-        const m = gauss(fill(bw, bh, p2), bw, bh, .35 + .0044 * fw), ai = [(q[idx[4]][0] + q[idx[5]][0]) / 2 - x0, (q[idx[4]][1] + q[idx[5]][1]) / 2 - y0], ao = [(q[idx[0]][0] + q[idx[9]][0]) / 2 - x0, (q[idx[0]][1] + q[idx[9]][1]) / 2 - y0], v = [ao[0] - ai[0], ao[1] - ai[1]], vv = Math.max(1e-3, v[0] * v[0] + v[1] * v[1]);
-        for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) { const n = (y + y0) * w + x + x0, t = cl(((x - ai[0]) * v[0] + (y - ai[1]) * v[1]) / vv / .4, 0, 1), hair = cl((ref[0] * .92 - Y[n]) / (ref[0] * .4 + 1e-3), 0, 1), al = m[y * bw + x] * (.5 + .5 * sq(t)) * f.br * (.26 + .55 * hair); if (al < 1e-4) continue;
-          for (let c = 0; c < 3; c++) out[n * 3 + c] -= Math.max(out[n * 3 + c] - col[c], 0) * al; } }
-    }
-    const lp = f.lp * lipA;
-    if (lp > 0 && P.lc) {   /* gincu */
-      const dp = Math.min(1, (+P.ld || 0) / 100), lq = pick(q, LIPS_O), [x0, y0, x1, y1] = box(lq, Math.trunc(fw * .04) + 2, w, h), bw = x1 - x0, bh = y1 - y0;
-      if (bw >= 4 && bh >= 4) { const S = pts => shift(pts, x0, y0), edge = .5 + .3 * dp;
-        const m = gauss(fill(bw, bh, S(scale(lq, .98 - .02 * dp))), bw, bh, Math.max(1, fw * .02)), core2 = gauss(fill(bw, bh, S(scale(lq, .72))), bw, bh, Math.max(1, fw * .04)), hole = gauss(fill(bw, bh, S(pick(q, LIPS_IN))), bw, bh, Math.max(.6, fw * .006));
-        const crs = new Float32Array(bw * bh); for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) crs[y * bw + x] = Cr[(y + y0) * w + x + x0];
-        let g = gauss(crs, bw, bh, Math.max(1, fw * .009)); for (let k = 0; k < g.length; k++) g[k] = sq(cl((g[k] - (ref[1] - 9)) / 12, 0, 1)); g = gauss(g, bw, bh, Math.max(.8, fw * .005));
-        const r = Math.max(1, Math.trunc(fw * .008)), ys = [];
-        for (const [a, b] of LIP_S) { const cx = Math.trunc((q[a][0] + q[b][0]) / 2), cy = Math.trunc((q[a][1] + q[b][1]) / 2); for (let y = Math.max(0, cy - r); y < Math.min(h, cy + r + 1); y++) for (let x = Math.max(0, cx - r); x < Math.min(w, cx + r + 1); x++) ys.push(Y[y * w + x]); }
-        const lipY = ys.length ? Math.max(20, median(ys)) : 128, tc = hex(P.lc).map(v => cl(v * ex, 0, 255)), ty = lumaOf(tc[0], tc[1], tc[2]), tcr = (tc[0] - ty) * .713 + 128, tcb = (tc[2] - ty) * .564 + 128;
-        for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) { const k = y * bw + x, n = (y + y0) * w + x + x0, rr = Y[n] / lipY, a2 = m[k] * (edge + (1 - edge) * core2[k]) * (1 - hole[k]) * g[k] * lp * (.7 + .23 * dp) * (1 - .6 * sq(cl((rr - 1.2) / .5, 0, 1))); if (a2 < 1e-4) continue;
-          const oy = lumaOf(out[n * 3], out[n * 3 + 1], out[n * 3 + 2]), ocr = (out[n * 3] - oy) * .713 + 128, ocb = (out[n * 3 + 2] - oy) * .564 + 128, sc = cl(oy / Math.max(20, ty), .6, 1.05);
-          addYcc(n, oy * cl(ty / lipY - 1, -.6 - .2 * dp, .32) * .9 * a2, (128 + (tcr - 128) * sc - ocr) * a2, (128 + (tcb - 128) * sc - ocb) * a2); } }
-    }
-    return out;
-  }
-  function paintFace(rgba, W, H, pts, P) {   /* rgba: frame penuh; pts: 478 titik [x, y] piksel. Pulang { x0, y0, w, h, data (RGBA), fw, ref } atau null */
-    const ov = pick(pts, OVAL); let a = 1e9, b = -1e9; ov.forEach(p => { a = Math.min(a, p[0]); b = Math.max(b, p[0]); }); const fw = Math.max(8, b - a), [x0, y0, x1, y1] = box(ov, .16 * fw, W, H), w = x1 - x0, h = y1 - y0;
-    if (w < 16 || h < 16) return null;
-    const q = pts.map(p => [p[0] - x0, p[1] - y0]), src = new Float32Array(w * h * 3);
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const s = ((y + y0) * W + x + x0) * 4, d = (y * w + x) * 3; src[d] = rgba[s]; src[d + 1] = rgba[s + 1]; src[d + 2] = rgba[s + 2]; }
-    const ref = cheekRef(src, w, h, q, fw); if (!ref) return null;
-    const lipA = (+P.lp || 0) > 0 && lipSeen(src, w, h, q, fw, ref) ? 1 : 0, out = core(src, w, h, q, fw, P, ref, lipA), data = new Uint8ClampedArray(w * h * 4);
-    for (let i = 0; i < w * h; i++) { data[i * 4] = Math.floor(cl(out[i * 3] + .5, 0, 255)); data[i * 4 + 1] = Math.floor(cl(out[i * 3 + 1] + .5, 0, 255)); data[i * 4 + 2] = Math.floor(cl(out[i * 3 + 2] + .5, 0, 255)); data[i * 4 + 3] = 255; }
-    return { x0, y0, w, h, data, fw, ref, lipA };
-  }
-  function thumb(rgba, W, H, pts, P, kind, cv) {   /* cip: potongan bibir / mata kanan dengan pilihan itu, dilukis ke kanvas cv */
-    const r = paintFace(rgba, W, H, pts, P); if (!r) return false;
-    const idx = kind === "lip" ? LIPS_O : EYE_R, k = kind === "lip" ? 1.5 : 1.9; let a = 1e9, b = -1e9, sx = 0, sy = 0; idx.forEach(i => { a = Math.min(a, pts[i][0]); b = Math.max(b, pts[i][0]); sx += pts[i][0]; sy += pts[i][1]; });
-    const ww = (b - a) * k, hh = ww * cv.height / cv.width, t = document.createElement("canvas"); t.width = r.w; t.height = r.h; t.getContext("2d").putImageData(new ImageData(r.data, r.w, r.h), 0, 0);
-    const g = cv.getContext("2d"); g.fillStyle = "#000"; g.fillRect(0, 0, cv.width, cv.height); g.imageSmoothingQuality = "high"; g.drawImage(t, sx / idx.length - ww / 2 - r.x0, sy / idx.length - hh / 2 - r.y0, ww, hh, 0, 0, cv.width, cv.height); return true;
-  }
-  return { load, lookParams, paintFace, thumb, core, cheekRef, TEX };
-})();
-/* MKE-END */
-/* (v6, tak dipakai sejak p82) */ const MK_LOOKS = { soft: { n: "Soft", lip: "#cf6f72", blush: "#ec8f96", shadow: "#b9767c", v: { sm: 55, lp: 50, bl: 60, br: 30, ls: 30, ey: 50, es: 30, hl: 35 } }, merah: { n: "Merah", lip: "#c2303c", blush: "#ea858f", shadow: "#a9646c", v: { sm: 65, lp: 85, bl: 80, br: 45, ls: 40, ey: 65, es: 45, hl: 50 } }, glam: { n: "Glam", lip: "#a81f33", blush: "#e67a8a", shadow: "#96525f", v: { sm: 75, lp: 95, bl: 95, br: 60, ls: 55, ey: 80, es: 60, hl: 65 } } };
-/* Kesan yang dah Mira luluskan dan dideploy. Kesan lain (sedang dibina) hanya hidup bila window.MK_TEST = 1 (uji di localhost), supaya deploy sesi lain
-   tak menghantar kesan yang belum lulus. MESTI sama dengan LIVE dalam makeup.py. */
-const MK_LIVE = ["sm", "lp", "bl", "br", "ls", "ey", "es", "hl"];
-const MK_LIP2 = true;   /* gincu gaya natural (tepi lembut, lekuk dan kilat bibir kekal): sama dengan LIP2 dalam makeup.py */
-const MK_BROW = "#3a2a22", MK_IRIS = "#8fb596", MK_EYES = [[468, [469, 470, 471, 472]], [473, [474, 475, 476, 477]]];
-const MK_BLUSH = [[117, 50, 127], [346, 280, 356]], MK_BLUSH_R = [.2, .085], MK_BLUSH_OUT = .035;   /* blush bawah mata, ditarik ke pelipis: sama dengan BLUSH* dalam makeup.py */
-const MK_EYE_LO = [[33, 7, 163, 144, 145, 153, 154, 155, 133], [263, 249, 390, 373, 374, 380, 381, 382, 362]];   /* kelopak bawah, hujung luar ke dalam */
-/* Helai bulu mata ikut gambar rujukan Mira: [kedudukan (0 = hujung luar), panjang, condong ke luar, kekuatan]. MESTI sama dengan LASH_UP / LASH_LO dalam makeup.py */
-const MK_LASH_UP = [[0, 1.15, .9, 1], [.015, .8, .7, .8], [.03, 1.3, .8, 1], [.05, .95, .55, .85], [.07, 1.25, .65, 1], [.09, .85, .4, .8], [.11, 1.15, .5, .95], [.135, .75, .3, .8], [.16, 1.05, .4, .9], [.19, .7, .15, .8],
-  [.22, .92, .25, .9], [.25, .6, .05, .75], [.29, .78, .1, .85], [.33, .5, -.05, .7], [.37, .66, 0, .8], [.42, .62, -.15, .8], [.47, .42, .1, .7], [.52, .58, -.05, .75], [.57, .38, -.2, .65], [.62, .5, .05, .7],
-  [.67, .34, -.1, .6], [.72, .44, -.25, .65], [.78, .3, -.05, .55], [.84, .34, -.2, .5]];   /* hujung luar: lebih panjang dan lebih lebat */
-const MK_LINER = [.02, .5, 11], MK_LINER_FADE = [[0, .6], [.12, 1], [.55, .75], [1, 0]], MK_LINER_V = 215, MK_LINER_W = .0055, MK_LINER_BLUR = .0028;   /* garis lembut di pangkal bulu mata atas, hujung luar hingga tengah: sama dengan LINER* dalam makeup.py */
-const MK_LASH_LO = [[.08, .34, .5, .7], [.16, .28, .3, .6], [.25, .32, .35, .7], [.34, .24, .2, .55], [.43, .28, .1, .6], [.52, .2, .15, .5], [.62, .22, 0, .5], [.72, .16, -.1, .4]];
-const MK_EYE_SH = [[189, 221, 222, 223, 224, 225, 113], [413, 441, 442, 443, 444, 445, 342]], MK_NOSE = [4, 197, 5], MK_LASH_LEN = .042, MK_LIP_GROW = .96, MK_LIP_SOFT = .012;   /* lipatan kelopak (eyeshadow), highlight hidung, helai bulu mata, tepi gincu */
-const MK_EYE_UP = [[33, 246, 161, 160, 159, 158, 157, 173, 133], [263, 466, 388, 387, 386, 385, 384, 398, 362]];   /* kelopak atas, hujung luar ke dalam */
-const MK_JAW = [58, 172, 136, 150, 149, 288, 397, 365, 379, 378], MK_JAW_W = [.3, .75, 1, .75, .35, .3, .75, 1, .75, .35], MK_JAW_AMP = .09, MK_JAW_RAD = .22;   /* sama dengan JAW* dalam makeup.py */
-const MK_OVAL = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377, 152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127, 162, 21, 54, 103, 67, 109];
-const MK_HOLES = [[[263, 249, 390, 373, 374, 380, 381, 382, 362, 398, 384, 385, 386, 387, 388, 466], 1.5], [[33, 7, 163, 144, 145, 153, 154, 155, 133, 173, 157, 158, 159, 160, 161, 246], 1.5],
-  [[300, 293, 334, 296, 336, 285, 295, 282, 283, 276], 1.25], [[70, 63, 105, 66, 107, 55, 65, 52, 53, 46], 1.25], [[61, 146, 91, 181, 84, 17, 314, 405, 321, 375, 291, 409, 270, 269, 267, 0, 37, 39, 40, 185], 1.12]];
-const MK_CHEEKS = [50, 280, 205, 425, 118, 347, 101, 330];
-const MK_LIPS = [61, 146, 91, 181, 84, 17, 314, 405, 321, 375, 291, 409, 270, 269, 267, 0, 37, 39, 40, 185], MK_LIPS_IN = [78, 95, 88, 178, 87, 14, 317, 402, 318, 324, 308, 415, 310, 311, 312, 13, 82, 81, 80, 191];
-const MK_LIP_S = [[0, 13], [17, 14], [37, 82], [267, 312], [84, 87], [314, 317]];   /* tengah bibir: contoh kecerahan bibir */
+/* p110 (11 Dis 2026): enjin makeup pratonton (Fasa 4 / v15) dibuang. Makeup dimatikan sejak p99 (Mira, 9 Dis). */
 /* p85 (4 Dis 2026): GAMBAR HD PEGUN. Satu gambar 1080x1920 dari footage asal (Mac mini, job ed_still) untuk frame yang sedang dijeda, hanya dalam panel Adjust.
    HD.img = gambar yang sedang dipakai; hdSrc(v) pulangkan gambar tu HANYA bila video dijeda pada frame yang sama dan panel Adjust terbuka. Selain itu editor guna klip pratonton biasa. */
 const HD = { st: "", pct: 0, real: 0, seen: false, t0: 0, tk: 0, n: 0, img: null, url: "", at: -1, src: "", key: "" };
@@ -5616,7 +5334,7 @@ function hdPaint() {
   const b = $("stHd"), p = $("stHdP"); if (!b || !p) return; const w = HD.st === "wait", pc = Math.round(HD.pct);
   b.setAttribute("aria-pressed", !!HD.img); b.classList.toggle("busy", w); b.firstElementChild.textContent = w ? pc + "%" : "HD";
   b.setAttribute("aria-label", HD.img ? "Gambar HD hidup. Tekan untuk balik ke pratonton biasa" : w ? "Gambar HD sedang disediakan " + pc + "%" : "Gambar HD untuk frame ni");
-  p.hidden = !w; if (!w && MK.busy) mkBusy(MK.busy[0], MK.busy[1], true);   /* p87: loader HD tamat, loader makeup yang masih jalan nampak semula */
+  p.hidden = !w;
   if (w) { const t = (!HD.seen && Date.now() - HD.t0 > 40000 ? "Tunggu Mac mini " : "Gambar HD ") + pc + "%"; if (p.firstElementChild.textContent !== t) p.firstElementChild.textContent = t; p.querySelector("u").style.width = Math.max(4, pc) + "%"; }
 }
 function hdTick() {   /* peratus sentiasa bergerak: yang lebih besar antara peratus sebenar Mac mini dan anggaran ikut masa (biasa ~20 s; sebelum Mac mini jawab paling tinggi 70%) */
@@ -5627,7 +5345,7 @@ function hdOff() {   /* balik ke klip pratonton biasa; juga batalkan permintaan 
   HD.n++; clearInterval(HD.tk); HD.tk = 0; const had = !!HD.img; if (HD.url) { try { URL.revokeObjectURL(HD.url); } catch (e) {} }
   HD.img = null; HD.url = ""; HD.st = ""; HD.pct = 0; hdPaint();
   if (GL && GL.txHd) { try { const gl = GL.gl; gl.activeTexture(gl.TEXTURE0); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, 1, 1, 0, gl.RGB, gl.UNSIGNED_BYTE, new Uint8Array(3)); } catch (e) {} GL.txHd = null; }   /* lepaskan tekstur 1080x1920 walaupun WebGL terus dimatikan */
-  if (had) { [MK.cv, MK.zc].forEach(c => { if (c && c.width > 720) { c.width = 1; c.height = 1; } }); lastGrade = ""; glDirty = 6; setTimeout(() => { setVideoMute(); mkQueue(); }, 0); }
+  if (had) { lastGrade = ""; glDirty = 6; setTimeout(() => setVideoMute(), 0); }
 }
 async function hdGo() {
   const api = window.ED_STILL, v = $("mv"), c = S.clips[curIdx];
@@ -5662,7 +5380,7 @@ async function hdGo() {
       const v2 = $("mv");   /* masa seret, dua elemen video bertukar peranan: semak yang sedang nampak */
       if (playing || v2.seeking || v2.currentSrc !== src || Math.abs(v2.currentTime - at) >= .03 || tab !== "Warna") { URL.revokeObjectURL(url); return hdOff(); }   /* dia dah beralih: gambar tak dipakai */
       clearInterval(HD.tk); HD.tk = 0; HD.img = im; HD.url = url; HD.st = "on"; HD.pct = 100; hdPaint();
-      lastGrade = ""; glDirty = 6; setVideoMute(); mkQueue(); toast("Gambar HD sedia");
+      lastGrade = ""; glDirty = 6; setVideoMute(); toast("Gambar HD sedia");
     } catch (e) { if (url) { try { URL.revokeObjectURL(url); } catch (x) {} } fail("Gambar HD tak dapat dimuat turun. Cuba lagi"); }
     return;
   }
@@ -5673,114 +5391,14 @@ async function hdGo() {
 }, true));
 { const b = $("stHd"); if (b) { ["pointerdown", "pointerup"].forEach(ev => b.addEventListener(ev, e => e.stopPropagation()));
   b.addEventListener("click", e => { e.preventDefault(); e.stopPropagation(); hdGo(); }); } }
-const MK = { zoom: true, tabOn: false, roi2: null, zm: false, lib: null, n: 0, tm: 0, pts: null, at: -1, src: "", up: false, hide: false, roi: [0, 0, 1, 1], ref: [.6, .55, .45], fw: .3, lipY: .4 };
-let grSeg = "preset";
-const mkOf = c => null;   /* p99: makeup dibuang (Mira 9 Dis 2026); c.mk lama diabaikan */
-const mkParams = m => MKE.lookParams(m);
-const mkSplit = l => { const a = (MKP_OLD[l] || l || "").split("+"); return [a[0] || "none", a[1] || "none"]; };
-function mkLoad() {
-  if (MK.lib) return MK.lib;
-  if (!window.MK_BASE) return Promise.reject(new Error("tiada enjin"));
-  MK.lib = (async () => {
-    const m = await import(MK_BASE + "vision_bundle.mjs"), fs = await m.FilesetResolver.forVisionTasks(MK_BASE + "wasm");
-    const lm = await m.FaceLandmarker.createFromOptions(fs, { baseOptions: { modelAssetPath: MK_BASE + "face_landmarker.task", delegate: "CPU" }, runningMode: "IMAGE", numFaces: 1, minFaceDetectionConfidence: .4, minFacePresenceConfidence: .4 }); try { await MKE.load(MK_BASE); } catch (e) { try { lm.close(); } catch (x) {} throw e; } return lm;
-  })();
-  MK.lib.catch(() => { MK.lib = null; });
-  return MK.lib;
-}
-function mkQueue() { clearTimeout(MK.tm); if (playing || !window.MK_BASE || !(mkOf(S.clips[curIdx]) || (tab === "Warna" && grSeg === "mk" && S.clips[curIdx]))) return; MK.tm = setTimeout(mkScan, 140); }
-/* p81: cari muka pada frame pegun. Seluruh frame dulu; kalau gagal, petak 60% yang dizum 2x (muka kecil / separuh terlindung), petak paling dekat muka terakhir dulu.
-   Berhenti kalau imbasan baru bermula, video main atau sedang seek. Titik dipulangkan dalam koordinat frame penuh (0-1). */
-async function mkFind(lm, cv, W, H, n) {
-  const one = c => { try { const r = lm.detect(c); return (r.faceLandmarks && r.faceLandmarks[0]) || null; } catch (e) { return null; } };
-  const keep = P => { MK.last = [P[4].x, P[4].y]; return P; };
-  let P = one(cv); if (P) return keep(P);
-  const cw = Math.round(W * .6), ch = Math.round(H * .6), L = MK.last || [.5, .4], T = [];
-  for (const y of [0, (H - ch) >> 1, H - ch]) for (const x of [0, (W - cw) >> 1, W - cw]) T.push([x, y, Math.hypot(x + cw / 2 - L[0] * W, y + ch / 2 - L[1] * H)]);
-  T.sort((a, b) => a[2] - b[2]);
-  const z = MK.zc || (MK.zc = document.createElement("canvas")); z.width = cw * 2; z.height = ch * 2; const zx = z.getContext("2d"); if (!zx) return null; zx.imageSmoothingQuality = "high";
-  for (const [x, y] of T) {
-    await new Promise(r => setTimeout(r, 0)); if (n !== MK.n || playing || $("mv").seeking) return null;
-    zx.drawImage(cv, x, y, cw, ch, 0, 0, cw * 2, ch * 2); P = one(z);
-    if (P) return keep(P.map(q => ({ x: (x + q.x * cw) / W, y: (y + q.y * ch) / H, z: q.z })));
-  }
-  return null;
-}
-async function mkScan() { const n0 = MK.n + 1; try { return await mkScan0(); } finally { if (MK.n === n0 && MK.chipsOn !== n0) mkBusy(null); } }   /* p87: pil loader hilang walau macam mana imbasan tamat */
-async function mkScan0() {
-  const v = $("mv"), n = ++MK.n; if (playing || v.readyState < 2 || v.seeking || !v.videoWidth) return;
-  const bz = tab === "Warna"; if (bz) mkBusy(MK.ready ? "Makeup" : "Memuat makeup", 10, !MK.ready || !!hdSrc(v));
-  let lm; try { if (!MK.ready && !MK.told) { MK.told = 1; toast("Memuat makeup…"); } lm = await mkLoad(); MK.ready = 1; } catch (e) { if (!MK.bad) { MK.bad = 1; toast("Makeup tak dapat dimuat"); } return; }
-  if (n !== MK.n || playing || v.seeking) return;
-  if (bz) mkBusy("Makeup", 30, !!hdSrc(v));
-  const hs = hdSrc(v), sw = hs ? hs.naturalWidth : v.videoWidth, sh = hs ? hs.naturalHeight : v.videoHeight;   /* p85 */
-  const W = Math.min(hs ? 1080 : 720, sw), H = Math.round(W * sh / sw), cv = MK.cv || (MK.cv = document.createElement("canvas")); cv.width = W; cv.height = H;
-  const cx = cv.getContext("2d", { willReadFrequently: true }), at = v.currentTime, src = v.currentSrc; cx.drawImage(hs || v, 0, 0, W, H);
-  const P = await mkFind(lm, cv, W, H, n); if (n !== MK.n || playing || v.seeking || v.currentTime !== at || hdSrc(v) !== hs) return;
-  if (!P) { MK.pts = null; MK.roi2 = null; MK.out = null; glDirty = 6; if (tab === "Warna" && grSeg === "mk") toast("Tiada muka pada frame ni"); return; }
-  if (bz && mkOf(S.clips[curIdx])) { mkBusy("Makeup", 60, !!hs);   /* kiraan di bawah menyekat skrin: beri satu frame supaya pil sempat dilukis */
-    if (hs) { await new Promise(r => { requestAnimationFrame(() => setTimeout(r, 0)); setTimeout(r, 80); }); if (n !== MK.n || playing || v.seeking || v.currentTime !== at || hdSrc(v) !== hs) return; } }
-  const mm = mkOf(S.clips[curIdx]), pts = P.map(q => [q.x * W, q.y * H]); glSnap(cx, W, H);   /* frame selepas warna (tanpa makeup), supaya susunan sama dengan render: warna dulu, kemudian makeup */
-  let fr = null, res = null; try { fr = cx.getImageData(0, 0, W, H); if (mm) res = MKE.paintFace(fr.data, W, H, pts, mkParams(mm)); } catch (e) { res = null; }
-  if (!fr) return;
-  if (bz) mkBusy("Makeup", 85, !!hs);
-  { let a = 1, b = 1, c = 0, d = 0; for (const q of P) { a = Math.min(a, q.x); b = Math.min(b, q.y); c = Math.max(c, q.x); d = Math.max(d, q.y); } MK.roi2 = [a, b, c - a, d - b]; MK.pts = P; MK.at = at; MK.src = src; }   /* p83: kotak muka untuk zum dan kotak penjuru */
-  if (!res) { MK.out = null; glDirty = 6; }   /* klip belum bersolek (atau muka terlalu kecil): tiada tindihan, tapi cip tetap dilukis */
-  else { const px = new Uint8Array(res.w * res.h * 4);   /* beza (hasil - asal) / 2 + 128, dibundar sama rata ke dua arah: shader tambah pada gambar hidup, jadi tiada sempadan kotak */
-    for (let y = 0; y < res.h; y++) for (let x = 0; x < res.w; x++) { const a = (y * res.w + x) * 4, b = ((y + res.y0) * W + x + res.x0) * 4; for (let c = 0; c < 3; c++) { const hd = (res.data[a + c] - fr.data[b + c]) / 2; px[a + c] = Math.max(0, Math.min(255, 128 + (hd < 0 ? -Math.round(-hd) : Math.round(hd)))); } px[a + 3] = 255; }
-    MK.out = { w: res.w, h: res.h, px }; MK.roi = [res.x0 / W, res.y0 / H, res.w / W, res.h / H]; MK.pts = P; MK.at = at; MK.src = src; MK.up = true; glDirty = 6; }
-  mkChips(fr, W, H, pts, n);
-}
-function glSnap(cx, W, H) {   /* lukis frame semasa selepas warna, TANPA makeup, ke kanvas 2D (bahagian yang nampak). false = WebGL tak hidup: frame video asal dipakai */
-  if (!glOn || !GL) return false;
-  try { MK.snap = true; MK.snapW = hdSrc($("mv")) ? W : 0; glDirty = Math.max(glDirty, 1); glDraw(true); MK.snap = false; const cr = GL.crLast || [0, 0, 1, 1]; cx.drawImage(GL.cv, cr[0] * W, cr[1] * H, cr[2] * W, cr[3] * H); glDirty = 6; glDraw(true); return true; } catch (e) { MK.snap = false; return false; }
-}
-function mkChips(fr, W, H, pts, n) {   /* cip gincu / mata tunjuk bibir dan mata sendiri pada frame ni; dilukis satu-satu supaya skrin tak tersekat */
-  if (!(tab === "Warna" && grSeg === "mk")) return;
-  MK.chipsOn = n;
-  const jobs = [["lip", "none", {}]].concat(Object.keys(MKP_LIPS).map(id => ["lip", id, { lp: MKP_LIPS[id][2], lc: MKP_LIPS[id][1], ld: MKP_LIPS[id][3] }]), [["eye", "none", {}]], Object.keys(MKP_EYES).map(id => ["eye", id, { ey: MKP_EYES[id][2], ic: MKP_EYES[id][1] }]));
-  const cv = MK.tc || (MK.tc = document.createElement("canvas")); cv.width = 192; cv.height = 120; MK.th = MK.th || {}; let i = 0, seen = true;
-  try { const r0 = MKE.paintFace(fr.data, W, H, pts, { lp: 1, lc: "#931a22" }); seen = !!(r0 && r0.lipA); } catch (e) {}   /* p83: bibir terlindung (mikrofon, tangan) = cip tunjuk warna gincu */
-  const step = () => { if (i >= jobs.length || n !== MK.n || playing || !(tab === "Warna" && grSeg === "mk")) { if (MK.chipsOn === n) { MK.chipsOn = 0; if (n === MK.n) mkBusy(null); } return; } const [kind, id, Pm] = jobs[i++]; if (MK.busy) mkBusy("Makeup", 85 + Math.round(15 * i / jobs.length));
-    if (kind === "lip" && !seen) { delete MK.th[kind + ":" + id]; const el = document.querySelector('[data-mkth="' + kind + ":" + id + '"]'); if (el) el.style.backgroundImage = ""; setTimeout(step, 0); return; }
-    try { if (MKE.thumb(fr.data, W, H, pts, Pm, kind, cv)) { const u = cv.toDataURL("image/jpeg", .82); MK.th[kind + ":" + id] = u; const el = document.querySelector('[data-mkth="' + kind + ":" + id + '"]'); if (el) el.style.backgroundImage = "url(" + u + ")"; } } catch (e) {}
-    setTimeout(step, 0); };
-  step();
-}
 /* p87: dalam panel Adjust, klip dipilih ikut frame yang ditonton (dulu tekan preset melompat ke permulaan klip dipilih) */
+let grSeg = "preset";   /* bahagian Adjust: preset | slider */
 let adjFor = -1;   /* klip yang panel Adjust sedang tunjuk; lain dari sel = panel lapuk (contoh: klip lain ditekan di timeline), lukis semula */
 function adjSync() { if (tab !== "Warna" || playing || dr || scrubOn || !S.clips[curIdx]) return false; if (sel === curIdx) { if (adjFor !== sel) drawPanel(); return false; } sel = curIdx; drawTimeline(); drawPanel(); return true; }
-/* p87: pil "Makeup NN%" atas video masa makeup dikira. now = tunjuk terus (gambar HD: memang lambat); kalau tak, hanya selepas 0.35 s supaya tak berkelip */
-function mkBusy(txt, pc, now) {
-  const p = $("stHdP"); if (!p) return;
-  if (txt == null) { clearTimeout(MK.bt); MK.bt = 0; MK.busy = null; if (HD.st !== "wait") p.hidden = true; return; }
-  MK.busy = [txt, pc]; const show = () => { MK.bt = 0; if (!MK.busy || HD.st === "wait" || tab !== "Warna") return; const t = MK.busy[0] + " " + MK.busy[1] + "%"; if (p.firstElementChild.textContent !== t) p.firstElementChild.textContent = t; p.querySelector("u").style.width = Math.max(4, MK.busy[1]) + "%"; p.hidden = false; };
-  if (now || !p.hidden) { clearTimeout(MK.bt); show(); } else if (!MK.bt) MK.bt = setTimeout(show, 350);
-}
-["seeked", "loadeddata", "pause"].forEach(ev => document.addEventListener(ev, e => { if (e.target && e.target.id === "mv") { adjSync(); mkQueue(); } }, true));
+["seeked", "loadeddata", "pause"].forEach(ev => document.addEventListener(ev, e => { if (e.target && e.target.id === "mv") { adjSync(); } }, true));
 /* pertahanan terakhir: sebelum apa-apa sentuhan dalam panel Adjust diproses, klip dipilih = klip yang ditonton (tanpa lukis semula, supaya butang yang ditekan tak hilang) */
 ["pointerdown", "click", "input"].forEach(ev => document.addEventListener(ev, e => { if (tab === "Warna" && !playing && !dr && !scrubOn && sel !== curIdx && S.clips[curIdx] && e.target && e.target.closest && e.target.closest("#panel")) { sel = curIdx; setTimeout(drawTimeline, 0); } }, true));
 function gsegHTML() { return `<div class="gseg" role="group" aria-label="Bahagian Adjust">${[["preset", "Preset", "preset"], ["slider", "Slider warna", "adjust"]].map(([id, n, ic]) => `<button data-gseg="${id}" aria-pressed="${grSeg === id}" aria-label="${n}" title="${n}"><svg class="ic"><use href="#i-${ic}"/></svg></button>`).join("")}</div>`; }
-function mkPanel(c) {   /* p82: campur dan padan. Asas (kulit, bulu mata, kening) sentiasa ikut; pilih gincu dan warna mata */
-  const m = mkOf(c), k = (m && m.k) || 100, cur = m ? mkSplit(m.l) : ["", ""], th = MK.th || {};
-  const chip = (kind, id, n, sw) => `<div class="pwrap"><button class="preset" data-mk${kind}="${id}" aria-pressed="${cur[kind === "lip" ? 0 : 1] === id}"><i class="mkc" data-mkth="${kind}:${id}" style="background-color:${sw}${th[kind + ":" + id] ? ";background-image:url(" + th[kind + ":" + id] + ")" : ""}"></i>${n}</button></div>`;
-  return `<div class="row"><span class="lab" style="font-size:14px">Gincu</span><div class="presets mkl">${chip("lip", "none", "Tiada", "#a66966")}${Object.entries(MKP_LIPS).map(([id, L]) => chip("lip", id, L[0], L[4])).join("")}</div></div>
-      <div class="row"><span class="lab" style="font-size:14px">Mata</span><div class="presets mkl">${chip("eye", "none", "Asal", "#4a342c")}${Object.entries(MKP_EYES).map(([id, E]) => chip("eye", id, E[0], E[3])).join("")}</div></div>
-      ${m ? `<div class="row"><label class="lab" for="mkK">Kekuatan: <span id="mkKv">${k}%</span></label><input id="mkK" type="range" min="20" max="150" step="5" value="${k}" style="--fill:${((k - 20) / 130 * 100).toFixed(1)}%"></div>
-      <div class="chips"><button class="chip" id="mkAll">Apply to all</button><button class="chip" id="mkOff">Buang makeup</button></div>` : ""}${window.MK_BASE ? "" : `<span class="legend">Pratonton makeup hanya dalam app Studio. Video yang dirender tetap bersolek.</span>`}`;
-}
-document.addEventListener("input", e => {
-  if (e.target.id !== "mkK") return;
-  const c = S.clips[sel], m = mkOf(c); if (!m) return;
-  m.k = +e.target.value; $("mkKv").textContent = m.k + "%"; e.target.style.setProperty("--fill", ((m.k - 20) / 130 * 100).toFixed(1) + "%");
-  if (curIdx !== sel && !playing && !HD.img) seek(startOf(sel) + .05); lastGrade = ""; setVideoMute(); touched();
-});
-{ const b = $("mkCmp"), set = on => { if (MK.hide === on) return; MK.hide = on; b.setAttribute("aria-pressed", on); glDirty = 6; };   /* tekan lama = tengok tanpa makeup */
-  b.addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); try { b.setPointerCapture(e.pointerId); } catch (x) {} set(true); });
-  ["pointerup", "pointercancel", "lostpointercapture"].forEach(ev => b.addEventListener(ev, e => { e.stopPropagation(); set(false); }));
-  ["click", "contextmenu"].forEach(ev => b.addEventListener(ev, e => { e.preventDefault(); e.stopPropagation(); })); }
-{ const z = $("mkZoom"); if (z) { ["pointerdown", "pointerup"].forEach(ev => z.addEventListener(ev, e => e.stopPropagation()));   /* p83: zum ke muka hidup / mati */
-  z.addEventListener("click", e => { e.preventDefault(); e.stopPropagation(); MK.zoom = !MK.zoom; z.setAttribute("aria-pressed", MK.zoom); glDirty = 6; }); } }
 /* Scrub licin (25 Nov 2026): SATU seek pada satu masa. Kalau video masih mencari frame, simpan sasaran TERBARU sahaja dan hantar sebaik "seeked".
    Seek bertindan (cara lama: setiap 70 / 120 ms tanpa tunggu) buat iPhone tersangkut lalu melompat. Semasa scrub, VO tak di-seek; ia disamakan bila scrub tamat. */
 let scrubOn = false, vsWant = null, vsAt = 0;
@@ -6313,10 +5931,8 @@ function soundHTML() {
 }
 function drawPanel() {
   let h = ""; tfSync();   /* p100 */
-  { const mc = $("mkCmp"), zb = $("mkZoom"), on = tab === "Warna" && grSeg === "mk"; if (mc) mc.hidden = !(on && mkOf(S.clips[sel])); if (zb) zb.hidden = !on;
-    if (MK.tabOn !== on) { MK.tabOn = on; lastGrade = ""; glDirty = 6; setTimeout(() => { setVideoMute(); if (on) mkQueue(); }, 0); } }   /* p83 */
   if (tab === "Warna" && !playing && !dr && !scrubOn && sel !== curIdx && S.clips[curIdx]) { sel = curIdx; setTimeout(drawTimeline, 0); }   /* p87: Adjust ikut frame yang ditonton */
-  if (tab === "Warna") adjFor = sel; else if (MK.busy) mkBusy(null);
+  if (tab === "Warna") adjFor = sel;
   { const hb = $("stHd"), on = tab === "Warna" && !!window.ED_STILL; if (hb) hb.hidden = !on; if (on) macWake(); else if (HD.img || HD.st === "wait") hdOff(); }   /* p85 */
   if (tab === "Potong" && jnSel > 0 && S.clips[jnSel]) { h = jnPanel(); }   /* p24 */
   else if (tab === "Potong" && spOpen && S.clips[sel] && !isTalk()) { h = spPanel(); }   /* p25 */
@@ -6328,12 +5944,12 @@ function drawPanel() {
   } else if (tab === "Warna") {
     const c = S.clips[sel], g = gradeOf(c), cur = presetOf(g);
     h = c ? `<div class="row"><span class="lab">Klip dipilih: ${esc(c.name)}</span><span class="legend">Tekan klip lain dalam timeline untuk ubah klip tu.</span></div>
-      ${gsegHTML()}${grSeg === "mk" ? (mkOf(c) ? `<div class="chips"><button class="chip" id="mkAllT">Apply to all</button></div>` : "") : `<div class="chips"><button class="chip" id="grAllT">Apply to all</button></div>`}${grSeg !== "preset" ? "" : `<div class="row"><span class="lab" style="font-size:14px">Preset warna</span><div class="presets">${GRADE_PRESETS.filter(p => p[0] === "none" || ok("preset:" + p[0]) || cur === p[0]).map(([id, n, p]) => `<div class="pwrap"><button class="preset" data-gp="${id}" aria-pressed="${cur === id}"><i style="filter:${cssGrade({ ...gradeOf(null), ...p }) || "none"}"></i>${n}</button>${id === "none" ? "" : lk("preset:" + id)}</div>`).join("")}</div>
+      ${gsegHTML()}<div class="chips"><button class="chip" id="grAllT">Apply to all</button></div>${grSeg !== "preset" ? "" : `<div class="row"><span class="lab" style="font-size:14px">Preset warna</span><div class="presets">${GRADE_PRESETS.filter(p => p[0] === "none" || ok("preset:" + p[0]) || cur === p[0]).map(([id, n, p]) => `<div class="pwrap"><button class="preset" data-gp="${id}" aria-pressed="${cur === id}"><i style="filter:${cssGrade({ ...gradeOf(null), ...p }) || "none"}"></i>${n}</button>${id === "none" ? "" : lk("preset:" + id)}</div>`).join("")}</div>
       <span class="legend">Satu tekan tukar warna klip ni. Halus lagi dengan slider di bawah.</span></div>
       ${cur && cur !== "none" ? `<div class="row"><label class="lab" for="gpK">Kekuatan preset: <span id="gpKv">${presetK(gradeOf(c))[1]}%</span></label><input id="gpK" type="range" min="20" max="150" step="5" value="${presetK(gradeOf(c))[1]}" style="--fill:${((presetK(gradeOf(c))[1] - 20) / 130 * 100).toFixed(1)}%"></div>` : ""}
       <div class="chips"><button class="chip" id="grAll">Apply to all</button><button class="chip" id="grReset">Reset warna klip</button></div>`}${grSeg !== "slider" ? "" : `<div class="row"><span class="lab" style="font-size:14px">Kesan filem (seluruh video)</span><div class="chips">${chip("Vignette", !!S.overlay.vig, 'data-ovl="vig"')}${chip("Light leak", !!S.overlay.leak, 'data-ovl="leak"')}${chip("Film grain", !!S.overlay.grain, 'data-ovl="grain"')}</div></div>
       ${[["Smart", GRADE_SMART], ["Customize", GRADE_CUSTOM]].map(([hd, L]) => `<div class="row"><span class="lab" style="font-size:14px">${hd}</span></div>` + L.map(([k, n, tip]) => `<div class="row"><label class="lab" for="gr_${k}" title="${esc(tip)}">${n}: <span id="grV_${k}">${g[k] > 0 ? "+" : ""}${g[k]}</span></label><input id="gr_${k}" data-gr="${k}" type="range" min="${k === "sh" ? 0 : -100}" max="100" step="1" value="${g[k]}" title="${esc(tip)}"></div>`).join("")).join("")}
-      <span class="legend">Tekan dua kali pada slider untuk balik ke 0. Warna dalam render final sama dengan preview ni. Sharpen dalam preview cuma anggaran.</span>`}${grSeg === "mk" ? mkPanel(c) : ""}` : `<div class="note">Tiada klip dipilih.</div>`;
+      <span class="legend">Tekan dua kali pada slider untuk balik ke 0. Warna dalam render final sama dengan preview ni. Sharpen dalam preview cuma anggaran.</span>`}` : `<div class="note">Tiada klip dipilih.</div>`;
   } else if (tab === "Caption") {
     const modeTip = { frasa: "2–4 perkataan", short: "1–2 perkataan, ringkas dan jelas", single: "Keluar perkataan satu-satu", line: "Sehingga 4 perkataan, dua baris" }[S.capMode];
     h = `<div class="row"><div id="fixSug" class="fixsug">${fixSugHTML()}</div>
@@ -7167,10 +6783,6 @@ document.addEventListener("click", e => {
   if (b.id === "undo") return undoStep(-1);
   if (b.id === "redo") return undoStep(1);
   if (d.gseg) { grSeg = d.gseg === "mk" ? "preset" : d.gseg; drawPanel(); return; }
-  if (d.mklip || d.mkeye || b.id === "mkOff") { const c = S.clips[sel]; if (c) { snapshot(); const cur = mkOf(c), sp = cur ? mkSplit(cur.l) : ["none", "none"];
-      if (b.id === "mkOff") delete c.mk; else c.mk = { l: (d.mklip || sp[0]) + "+" + (d.mkeye || sp[1]), k: cur ? cur.k : 100 };
-      if (curIdx !== sel && !playing && !HD.img) seek(startOf(sel) + .05); lastGrade = ""; setVideoMute(); gradeKick(); touched(); drawPanel(); mkQueue(); } return; }
-  if (b.id === "mkAll" || b.id === "mkAllT") { const c = S.clips[sel], m = mkOf(c); if (m) { snapshot(); S.clips.forEach(x => { x.mk = { ...m }; }); lastGrade = ""; setVideoMute(); touched(); toast("Makeup klip ni dipakai pada semua " + S.clips.length + " klip"); } return; }
   if (d.gp) { const c = S.clips[sel], p = (GRADE_PRESETS.find(x => x[0] === d.gp) || [])[2]; if (c && p) { snapshot(); if (d.gp === "none") delete c.grade; else c.grade = { ...gradeOf(null), ...p }; if (curIdx !== sel && !playing && !HD.img) seek(startOf(sel) + .05); lastGrade = ""; setVideoMute(); gradeKick(); touched(); drawPanel(); } return; }
   if (b.id === "grReset") { const c = S.clips[sel]; if (c) { snapshot(); delete c.grade; lastGrade = ""; setVideoMute(); touched(); drawPanel(); } return; }
   if (b.id === "grAll" || b.id === "grAllT") { const c = S.clips[sel]; if (c) { snapshot(); const g = gradeOf(c); S.clips.forEach(x => { x.grade = { ...g }; }); lastGrade = ""; setVideoMute(); touched(); toast("Warna klip ni dipakai pada semua " + S.clips.length + " klip"); } return; }

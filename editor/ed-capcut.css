@@ -367,11 +367,10 @@ html.pwa .jn.adjl { margin-left: 5px; } html.pwa .jn.adjr { margin-left: -23px; 
 html.pwa .jn { top: 0; margin-top: 1px; width: 18px; height: 18px; margin-left: -9px; border-radius: 6px; } html.pwa .jn .ic { width: 11px; height: 11px; }
 html.pwa.edsnap .edph { background: #ffd24a; box-shadow: 0 0 10px #ffd24a; } html.pwa.edsnap .edph::before { background: #ffd24a; }
 
-/* Fasa 4 (24 Nov 2026): Adjust tiga bahagian (ikon), kad look makeup */
+/* Fasa 4 (24 Nov 2026): Adjust bahagian (ikon); makeup dibuang p99 / p110 */
 html.pwa #panel .gseg { background: var(--glass); border: 1px solid var(--line); margin-bottom: 8px; }
 html.pwa #panel .gseg button { color: var(--fg); opacity: .6; }
 html.pwa #panel .gseg button[aria-pressed="true"] { background: var(--glass2); color: #58c7d6; opacity: 1; }
-html.pwa #panel .preset i.mkth { aspect-ratio: 1 / .78; }
 
 /* ===== 25 Nov 2026 (Mira): kotak pilihan gaya Adjust (3 lajur, tiada tulisan penerangan), bar bahagian ikon, rel tab ikon sahaja, butang safe zone ===== */
 html.pwa #panel [data-ccoff] { display: none !important; }
@@ -616,8 +615,8 @@ html.pwa #vrow .clip.edmv-src { opacity: .35; }
 /* p85 (4 Dis 2026): butang atas video dalam panel Adjust (banding makeup, zum muka, HD) duduk DI SEBELAH rel kiri / kanan, bukan di atasnya.
    Dulu zum muka (p83) menutup separuh butang back dan butang banding menutup tab pertama. */
 html.pwa .stage .mkcmp { left: 100px; }
-html.pwa .stage .mkcmp.mkzb, html.pwa .stage .mkcmp.sthd { left: auto; right: 92px; }
-html.pwa.edbig .stage .mkcmp.mkzb, html.pwa.edbig .stage .mkcmp.sthd { right: 70px; }
+html.pwa .stage .mkcmp.sthd { left: auto; right: 92px; }
+html.pwa.edbig .stage .mkcmp.sthd { right: 70px; }
 /* 5 Dis 2026 (Mira lulus lakaran Cp8CUSP5): render dari DONE; tab Siap disorok dari rel */
 html.pwa #tabs [data-tab="Siap"] { display: none !important; }
 html.pwa .ccdsheet .dh { font: 800 16px var(--display); padding: 2px 4px 2px; }

@@ -1,11 +1,9 @@
-/* ---------- SET GAYA (30 Nov 2026, Mira lulus lakaran https://claude.ai/artifact/GdtqFUJEcUphxQDQauMm7i) ----------
-   Segmen pertama tab Gaya (dulu Rujukan). Satu set = fon + warna tajuk (3 baris), fon caption, kata kunci dan fon effect.
-   - 8 set bina dalam (enjin Editor, GSETS dalam src/editor.js): dipapar sahaja di sini.
-   - Set sendiri = koleksi `gsets`: dari screenshot (job gset_make, mac-mini/gset.py: Claude baca gambar SEKALI, warna dari piksel)
-     atau dari butang "Simpan set" dalam app Editor. status queued | run | semak | aktif | error. Editor hanya guna yang `aktif`.
-   - Skrin Semak: rujukan dan hasil sebelah-menyebelah, 3 calon fon setiap baris, warna dari gambar. Tiada set masuk editor
-     selagi Mira tak tekan Simpan set.
-   - Set lalai ikut folder: settings/main.gsFold {'01': 'krim' | 'u-<id>', ...}. */
+/* ---------- SET GAYA (30 Nov 2026; Fasa 5 B 11 Dis 2026, lakaran https://claude.ai/artifact/TGSvti5eRrgtuq71AWjuMe) ----------
+   Segmen Set tab Gaya. 8 set bina dalam (GSETS enjin Editor, src/editor.js) + set sendiri koleksi `gsets` (status aktif; Editor baca gsFromDoc).
+   SATU skrin Set (gsEdit): Font · Colour · Highlight · Motion, pratonton atas frame video terakhir (Drive thumbnail fail final terbaru).
+   Medan baru doc: one (1 = satu font semua), col {t, k} (k = warna utama), hlk block|line|big|colour, mo {tr cut|fade|slide|zoom, cap word|line|off},
+   pal (warna diambil dari gambar, 0 token). Set bina dalam diubah = SALINAN (base). Set dari screenshot, Tukar font satu-satu, Selaraskan font
+   dan set lalai ikut folder DIBUANG (Fasa 5 D); lalai ikut jenis video = kad gaya (rujukan, settings/main.gcDef). */
 const GS_BUILT=[
  ['halus','Halus + Tebal',[['Poppins',300,0,'#fff',.47],['Poppins',800,0,'#fff',.68],['Poppins',300,0,'#fff',.43]]],
  ['krim','Tangan + Krim',[['Patrick Hand SC',400,0,'#fff',.32],['Fredoka',700,0,'#fff',.75],['Caveat',700,0,'#fff',.31]]],
@@ -16,8 +14,6 @@ const GS_BUILT=[
  ['sign','Sans + Tandatangan',[['Poppins',800,0,'#fff',.7],['Mrs Saint Delafield',400,0,'#fff',1.05],['Libre Caslon Text',400,0,'#fff',.42]]],
  ['lilac','Lilac 3D',[['Poppins',800,0,'#e3b5f2',.68],['Poppins',800,0,'#e3b5f2',.68],['Poppins',800,0,'#fff',.8,'upper']]]];
 const GS_TXT=['perah mop','tak payah','baldi pun'];
-const GS_FOLD=[['01','Hard Sell'],['02','Soft Sell VO'],['03','Vlog & Rumah'],['04','Masak']];
-const GS_ST={queued:'Menunggu Mac mini',run:'Sedang dibaca',semak:'Perlu semak',error:'Gagal'};
 const gsLoaded=new Set();
 function gsFont(f,w,i){if(!f)return;const k=f+'|'+w+'|'+(i?1:0);if(gsLoaded.has(k))return;gsLoaded.add(k);
   const l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family='+encodeURIComponent(f).replace(/%20/g,'+')+':ital,wght@'+(i?1:0)+','+(w||400)+'&display=swap';document.head.appendChild(l)}
@@ -30,87 +26,29 @@ const gsOrd=d=>Array.isArray(d.ord)&&d.ord.length===3&&['a','b','c'].every(k=>d.
 const gsDocLines=d=>gsOrd(d).map(r=>{const L=d[r];if(!L||!L.f)return null;return [L.f,L.w,L.i,L.c,(r==='b'?1:.43)*(+L.size||100)/100,L.u]});
 const gsUser=()=>S.gsets.filter(g=>g.status==='aktif'&&g.b&&g.b.f).sort((a,b)=>(b.updated||0)-(a.updated||0));
 const gsName=id=>{if(!id)return 'Belum pilih';const b=GS_BUILT.find(x=>x[0]===id);if(b)return b[1];const u=S.gsets.find(g=>'u-'+g.id===id);return u?(u.name||'Set saya'):'Belum pilih'};
-function gsCard(prev,name,attr,tag){return `<button type="button" class="gscard" ${attr||'disabled'}>${prev}<b>${esc(name)}</b>${tag||''}</button>`}
-function gsView(){const users=gsUser(),pend=S.gsets.filter(g=>g.status!=='aktif'&&g.status!=='tpl').sort((a,b)=>(b.created||0)-(a.created||0));
-  const imgs=S.inspo.filter(i=>i.asset).sort((a,b)=>(b.created||0)-(a.created||0)),made=new Set(S.gsets.map(g=>g.src).filter(Boolean)),pick=ui.gsPick&&imgs.find(i=>i.id===ui.gsPick),fold=(S.settings&&S.settings.gsFold)||{};
-  const st=gsStarId(),all=gsAll(),me=all.find(x=>x[0]===st),rest=all.filter(x=>x!==me),anyFold=Object.values(fold).some(Boolean);   /* 11 Dis (Mira pening): bintang sahaja kad besar, set lain petak kecil */
+function gsView(){const st=gsStarId(),all=gsAll(),me=all.find(x=>x[0]===st),rest=all.filter(x=>x!==me);   /* 11 Dis (Mira pening): bintang sahaja kad besar, set lain petak kecil */
   return `${me?`<p class="eyebrow" style="margin:0 0 8px">★ My default</p>${gsRoleCard(me[0],me[1],me[2],me[3],me[4])}`:`<div class="card glass gspickst"><b>Pick your ★ default</b><span class="meta">Tap a set below, then ★ Make default. It is used for video titles and photo posts.</span></div>`}
    <p class="eyebrow" style="margin:16px 0 8px">${me?'Other sets':'All sets'} · ${rest.length}</p>
    <div class="gsmini">${rest.map(x=>`<button type="button" class="gsmi" data-act="gsMini" data-id="${esc(x[0])}">${x[2]}<b>${esc(x[1].name||'Set saya')}</b>${x[3]?'<small>mine</small>':''}</button>`).join('')}</div>
-   ${pend.length?`<p class="eyebrow" style="margin:16px 0 8px">Dari screenshot · ${pend.length}</p>${pend.map(g=>{const busy=g.status==='queued'||g.status==='run';
-     return `<div class="card glass gspend">${g.asset?`<img src="${blobUrl(esc(g.asset))}" alt="">`:''}<div><b>${esc(g.name||'Set baru')}</b>
-       <span class="meta">${busy?`<i class="spin"></i>${esc(g.msg||GS_ST[g.status])} · ${+g.pct||0}%`:g.status==='error'?'Gagal: '+esc(g.err||'tak diketahui'):GS_ST[g.status]||''}</span></div>
-       ${g.status==='semak'?`<button class="btn sm solid tab" data-act="gsOpen" data-id="${esc(g.id)}">Semak</button>`:g.status==='error'?`<button class="btn sm" data-act="gsRetry" data-id="${esc(g.id)}">Cuba lagi</button><button class="btn sm icon" data-act="gsDrop" data-id="${esc(g.id)}" aria-label="Buang">${IC.trash}</button>`:''}</div>`}).join('')}`:''}
-   ${anyFold?`<p class="eyebrow" style="margin:16px 0 8px">Set lalai ikut folder</p><div class="gsfold">${GS_FOLD.map(f=>`<button type="button" class="btn sm" data-act="gsFold" data-x="${f[0]}"><b>${f[0]}</b> ${esc(f[1])}: ${esc(gsName(fold[f[0]]))}</button>`).join('')}</div>`:''}
-   <div class="btns" style="margin-top:16px"><button type="button" class="btn sm" data-act="gsNewFont">${IC.plus}New set from fonts</button><button type="button" class="btn sm" data-act="inSeg" data-x="dump">${IC.plus}New set from screenshot</button></div>`}
+   <div class="btns" style="margin-top:16px"><button type="button" class="btn sm" data-act="gsEdit" data-id="new">${IC.plus}New set</button></div>`}
 const gsAll=()=>gsUser().map(g=>['u-'+g.id,g,gsPrev(gsDocLines(g),gsOrd(g).map(r=>g.txt&&g.txt[r])),1,gsDocLines(g)]).concat(GS_BUILT.map(b=>[b[0],gsBuiltDoc(b),gsPrev(b[2]),0,b[2]]));
 A.gsMini=el=>{const x=gsAll().find(y=>y[0]===el.dataset.id);if(x)modal(`<div class="gsmodal">${gsRoleCard(x[0],x[1],x[2],x[3],x[4])}</div><div class="btns" style="justify-content:space-between;margin-top:10px">${x[3]?`<button class="btn bad" data-act="gsDrop" data-id="${esc(x[0].slice(2))}">Delete set</button>`:'<span></span>'}<button class="btn solid tab" data-act="closeModal">Done</button></div>`)};
 /* 4 Dis 2026 (Fasa 2): grid rujukan + Jadikan Set pindah ke segmen Rujukan: tekan gambar > Jadikan Set (tetingkap inOpen, inspiration.js) */
-function gsRefAct(i){if(!i||!i.asset)return '';const g=S.gsets.find(x=>x.src===i.id);
-  return g?`<div class="card glass gsact" style="margin:0 0 12px"><span>✓ Dah jadi set${g.name?': '+esc(g.name):''}</span><button class="btn sm" data-act="gsSeeSet">Lihat di Set</button></div>`
-   :`<div class="card glass gsact" style="margin:0 0 12px"><span>Jadikan Set gaya teks dari gambar ni</span>${tok(TOK.gset,'Claude baca satu gambar sekali')}<button class="btn solid tab" data-act="gsFromRef" data-id="${esc(i.id)}"${ui.gsBusy?' disabled':''}>Jadikan Set</button></div>`}
-A.gsFromRef=el=>{ui.gsPick=el.dataset.id;closeModal();ui.inSeg='set';A.gsMake()};
-A.gsSeeSet=()=>{closeModal();ui.inSeg='set';render(true)};
-A.gsPick=el=>{ui.gsPick=ui.gsPick===el.dataset.id?null:el.dataset.id;render(true)};
-async function gsSend(g,note){await studioCall('job_add',{type:'gset_make',input:{id:g.id,asset:g.asset,note:note||''}})}
-A.gsMake=async()=>{const i=S.inspo.find(x=>x.id===ui.gsPick);if(!i||!i.asset)return;ui.gsBusy=true;render(true);let g=null;
-  try{g=save('gsets',{name:i.title||'Set baru',src:i.id,asset:i.asset,status:'queued',pct:0},true);await gsSend(g);ui.gsPick=null;toast('Dihantar. Mac mini sedang baca gambar')}
-  catch(e){if(g)save('gsets',Object.assign({},g,{status:'error',err:'tak sampai ke Mac mini'}));toast('Tak dapat hantar ke Mac mini. Tekan Cuba lagi dalam Set')}   /* 4 Dis: dulu kekal 'queued' tanpa butang Cuba lagi */finally{ui.gsBusy=false;render(true)}};
-A.gsRetry=async el=>{const g=get('gsets',el.dataset.id);if(!g)return;try{save('gsets',Object.assign({},g,{status:'queued',pct:0,err:''}));await gsSend(g);toast('Dihantar semula ke Mac mini')}catch(e){toast('Tak dapat hantar ke Mac mini')}};
 A.gsDrop=el=>{const id=el.dataset.id;confirmBox('Buang set ni?',()=>{closeModal();del('gsets',id);toast('Set dibuang')})};
-/* ---- skrin Semak (juga untuk ubah set sendiri yang dah aktif) ---- */
-/* font semasa (cth dipilih dari Rak melalui Tukar) ditambah di HUJUNG calon supaya indeks gsCand / gsCap kekal */
-const gsWithCur=(list,cur)=>cur&&cur.f&&!list.some(c=>c.f===cur.f&&(+c.w||400)===(+cur.w||400))?list.concat([cur]):list;
-function gsSemak(d){const tx=d.txt||{},rows=['a','b','c'].filter(r=>d[r]&&d[r].f),sw=[...new Set((d.pal||[]).concat(['#ffffff','#1d1b1a']))].filter(c=>/^#[0-9a-f]{3,8}$/i.test(c)).slice(0,12);
-  const cand=(list,cur,act,r,sample)=>`<div class="gscand">${list.map((c,k)=>{gsFont(c.f,c.w,c.i);return `<button type="button" class="${cur&&c.f===cur.f&&(+c.w||400)===(+cur.w||400)?'on':''}" data-act="${act}"${r?` data-r="${r}"`:''} data-k="${k}"><span style="font-family:'${gsSafe(c.f)}',sans-serif;font-weight:${+c.w||400};font-style:${c.i?'italic':'normal'}">${esc(sample)}</span><small>${esc(c.f)}</small></button>`}).join('')}</div>`;
-  return `<h2>${d.status==='aktif'?'Ubah set':'Semak set'}</h2>
-   <div class="gscmp"><figure>${d.asset?`<img src="${blobUrl(esc(d.asset))}" alt="Gambar rujukan">`:'<div class="gsprev"><div></div></div>'}<figcaption>Rujukan</figcaption></figure><figure>${gsPrev(gsDocLines(d),gsOrd(d).map(r=>tx[r]))}<figcaption>Hasil</figcaption></figure></div>
-   <p class="eyebrow" style="margin:4px 0 6px">Susunan hasil · tekan ↑ ↓ ikut rujukan</p><div class="gsfold" style="margin-bottom:10px">${gsOrd(d).filter(r=>d[r]&&d[r].f).map((r,k,arr)=>`<span class="btn sm" style="gap:6px"><b>${esc(tx[r]||GS_TXT[{a:0,b:1,c:2}[r]])}</b><button type="button" class="btn sm icon" data-act="gsMv" data-r="${r}" data-d="-1" aria-label="Naik"${k?'':' disabled'}>↑</button><button type="button" class="btn sm icon" data-act="gsMv" data-r="${r}" data-d="1" aria-label="Turun"${k<arr.length-1?'':' disabled'}>↓</button></span>`).join('')}</div>
-   ${d.note?`<p class="meta" style="margin:0 0 10px">Tak dapat ditiru: ${esc(d.note)}</p>`:''}
-   <label class="f"><span>Nama set</span><input class="inp" id="gsName" value="${esc(d.name||'')}" maxlength="40"></label>
-   ${rows.map(r=>`<p class="eyebrow" style="margin:12px 0 6px">${{a:'Baris atas',b:'Baris besar',c:'Baris bawah'}[r]}${r!=='b'?` · saiz ${+d[r].size||100}% <button type="button" class="btn sm icon" data-act="gsSize" data-r="${r}" data-d="-10" aria-label="Kecilkan">−</button><button type="button" class="btn sm icon" data-act="gsSize" data-r="${r}" data-d="10" aria-label="Besarkan">+</button>`:''}</p>
-     ${cand(gsWithCur(d.cand&&d.cand[r]&&d.cand[r].length?d.cand[r]:[d[r]],d[r]),d[r],'gsCand',r,tx[r]||GS_TXT[{a:0,b:1,c:2}[r]])}
-     <div class="gssw">${sw.map(c=>`<button type="button" class="${String(d[r].c).toLowerCase()===c.toLowerCase()?'on':''}" data-act="gsCol" data-r="${r}" data-c="${c}" style="background:${c}" aria-label="Warna ${c}"></button>`).join('')}</div>`).join('')}
-   <p class="eyebrow" style="margin:12px 0 6px">Fon caption</p>${cand(gsWithCur(d.capc&&d.capc.length?d.capc:[d.cap||d.b],d.cap||d.b),d.cap||d.b,'gsCap','','pernah pakai')}
-   ${d.src?`<label class="f" style="margin-top:12px"><span>Nota kalau nak cuba lagi</span><input class="inp" id="gsNote" placeholder="cth. fon baris besar patut lebih bulat"></label>`:''}
-   <div class="btns" style="justify-content:space-between;align-items:center;margin-top:12px"><button class="btn bad" data-act="gsDrop" data-id="${esc(d.id)}">Buang</button>
-     <span class="btns">${d.src?`<button class="btn" data-act="gsRedo">Cuba lagi</button>${tok(TOK.gset)}`:''}<button class="btn solid tab" data-act="gsOk">Simpan set</button></span></div>`}
-const gsKeep=()=>{const d=ui.gsEd;if(!d)return;const n=$('#gsName');if(n)d.name=n.value;const t=$('#gsNote');if(t)ui.gsNote=t.value};
-const gsDraw=()=>{const m=$('#modal'),y=m.scrollTop;modal(gsSemak(ui.gsEd));m.scrollTop=y;const t=$('#gsNote');if(t&&ui.gsNote)t.value=ui.gsNote};
-A.gsOpen=el=>{const g=get('gsets',el.dataset.id);if(!g)return;ui.gsEd=JSON.parse(JSON.stringify(g));ui.gsNote='';modal(gsSemak(ui.gsEd))};
-A.gsCand=el=>{gsKeep();const d=ui.gsEd,r=el.dataset.r,c=((d.cand||{})[r]||[])[+el.dataset.k];if(!c)return;d[r]=Object.assign({},d[r],{f:c.f,w:c.w,i:c.i?1:0});gsDraw()};
-A.gsCol=el=>{gsKeep();const d=ui.gsEd,r=el.dataset.r;d[r]=Object.assign({},d[r],{c:el.dataset.c});gsDraw()};
-A.gsSize=el=>{gsKeep();const d=ui.gsEd,r=el.dataset.r;d[r]=Object.assign({},d[r],{size:Math.max(40,Math.min(220,(+d[r].size||100)+(+el.dataset.d)))});gsDraw()};
-A.gsMv=el=>{gsKeep();const d=ui.gsEd,o=gsOrd(d).slice(),vis=o.filter(r=>d[r]&&d[r].f),i=vis.indexOf(el.dataset.r),j=i+(+el.dataset.d);if(i<0||j<0||j>=vis.length)return;const a=o.indexOf(vis[i]),b=o.indexOf(vis[j]);[o[a],o[b]]=[o[b],o[a]];d.ord=o;gsDraw()};
-A.gsCap=el=>{gsKeep();const d=ui.gsEd,c=(d.capc||[])[+el.dataset.k];if(!c)return;d.cap={f:c.f,w:c.w,z:(d.cap&&d.cap.z)||1};gsDraw()};
-A.gsOk=()=>{gsKeep();const d=ui.gsEd;if(!d||!d.b)return;const small=d.a||d.c;
-  d.name=(d.name||'').trim()||'Set saya';d.status='aktif';d.pct=100;d.key={f:d.b.f,w:d.b.w,i:d.b.i?1:0};d.col={t:small?small.c:'#ffffff',k:d.b.c};
-  if(!d.cap)d.cap={f:(small||d.b).f,w:(small||d.b).w,z:1};if(!d.capStyle)d.capStyle='bigkey';if(!d.fxf)d.fxf=d.b.f;
-  save('gsets',d);ui.gsEd=null;closeModal();toast('"'+d.name+'" disimpan. Buka app Editor untuk guna')};
-A.gsRedo=async()=>{gsKeep();const d=ui.gsEd;if(!d||!d.asset)return;const note=(ui.gsNote||'').trim();
-  try{const g=save('gsets',Object.assign({},get('gsets',d.id)||d,{status:'queued',pct:0,err:''}));await gsSend(g,note);ui.gsEd=null;closeModal();toast('Dihantar semula. Mac mini baca sekali lagi')}catch(e){toast('Tak dapat hantar ke Mac mini')}};
-/* ---- Fasa 3a (4 Dis 2026, lakaran https://claude.ai/artifact/2efLvN8rYnFVCZbHjSd4ma): font TIGA PERANAN setiap set ----
-   Tajuk = baris a / b / c set; Highlight = sama dengan tajuk kecuali `hl: {b, s}` (baris besar / baris kecil; enjin p88 gsFromDoc -> g.hff);
-   Caption = `cap`. Lencana "font selaras" = paling banyak 2 keluarga font merentas tiga peranan. Font dipilih dari Rak Font (rak.js).
-   Set bina dalam (GS_BUILT) fontnya terkunci dalam templat enjin: Tukar / Selaraskan = buat SALINAN set aku, yang asal kekal.
-   Salinan (`base: <id set bina dalam>`) KEKAL guna templat, palet dan gaya caption asal dalam Editor; hanya font yang Mira tukar berubah:
-   `tf: {a, b, c}` (baris tajuk yang ditukar), `hl`, dan `capx: 1` + `cap` (font caption ditukar). Medan a / b / c salinan = untuk pratonton Studio sahaja,
-   jadi skrin Semak (saiz, warna, susunan) TAK dibuka untuk salinan. */
 const gsF=x=>x&&x.f?{f:x.f,w:+x.w||400,i:x.i?1:0}:null;
 function gsBuiltDoc(b){const L=(x,k)=>({f:x[0],w:x[1],i:x[2]?1:0,c:x[3],u:x[5]||'',al:'',size:Math.max(40,Math.min(220,Math.round(x[4]/(k==='b'?1:.43)*100/10)*10))}),p=GS_PL[b[0]];
-  return {name:b[1],a:L(b[2][0],'a'),b:L(b[2][1],'b'),c:L(b[2][2],'c'),cap:{f:p[2][0],w:p[2][1],z:1}}}
+  return {name:b[1],base:b[0],a:L(b[2][0],'a'),b:L(b[2][1],'b'),c:L(b[2][2],'c'),cap:{f:p[2][0],w:p[2][1],z:1}}}
 /* font setiap peranan: t = [besar, kecil...], h = sama kecuali hl, c = caption */
 function gsRoles(d){const tb=gsF(d.b),sm=[gsF(d.a),gsF(d.c)].filter(Boolean),ts=sm.length?sm:[tb],h=d.hl||{},own=!!(gsF(h.b)||gsF(h.s));
   const uniq=l=>l.filter((x,i)=>x&&l.findIndex(y=>y&&y.f===x.f&&y.w===x.w&&y.i===x.i)===i);
   return {t:uniq([tb].concat(ts)),h:own?uniq([gsF(h.b)||tb].concat(gsF(h.s)?[gsF(h.s)]:ts)):null,c:gsF(d.cap)||gsF(d.a)||tb}}
 function gsFams(d){const r=gsRoles(d);return [...new Set(r.t.concat(r.h||[],[r.c]).filter(Boolean).map(x=>x.f))]}
 const gsFontHtml=l=>l.filter(Boolean).map(x=>{gsFont(x.f,x.w,x.i);return `<span style="font-family:'${gsSafe(x.f)}',sans-serif;font-weight:${x.w};font-style:${x.i?'italic':'normal'}">${esc(typeof rkShow==='function'?rkShow(x.f):x.f)}</span>`}).join(' + ');
-function gsRoleCard(id,d,prev,user,lines){const st=gsStarId()===id,r=gsRoles(d),n=gsFams(d).length,row=(k,lab,html)=>`<div class="gsrl"><i>${lab}</i><em>${html}</em><button type="button" data-act="gsRole" data-id="${esc(id)}" data-x="${k}">Tukar</button></div>`;
-  return `<div class="card glass gsrole${st?' star':''}"><div class="gsrh"><button type="button" class="gsrp" ${user&&!d.base?`data-act="gsOpen" data-id="${esc(id.slice(2))}" aria-label="Ubah set ${esc(d.name||'Set saya')}"`:'disabled'}>${prev}</button>
-     <div><b>${esc(d.name||'Set saya')}</b>${st?'<span class="gsbadge star">★ Default</span>':''}<span class="gsbadge${n<=2?' ok':''}">${n<=2?'font selaras':n+' font berlainan'}</span>${user?'<small>set aku</small>':''}</div></div>
-    ${row('t','Tajuk',gsFontHtml(r.t))}${row('h','Highlight',r.h?gsFontHtml(r.h):'<span class="gssame">sama dengan tajuk</span>')}${row('c','Caption',gsFontHtml([r.c]))}
-    ${n>2?`<button type="button" class="btn sm solid tab gssel" data-act="gsAlign" data-id="${esc(id)}">Selaraskan font</button>`:''}
-    ${gsFour(id,prev,lines)}${st?'':`<button type="button" class="btn sm gsmk" data-act="gsStar" data-id="${esc(id)}">★ Make default</button>`}</div>`}
+function gsRoleCard(id,d,prev,user,lines){const st=gsStarId()===id,fams=gsFams(d),k=gsHk(d),c=gsMain(d),m=gsMo(d),row=(lab,html)=>`<div class="gsrl"><i>${lab}</i><em>${html}</em></div>`;
+  return `<div class="card glass gsrole${st?' star':''}"><div class="gsrh"><button type="button" class="gsrp" data-act="gsEdit" data-id="${esc(id)}" aria-label="Edit set ${esc(d.name||'Set saya')}">${prev}</button>
+     <div><b>${esc(d.name||'Set saya')}</b>${st?'<span class="gsbadge star">★ Default</span>':''}${user?'<small>my set</small>':''}</div></div>
+    ${row('Font',fams.length===1?gsFontHtml([gsF(d.b)]):`<span class="gssame">${fams.length} fonts</span>`)}${row('Colour',`<span class="gsdot" style="background:${esc(c)}"></span>`)}${row('Highlight',`<span class="gshl">${gsHlHtml('word',k,c)}</span>`)}${row('Motion',esc((GS_TR.find(x=>x[0]===m.tr)||GS_TR[0])[1]+' · '+(GS_CAP.find(x=>x[0]===m.cap)||GS_CAP[0])[1]))}
+    ${gsFour(id,prev,lines)}<div class="btns gsbt"><button type="button" class="btn sm solid tab" data-act="gsEdit" data-id="${esc(id)}">Edit set</button>${st?'':`<button type="button" class="btn sm gsmk" data-act="gsStar" data-id="${esc(id)}">★ Make default</button>`}</div></div>`}
 /* doc set yang boleh diubah untuk id kad. Set bina dalam = salinan baru (disimpan hanya bila Mira betul-betul pilih font) */
 function gsEditable(id){if(id.indexOf('u-')===0){const g=get('gsets',id.slice(2));return g?JSON.parse(JSON.stringify(g)):null}
   const b=GS_BUILT.find(x=>x[0]===id);if(!b)return null;const d=gsBuiltDoc(b);
@@ -118,58 +56,18 @@ function gsEditable(id){if(id.indexOf('u-')===0){const g=get('gsets',id.slice(2)
 function gsPut(d){const nw=!!d._new;delete d._new;const g=save('gsets',d,nw);return g&&g.id?g.id:d.id}
 const gsRak=k=>(typeof rkAll==='function'?rkAll():[]).filter(Q=>Q.v&&(k==='th'?rkOn(Q,'t')&&rkOn(Q,'h'):rkOn(Q,k))&&!(k==='c'&&Q.i));   /* th = Tajuk dan Highlight sekali */
 const gsIs=(x,Q)=>!!x&&x.f===Q.f&&(+x.w||400)===(+Q.w||400)&&!x.i===!Q.i;
-function gsChips(k,cur,act,part,sample){const L=gsRak(k);if(!L.length)return `<p class="meta">Senarai font belum dimuat. Tutup dan buka semula Studio.</p>`;
-  if(cur&&!L.some(Q=>gsIs(cur,Q)))L.unshift({f:cur.f,w:cur.w,i:cur.i,z:cur.z});   /* font semasa yang suisnya dah mati kekal nampak, dengan skala asalnya */
-  return `<div class="gscand gsrk">${L.map(Q=>{if(typeof rkLoad==='function'&&Q.v)rkLoad(Q);else gsFont(Q.f,Q.w,Q.i);return `<button type="button" class="${gsIs(cur,Q)?'on':''}" data-act="${act}" data-p="${part}" data-f="${esc(Q.f)}" data-w="${+Q.w||400}" data-i="${Q.i?1:0}" data-z="${+Q.z||1}"><span style="font-family:'${gsSafe(Q.f)}',sans-serif;font-weight:${+Q.w||400};font-style:${Q.i?'italic':'normal'}">${esc(sample)}</span><small>${esc(Q.n||Q.f)}</small></button>`}).join('')}</div>`}
-/* Tukar font satu peranan */
-function gsRoleHtml(){const u=ui.gsRole,d=u.d,r=gsRoles(d),h=d.hl||{},own=!!r.h,sm=gsF(d.a)||gsF(d.c);
-  const body=u.x==='t'?`<p class="eyebrow" style="margin:6px 0">Baris besar</p>${gsChips('t',gsF(d.b),'gsRoleSet','b','tak payah')}${sm?`<p class="eyebrow" style="margin:14px 0 6px">Baris kecil</p>${gsChips('t',sm,'gsRoleSet','s','perah mop')}`:''}`
-    :u.x==='h'?`<div class="btns" style="margin:0 0 10px"><button type="button" class="btn sm${own?'':' solid tab'}" data-act="gsRoleSame">Sama dengan tajuk</button></div><p class="eyebrow" style="margin:6px 0">Baris besar</p>${gsChips('h',gsF(h.b)||gsF(d.b),'gsRoleSet','hb','senang')}<p class="eyebrow" style="margin:14px 0 6px">Baris kecil</p>${gsChips('h',gsF(h.s)||sm||gsF(d.b),'gsRoleSet','hs','memang')}`
-    :gsChips('c',Object.assign({z:+(d.cap||{}).z||1},gsF(d.cap)||r.c),'gsRoleSet','c','pernah pakai');
-  return `<h2>${{t:'Font tajuk',h:'Font highlight',c:'Font caption'}[u.x]}</h2><p class="meta" style="margin:0 0 10px">${esc(d.name||'Set saya')}${d._new?' · set asal kekal, ini jadi salinan':''}</p>${body}
-   <div class="btns" style="justify-content:space-between;margin-top:14px">${d.id&&!d._new?`<button class="btn bad" data-act="gsDrop" data-id="${esc(d.id)}">Buang set</button>`:'<span></span>'}<button class="btn solid tab" data-act="closeModal">Siap</button></div>`}
-const gsRoleDraw=()=>{const m=$('#modal'),y=m?m.scrollTop:0;modal(gsRoleHtml());const n=$('#modal');if(n)n.scrollTop=y};
-A.gsRole=el=>{const d=gsEditable(el.dataset.id);if(!d)return;ui.gsRole={d,x:el.dataset.x};modal(gsRoleHtml())};
-A.gsRoleSet=el=>{const u=ui.gsRole;if(!u)return;const d=u.d,p=el.dataset.p,F={f:el.dataset.f,w:+el.dataset.w||400,i:+el.dataset.i?1:0},nw=!!d._new;
-  if(p==='b'){d.b=Object.assign({},d.b,F);d.key={f:F.f,w:F.w,i:F.i};d.fxf=F.f;if(d.base)d.tf=Object.assign({},d.tf||{},{b:F})}
-  else if(p==='s'){['a','c'].forEach(k=>{if(d[k]&&d[k].f){d[k]=Object.assign({},d[k],F);if(d.base)d.tf=Object.assign({},d.tf||{},{[k]:F})}})}
-  else if(p==='hb'||p==='hs'){d.hl=Object.assign({},d.hl||{},{[p==='hb'?'b':'s']:F})}
-  else if(p==='c'){d.cap={f:F.f,w:F.w,z:+el.dataset.z||1};if(d.base)d.capx=1}
-  d.id=gsPut(d);gsStarSync(d);if(nw)toast('Salinan "'+d.name+'" dibuat. Set asal kekal');gsRoleDraw();render(true)};
-A.gsRoleSame=()=>{const u=ui.gsRole;if(!u||!u.d.hl)return;const d=u.d;delete d.hl;if(!d._new)d.id=gsPut(Object.assign(d,{hl:null}));gsRoleDraw();render(true)};
-/* Selaraskan font / Set baru dari font: satu font untuk Tajuk + Highlight, satu untuk Caption */
-function gsPairHtml(){const u=ui.gsPair,nw=u.mode==='new';
-  return `<h2>${nw?'Set baru dari font':'Selaraskan font'}</h2>${nw?`<label class="f"><span>Nama set</span><input class="inp" id="gsPairN" value="${esc(u.name||'')}" maxlength="40" placeholder="cth. Tulisan Mira"></label>`:`<p class="meta" style="margin:0 0 10px">${esc(u.d.name||'Set saya')}${u.d._new?' · set asal kekal, ini jadi salinan':''}</p>`}
-   <p class="eyebrow" style="margin:10px 0 6px">Tajuk dan Highlight</p>${gsChips('th',u.f1,'gsPairSet','1','tak payah')}
-   <p class="eyebrow" style="margin:14px 0 6px">Caption</p>${gsChips('c',u.f2,'gsPairSet','2','pernah pakai')}
-   <div class="btns" style="justify-content:flex-end;margin-top:14px"><button class="btn" data-act="closeModal">Batal</button><button class="btn solid tab" data-act="gsPairOk"${u.f1&&u.f2?'':' disabled'}>${nw?'Simpan set':'Selaraskan'}</button></div>`}
-const gsPairKeep=()=>{const n=$('#gsPairN');if(n&&ui.gsPair)ui.gsPair.name=n.value};
-A.gsNewFont=()=>{ui.gsPair={mode:'new',name:'',f1:null,f2:null};modal(gsPairHtml())};
-A.gsAlign=el=>{const d=gsEditable(el.dataset.id);if(!d)return;const c=gsF(d.cap);ui.gsPair={mode:'sel',d,f1:gsF(d.b),f2:c?Object.assign(c,{z:+(d.cap||{}).z||1}):null};modal(gsPairHtml())};
-A.gsPairSet=el=>{const u=ui.gsPair;if(!u)return;gsPairKeep();u[el.dataset.p==='1'?'f1':'f2']={f:el.dataset.f,w:+el.dataset.w||400,i:+el.dataset.i?1:0,z:+el.dataset.z||1};const m=$('#modal'),y=m?m.scrollTop:0;modal(gsPairHtml());const n=$('#modal');if(n)n.scrollTop=y};
-A.gsPairOk=()=>{const u=ui.gsPair;if(!u||!u.f1||!u.f2)return;gsPairKeep();const F={f:u.f1.f,w:u.f1.w,i:u.f1.i},cap={f:u.f2.f,w:u.f2.w,z:u.f2.z||1};let d;
-  if(u.mode==='new'){const L=sz=>Object.assign({c:'#ffffff',u:'',al:'',size:sz},F);
-    d={name:(u.name||'').trim().slice(0,40)||F.f,a:L(100),b:L(100),c:L(100),cap,key:F,col:{t:'#ffffff',k:'#ffd447'},capStyle:'biasa',fxf:F.f,status:'aktif',pct:100,from:'font',_new:1}}
-  else{d=u.d;['a','b','c'].forEach(k=>{if(d[k]&&d[k].f)d[k]=Object.assign({},d[k],F)});d.hl=null;d.key=F;d.fxf=F.f;d.cap=cap;if(d.base){d.tf={a:F,b:F,c:F};d.capx=1}}
-  const nw=!!d._new;d.id=gsPut(d);gsStarSync(d);ui.gsPair=null;closeModal();render(true);toast(u.mode==='new'?'"'+d.name+'" disimpan. Buka app Editor untuk guna':nw?'Salinan "'+d.name+'" dibuat dengan font selaras':'Font "'+d.name+'" diselaraskan')};
-/* ---- set lalai ikut folder ---- */
-A.gsFold=el=>{const f=el.dataset.x,cur=((S.settings&&S.settings.gsFold)||{})[f]||'';const opt=(id,n)=>`<button type="button" class="btn${cur===id?' solid tab':''}" data-act="gsFoldSet" data-x="${f}" data-id="${esc(id)}">${esc(n)}</button>`;
-  modal(`<h2>Set lalai folder ${esc(f)}</h2><p class="meta" style="margin:0 0 10px">Draf baru dalam folder ni mula dengan set ni.</p><div class="gsfold">${opt('','Tiada')}${gsUser().map(g=>opt('u-'+g.id,g.name||'Set saya')).join('')}${GS_BUILT.map(b=>opt(b[0],b[1])).join('')}</div>
-   <div class="btns" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-act="closeModal">Tutup</button></div>`)};
-A.gsFoldSet=el=>{const m=Object.assign({},(S.settings&&S.settings.gsFold)||{});if(el.dataset.id)m[el.dataset.x]=el.dataset.id;else delete m[el.dataset.x];
-  S.settings=Object.assign({},S.settings||{},{gsFold:m});saveDoc('settings/main',S.settings);closeModal();render(true);toast('Set lalai folder '+el.dataset.x+' disimpan')};
 /* ---- Photo Editor: Gaya aku ikut Set Gaya (peai.js plGayaHtml). s = tajuk (baris besar), h = baris kecil / tangan, n = caption ---- */
 const GS_PL={halus:[['Poppins',800,0],['Poppins',300,0],['Poppins',500,0]],krim:[['Fredoka',700,0],['Patrick Hand SC',400,0],['Patrick Hand SC',400,0]],pastel:[['Poppins',800,0],['Instrument Serif',400,1],['Instrument Serif',400,0]],
  tinggi:[['Anton',400,0],['Libre Caslon Text',400,0],['Josefin Sans',300,0]],butter:[['Poppins',800,0],['Instrument Serif',400,1],['Poppins',500,0]],campur:[['Fredoka',700,0],['Fredoka',700,0],['Fredoka',700,0]],
  sign:[['Poppins',800,0],['Mrs Saint Delafield',400,0],['Libre Caslon Text',400,0]],lilac:[['Poppins',800,0],['Caveat',500,0],['Caveat',500,0]]};
 const gsPhOk=p=>!!p&&Array.isArray(p.f)&&p.f.length===3&&p.f.every(L=>Array.isArray(L)&&L[0]);
-function gsPlSets(){return gsUser().map(g=>{const sm=g.a||g.c||g.b,cp=g.cap||sm,ph=gsPhOk(g.ph)?g.ph:null;return {id:'u-'+g.id,n:g.name||'Set saya',f:ph?ph.f:[[g.b.f,g.b.w,g.b.i],[sm.f,sm.w,sm.i],[cp.f,cp.w,0]],bg:ph&&ph.bg,ink:ph&&ph.ink}}).concat(GS_BUILT.map(b=>({id:b[0],n:b[1],f:GS_PL[b[0]]})))}
+function gsPlSets(){return gsUser().map(g=>{const sm=g.a||g.c||g.b,cp=g.cap||sm,ph=gsPhOk(g.ph)?g.ph:null;return {id:'u-'+g.id,n:g.name||'Set saya',f:ph?ph.f:[[g.b.f,g.b.w,g.b.i],[sm.f,sm.w,sm.i],[cp.f,cp.w,0]],bg:ph&&ph.bg,ink:ph&&ph.ink,hk:gsHk(g),hc:gsMain(g)}}).concat(GS_BUILT.map(b=>({id:b[0],n:b[1],f:GS_PL[b[0]],hk:GS_HKB[b[0]]||'big',hc:GS_BK[b[0]]})))}
 function gsPlApply(id,quiet){const s=gsPlSets().find(x=>x.id===id);if(!s)return;const css=L=>(L[2]?'italic ':'')+(+L[1]||400)+" SZpx '"+gsSafe(L[0])+"',sans-serif",fam={};
   s.f.forEach(L=>{gsFont(L[0],L[1],L[2]);fam[gsSafe(L[0])]=css(L)});
   /* satu keluarga satu gaya: tajuk menang kalau keluarga sama dipakai dua peranan */
   fam[gsSafe(s.f[2][0])]=css(s.f[2]);fam[gsSafe(s.f[1][0])]=css(s.f[1]);fam[gsSafe(s.f[0][0])]=css(s.f[0]);
   const C=c=>/^#[0-9a-f]{3,8}$/i.test(c||'')?c:'';
-  plSetSettings({plGaya:Object.assign({},plGaya(),{s:gsSafe(s.f[0][0]),h:gsSafe(s.f[1][0]),n:gsSafe(s.f[2][0]),gs:s.id,fam},C(s.bg)?{bg:s.bg}:{},C(s.ink)?{ink:s.ink}:{})});plFontsP=null;plFonts().then(()=>{if(typeof plPaint==='function')plPaint()});
+  plSetSettings({plGaya:Object.assign({},plGaya(),{s:gsSafe(s.f[0][0]),h:gsSafe(s.f[1][0]),n:gsSafe(s.f[2][0]),gs:s.id,fam,hk:s.hk||'block',hc:C(s.hc)||'#ff8fb1'},C(s.bg)?{bg:s.bg}:{},C(s.ink)?{ink:s.ink}:{})});plFontsP=null;plFonts().then(()=>{if(typeof plPaint==='function')plPaint()});
   try{const t=ui.th;if(t&&(C(s.bg)||C(s.ink))){t.imgs.forEach(x=>{const L=x.deco&&x.deco.L;if(L&&L.blank&&C(s.bg))L.bg=s.bg;if(L&&C(s.ink)&&!plFull(L))L.ink=s.ink});thDirty()}}catch(e){}   /* slide yang sedang dibuka ikut warna set, sama macam plGayaSet */
   if(quiet)return;if(document.querySelector('#modal .pl-gaya'))A.plGaya();else render(true);toast('Carousel guna set "'+s.n+'"')}
 A.plGSet=el=>gsPlApply(el.dataset.x);
@@ -200,3 +98,66 @@ A.plGSave=()=>{const st=gsStarId();if(!st||!gsSetOk())return;const G=plGaya(),L=
   if(document.querySelector('#modal .pl-gaya'))A.plGaya();else render(true);toast(copy?'Saved as "'+d.name+'" (your copy). It is now ★ Default':'Saved to ★ "'+(d.name||'Set saya')+'"')};
 /* font set bintang ditukar di Studio = Gaya aku (Photo) ikut sekali, selagi Photo memang sedang ikut bintang */
 function gsStarSync(d){try{const st=gsStarId();if(st&&d&&st==='u-'+d.id&&plGaya().gs===st)gsPlApply(st,1)}catch(e){}}
+/* ---- Fasa 5 B (11 Dis 2026): SATU skrin Set. Font · Colour · Highlight · Motion. Motion = Style Board (Editor baca mo; Photo abaikan) ---- */
+const GS_HK=[['block','Block','Colour box'],['line','Line','Hand underline'],['big','Big','Bigger word'],['colour','Colour','Colour only']];
+const GS_TR=[['cut','Cut'],['fade','Fade'],['slide','Slide'],['zoom','Zoom']];
+const GS_CAP=[['word','Word by word'],['line','Line']];   /* Editor tiada mod caption off (p111), jadi tiada pilihan Off */
+const GS_SW=['#ffd447','#fbf1c7','#f6a8d8','#ff8fb1','#a9c6ff','#b9d18f','#e8a06b','#e3b5f2','#ffffff','#1d1b22'];
+const GS_HKB={campur:'colour',lilac:'colour'};   /* set bina dalam: capStyle biasa = warna sahaja, lain = kata besar */
+const GS_BK={halus:'#ffd447',krim:'#fbf1c7',pastel:'#f6a8d8',tinggi:'#d9a72f',butter:'#fbf3a6',campur:'#a9c6ff',sign:'#ffd447',lilac:'#e3b5f2'};
+const gsHex=c=>/^#[0-9a-f]{6}$/i.test(c||'')?c:'';
+const gsHk=d=>(d&&GS_HK.some(h=>h[0]===d.hlk)&&d.hlk)||(d&&d.base&&GS_HKB[d.base])||(d&&d.capStyle==='biasa'?'colour':'big');
+const gsMain=d=>(d&&d.col&&gsHex(d.col.k)&&(d.ck||d.col.k.toLowerCase()!=='#ffffff')?d.col.k:'')||(d&&d.base&&GS_BK[d.base])||(d&&d.col&&gsHex(d.col.k))||'#ffd447';
+const gsMo=d=>{const m=Object.assign({tr:'cut',cap:'word'},(d&&d.mo)||{});if(!GS_CAP.some(x=>x[0]===m.cap))m.cap='word';return m};
+const gsLum=c=>{const h=(gsHex(c)||'#ffffff').slice(1);return [0,2,4].map(i=>parseInt(h.substr(i,2),16)/255).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0)};
+function gsHlHtml(w,k,c){const W=esc(w);
+  if(k==='block')return `<span style="background:${c};color:${gsLum(c)>.6?'#1d1b22':'#fff'};padding:0 .22em;border-radius:.2em">${W}</span>`;
+  if(k==='line')return `<span style="text-decoration:underline wavy ${c};text-decoration-thickness:.09em;text-underline-offset:.22em">${W}</span>`;
+  if(k==='big')return `<span style="font-size:1.35em;color:${c}">${W}</span>`;
+  return `<span style="color:${c}">${W}</span>`}
+/* frame video terakhir = gambar Drive fail final paling baru (sheetView) */
+function gsFrame(){try{const sv=sheetView();let b=null;[...((sv&&sv.gf)||new Map()).values()].flat().forEach(f=>{if(f&&f.drive&&(!b||(+f.mtime||0)>(+b.mtime||0)))b=f});return b?b.drive:''}catch(e){return ''}}
+function gsEPrev(d){const F=gsF(d.b)||{f:'Poppins',w:800,i:0},C=gsF(d.cap)||F,k=gsHk(d),c=gsMain(d),m=gsMo(d),fr=gsFrame();gsFont(F.f,F.w,F.i);gsFont(C.f,C.w,0);
+  return `<div class="gse-pv"${fr?` style="background-image:url('https://drive.google.com/thumbnail?id=${encodeURIComponent(fr)}&sz=w720')"`:''}><span class="gse-lab">${fr?'Frame from your last video':'Sample'}</span>
+    <div class="gse-ti tr-${m.tr}" style="font-family:'${gsSafe(F.f)}',sans-serif;font-weight:${F.w};font-style:${F.i?'italic':'normal'};color:${esc(gsHex(d.b&&d.b.c)||'#ffffff')}">Bilik ni ${gsHlHtml('cantik',k,c)} gila</div>
+    ${m.cap==='off'?'':`<span class="gse-cap" style="font-family:'${gsSafe(C.f)}',sans-serif;font-weight:${C.w}">${m.cap==='line'?'satu baris penuh sekali keluar':'satu · satu · perkataan'}</span>`}</div>`}
+function gsEHtml(){const u=ui.gsE,d=u.d,seg=u.seg||'font';let body='';
+  if(seg==='font'){const L=gsRak('th'),cur=gsF(d.b),fams=gsFams(d);
+    body=`<p class="gse-l">From Rak Font · one font for title, highlight and caption</p>${fams.length>1?`<p class="meta">This set has ${fams.length} fonts now. Tap one to use it everywhere.</p>`:''}
+      ${L.length?`<div class="gse-chips">${L.map(Q=>{if(typeof rkLoad==='function')rkLoad(Q);gsFont(Q.f,Q.w,Q.i);return `<button type="button" class="chip${fams.length===1&&gsIs(cur,Q)?' on':''}" data-act="gsEFont" data-f="${esc(Q.f)}" data-w="${+Q.w||400}" data-i="${Q.i?1:0}" style="font-family:'${gsSafe(Q.f)}',sans-serif;font-weight:${+Q.w||400};font-style:${Q.i?'italic':'normal'}">${esc(typeof rkShow==='function'?rkShow(Q.f):Q.f)}</button>`}).join('')}</div>`:'<p class="meta">Font list not loaded yet. Close and open Studio again.</p>'}`}
+  else if(seg==='colour'){const c=gsMain(d).toLowerCase(),pal=[...new Set((d.pal||[]).concat(GS_SW).map(x=>String(x).toLowerCase()))].filter(gsHex);
+    body=`<p class="gse-l">Main colour · highlight and keywords</p><div class="gse-sw">${pal.map(x=>`<button type="button" class="gse-s${x===c?' on':''}" style="background:${esc(x)}" data-act="gsECol" data-c="${esc(x)}" aria-label="Colour ${esc(x)}"></button>`).join('')}</div>
+      <label class="btn sm gse-pick">${IC.plus}Take colours from a photo<input type="file" accept="image/*" id="gseImg" hidden></label>${(d.pal||[]).length?'<p class="meta">Colours from your photo come first.</p>':''}`}
+  else if(seg==='hl'){const k=gsHk(d),c=gsMain(d);
+    body=`<p class="gse-l">Highlight look · tap, see it above</p><div class="gse-hl">${GS_HK.map(h=>`<button type="button" class="gse-h${h[0]===k?' on':''}" data-act="gsEHl" data-x="${h[0]}"><span class="gse-hs">${gsHlHtml('word',h[0],c)}</span><small>${h[2]}</small></button>`).join('')}</div>`}
+  else{const m=gsMo(d),ch=(L,key)=>`<div class="gse-chips">${L.map(x=>`<button type="button" class="chip${m[key]===x[0]?' on':''}" data-act="gsEMo" data-k="${key}" data-x="${x[0]}">${x[1]}</button>`).join('')}</div>`;
+    body=`<p class="gse-l">Transition</p>${ch(GS_TR,'tr')}<p class="gse-l">Caption</p>${ch(GS_CAP,'cap')}<p class="meta">Videos use all of this. Photo posts use the colour and highlight only.</p>`}
+  return `<div class="gse"><div class="gse-top"><button type="button" class="btn sm" data-act="closeModal">Cancel</button><input class="inp" id="gseName" value="${esc(d.name||'')}" placeholder="Set name" aria-label="Set name"><button type="button" class="btn sm solid tab" data-act="gsESave">Save</button></div>
+    ${gsEPrev(d)}<div class="seg gse-seg">${[['font','Font'],['colour','Colour'],['hl','Highlight'],['motion','Motion']].map(x=>`<button type="button" class="${x[0]===seg?'on':''}" data-act="gsESeg" data-x="${x[0]}">${x[1]}</button>`).join('')}</div>
+    <div class="gse-body">${body}</div>${u.copy?'<p class="meta gse-note">Built-in set: Save makes your own copy.</p>':''}</div>`}
+const gsEKeep=()=>{const n=$('#gseName');if(n&&ui.gsE)ui.gsE.d.name=n.value};
+const gsEDraw=()=>{gsEKeep();const m=$('#modal'),y=m?m.scrollTop:0;modal(gsEHtml());const n=$('#modal');if(n)n.scrollTop=y};
+A.gsEdit=el=>{const id=el.dataset.id,st=gsStarId();let d,sid=id;
+  if(id==='new'){d=gsEditable(st||'halus');if(!d)return;sid='';delete d.id;delete d.created;delete d.updated;d._new=1;d.name='My set';d.status='aktif';d.pct=100}
+  else d=gsEditable(id);if(!d)return;
+  ui.gsE={id:sid,d,seg:'font',copy:!!d._new&&id!=='new'};closeModal();setTimeout(gsEDraw,0)};
+A.gsESeg=el=>{if(!ui.gsE)return;ui.gsE.seg=el.dataset.x;gsEDraw()};
+A.gsEFont=el=>{const u=ui.gsE;if(!u)return;const d=u.d,F={f:el.dataset.f,w:+el.dataset.w||400,i:+el.dataset.i?1:0};
+  ['a','b','c'].forEach(r=>{d[r]=Object.assign({},d[r]||d.b,F)});d.cap={f:F.f,w:F.w,z:+(d.cap&&d.cap.z)||1};d.key={f:F.f,w:F.w,i:F.i};d.fxf=F.f;delete d.hl;d.one=1;
+  if(d.base){d.tf={a:F,b:F,c:F};d.capx=1}d.ph=Object.assign({},d.ph||{},{f:[[F.f,F.w,F.i],[F.f,F.w,F.i],[F.f,F.w,0]]});gsEDraw()};
+A.gsECol=el=>{const u=ui.gsE;if(!u)return;u.d.col={t:(u.d.col&&gsHex(u.d.col.t))||'#ffffff',k:el.dataset.c};u.d.ck=1;gsEDraw()};
+A.gsEHl=el=>{const u=ui.gsE;if(!u)return;u.d.hlk=el.dataset.x;gsEDraw()};
+A.gsEMo=el=>{const u=ui.gsE;if(!u)return;u.d.mo=Object.assign(gsMo(u.d),{[el.dataset.k]:el.dataset.x});gsEDraw()};
+/* Ambil warna dari gambar: piksel sahaja, tiada AI. 6 warna paling banyak yang berbeza */
+function gsPickCols(file){return new Promise((ok,no)=>{const r=new FileReader();r.onerror=no;r.onload=()=>{const im=new Image();im.onerror=no;im.onload=()=>{const N=64,cv=document.createElement('canvas');cv.width=cv.height=N;const x=cv.getContext('2d');x.drawImage(im,0,0,N,N);
+  const px=x.getImageData(0,0,N,N).data,B=new Map();for(let i=0;i<px.length;i+=4){if(px[i+3]<128)continue;const k=(px[i]>>4)+','+(px[i+1]>>4)+','+(px[i+2]>>4),o=B.get(k)||{n:0,r:0,g:0,b:0};o.n++;o.r+=px[i];o.g+=px[i+1];o.b+=px[i+2];B.set(k,o)}
+  const L=[...B.values()].sort((a,b)=>b.n-a.n).map(o=>[o.r/o.n,o.g/o.n,o.b/o.n]),out=[];
+  L.forEach(c=>{if(out.length<6&&out.every(q=>Math.hypot(q[0]-c[0],q[1]-c[1],q[2]-c[2])>60))out.push(c)});
+  ok(out.map(c=>'#'+c.map(v=>Math.round(v).toString(16).padStart(2,'0')).join('')))};im.src=r.result};r.readAsDataURL(file)})}
+document.addEventListener('change',async e=>{if(!e.target||e.target.id!=='gseImg'||!ui.gsE)return;const f=e.target.files&&e.target.files[0];if(!f)return;
+  const u0=ui.gsE;try{const c=await gsPickCols(f);if(ui.gsE!==u0||!$('#modal .gse'))return;if(!c.length)return toast('No colours found in that photo');u0.d.pal=c;u0.seg='colour';gsEDraw();toast(c.length+' colours taken from your photo')}catch(er){toast('Could not read that photo')}});
+A.gsESave=()=>{const u=ui.gsE;if(!u||!gsSetOk())return;gsEKeep();const d=u.d,st=gsStarId(),wasStar=!!u.id&&u.id===st,nw=!!d._new;
+  d.name=String(d.name||'').trim().slice(0,40)||'My set';d.status='aktif';d.pct=100;d.updated=Date.now();
+  const sid='u-'+gsPut(d);if((wasStar&&nw)||!st)plSetSettings({gsStar:sid});
+  ui.gsE=null;closeModal();setTimeout(()=>{if(gsStarId()===sid)gsPlApply(sid,1);render(true)},50);
+  toast(!st?'Saved. "'+d.name+'" is now your ★ default':wasStar&&nw?'Saved as your copy. It is now ★ Default':'Saved "'+d.name+'"')};
