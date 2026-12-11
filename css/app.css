@@ -2405,11 +2405,11 @@ body:has(.pd) .nav{display:none}
 .wkg>summary{list-style:none;cursor:pointer}.wkg>summary::-webkit-details-marker{display:none}
 .wkg:not([open])>summary{padding-bottom:6px;border-bottom:1px solid var(--line)}
 /* Shoot day pop out + sticker camcorder (11 Dis) */
-.wkcam{position:relative;width:48px;height:48px;flex:none;border:0;background:none;padding:0;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .15s}
-.wkcam:active{transform:scale(.92) rotate(-4deg)}.wkcam img{width:48px;height:48px;object-fit:contain;filter:drop-shadow(0 2px 3px rgba(80,50,30,.18))}
+.wkcam{position:relative;width:56px;height:56px;flex:none;border:0;background:none;padding:0;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .15s}
+.wkcam:active{transform:scale(.92) rotate(-4deg)}.wkcam img{width:56px;height:56px;object-fit:contain;filter:drop-shadow(0 2px 3px rgba(80,50,30,.18))}
 .wkcam i{position:absolute;top:-2px;right:-4px;min-width:20px;height:20px;border-radius:10px;background:#b5524f;color:#fff;font:600 11px/20px var(--sans,inherit);font-style:normal;text-align:center;padding:0 5px;border:2px solid #fff}
 .head:has(.wkcam){flex-wrap:nowrap}.head:has(.wkcam)>div:first-child{min-width:0;flex:1 1 0}.head:has(.wkcam)>.btns{flex:none;flex-wrap:nowrap;gap:6px}
-.head:has(.wkcam) .eyebrow{white-space:nowrap}
+.head:has(.wkcam) .eyebrow{white-space:nowrap;display:block;overflow:hidden;text-overflow:ellipsis}
 .wkpop{border:0;padding:0;margin:0;background:none}
 .wkph{align-items:flex-start}.wkph>span{display:flex;flex-direction:column}.wkph b{font-weight:400;font-size:18px;letter-spacing:.14em;text-transform:uppercase}
 /* TAB EDIT lakaran 1 (11 Dis 2026): baris lipat gaya To Post, kumpulan giliran, bulat guna Claude, penunjuk One Shoot */
