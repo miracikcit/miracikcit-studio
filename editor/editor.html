@@ -2192,8 +2192,8 @@ html.tfon #fbFloat { display: none; }
 .tfsheet.big .tfod { grid-template-columns: 50px minmax(0, 1fr) 40px; }
 @media (min-width: 900px) { .tfgr { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; } .tfsheet.big .tfgr { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; } }
 </style>
-<link rel="stylesheet" href="../../ed-capcut.css?v=0f0ddc079a">
-<link rel="stylesheet" href="../../../fonts/own.css?v=0f0ddc079a">
+<link rel="stylesheet" href="../../ed-capcut.css?v=f7632fe15f">
+<link rel="stylesheet" href="../../../fonts/own.css?v=f7632fe15f">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="i-fback" viewBox="0 0 24 24"><path d="M15 6L7 12l8 6z" fill="currentColor"/><path d="M18 5v14"/></symbol>
@@ -2313,9 +2313,9 @@ html.tfon #fbFloat { display: none; }
 <audio id="vo" preload="metadata"></audio>
 <audio id="bgm" loop preload="none"></audio>
 
-<script src="../../../js/config.js?v=0f0ddc079a"></script>
-<script src="../../../js/runtime.js?v=0f0ddc079a"></script>
-<script src="../../ed-boot.js?v=0f0ddc079a"></script>
+<script src="../../../js/config.js?v=f7632fe15f"></script>
+<script src="../../../js/runtime.js?v=f7632fe15f"></script>
+<script src="../../ed-boot.js?v=f7632fe15f"></script>
 <script>window.EMJ_BASE = "../../../emoji/";</script>
 <script>
 const T0 = performance.now(), DIAG = { id: Date.now().toString(36), ua: navigator.userAgent.slice(0, 120), w: innerWidth, marks: {}, long: [], taps: [] };
@@ -2833,11 +2833,12 @@ function gsOn(g) { const hx = hookFx(), st = S.style; return (!hx || (hx.k === "
 function gsLines(x, g, main) {   /* templat + fon setiap baris pada satu sticker tajuk (main = tajuk utama, bukan highlight) */
   x.k = "e-hook" + g.hook; delete x.sk;
   if (g.ff) { x.ff = JSON.parse(JSON.stringify(!main && g.hff ? g.hff : g.ff)); x.hz = { ...(g.hz || {}) }; x.fset = "gs:" + g.id; if (g.ord) x.ord = g.ord.slice(); else delete x.ord; } else { delete x.ff; delete x.fset; delete x.ord; if (main) delete x.hz; }
+  if (!main) hlCaseFix(x);   /* p109 */
   if (main) { const z = g.ff ? ttTn(x).replace(/^hlw ?/, "") : ""; if (z) x.tn = "x " + z; else delete x.tn; } else x.tn = ttTn(x);
 }
 function gsRow(smp) {
   const sm = smp || hookFx() || { a: "", text: "tajuk", b: "" }, star = window.ED_GSSTAR ? window.ED_GSSTAR() : "", list = GSETS.filter(g => ok("gset:" + g.id)).sort((x, y) => (y.id === star) - (x.id === star)), sg = star && GSETS.find(g => g.id === star), off = sg && hookFx() && !gsOn(sg);   /* p108 */
-  return `<div class="row gsrow"><span class="lab">Set gaya<span class="gsbtn">${off ? `<button class="chip gstog gsoff" data-gset="${sg.id}" aria-label="Back to my style: ${esc(sg.n)}"><i></i>Back to my style</button>` : ""}${window.ED_GSAVE && hookFx() ? `<button class="chip gstog" data-gssave="1">Simpan set</button>` : ""}<button class="chip gstog" data-gstog="1">${gsOpen ? "Sorok" : "Tunjuk"}</button></span></span><div class="grid gsgrid">${gsOpen ? list.map(g => `<div class="opt"><button class="mini hk" aria-pressed="${gsOn(g)}" data-gset="${g.id}" aria-label="Guna set ${esc(g.n)}"><div>${effectHTML({ a: sm.a || "", text: sm.text || "", b: sm.b || "", items: [""], k: "e-hook" + g.hook, al: "", ol: 0, fx: "", ff: g.ff }, photoUrl)}</div></button><h3>${g.id === star ? "★ " : ""}${esc(g.n)}</h3><p></p>${lk("gset:" + g.id)}</div>`).join("") : ""}</div></div>`;
+  return `<div class="row gsrow"><span class="lab">Set gaya<span class="gsbtn">${off ? `<button class="chip gstog gsoff" data-gset="${sg.id}" aria-label="Back to my style: ${esc(sg.n)}"><i></i>Back to my style</button>` : ""}${window.ED_GSAVE && hookFx() ? `<button class="chip gstog" data-gssave="1">Simpan set</button>` : ""}<button class="chip gstog" data-gstog="1">${gsOpen ? "Sorok" : "Tunjuk"}</button></span></span><div class="grid gsgrid">${gsOpen ? list.map(g => `<div class="opt"><button class="mini hk" aria-pressed="${gsOn(g)}" data-gset="${g.id}" aria-label="Guna set ${esc(g.n)}"><div>${effectHTML({ a: sm.a || "", text: sm.text || "", b: sm.b || "", items: [""], k: "e-hook" + g.hook, al: "", ol: 0, fx: "", ff: sm.hl ? hlCaseFf(g.ff) : g.ff }, photoUrl)}</div></button><h3>${g.id === star ? "★ " : ""}${esc(g.n)}</h3><p></p>${lk("gset:" + g.id)}</div>`).join("") : ""}</div></div>`;
 }
 function gsApply(id) {
   const g = GSETS.find(q => q.id === id); if (!g) return; snapshot();
@@ -4500,7 +4501,7 @@ function hlRuns() {
   return runs.filter(r => r.es >= HOOK_END - .25 && r.es < end - .3).map((r, n, all) => {
     const o = X[r.id] || {}, t = Math.max(HOOK_END, r.es + (o.dt ?? -.05)), nx = all[n + 1];
     let d = o.d ?? Math.max(1.2, r.ee - r.es + .7); if (nx) d = Math.min(d, Math.max(.5, nx.es + ((X[nx.id] || {}).dt ?? -.05) - t - .02)); d = Math.max(.3, Math.min(d, end - t));
-    return { id: r.id, ids: r.ids, t: +t.toFixed(3), d: +d.toFixed(3), text: o.text || r.ids.map(i => showWord(S.words[i])).join(" "), kind: HLK[o.kind] ? o.kind : (HLK[S.hlKind] ? S.hlKind : "ikut"), look: HLL[o.look] ? o.look : (HLL[S.hlLook] ? S.hlLook : "none"),
+    return { id: r.id, ids: r.ids, t: +t.toFixed(3), d: +d.toFixed(3), text: o.text || r.ids.map(i => showWord(S.words[i])).join(" "), raw: o.text || r.ids.map(i => clean(S.words[i].t)).join(" "), kind: HLK[o.kind] ? o.kind : (HLK[S.hlKind] ? S.hlKind : "ikut"), look: HLL[o.look] ? o.look : (HLL[S.hlLook] ? S.hlLook : "none"),
       fx: HLM[o.fx] ? o.fx : (HLM[S.hlFx] ? S.hlFx : "pop"), size: (o.size || 1) * (S.hlSize || 1), color: o.color ?? (S.hlColor || ""), x: o.x ?? (o.y == null && S.hlY != null ? .5 : undefined), y: o.y ?? (S.hlY ?? undefined), tt: !!o.tt };
   });
 }
@@ -4660,7 +4661,7 @@ function hlTabPanel() {
   { const sx = S.stickers[stSel]; if (sx && sx.hl) { hlSel = +sx.hl.slice(1); hlScope = "one"; } }
   if (!HLS.length) return `<div class="row"><div class="note">Belum ada perkataan highlight. Dalam tab Caption, tekan satu perkataan kemudian ★ Jadi highlight.</div><div class="chips"><button class="chip" id="hlAuto">Pilih auto</button><button class="chip" data-gotab="Caption">Ke tab Caption</button></div></div>`;
   const cur = HLS.find(q => q.id === hlSel) || HLS[0]; hlSel = cur.id; hlScope = "one";
-  return `${gsRow(ttOf(cur.id))}<div class="row ttop" id="ttTop">${clashNote()}<div class="chips hlwl">${HLS.map(h => `<button class="chip" aria-pressed="${h.id === cur.id}" data-ttpick="${h.id}">${esc(h.text.slice(0, 22))}</button>`).join("")}</div>
+  return `${gsRow(ttOf(cur.id))}${hlCaseRow()}<div class="row ttop" id="ttTop">${clashNote()}<div class="chips hlwl">${HLS.map(h => `<button class="chip" aria-pressed="${h.id === cur.id}" data-ttpick="${h.id}">${esc(h.text.slice(0, 22))}</button>`).join("")}</div>
     ${cur.tt ? ttEditor(cur) : ""}<div class="grid ttgrid">${ttCards(cur)}</div>
     <div class="chips" style="margin-top:8px">${chip("Sorok perkataan highlight dari caption video", S.hlHideCap !== false, 'id="hlHideCap"')}<button class="chip" data-gotab="Caption">+ Pilih perkataan (Caption)</button>${ttHidden().length ? `<button class="chip" id="ttUnhide">Pulihkan ${ttHidden().length} template</button>` : ""}</div></div>`;
 }
@@ -4746,6 +4747,12 @@ function capFfRow() {
   return `<div class="row capffrow"><div class="chips"><button class="chip" id="capFfBtn" aria-pressed="${capFfOpen}">Font${c ? ": " + esc(rakNm(c.f)) : ""}</button></div>${capFfOpen ? `<div class="chips ttff capff"><button class="chip" aria-pressed="${!c}" data-capff="">Ikut set</button>${rakFonts("c", c).filter(Q => !Q.i).map(Q => `<button class="chip" aria-pressed="${!!c && c.f === Q.f && +c.w === +Q.w}" data-capff="${esc(Q.f)}" data-capfw="${Q.w}" data-capfz="${Q.z || 1}" style="${esc(ffCss({ f: Q.f, w: Q.w }))}">${esc(Q.n || Q.f)}</button>`).join("")}</div>` : ""}</div>`;
 }
 const FF_CASE = { lower: "lowercase", upper: "uppercase", title: "capitalize", asis: "none" };
+/* p109: huruf semua highlight. asis = ikut caption (lalai). Pilihan terakhir jadi lalai video seterusnya (edHlCase). */
+const HLCASE = [["asis", "Ikut caption"], ["upper", "BESAR"], ["lower", "kecil"], ["title", "Awal Besar"]];
+const hlCase = () => { if (FF_CASE[S.hlCase]) return S.hlCase; try { const v = localStorage.getItem("edHlCase"); if (FF_CASE[v]) return v; } catch (e) {} return "asis"; };
+function hlCaseFix(x) { if (!x || !x.hl) return 0; const u = hlCase(); let ch = 0; x.ff = x.ff || {}; ["a", "b", "c"].forEach(k => { const L = x.ff[k] || {}; if (L.um || L.u === u) return; x.ff[k] = { ...L, u }; ch = 1; }); return ch; }
+const hlCaseFf = ff => { const u = hlCase(), o = {}; ["a", "b", "c"].forEach(k => { o[k] = { ...((ff || {})[k] || {}), u }; }); return o; };
+const hlCaseRow = () => `<div class="row hlcase"><span class="lab">Huruf</span><div class="chips">${HLCASE.map(([v, n]) => `<button class="chip" aria-pressed="${hlCase() === v}" data-hlcase="${v}">${n}</button>`).join("")}</div></div>`;
 const ffLoaded = new Set();
 function ffLoad(f, w, i) {
   if (!f || f === "Snell Roundhand" || typeof document === "undefined" || rakOwn(f)) return; const q = `${f}|${w}|${i}`; if (ffLoaded.has(q)) return; ffLoaded.add(q);
@@ -4776,8 +4783,11 @@ function hlTtSync() {   // sticker ikut masa perkataan; buang bila perkataan tak
   let ch = 0; S.stickers = S.stickers.filter(x => { if (!x.hl) return true; const h = HLS.find(q => "w" + q.id === x.hl && q.tt); if (!h) { ch = 1; return false; } if (Math.abs(x.t - h.t) > .01) { x.t = h.t; ch = 1; }
     if (x.hsrc !== h.text) {   /* p51: perkataan kumpulan berubah (ditambah / dibuang / dibetulkan) = baris dijana semula. Sticker lama tanpa hsrc: hanya kalau teksnya sebahagian berturut dari kumpulan (cth "bukan" dalam "bukan di atas puncak"); teks yang Mira taip sendiri dikekalkan. */
       const nm = q => String(q || "").replace(/\s*\/\s*/g, " ").replace(/\s+/g, " ").trim().toLowerCase(), cur = nm([x.a, x.text, x.b].filter(Boolean).join(" ")), all = nm(h.text);
-      if (x.hsrc != null ? nm(x.hsrc) !== all : (cur !== all && !!cur && h.ids.length > 1 && (" " + all + " ").includes(" " + cur + " "))) { Object.assign(x, ttSplit(h.text)); delete x.hw; ch = 1; }
+      if (x.hsrc != null ? nm(x.hsrc) !== all : (cur !== all && !!cur && h.ids.length > 1 && (" " + all + " ").includes(" " + cur + " "))) { Object.assign(x, ttSplit(h.raw || h.text)); delete x.hw; ch = 1; }
       x.hsrc = h.text; }
+    { const n0 = q => String(q || "").replace(/\s*\/\s*/g, " ").replace(/\s+/g, " ").trim(), cur0 = n0([x.a, x.text, x.b].filter(Boolean).join(" ")), r0 = n0(h.raw);   /* p109: teks lama semua huruf kecil = ambil huruf asal caption */
+      if (r0 && cur0 !== r0 && cur0 === cur0.toLowerCase() && cur0 === r0.toLowerCase()) { Object.assign(x, ttSplit(h.raw)); ch = 1; } }
+    if (hlCaseFix(x)) ch = 1;
     return true; });
   /* 3 Dis (Codex 2): tulisan highlight tamat sebelum highlight seterusnya mula (Pecah, tambah perkataan baru). Tempoh asal disimpan (dh) dan dipulihkan bila sempadan hilang (Gabung).
      Mira ubah tempoh sendiri selepas dipendekkan = ikut dia. */
@@ -4793,8 +4803,8 @@ function ttStrip(h) {
   return `<span class="hlsub">Template tajuk (boleh 3 baris)</span><div class="hltstrip ttstrip">${HOOKS.map(([n, nm]) => `<button class="hlpk ttk" aria-pressed="${!!x0 && x0.k === "e-hook" + n}" data-ttk="${n}" data-hlid="${h.id}"><span class="mini hk"><div>${effectHTML({ a: smp.a || "", text: smp.text || h.text, b: smp.b || "", items: [""], k: "e-hook" + n, al: "", ol: 0, fx: "" }, photoUrl)}</div></span><small>${esc(nm)}</small></button>`).join("")}</div>`;
 }
 function ttCards(h) {
-  const x0 = ttOf(h.id), smp = x0 || ttSplit(h.text);
-  return ttVisible().map(([n, nm]) => `<div class="opt"><button class="mini hk" aria-pressed="${!!x0 && x0.k === "e-hook" + n}" data-ttk="${n}" data-hlid="${h.id}" aria-label="Guna ${esc(nm)}"><div>${effectHTML({ a: smp.a || "", text: smp.text || "", b: smp.b || "", items: [""], k: "e-hook" + n, al: "", ol: 0, fx: "" }, photoUrl)}</div></button><button class="ttx" data-tthide="${n}" aria-label="Sorok template ${esc(nm)}">×</button></div>`).join("");
+  const x0 = ttOf(h.id), smp = x0 || ttSplit(h.raw || h.text);
+  return ttVisible().map(([n, nm]) => `<div class="opt"><button class="mini hk" aria-pressed="${!!x0 && x0.k === "e-hook" + n}" data-ttk="${n}" data-hlid="${h.id}" aria-label="Guna ${esc(nm)}"><div>${effectHTML({ a: smp.a || "", text: smp.text || "", b: smp.b || "", items: [""], k: "e-hook" + n, al: "", ol: 0, fx: "", ff: hlCaseFf() }, photoUrl)}</div></button><button class="ttx" data-tthide="${n}" aria-label="Sorok template ${esc(nm)}">×</button></div>`).join("");
 }
 function ttSplit(t) {   // satu perkataan satu baris: 1 = besar; 2 = atas + besar; 3+ = atas + besar + bawah
   const w = String(t || "").split("/").length > 1 ? t.split("/").map(q => q.trim()).filter(Boolean) : String(t || "").trim().split(/\s+/).filter(Boolean);
@@ -4863,7 +4873,7 @@ function ttEditor(h) {
   const btn = (k, nm) => `<button class="chip" aria-pressed="${ttOpen === k}" data-ttopen="${k}">${nm}</button>`;
   const sTulis = () => [["a", "Atas"], ["text", "Besar"], ["b", "Bawah"]].map(([f, nm]) => `<label class="ttin"><span class="lab">${nm}</span><input type="text" data-ttf="${f}" data-tti="${id}" value="${esc(x[f] || "")}" aria-label="Teks baris ${nm}" style="font-size:16px;padding:8px 11px;border-radius:10px;border:1px solid rgba(0,0,0,.15)"></label>`).join("");   /* tiga kotak, bukan satu kotak ber-"/" (dengan "/" baris besar tertukar bila baris atas kosong) */
   const sFont = () => `${lineChips}<div class="chips ttff"><button class="chip" aria-pressed="${!F.f}" data-ttff="" data-tti="${id}">Asal</button>${rakFonts(x.hl ? "h" : "t", F).map(Q => `<button class="chip" aria-pressed="${F.f === Q.f && +F.w === +Q.w && !F.i === !Q.i}" data-ttff="${esc(Q.f)}" data-ttfw="${Q.w}" data-ttfi="${Q.s === "italic" ? 1 : 0}" data-tti="${id}" style="${esc(ffCss({ f: Q.f, w: Q.w, i: Q.s === "italic" }))}">${esc(Q.n || Q.f)}</button>`).join("")}</div>
-      <div class="chips">${[["", "Ikut template"], ["lower", "kecil"], ["upper", "BESAR"], ["title", "Awal Besar"]].map(([v, n]) => `<button class="chip" aria-pressed="${(F.u || "") === v}" data-ttfu="${v}" data-tti="${id}">${n}</button>`).join("")}${[["", "Asal"], ["left", "Kiri"], ["center", "Tengah"], ["right", "Kanan"]].map(([v, n]) => `<button class="chip" aria-pressed="${(F.al || "") === v}" data-ttfa="${v}" data-tti="${id}">${n}</button>`).join("")}</div>`;
+      <div class="chips">${[["", "Ikut semua"], ["lower", "kecil"], ["upper", "BESAR"], ["title", "Awal Besar"]].map(([v, n]) => `<button class="chip" aria-pressed="${(F.um ? F.u : "") === v}" data-ttfu="${v}" data-tti="${id}">${n}</button>`).join("")}${[["", "Asal"], ["left", "Kiri"], ["center", "Tengah"], ["right", "Kanan"]].map(([v, n]) => `<button class="chip" aria-pressed="${(F.al || "") === v}" data-ttfa="${v}" data-tti="${id}">${n}</button>`).join("")}</div>`;
   const sPos = () => `<label class="lab">Saiz semua <b id="ttv_s_${id}">${Math.round((x.s || .19) / .19 * 100)}%</b></label><input type="range" min="40" max="200" step="2" data-ttf="s" data-tti="${id}" value="${Math.round((x.s || .19) / .19 * 100)}">
       <label class="lab">Naik / turun <b id="ttv_y_${id}">${+x.ty || 0}</b></label><input type="range" min="-600" max="600" step="10" data-ttf="ty" data-tti="${id}" value="${+x.ty || 0}">
       ${lineChips}<label class="lab">Kiri / kanan <b id="ttv_x${L}_${id}">${o.x || 0}</b></label><input type="range" min="-40" max="40" step="1" data-ttf="x${L}" data-tti="${id}" value="${o.x || 0}">
@@ -4927,8 +4937,9 @@ function ttTidy(x, auto) {
 function ttApply(n, id) {
   const h = HLS.find(q => q.id === id); if (!h) return;
   snapshot(); let x = ttOf(id);
-  if (!x) { x = { k: "e-hook" + n, hl: "w" + id, t: h.t, d: +Math.max(1.6, h.d).toFixed(2), x: .5, y: .5, s: .19, ...ttSplit(h.text), hsrc: h.text, items: [""], ty: 0, fx: "pop", hz: {} }; S.stickers.push(x); }
+  if (!x) { x = { k: "e-hook" + n, hl: "w" + id, t: h.t, d: +Math.max(1.6, h.d).toFixed(2), x: .5, y: .5, s: .19, ...ttSplit(h.raw || h.text), hsrc: h.text, items: [""], ty: 0, fx: "pop", hz: {} }; S.stickers.push(x); }
   else x.k = "e-hook" + n;
+  hlCaseFix(x);   /* p109 */
   S.ttLast = n; x.tn = ttTn(x); S.hlx = S.hlx || {}; S.hlx[id] = { ...(S.hlx[id] || {}), tt: 1 }; hlSel = id; hlScope = "one";
   touched(); drawHL(); planCaps(); grKey = ""; drawCaption(); drawStickers(); drawTimeline(); ttShow(x); ttTidy(x, true); drawPanel(); setTimeout(() => { const el = $("ttTop"); if (el) el.scrollIntoView({ block: "start" }); }, 60);
 }
@@ -4938,7 +4949,7 @@ function tsetApply(sid, ids) {   /* p39: set font = template Hx + font, saiz, wa
     x.k = "e-hook" + (s.base || "x"); x.fset = s.id; x.ff = {}; x.hz = {};
     ["a", "b", "c"].forEach(k => { const L = s[k]; if (!L) return; x.ff[k] = { f: L.f, w: L.w, i: L.i ? 1 : 0, u: L.u || "", c: L.c || "", al: L.al || "" };
       const z = Math.min(220, Math.max(40, Math.round((+L.size || 100) / 10) * 10)); if (z !== 100) x.hz[k] = z; });
-    if (s.fx) x.fx = s.fx; x.tn = ttTn(x); });
+    if (s.fx) x.fx = s.fx; x.tn = ttTn(x); hlCaseFix(x); });
   S.ttLast = s.base || "x"; touched(); drawStickers(); drawTimeline(); drawPanel(); toast(ids.length > 1 ? `Set "${s.name}" untuk ${ids.length} highlight` : `Set "${s.name}" dipakai`);
 }
 function ttOff(id) { snapshot(); S.stickers = S.stickers.filter(x => x.hl !== "w" + id); if (S.hlx && S.hlx[id]) delete S.hlx[id].tt; touched(); drawHL(); planCaps(); grKey = ""; drawCaption(); drawStickers(); drawTimeline(); drawPanel(); }
@@ -4949,8 +4960,8 @@ function ttAuto() {
   const n = vis.some(q => String(q[0]) === String(S.ttLast)) ? S.ttLast : vis[0][0]; let ch = false; S.hlx = S.hlx || {};
   const gA = GSETS.find(g => g.ff && gsOn(g)), lim = endT() - endcLen();   /* 3 Dis (Codex): Set Gaya sendiri yang dipakai = highlight baru pun ikut fon / saiz baris set tu */
   HLS.forEach(h => { if (h.tt || ttOf(h.id)) return; let d = Math.max(1.6, h.d); d = Math.min(d, Math.max(.3, lim - h.t));   /* 3 Dis (Codex): had highlight seterusnya dikira dalam hlTtSync (boleh pulih bila Gabung) */
-    const y = { k: "e-hook" + n, hl: "w" + h.id, t: h.t, d: +d.toFixed(2), x: .5, y: .5, s: .19, ...ttSplit(h.text), hsrc: h.text, items: [""], ty: 0, fx: "pop", hz: {}, tn: "hlw", ...((S.hlx[h.id] || {}).bh ? { bh: 1, ty: -260 } : {}) };
-    if (gA) gsLines(y, gA, 0); if (S.style.per && S.style.per.h) { if (perHl(y, S.style.per.h)) setTimeout(perCut, 0); } S.stickers.push(y); S.hlx[h.id] = { ...(S.hlx[h.id] || {}), tt: 1 }; ch = true; });
+    const y = { k: "e-hook" + n, hl: "w" + h.id, t: h.t, d: +d.toFixed(2), x: .5, y: .5, s: .19, ...ttSplit(h.raw || h.text), hsrc: h.text, items: [""], ty: 0, fx: "pop", hz: {}, tn: "hlw", ...((S.hlx[h.id] || {}).bh ? { bh: 1, ty: -260 } : {}) };
+    if (gA) gsLines(y, gA, 0); hlCaseFix(y); if (S.style.per && S.style.per.h) { if (perHl(y, S.style.per.h)) setTimeout(perCut, 0); } S.stickers.push(y); S.hlx[h.id] = { ...(S.hlx[h.id] || {}), tt: 1 }; ch = true; });
   return ch;
 }
 let ttRefT = 0;
@@ -7235,9 +7246,12 @@ document.addEventListener("click", e => {
   if (d.ttline) { ttLine = d.ttline; return drawPanel(); }
   if ((d.ttff !== undefined || d.ttfu !== undefined || d.ttfa !== undefined) && d.tti) { const x = ttOf(+d.tti); if (!x || ttLine === "all") return; snapshot(); x.ff = x.ff || {}; const L = x.ff[ttLine] = { ...(x.ff[ttLine] || {}) };   /* p39 */
     if (d.ttff !== undefined) { if (d.ttff) { L.f = d.ttff; L.w = +d.ttfw || 400; L.i = +d.ttfi || 0; } else { delete L.f; delete L.w; delete L.i; } }
-    if (d.ttfu !== undefined) { if (d.ttfu) L.u = d.ttfu; else delete L.u; }
+    if (d.ttfu !== undefined) { if (d.ttfu) { L.u = d.ttfu; L.um = 1; } else { delete L.u; delete L.um; } }   /* p109 */
     if (d.ttfa !== undefined) { if (d.ttfa) L.al = d.ttfa; else delete L.al; }
-    if (!Object.keys(L).length) delete x.ff[ttLine]; delete x.fset; touched(); drawStickers(); drawPanel(); return; }
+    if (!Object.keys(L).length) delete x.ff[ttLine]; delete x.fset; hlCaseFix(x); touched(); drawStickers(); drawPanel(); return; }
+  if (d.hlcase) { snapshot(); S.hlCase = d.hlcase; try { localStorage.setItem("edHlCase", d.hlcase); } catch (e2) {}   /* p109: semua highlight video ni + lalai video seterusnya */
+    S.stickers.forEach(y => { if (!y.hl || !y.ff) return; ["a", "b", "c"].forEach(k => { if (y.ff[k]) { delete y.ff[k].um; } }); hlCaseFix(y); });
+    touched(); drawStickers(); drawPanel(); return toast("Huruf highlight: " + (HLCASE.find(q => q[0] === d.hlcase) || [, ""])[1]); }
   if (d.tset && d.tti) return tsetApply(d.tset, [+d.tti]);
   if (d.tsetall) return tsetApply(d.tsetall, HLS.filter(h => ttOf(h.id)).map(h => h.id));
   if (d.ttcol !== undefined) { const x = ttOf(+d.tti); if (!x || ttLine === "all") return; snapshot(); x.hx = { ...(x.hx || {}) }; x.hx[ttLine] = { ...(x.hx[ttLine] || {}), c: d.ttcol }; x.tn = ttTn(x); touched(); ttShow(x); drawStickers(); return drawPanel(); }
