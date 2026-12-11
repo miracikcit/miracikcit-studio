@@ -307,9 +307,10 @@ const tpgMov=(r,v,acc,td)=>!!(v&&v.acc===acc&&v.date&&v.time&&v.date>=td&&/^(aut
 /* IG / FB hard sell slot @miracikcit yang tumpang slot @miracikcitjuga: boleh diseret selagi belum ada tick dan belum dibekukan oleh tick */
 const tpgMovX=(r,v,x,td)=>!!(x&&x.date&&x.time&&!x.fix&&x.date>=td&&/^(auto|tetap|)$/i.test(v.status||'')&&!r.sched.some(Boolean)&&!r.posted.some(Boolean));
 function tpGrid(a,O,X){const acc=tpATn(a),td=ymd(new Date()),T=[];
+  const pv=(r,d,t)=>{const p=ui.tpPrev&&ui.tpPrev.get(schKey(r));return p?{d:p[0],t:p[1]}:{d,t}};   /* giliran baru ditunjuk terus sementara Sheet ditulis */
   O.forEach(o=>{const r=o.r,v=o.v;if(v.status==='Excluded')return;
-    if(schedXNeed(r,v)){const x=X.get(schKey(r));if(a==='j'&&x&&x.date)T.push({o,d:x.date,t:x.time||'',x:1,mov:tpgMovX(r,v,x,td)});return}
-    if(v.acc===acc&&v.date)T.push({o,d:v.date,t:v.time||'',mov:tpgMov(r,v,acc,td)})});
+    if(schedXNeed(r,v)){const x=X.get(schKey(r));if(a==='j'&&x&&x.date)T.push(Object.assign({o,x:1,mov:tpgMovX(r,v,x,td)},pv(r,x.date,x.time||'')));return}
+    if(v.acc===acc&&v.date)T.push(Object.assign({o,mov:tpgMov(r,v,acc,td)},pv(r,v.date,v.time||'')))});
   (typeof ppPlanC==='function'?ppPlanC():[]).forEach(p=>{if(p.date&&p.acc===acc&&(p.u.rows||[]).some(x=>x.p==='ig'))T.push({pp:p,d:p.date,t:p.time||''})});
   T.sort((x,y)=>(y.d+y.t).localeCompare(x.d+x.t));
   const nMov=T.filter(x=>x.mov).length,cut=!ui.tpGridAll&&T.length>12,show=cut?T.slice(0,12):T;
@@ -343,13 +344,14 @@ async function tpGridMove(a,b){const at=tpAT();if(!at)return;const acc=tpATn(at)
   const i=L.findIndex(o=>o.k===a),j=L.findIndex(o=>o.k===b);if(i<0||j<0||i===j)return;
   const m=L.splice(i,1)[0];L.splice(j,0,m);
   const ch=L.map((o,n)=>Object.assign({nd:slots[n][0],nt:slots[n][1]},o)).filter(o=>o.nd!==o.d||o.nt!==o.t);if(!ch.length)return;
+  ui.tpPrev=new Map(ch.map(o=>[o.k,[o.nd,o.nt]]));try{
   const xs=ch.filter(o=>o.x),ms=ch.filter(o=>!o.x).map(o=>({k:o.k,date:o.nd,time:o.nt,status:'Tetap',old:{date:o.d,time:o.t,status:o.st}}));
   const msg='Schedule updated · '+ch.length+' video'+(ch.length>1?'s':'')+' moved';
   let pinned=0;const pin=()=>{pinned=1;tpXSave(xs.map(o=>({id:o.id,xd:o.nd,xt:o.nt,xpin:1})));dataBump()};
   if(!ms.length)pin();
-  else if(!(await schMany(ms,msg,pin))){if(pinned){tpXSave(xs.map(o=>Object.assign({id:o.id},o.pv)));dataBump()}render(true);return}
+  else if(!(await schMany(ms,msg,pin))){if(pinned){tpXSave(xs.map(o=>Object.assign({id:o.id},o.pv)));dataBump()}ui.tpPrev=null;render(true);return}
   ui.tpUndo={a:at,at:Date.now(),xs:xs.map(o=>Object.assign({id:o.id},o.pv)),L:ms.map(o=>({k:o.k,date:o.old.date,time:o.old.time,status:o.old.status,old:{date:o.date,time:o.time}}))};
-  if(!ms.length)toast(msg);render(true)}
+  ui.tpPrev=null;if(!ms.length)toast(msg);render(true)}finally{if(ui.tpPrev){ui.tpPrev=null;render(true)}}}
 A.tpUndo=async()=>{const u=ui.tpUndo;if(!u)return;const ids=new Set((u.xs||[]).map(o=>o.id)),ks=new Set(u.L.map(o=>o.k));
   if((parseSheet()||[]).some(g=>g.rows.some(r=>(ids.has(rmKey(r))||ks.has(schKey(r)))&&(r.sched.some(Boolean)||r.posted.some(Boolean))))){ui.tpUndo=null;toast('Cannot undo: one of these videos is already scheduled');render(true);return}
   const now=(u.xs||[]).map(o=>{const rm=get('readymeta',o.id)||{};return {id:o.id,xd:rm.xd||'',xt:rm.xt||'',xpin:rm.xpin||0}});
@@ -364,23 +366,49 @@ function tpGridJump(el){const id=el.dataset.id;
   if(!c){ui.tpAT='';render(true);c=document.getElementById(id)}
   if(!c){toast('Posting card not found');return}
   const d=c.closest('details');if(d)d.open=true;setTimeout(()=>tpFlash(d||c),40)}
-/* tekan lama pada petak grid: lepas = pergi ke kad, seret = alih. Sentuh biasa (gerak sebelum 0.38 s) = skrol macam biasa. */
+/* tekan lama pada petak grid: lepas = pergi ke kad, seret = alih. Sentuh biasa (gerak sebelum 0.38 s) = skrol macam biasa.
+   11 Dis petang (Mira: sangkut masa alih): petak lain beralih terus masa seret (transform sahaja, slot & label masa kekal di tempat),
+   hantu ikut jari guna transform + rAF, skrol sendiri dekat tepi skrin, dan pembersihan kukuh (jari kedua, petak dilukis semula, app ke belakang) supaya tak tersangkut. */
 (function(){let D=null;
-  const end=cancel=>{if(!D)return;clearTimeout(D.tm);const d=D;D=null;window.plHold=false;if(typeof renderPending!=='undefined'&&renderPending)setTimeout(()=>{if(renderPending)render()},0);d.t.classList.remove('lift');if(d.g)d.g.remove();if(d.over)d.over.classList.remove('over');
-    if(cancel||!d.lift)return;
-    if(!d.moved){tpGridJump(d.t);return}
-    if(d.over)tpGridMove(d.t.dataset.k,d.over.dataset.k)};
-  document.addEventListener('pointerdown',e=>{const t=e.target.closest&&e.target.closest('.igt');if(!t||e.button>0)return;
-    D={t,x:e.clientX,y:e.clientY,lift:0,moved:0,g:null,over:null};
-    D.tm=setTimeout(()=>{if(!D)return;D.lift=1;window.plHold=true;t.classList.add('lift')},380)});
-  document.addEventListener('pointermove',e=>{if(!D)return;const far=Math.hypot(e.clientX-D.x,e.clientY-D.y);
+  const reset=d=>{if(d.grid)d.grid.classList.remove('drag');(d.M||[]).forEach((el,n)=>{el.style.transform='';const s=el.querySelector('.igd');if(s)s.textContent=d.lab[n]})};
+  const place=()=>{const d=D,ord=d.M.map((_,n)=>n);ord.splice(d.from,1);ord.splice(d.to,0,d.from);
+    ord.forEach((m,n)=>{const el=d.M[m],dx=d.R[n].x-d.R[m].x,dy=d.R[n].y-d.R[m].y;
+      el.style.transform=(dx||dy?`translate3d(${dx}px,${dy}px,0)`:'')+(el===d.t?' scale(.93)':'');
+      const s=el.querySelector('.igd');if(s&&s.textContent!==d.lab[n])s.textContent=d.lab[n]})};
+  const end=cancel=>{if(!D)return;const d=D;D=null;clearTimeout(d.tm);cancelAnimationFrame(d.raf);window.plHold=false;
+    if(d.g)d.g.remove();d.t.classList.remove('lift');
+    const live=d.t.isConnected,drop=!cancel&&live&&d.moved&&d.to!==d.from;
+    if(drop)tpGridMove(d.t.dataset.k,d.M[d.to].dataset.k);
+    if(d.t.isConnected)reset(d);
+    if(typeof renderPending!=='undefined'&&renderPending)setTimeout(()=>{if(renderPending)render()},0);
+    if(!cancel&&live&&d.lift&&!d.moved)tpGridJump(d.t)};
+  const tick=()=>{if(!D)return;if(!D.t.isConnected){end(1);return}
+    if(D.g){const x=D.px,y=D.py,H=innerHeight;
+      D.g.style.transform=`translate3d(${x}px,${y}px,0) translate(-50%,-60%) rotate(-3deg) scale(1.05)`;
+      const sp=y<110?-Math.min(14,(110-y)/6):y>H-150?Math.min(14,(y-(H-150))/6):0;if(sp)window.scrollBy(0,sp);
+      const gr=D.grid.getBoundingClientRect(),rx=x-gr.left-D.ox,ry=y-gr.top-D.oy;
+      const n=D.R.findIndex(r=>rx>=r.x-2&&rx<=r.x+r.w+2&&ry>=r.y-2&&ry<=r.y+r.h+2);
+      if(n>=0&&n!==D.to){D.to=n;place()}}
+    D.raf=requestAnimationFrame(tick)};
+  document.addEventListener('pointerdown',e=>{if(D)end(1);const t=e.target.closest&&e.target.closest('.igt');if(!t||e.button>0||e.isPrimary===false)return;
+    D={t,x:e.clientX,y:e.clientY,px:e.clientX,py:e.clientY,lift:0,moved:0,g:null,from:-1,to:-1};
+    D.tm=setTimeout(()=>{if(!D)return;if(!D.t.isConnected){end(1);return}D.lift=1;window.plHold=true;t.classList.add('lift');D.raf=requestAnimationFrame(tick)},380)});
+  document.addEventListener('pointermove',e=>{if(!D||e.isPrimary===false)return;const far=Math.hypot(e.clientX-D.x,e.clientY-D.y);
     if(!D.lift){if(far>9){clearTimeout(D.tm);D=null}return}
+    D.px=e.clientX;D.py=e.clientY;
     if(far>7&&!D.moved){if(!D.t.dataset.mov){if(!D.warn){D.warn=1;toast(schedBusy?'Schedule is updating':'This one is locked')}return}
       if(schedBusy){if(!D.warn){D.warn=1;toast('Schedule is updating')}return}
-      D.moved=1;D.g=D.t.cloneNode(true);D.g.className=D.t.className.replace('lift','')+' igghost';D.g.style.width=D.t.offsetWidth+'px';document.body.appendChild(D.g)}
-    if(D.g){D.g.style.left=e.clientX+'px';D.g.style.top=e.clientY+'px';
-      const o=document.elementFromPoint(e.clientX,e.clientY),ot=o&&o.closest&&o.closest('.igt[data-mov]');
-      if(D.over&&D.over!==ot)D.over.classList.remove('over');D.over=ot&&ot!==D.t?ot:null;if(D.over)D.over.classList.add('over')}});
-  document.addEventListener('pointerup',()=>end(0));document.addEventListener('pointercancel',()=>end(1));
+      const grid=D.t.closest('.iggrid');if(!grid)return;
+      D.grid=grid;D.M=[...grid.querySelectorAll('.igt[data-mov]')];D.from=D.to=D.M.indexOf(D.t);
+      const inG=D.t.offsetParent===grid;D.ox=0;D.oy=0;
+      D.R=D.M.map(el=>({x:el.offsetLeft-(inG?0:grid.offsetLeft),y:el.offsetTop-(inG?0:grid.offsetTop),w:el.offsetWidth,h:el.offsetHeight}));
+      D.lab=D.M.map(el=>(el.querySelector('.igd')||{}).textContent||'');
+      D.g=D.t.cloneNode(true);D.g.className=D.t.className.replace('lift','')+' igghost';D.g.style.width=D.t.offsetWidth+'px';
+      D.g.style.transform=`translate3d(${D.px}px,${D.py}px,0) translate(-50%,-60%) rotate(-3deg) scale(1.05)`;document.body.appendChild(D.g);
+      grid.classList.add('drag');D.moved=1}});
+  document.addEventListener('pointerup',e=>{if(e.isPrimary!==false)end(0)});document.addEventListener('pointercancel',()=>end(1));
+  document.addEventListener('touchend',e=>{if(D&&D.lift&&!e.touches.length)setTimeout(()=>end(0),60)});
+  document.addEventListener('touchcancel',()=>setTimeout(()=>end(1),60));
+  window.addEventListener('blur',()=>end(1));document.addEventListener('visibilitychange',()=>{if(document.hidden)end(1)});
   document.addEventListener('touchmove',e=>{if(D&&D.lift)e.preventDefault()},{passive:false});
   document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('.igt'))e.preventDefault()})})();

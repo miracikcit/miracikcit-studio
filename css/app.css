@@ -2121,7 +2121,7 @@ button.k14{cursor:pointer}button.k14:active{transform:scale(.92)}
 .igt .igd{background:rgba(255,255,255,.94);color:var(--ink);font-size:9.5px;font-weight:600;border-radius:999px;padding:1px 6px;margin-bottom:5px;font-variant-numeric:tabular-nums;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .igt.lock{filter:saturate(.45);opacity:.78;cursor:default}
 .igt.lift{outline:3px solid var(--ink);outline-offset:-3px;transform:scale(.93);opacity:.5}
-.igt.over{outline:3px dashed #fff;outline-offset:-4px;box-shadow:0 0 0 3px var(--rose)}
+.iggrid.drag .igt[data-mov]{transition:transform .22s cubic-bezier(.2,.8,.2,1);will-change:transform}.iggrid.drag .igt.lift{opacity:.35}
 .igt:focus-visible{outline:2px solid #C98F66;outline-offset:2px}
-.igghost{position:fixed;z-index:90;pointer-events:none;transform:translate(-50%,-60%) rotate(-3deg);box-shadow:0 14px 30px rgba(0,0,0,.35);opacity:.96}
+.igghost{position:fixed;left:0;top:0;z-index:90;pointer-events:none;will-change:transform;transition:none;box-shadow:0 14px 30px rgba(0,0,0,.35);opacity:.96}
 .igft{display:flex;flex-direction:column;gap:7px;margin-top:8px;font-size:11px;line-height:1.35;color:var(--muted)}.igbt{display:flex;gap:6px;flex-wrap:wrap}.igbt:empty{display:none}
