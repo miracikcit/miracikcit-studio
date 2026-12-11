@@ -57,7 +57,10 @@ const fnoBadge=n=>`<div class="fno" style="--fc:${FCOL[n]||'#8C8179'}">${esc(n||
 /* 26 Nov (Mira): GENTING ada 7 video tapi tracker tulis "Siap" lepas video pertama, storyboard Awana P1/P2 terlepas.
    Sekarang setiap video projek didaftar dalam `parts` [{id,name,file,url,status,final}] oleh sesi Claude; worker isi `final`
    setiap bahagian bila fail muncul dalam 00. SIAP POST. Projek dikira siap hanya bila SEMUA bahagian ada final. */
-const edParts=e=>(e&&Array.isArray(e.parts)?e.parts:[]).filter(p=>p&&typeof p==='object');
+/* 11 Dis 2026 malam (Mira: "kenapa apa dalam Edit tak sama dalam Editor"): tracker `parts` ditulis sesi Claude dan TAK dikemas kini bila final dirender dari app Editor
+   (GENTING: 3 'Draf' padahal dah final). Sumber benar = edpwa: bahagian yang link Editornya (?v=<id>) dah final 'siap' dikira final di SEMUA tab. */
+const edPwFin=u=>{const m=/\/editor\/\?(?:[^#]*&)?v=([^&#]+)/.exec(String(u||''));if(!m)return false;let id=m[1];try{id=decodeURIComponent(id)}catch(x){}const d=(Array.isArray(S.edpwa)?S.edpwa:[]).find(x=>x&&x.id===id);return !!d&&d.final==='siap'};
+const edParts=e=>(e&&Array.isArray(e.parts)?e.parts:[]).filter(p=>p&&typeof p==='object').map(p=>!p.final&&edPwFin(p.url)?Object.assign({},p,{final:'siap',status:'Siap'}):p);
 const edTot=e=>Math.max(+e.videos||0,edParts(e).length);
 const edFinN=e=>edParts(e).length?edParts(e).filter(p=>p.final).length:(e.finals||[]).length;
 const edMulti=e=>edTot(e)>1;
