@@ -416,12 +416,16 @@ const trLv=(lv,x)=>`<span class="trlv ${lv}"><i></i>${esc(x)}</span>`;
 const trSbId=t=>t.proj?'ed-f-'+String(t.proj).toLowerCase().replace(/[^a-z0-9]/g,''):'';
 const trApKey=k=>({hook:'hook',hookb:'hookb',hookc:'hookc',hookx:'hookx'})[k];
 /* pilihan hook (0 token): hook storyboard produk yang bukan hook video asal + hook lama dalam seed + cadangan Claude (sugg) */
-function trHookOpts(t){const used=new Set([t.hook0,t.hook2,...Object.values(t.hooks||{})].filter(Boolean).map(x=>nrm(x)));const out=[];const add=(x,src)=>{x=String(x||'').trim();if(x&&!out.some(o=>nrm(o.t)===nrm(x)))out.push({t:x,src})};
+/* 11 Dis 2026 (Mira "Okay bina"): pilihan pembuka Trial B datang dari aliran video (t.alts: storyboard Hard Sell / One Shoot), setiap satu ada klip sendiri.
+   Video lama tanpa alts = Trial A sahaja, tak masuk kotak Approve. */
+function trHookOpts(t){if((t.alts||[]).length){const out=t.alts.map((a,i)=>({t:a.h,say:a.say||'',alt:i,src:'video'}));(t.sugg||[]).forEach(x=>{if(!out.some(o=>nrm(o.t)===nrm(x)))out.push({t:x,src:'claude'})});return out}
+  return trHookOpts0(t)}
+function trHookOpts0(t){const used=new Set([t.hook0,t.hook2,...Object.values(t.hooks||{})].filter(Boolean).map(x=>nrm(x)));const out=[];const add=(x,src)=>{x=String(x||'').trim();if(x&&!out.some(o=>nrm(o.t)===nrm(x)))out.push({t:x,src})};
   const sb=get('sb',trSbId(t));let n=0;((sb&&sb.vids)||[]).forEach(v=>(v.hooks||[]).forEach(h=>{const x=String(h.text||'');if(n<4&&!used.has(nrm(x))&&x.split(/\s+/).filter(w=>/[a-z]{2}/i.test(w)).length>=3){add(x,'storyboard');n++}}));
   (t.sugg||[]).forEach(x=>add(x,'claude'));if(t.hook2&&!(t.ok||{}).hook)add(t.hook2,'old');return out}
 /* video yang perlu Mira approve hook: langkah bukan-zoom pertama yang belum approve, bila langkah sebelumnya dah dijadual dalam 7 hari / dah post */
 function trNeedAp(){const td=ymd(new Date()),end=addDays(td,9),P=trPlan();const out=[];
-  S.trials.forEach(t=>{if(!t.steps||t.gone||trSkAll(t))return;const prev={hook:'zoom',hookb:'hook',hookc:'hookb',hookx:''};
+  S.trials.forEach(t=>{if(!t.steps||t.gone||trSkAll(t)||!(t.alts||[]).length)return;const prev={hook:'zoom',hookb:'hook',hookc:'hookb',hookx:''};
     const k=trKeys(t).find(k=>k!=='zoom'&&!trApd(t,k)&&!trPosted(t,k));if(!k)return;
     const pk=prev[k];const po=pk?P.find(o=>o.t===t&&o.k===pk):null;const due=pk?(po?addDays(po.date,7):null):td;
     if(!due||(due>end&&!(po&&po.posted)))return;out.push({t,k,due:due<td?td:due})});
@@ -477,19 +481,19 @@ function trApCard(x){const t=x.t,k=x.k,key=esc(t.id+'|'+k);const O=trHookOpts(t)
   const busy=(ui.trSg||{})[t.id];
   return `<div class="trapc"><div class="trapv">${th?`<button type="button" class="trth big" data-act="trPv" data-id="${esc(t.id+'|zoom')}" style="background-image:url('${th}')" aria-label="Watch video"></button>`:''}
     <div><b>${esc(trTitle2(t))}</b><span class="meta">${trTag(k)} · @${esc(trAcc(t))} · from ${esc(tpDayLbl(x.due))}</span>${t.hook0?`<span class="meta">Video now opens with: ${esc(t.hook0)}</span>`:''}</div></div>
-    ${O.length?`<p class="meta" style="margin:8px 0 4px">Pick a hook (${O.some(o=>o.src==='storyboard')?'from this product\'s storyboard, ':''}0 token)</p>`:'<p class="meta" style="margin:8px 0 4px">No storyboard hook for this video. Write your own, or ask Claude.</p>'}
-    ${O.map((o,i)=>`<button type="button" class="trhko${sel===o.t?' sel':''}" data-act="trApPick" data-id="${key}" data-x="${esc(o.t)}"><i></i><span>${esc(o.t)}${o.src==='claude'?'<small>Claude</small>':''}</span></button>`).join('')}
-    <label class="trhko own${sel!=null&&!O.some(o=>o.t===sel)?' sel':''}"><i></i><input class="inp" maxlength="70" placeholder="✎ Write your own hook" data-aphk="${key}" value="${esc(sel!=null&&!O.some(o=>o.t===sel)?sel:'')}"></label>
+    ${O.length?`<p class="meta" style="margin:8px 0 4px">Pick a new opening (${O.some(o=>o.src==='video')?'clips chosen when this video was made, ':''}0 token)</p>`:'<p class="meta" style="margin:8px 0 4px">No storyboard hook for this video. Write your own, or ask Claude.</p>'}
+    ${O.map((o,i)=>`<button type="button" class="trhko${sel===o.t?' sel':''}" data-act="trApPick" data-id="${key}" data-x="${esc(o.t)}" data-alt="${o.alt==null?'':o.alt}"><i></i><span>${esc(o.t)}${o.say?`<small class="trsay">Opens with: “${esc(o.say.slice(0,80))}”</small>`:''}${o.src==='claude'?'<small>Claude</small>':''}</span></button>`).join('')}
+    <label class="trhko own${sel!=null&&!O.some(o=>o.t===sel)?' sel':''}"><i></i><input class="inp" maxlength="70" placeholder="${(t.alts||[]).length?'✎ Your own words':'✎ Write your own hook'}" data-aphk="${key}" value="${esc(sel!=null&&!O.some(o=>o.t===sel)?sel:'')}"></label>
     <div class="trpb"><button type="button" class="btn solid trb" data-act="trApGo" data-id="${key}">✓ Approve</button><button type="button" class="btn sm" data-act="trSugg" data-id="${key}"${busy?' disabled':''}>${busy?'<i class="spin"></i>Claude is writing…':'Ask Claude for hooks '+trLv('l','Low')}</button><button type="button" class="btn sm trskip" data-act="trSkip" data-id="${key}">Skip · delete</button></div></div>`}
 A.trAT=el=>{ui.trAT=el.dataset.id||'';render(true)};
 A.trApO=()=>{ui.trApO=!ui.trApO;render(true)};
 A.trApAll=()=>{ui.trApAll=1;render(true)};
-A.trApPick=el=>{ui.trApSel=ui.trApSel||{};ui.trApSel[el.dataset.id]=el.dataset.x;render(true)};
+A.trApPick=el=>{ui.trApSel=ui.trApSel||{};ui.trApSel[el.dataset.id]=el.dataset.x;if(el.dataset.alt!==''){ui.trApAlt=ui.trApAlt||{};ui.trApAlt[el.dataset.id]=+el.dataset.alt}render(true)};
 document.addEventListener('input',e=>{const k=e.target&&e.target.dataset&&e.target.dataset.aphk;if(k){ui.trApSel=ui.trApSel||{};ui.trApSel[k]=e.target.value}});
 A.trApGo=async el=>{const key=el.dataset.id;const [id,k]=key.split('|');const inp=document.querySelector(`[data-aphk="${CSS.escape(key)}"]`);
   const h=String((inp&&inp.value.trim())||(ui.trApSel||{})[key]||'').trim();if(!h){toast('Pick or write a hook first');return}
   if(!window.studioJob){toast('Needs Studio connection');return}el.disabled=true;el.innerHTML='<i class="spin"></i>Saving';
-  try{await studioJob('trial_hook',{id,k,hook:h},60000);const t=S.trials.find(x=>x.id===id);if(t){t.ok=Object.assign({},t.ok,{[k]:true});if(k==='hook')t.hook2=h;else t.hooks=Object.assign({},t.hooks,{[k]:h})}
+  try{await studioJob('trial_hook',{id,k,hook:h,alt:(ui.trApAlt||{})[key]||0},60000);const t=S.trials.find(x=>x.id===id);if(t){t.ok=Object.assign({},t.ok,{[k]:true});if(k==='hook')t.hook2=h;else t.hooks=Object.assign({},t.hooks,{[k]:h})}
     delete (ui.trApSel||{})[key];trPlanC.t=0;toast('Approved. Mac makes it when production is on');render(true)}catch(e){toast('Mac mini did not answer');el.disabled=false;el.textContent='✓ Approve'}};
 A.trSugg=async el=>{const [id]=el.dataset.id.split('|');if(!window.studioJob){toast('Needs Studio connection');return}ui.trSg=ui.trSg||{};ui.trSg[id]=1;render(true);
   try{const o=await studioJob('trial_sugg',{id},180000);const t=S.trials.find(x=>x.id===id);if(t&&o&&o.hooks)t.sugg=o.hooks;toast('3 hooks from Claude')}catch(e){toast('Claude could not write hooks now')}delete ui.trSg[id];render(true)};

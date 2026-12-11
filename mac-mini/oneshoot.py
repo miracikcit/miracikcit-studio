@@ -34,7 +34,13 @@ GO = (ASAS + "LANGKAH 2, BUAT VIDEO. Doc tu juga ada ans (povs = ayat yang Mira 
       "Opening dan ending setiap video mesti berbeza. Terus draf / final ikut jenis, TIADA storyboard (Mira dah jawab dalam Studio). "
       "Tracker: {trk} Daftar setiap video vlog / vo sebagai parts dengan id TEPAT 'vlog' / 'vo' (medan id, name, file, url, status); "
       "GABUNG dengan parts sedia ada, JANGAN buang parts lain atau medan folder (raw projek bergantung padanya). "
-      "Status satu bahagian: " + MT + "oneshoot.py part {id} <k> \"<status pendek>\". Cara setiap jenis: {how}")
+      "Status satu bahagian: " + MT + "oneshoot.py part {id} <k> \"<status pendek>\". "
+      # 11 Dis 2026 (Mira): pembuka Trial B dipilih di sini, footage dah ditengok (Low), Mac render sendiri lepas Mira approve hook
+      "TRIAL B (setiap bahagian vlog / vo / pov yang kau siapkan): pilih 2 pembuka trial LAIN dari pembuka video tu. Setiap satu: h = hook atas skrin max 7 perkataan "
+      "(dari apa Mira sebut / buat, bukan reka), say = ayat Mira dalam video tu yang paling kuat untuk dijadikan suara pembuka (kosong kalau tiada), "
+      "shots = 2-3 shot raw 9:16 yang TAJAM dan bersih [fail raw penuh, saat mula, panjang 1-1.6 s]: tiada tulisan, muka Mira tak tertutup, tiada plat kereta / maklumat sensitif, "
+      "Mira bertudung. Simpan: " + MT + "trial.py buka {id} <k> '[{{\"h\":\"...\",\"say\":\"...\",\"shots\":[[\"<raw>\",12.4,1.3]]}}]'. "
+      "Cara setiap jenis: {how}")
 HOW = {
     "vlog": "VLOG: gaya ikut pick.sty ('voa' = Vlog Original Audio dalam CLAUDE.md folder; 'new:<nama>' = gaya baru, ikut nota gaya dalam <projek>/build/gaya-baru/GAYA.md), warna pick.col, momen ans.must wajib masuk. Draf ke Editor PWA (make_page.py), tunggu Mira lulus di Editor.",
     "pov": ("POV: ikut 'Mod Klip POV mingguan' dalam 05. CREATIVE/CLAUDE.md, terus final, tiada Editor, final dalam 05. CREATIVE/<projek POV>/final/. Setiap bahagian pov<N>: ayat = parts[k].line. "

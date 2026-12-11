@@ -14,7 +14,7 @@ Trial C (hookx: peluang kedua bila A, B1, B2, B3 semua bawah separuh biasa). B2 
 tu ada dalam doc `trauto/plan` (jimat Drive). Hook ditulis Claude Sonnet dengan pelajaran yang Mira lulus
 (igpost.approved). Hasil post IG (igpost.py) disimpan dalam `e.ig[k]` dan keluar dalam doc trials.
 """
-import json, os, re, shutil, subprocess, tempfile, threading, time
+import json, os, re, shutil, subprocess, sys, tempfile, threading, time
 
 HOME = os.path.dirname(os.path.abspath(__file__))
 STATE = os.environ.get("TRIAL_STATE") or os.path.join(HOME, "trial_state.json")
@@ -273,9 +273,14 @@ def render_open(src, out, r, text):
         inp += ["-i", WM]
         fc += "".join(f"[s{i}]" for i in range(1, n + 1)) + f"concat=n={n}:v=1:a=0[o];[{n+3}:v]scale=514:514[w];[o][w]overlay=283:1347[o1];[o1][{n+1}:v]overlay=0:0[o2];"
         fc += (f"[o2][{n+2}:v]overlay=x=0:y='if(lt(t-{t2},0.16),-40*(1-(t-{t2})/0.16),0)':enable='gte(t,{t2})',trim=0:{D:.3f},setpts=PTS-STARTPTS,format=yuv420p[hv];"
-               f"[0:v]trim=start={join},setpts=PTS-STARTPTS,fps=30,scale=1080:1920,setsar=1,format=yuv420p[mv];[0:a]asplit[p][q];"
-               f"[p]atrim={a}:{b},asetpts=PTS-STARTPTS,afade=t=in:d=0.03,afade=t=out:st={D-0.03:.3f}:d=0.03[ha];"
-               f"[q]atrim=start={join},asetpts=PTS-STARTPTS,afade=t=in:d=0.02[ma];[hv][ha][mv][ma]concat=n=2:v=1:a=1[v][au]")
+               f"[0:v]trim=start={join},setpts=PTS-STARTPTS,fps=30,scale=1080:1920,setsar=1,format=yuv420p[mv];")
+        if r.get("own"):     # 11 Dis 2026: suara dari klip raw itu sendiri (klip hook Hard Sell yang Mira sebut)
+            fc += (f"[1:a]atrim=0:{D:.3f},asetpts=PTS-STARTPTS,aresample=48000,afade=t=in:d=0.03,afade=t=out:st={D-0.03:.3f}:d=0.03[ha];"
+                   f"[0:a]atrim=start={join},asetpts=PTS-STARTPTS,aresample=48000,afade=t=in:d=0.02[ma];")
+        else:
+            fc += (f"[0:a]asplit[p][q];[p]atrim={a}:{b},asetpts=PTS-STARTPTS,afade=t=in:d=0.03,afade=t=out:st={D-0.03:.3f}:d=0.03[ha];"
+                   f"[q]atrim=start={join},asetpts=PTS-STARTPTS,afade=t=in:d=0.02[ma];")
+        fc += "[hv][ha][mv][ma]concat=n=2:v=1:a=1[v][au]"
         cmd = ["ffmpeg", "-y", "-v", "error", "-i", src, *inp, "-filter_complex", fc, "-map", "[v]", "-map", "[au]", "-c:v", "h264_videotoolbox",
                "-b:v", "12M", "-maxrate", "16M", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", out]
         g = subprocess.run(cmd, capture_output=True, text=True)
@@ -489,7 +494,7 @@ def doc_of(eid, e):
     return {"src": e["src"], "title": e.get("title"), "hook0": e.get("hook0", ""), "hook2": e.get("hook2", ""),
             "hooks": e.get("hooks") or {}, "needC": bool(e.get("needC")), "ig": e.get("ig") or {},
             "made": e["made"], "old": e.get("old", False), "gone": e.get("gone", False),
-            "proj": _proj(e["src"]), "ok": e.get("ok") or {}, "sugg": e.get("sugg") or [], "skipAll": bool(e.get("skipAll")),
+            "proj": _proj(e["src"]), "alts": [{"h": x["h"], "say": x.get("say", "")} for x in e.get("alts") or []], "ok": e.get("ok") or {}, "sugg": e.get("sugg") or [], "skipAll": bool(e.get("skipAll")),
             "steps": {k: {kk: v for kk, v in (e.get("steps") or {}).get(k, {}).items()} for k in STEPS},
             "updated": int(time.time() * 1000)}
 
@@ -550,6 +555,11 @@ def sync_entries(W=None):
 
 def work(sheet, W=None):
     st = sync_entries(W)
+    try:
+        refresh_alts(sheet, W)
+        st = load() or st
+    except Exception as ex:
+        log("alts gagal", ex)
     os.makedirs(OUT, exist_ok=True)
     for eid in sorted(st, key=lambda k: -st[k]["made"]):   # terbaru dulu, sama macam jadual app
         for k in STEPS:
@@ -704,6 +714,10 @@ def job_trial_hook(inp, sheet, cfg, W):
         st[eid]["steps"][k] = dict(st[eid]["steps"].get(k) or {}, st="wait", tries=0)
         save(st)
         e = st[eid]
+    try:      # 11 Dis 2026: resipi pembuka dari klip yang aliran video dah pilih (0 token)
+        build_open(eid, k, inp.get("alt"), W)
+    except Exception as ex:
+        log("resipi gagal", eid, k, ex)
     put(sheet, eid, e)
     _run["t"] = 0
     return {"ok": True}
@@ -827,7 +841,7 @@ def job_trial_clear(inp, sheet, cfg, W):
     return {"ok": True}
 
 
-if __name__ == "__main__":   # ujian: python3 trial.py <fail> <hook>
+if __name__ == "__main__" and sys.argv[1:2] != ["buka"]:   # ujian: python3 trial.py <fail> <hook>
     import sys
     src, out = sys.argv[1], os.environ.get("TRIAL_OUT", "/tmp")
     render_zoom(src, os.path.join(out, "t_zoom.mp4"))
@@ -891,3 +905,215 @@ def job_trial_sugg(inp, sheet, cfg, W):
     put(sheet, eid, e)
     return {"ok": True, "hooks": hs}
 
+
+
+# ---------- 11 Dis 2026 (Mira "Okay bina"): pembuka Trial B datang dari aliran video baru, Mac 0 token ----------
+# Hard Sell: storyboard dah ada 3 klip raw Mira sebut hook; satu dipakai final, yang lain jadi pembuka Trial B (suara klip itu sendiri).
+# Creative: sesi One Shoot pilih hook + 2-3 shot raw bersih setiap video: `trial.py buka <oneshoot id> <k> '<json>'` -> trial_alts.json.
+# Video lama tanpa storyboard / One Shoot = Trial A sahaja (Mira setuju 11 Dis).
+ROOTS = [os.path.expanduser("~/Desktop/WORK 2026/CLAUDE EDITS"), "/Volumes/PERTAMA/WORK 2026/CLAUDE EDITS"]
+ALTS = os.path.join(HOME, "trial_alts.json")
+_SEGF = os.path.join(HOME, "cache", "trial_segs.json")
+_ac = {"t": 0, "pov": {}}
+
+
+def _rawp(proj, f):
+    if f and os.path.isabs(f):
+        if os.path.exists(f):
+            return f
+        f2 = f.replace(ROOTS[0], ROOTS[1])
+        return f2 if os.path.exists(f2) else ""
+    for rt in ROOTS:
+        for q in (os.path.join(rt, proj, f), os.path.join(rt, proj, "RAW ASAL", f)):
+            if os.path.exists(q):
+                return q
+    return ""
+
+
+def _tid(proj):
+    return "ed-f-" + re.sub(r"[^a-z0-9]", "", proj.lower())
+
+
+def _part_of(sheet, proj, fn):
+    """(id tracker / oneshoot, id bahagian) untuk fail final ni."""
+    tid = _tid(proj) if proj else ""
+    try:
+        d = (sheet.call("dget", path="editor/" + tid).get("doc") or {}) if tid else {}
+    except Exception:
+        d = {}
+    for p in d.get("parts") or []:
+        if str(p.get("final") or "") == fn:
+            return tid, str(p.get("id") or "")
+    if time.time() - _ac["t"] > 3600:      # kad POV One Shoot (final terus, tiada Editor)
+        try:
+            docs = sheet.call("pull", since=0).get("docs", [])
+            _ac["pov"] = {os.path.basename(str(x["d"].get("file") or "")): (x["d"].get("os"), x["d"].get("osk"))
+                          for x in docs if x["p"].startswith("pov/") and x.get("d") and x["d"].get("os")}
+            _ac["t"] = time.time()
+        except Exception:
+            pass
+    return _ac["pov"].get(fn) or (None, None)
+
+
+def _hs_alts(proj, pid):
+    pid = pid.lower()
+    for rt in ROOTS:
+        sbd = os.path.join(rt, proj, "sb")
+        f = os.path.join(sbd, "sb-%s.json" % pid)
+        if os.path.exists(f):
+            break
+    else:
+        return []
+    try:
+        part = (json.load(open(f)).get("parts") or [{}])[0]
+        ap = json.load(open(os.path.join(sbd, "approval-%s.json" % pid)))
+        used = (list((ap.get("parts") or {}).values()) or [{}])[0].get("hook") or "A"
+    except Exception:
+        return []
+    clips = {c["id"]: c for c in part.get("clips") or []}
+    hk = {h["id"]: h for h in part.get("hooks") or []}
+    cu = clips.get((hk.get(used) or {}).get("shot"))
+    try:     # panjang pembuka asal dalam final = klip pertama projek Editor
+        c0 = (json.load(open(os.path.join(rt, proj, "editor", pid, "project.json"))).get("clips") or [{}])[0]
+        join = round(float(c0["out"]) - float(c0["in"]), 3)
+    except Exception:
+        join = round(cu["out"] - cu["in"], 3) if cu else 0
+    if join <= 0.5:
+        return []
+    out = []
+    for h in part.get("hooks") or []:
+        c = clips.get(h.get("shot"))
+        if h.get("id") == used or not c or c is cu:
+            continue
+        raw = _rawp(proj, c["file"])
+        D = round(c["out"] - c["in"], 3)
+        if not raw or not (0.8 <= D <= 8):
+            continue
+        out.append({"h": str(h.get("text") or "").strip(), "say": str(h.get("first") or ""),
+                    "rec": {"own": 1, "a": 0, "b": D, "join": join, "shots": [[raw, c["in"], D, 1, 0, 0]]}})
+    return out
+
+
+def _os_alts(proj, oid, k):
+    try:
+        L = json.load(open(ALTS)).get("%s|%s" % (oid, k)) or []
+    except Exception:
+        return []
+    out = []
+    for x in L:
+        sh = [[_rawp(proj, s[0]), float(s[1]), float(s[2]), 1, 0, 0] for s in x.get("shots") or []]
+        if sh and all(s[0] for s in sh) and x.get("h"):
+            out.append({"h": x["h"], "say": x.get("say", ""), "rec": {"shots": sh, "say": x.get("say", "")}})
+    return out
+
+
+def refresh_alts(sheet, W=None):
+    """Pilihan pembuka Trial B setiap video (cache 6 jam). Hook dah approve tapi tiada resipi = bina sekarang."""
+    if sheet is None:
+        return
+    with _lock:
+        st = load() or {}
+    for eid, e in st.items():
+        if e.get("cleared") or e.get("skipAll") or e.get("gone"):
+            continue
+        if time.time() - e.get("altsAt", 0) > 6 * 3600:
+            proj = _proj(e["src"])
+            al = []
+            tid, pid = _part_of(sheet, proj, e["src"])     # final POV One Shoot tiada dalam finals_src: dicari ikut kad POV
+            if pid:
+                al = _hs_alts(proj, pid) if proj.startswith("01.") else _os_alts(proj, tid, pid)
+            with _lock:
+                st2 = load() or {}
+                if eid not in st2:
+                    continue
+                ch = [x["h"] for x in st2[eid].get("alts") or []] != [x["h"] for x in al]
+                st2[eid]["alts"], st2[eid]["altsAt"] = al, time.time()
+                save(st2)
+                e = st2[eid]
+            if ch:
+                put(sheet, eid, e)
+        for k in STEPS[1:]:
+            if (e.get("ok") or {}).get(k) and hook_of(e, k) and e.get("alts") and not open_of(eid, k):
+                try:
+                    build_open(eid, k, None, W)
+                except Exception as ex:
+                    log("resipi gagal", eid, k, ex)
+
+
+def _fsegs(e, W):
+    """Ayat dalam video final [(mula, tamat, teks)] (Whisper Mac mini, 0 token, cache ikut mtime)."""
+    src = src_of(e.get("src") or "")
+    try:
+        key = "%s|%d" % (e.get("src"), int(os.path.getmtime(src)))
+        C = json.load(open(_SEGF)) if os.path.exists(_SEGF) else {}
+    except Exception:
+        return []
+    if key in C:
+        return C[key]
+    if W is None:
+        return []
+    with tempfile.TemporaryDirectory(prefix="trial-sg-") as tmp:
+        _, segs = W.transcribe(W.to_wav(src, tmp), W.load_cfg())
+    out = [[round(float(a), 2), round(float(b), 2), str(t).strip()] for a, b, t in segs]
+    C = {kk: v for kk, v in C.items() if kk.split("|")[0] != e.get("src")}
+    C[key] = out
+    os.makedirs(os.path.dirname(_SEGF), exist_ok=True)
+    json.dump(C, open(_SEGF, "w"), ensure_ascii=False)
+    return out
+
+
+def build_open(eid, k, alt, W=None):
+    """Resipi trial_open.json["<id>|<k>"] dari pilihan pembuka (alts) + hook yang Mira approve."""
+    with _lock:
+        e = (load() or {}).get(eid) or {}
+    h, al = hook_of(e, k), e.get("alts") or []
+    if not h or not al:
+        return None
+    i = next((j for j, x in enumerate(al) if x["h"] == h), None)
+    if i is None:
+        i = alt if isinstance(alt, int) and 0 <= alt < len(al) else 0
+    rec = dict(al[i]["rec"])
+    if not rec.get("own"):     # Creative: suara = ayat final yang paling padan dengan `say`, tiada = suara pembuka asal
+        segs = _fsegs(e, W)
+        join = 2.5
+        if segs and 1.2 <= segs[0][1] <= 4.5:
+            join = round(segs[0][1], 3)
+        want = set(_norm(rec.get("say") or al[i]["h"]))
+        best, bs = None, 0.0
+        for a, b, t in segs:
+            sc = len(want & set(_norm(t))) / max(1, len(want))
+            if a >= join - 0.1 and sc > bs:
+                best, bs = (a, b), sc
+        if best and bs >= 0.4:
+            a, b = best[0], min(best[1], best[0] + 4.6)
+            b = max(b, a + 1.8)
+        else:
+            a, b = 0.0, join
+        L = round((b - a) / len(rec["shots"]) + 0.05, 3)
+        rec.update(a=round(a, 2), b=round(b, 2), join=join, shots=[[s[0], s[1], max(L, 0.6), 1, 0, 0] for s in rec["shots"]])
+    w = h.split()
+    rec.update(h=h, l1=" ".join(w[:-2]) or h, l2=" ".join(w[-2:]) if len(w) > 2 else "", c2="#fff07a", t2=0, auto=True)
+    with _lock:
+        try:
+            O = json.load(open(OPEN))
+        except Exception:
+            O = {}
+        O["%s|%s" % (eid, k)] = rec
+        tmp = OPEN + ".tmp"
+        json.dump(O, open(tmp, "w"), ensure_ascii=False, indent=1)
+        os.replace(tmp, OPEN)
+    return rec
+
+
+if __name__ == "__main__" and sys.argv[1:2] == ["buka"]:
+    # One Shoot: python3 trial.py buka <oneshoot id> <k> '[{"h":"hook atas skrin","say":"ayat Mira dalam video","shots":[["<raw>",saat,panjang],...]}]'
+    oid, k, js = sys.argv[2], sys.argv[3], json.loads(sys.argv[4])
+    assert isinstance(js, list) and all(x.get("h") and x.get("shots") for x in js), "perlu senarai {h, say, shots}"
+    with _lock:
+        try:
+            A = json.load(open(ALTS))
+        except Exception:
+            A = {}
+        A["%s|%s" % (oid, k)] = js[:3]
+        json.dump(A, open(ALTS, "w"), ensure_ascii=False, indent=1)
+    print("OK", len(js[:3]), "pembuka Trial B disimpan untuk", oid, k)
