@@ -47,7 +47,7 @@ A.edGo=el=>{const u=(el&&el.dataset.u)||EDAPP;if(!edStandalone()){window.open(u,
   const k=/[?&;]ft=/.test(u)?'footage':/[?&;]sb=/.test(u)?'storyboard':/[?&;]v=/.test(u)?'draft':'',L=ED_TABS.find(t=>t[0]===k),nm=(el&&el.dataset.n)||'';
   modal(`<div class="edpop"><img class="edpl" src="img/edapp/logo.webp" alt="Editor"><h2>Go to the Editor app</h2><p class="meta">iPhone doesn't let Studio open another app.</p>
     <ol class="edps"><li><span>On your Home Screen, tap</span><img class="edpi" src="img/edapp/logo.webp" alt="Editor icon"></li>
-    ${L?`<li><span>Tap <b>${L[1]}</b></span><span class="edpt">${ED_TABS.map(t=>`<img src="img/edapp/tab-${t[0]}.webp" alt="${t[1]}"${t[0]===k?' class="on"':''}>`).join('')}</span></li>`:''}
+    ${L?`<li><span>Tap <b>${L[1]}</b></span><span class="edpt">${ED_TABS.map(t=>`<img src="img/edst/tab-${t[0]}.webp" alt="${t[1]}"${t[0]===k?' class="on"':''}>`).join('')}</span></li>`:''}
     ${nm?`<li><span>Find</span><b class="edpn">${esc(nm)}</b></li>`:''}</ol>
     <div class="btns" style="justify-content:space-between;margin-top:14px"><button class="btn" data-act="edCopy">${IC.copy}Copy link</button><button class="btn solid tab" data-act="closeModal">Okay</button></div></div>`,'#8B3A4A')};
 A.edCopy=()=>copyText(EDAPP,'Link app Editor dicopy');

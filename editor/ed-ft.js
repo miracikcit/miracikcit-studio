@@ -31,21 +31,25 @@
     (async () => { try { const ca = await caches.open('ed-posters'); let r = await ca.match('/fts/' + sp.id);
         if (!r) { const parts = []; let start = 0; for (let i = 0; i < 6; i++) { const j = await studioCall('ed_chunk', { id: sp.id, start, len: 2500000 }); const bin = atob(j.b64 || ''); if (!bin.length) break; const u = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) u[k] = bin.charCodeAt(k); parts.push(u); start += bin.length; if (bin.length < 2500000) break; }
           if (!parts.length) throw 0; r = new Response(new Blob(parts, { type: 'image/jpeg' })); await ca.put('/fts/' + sp.id, r.clone()); }
-        U.spr[sp.id] = URL.createObjectURL(await r.blob()); E.render(true); } catch (e) { U.spr[sp.id] = ''; } })();
+        U.spr[sp.id] = URL.createObjectURL(await r.blob()); E.render(); } catch (e) { U.spr[sp.id] = ''; E.render(); } })();   /* 12 Dis: bukan render(true) (carian yang sedang ditaip tak diganggu); gagal pun lukis semula supaya sprite seterusnya dimuat */
     return null; }
   function cellBg(d, i) { const sp = d.sprite || {}, u = sprite(d); if (!u) return ''; const cols = sp.cols || 20, rows = sp.rows || 1, c = i % cols, r = Math.floor(i / cols);
     return `background-image:url(${u});background-size:${cols * 100}% ${rows * 100}%;background-position:${cols > 1 ? c / (cols - 1) * 100 : 0}% ${rows > 1 ? r / (rows - 1) * 100 : 0}%`; }
 
   /* ---- tab Footage ---- */
+  /* 12 Dis 2026 (Mira): gambar kecil setiap projek = petak pertama sprite footage. Satu sprite dimuat pada satu masa (sprite besar), selebihnya menyusul. */
+  const rth = d => { const sp = d.sprite, have = sp && sp.id && U.spr[sp.id], busy = Object.values(U.spr).some(v => v === null);
+    return `<span class="sb-rw">${have || (sp && sp.id && !busy && U.spr[sp.id] === undefined && (sprite(d), 0)) ? `<span class="sb-rth" style="${cellBg(d, 0)}"></span>` : ''}</span>`; };
   const VO = /^0[235]\. /;   /* 05. CREATIVE ditapis juga (7 Dis 2026); folder "POV ..." tak */
   const untap = () => { const have = new Set(docs().map(d => d.key)); const out = []; (((E.T.toedit || {}).stages) || []).forEach(s => { if (!VO.test(s.name)) return; (s.items || []).forEach(i => { const k = s.name + '/' + i.name; if (!/^POV /i.test(i.name) && i.clips > 0 && !have.has(k)) out.push({ key: k, name: i.name, stage: s.name, clips: i.clips }); }); }); return out; };
   const count = () => docs().filter(d => d.status === 'proses' || d.status === 'error' || tally(d).rag || d.nNew).length;
   function section() { const L = docs().sort((a, b) => (b.updated || 0) - (a.updated || 0)), N = untap();
     const row = d => { const t = d.status === 'sedia' ? tally(d) : null;
       const sub = d.status === 'proses' && !stale(d.updated, 30) ? `Ditapis ${Math.round(d.pct || 0)}% · ${d.step || 'Mac mini sedang tapis'}` : d.status === 'error' || d.status === 'proses' ? 'Tak siap: ' + (d.status === 'proses' ? 'Mac mini senyap' : d.msg || '') :
-        `${(d.files || []).length} footage · ${mmss(t.ok)} lulus${t.rag ? ' · ' + t.rag + ' perlu kau putuskan' : ''}${d.nNew ? ' · ' + d.nNew + ' baru' : ''}`;
-      return `<a class="sb-row ft" href="#ft/${esc(d.id)}"><span class="inf"><b>${esc(d.name || d.key)}</b><span class="el-meta" style="color:${d.status === 'error' ? 'var(--el-bad)' : t && t.rag ? 'var(--el-warn)' : ''}">${esc(sub)}</span>${d.status === 'proses' ? `<span class="el-bar"><i style="width:${Math.max(3, d.pct || 0)}%"></i></span>` : ''}</span>${IC.chev}</a>`; };
-    const nrow = x => { const busy = U.err['n' + x.key] === 'send'; return `<div class="sb-row ft no"><span class="inf"><b>${esc(x.name)}</b><span class="el-meta">${esc(x.stage.replace(/^\d+\.\s*/, ''))} · ${x.clips} klip · belum ditapis</span></span><button class="el-btn" data-act="ftScan" data-k="${esc(x.key)}"${busy ? ' disabled' : ''}>${busy ? '<i class="sb-spin"></i>Menghantar' : 'Tapis footage'} ${tk(0)}</button></div>`; };
+        `${(d.files || []).length} footage · ${mmss(t.ok)} lulus${t.rag ? ' · ' + t.rag + ' perlu putuskan' : ''}${d.nNew ? ' · ' + d.nNew + ' baru' : ''}`;
+      const st = d.status === 'proses' && !stale(d.updated, 30) ? ['working', 'Sedang ditapis'] : d.status !== 'sedia' ? null : t.rag || d.nNew ? ['your-turn', 'Giliran kau'] : ['done', 'Dah ditapis'];
+      return `<a class="sb-row ft" href="#ft/${esc(d.id)}">${rth(d)}<span class="inf"><b>${esc(d.name || d.key)}</b><span class="el-meta" style="color:${d.status === 'error' ? 'var(--el-bad)' : t && t.rag ? 'var(--el-warn)' : ''}">${esc(sub)}</span>${d.status === 'proses' ? `<span class="el-bar"><i style="width:${Math.max(3, d.pct || 0)}%"></i></span>` : ''}</span>${st ? `<img class="sb-stk" src="../img/edst/${st[0]}.webp" alt="${st[1]}">` : IC.chev}</a>`; };
+    const nrow = x => { const busy = U.err['n' + x.key] === 'send'; return `<div class="sb-row ft no"><span class="sb-rw"></span><span class="inf"><b>${esc(x.name)}</b><span class="el-meta">${esc(x.stage.replace(/^\d+\.\s*/, ''))} · ${x.clips} klip · belum ditapis ${tk(0)}</span></span><button class="sb-stkb" data-act="ftScan" data-k="${esc(x.key)}" aria-label="Tapis footage ${esc(x.name)}"${busy ? ' disabled' : ''}>${busy ? '<i class="sb-spin"></i>' : '<img class="sb-stk" src="../img/edst/start.webp" alt="Start">'}</button></div>`; };
     if (!L.length && !N.length) return `<div class="el-empty">${E.T.loaded ? 'Tiada footage lagi. Masukkan footage ke 02. SOFT SELL VO, 03. VLOG & RUMAH atau 05. CREATIVE, Mac mini tapis sendiri.' : 'Memuatkan…'}</div>`;
     return `<div class="sb-rows">${L.map(row).join('')}</div>${N.length ? `<p class="el-eye">Projek lama, belum ditapis</p><div class="sb-rows">${N.map(nrow).join('')}</div>` : ''}`; }
 

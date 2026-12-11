@@ -421,3 +421,30 @@ body.edapp .el-due.open .h .chv { transform: rotate(180deg); }
 .el-tabs2.elimg button img{display:block;width:100%;height:auto;border-radius:12px;opacity:.45}
 .el-tabs2.elimg button[aria-selected="true"]{background:none;border-color:#E7B7BE}.el-tabs2.elimg button[aria-selected="true"] img{opacity:1}
 .el-tabs2.elimg button i{position:absolute;top:-7px;right:-5px;background:#C2534F;color:#fff;opacity:1;font-weight:700}
+
+/* 12 Dis 2026 (Mira, lakaran 3 artifact 26DtjHM5Jtjo3R4TS6ryhG): senarai padat + sticker doodle bertulis img/edst (gaya sama dengan Studio).
+   Video Draft kekal grid gaya CapCut; Storyboard / Footage = baris padat bergambar kecil + sticker status di kanan. */
+.el-duep{flex:none;min-height:30px;padding:0 11px;border-radius:999px;border:1px solid var(--el-warn);background:none;color:var(--el-warn);font-family:inherit;font-weight:600;font-size:12px;line-height:1;cursor:pointer;white-space:nowrap}
+.el-duep.late{border-color:var(--el-bad);color:var(--el-bad)}.el-duep[aria-expanded="true"]{background:rgba(255,255,255,.08)}
+.el-tabs2.elimg.stk{padding:0;gap:8px}
+.el-tabs2.elimg.stk button{height:72px;border:1px solid var(--el-line);border-radius:16px;display:grid;place-items:center}
+.el-tabs2.elimg.stk button img{width:auto;height:66px;border-radius:0;opacity:.45}
+.el-tabs2.elimg.stk button[aria-selected="true"]{border-color:#E7B7BE;background:rgba(244,182,182,.12)}.el-tabs2.elimg.stk button[aria-selected="true"] img{opacity:1}
+.el-grp{margin:0}.el-grp button{min-height:30px;padding:0 11px;font-size:12px}
+.el-stk{position:absolute;left:1px;bottom:1px;height:42px;width:auto;pointer-events:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.45))}
+.el-run.c{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;padding:5px 10px 5px 6px;border-radius:14px}
+.el-run.c .el-rstk{flex:none;height:40px;width:auto}
+.el-run.c b{flex:1;min-width:0;font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.el-run.c .rg{flex:none;width:64px;height:6px;margin:0}
+.el-run.c em{flex:none;font-style:normal;font-size:13px;font-weight:700;color:var(--el-teal);font-variant-numeric:tabular-nums}
+.el-run.c.ok em{color:var(--el-ok)}
+.el-run.c small{flex-basis:100%;font-size:10.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sb-rows{gap:6px}
+.sb-row,.sb-row.old,.sb-row.ft{padding:6px 8px 6px 6px;border-radius:14px;gap:10px;border-color:var(--el-line)}
+.sb-row b{font-size:14px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal}
+.sb-row .el-meta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sb-rw{position:relative;flex:none;width:46px;height:46px;border-radius:9px;overflow:hidden;background:linear-gradient(160deg,#3a3f4b,#23262e)}
+.sb-rw>.sb-rth{position:absolute;left:0;top:-18px;width:46px;aspect-ratio:9/16;border-radius:0;background-repeat:no-repeat}
+.sb-stk{flex:none;height:44px;width:auto}
+.sb-stkb{flex:none;border:0;background:none;padding:0;min-width:44px;min-height:44px;display:grid;place-items:center;cursor:pointer}.sb-stkb:disabled{opacity:.6}
+.sb-rows{grid-template-columns:minmax(0,1fr)}.sb-row{min-width:0}.sb-row .inf b,.sb-row .inf .el-meta{display:block;max-width:100%}

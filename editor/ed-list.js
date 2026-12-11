@@ -36,12 +36,14 @@
     return out.filter(it => !q || (it.name + ' ' + ((it.e && it.e.style) || '')).toLowerCase().includes(q)).sort((a, b) => b.at - a.at);
   }
   function stat(it) { const pw = it.pw, d = pw.draft;
-    if (pw.status === 'proses') return { t: 'Disediakan ' + Math.round(pw.pct || 0) + '%', c: 'var(--el-warn)', pct: Math.max(3, pw.pct || 0), sub: pw.step || 'Mac mini sedang sediakan' };
+    if (pw.status === 'proses') return { t: 'Disediakan ' + Math.round(pw.pct || 0) + '%', k: 'working', c: 'var(--el-warn)', pct: Math.max(3, pw.pct || 0), sub: Math.round(pw.pct || 0) + '% · ' + (pw.step || 'Mac mini sedang sediakan') };
     if (pw.status === 'error') return { t: 'Ralat', c: 'var(--el-bad)', sub: String(pw.msg || 'Tak jadi').slice(0, 80) };
-    if (d && d.status === 'proses') return { t: 'Render draf…', c: 'var(--el-warn)' };
+    if (d && d.status === 'proses') return { t: 'Render draf…', k: 'working', c: 'var(--el-warn)' };
     if (d && d.status === 'error') return { t: 'Draf gagal', c: 'var(--el-bad)' };
-    if (d && d.id) return { t: 'Draf sedia', c: 'var(--el-ok)' };
-    return { t: 'Sedia edit', c: 'var(--el-teal)' }; }
+    if (d && d.id) return { t: 'Draf sedia', k: 'check', c: 'var(--el-ok)' };
+    return { t: 'Sedia edit', k: 'start-edit', c: 'var(--el-teal)' }; }
+  /* 12 Dis 2026 (Mira, lakaran 26DtjHM5Jtjo3R4TS6ryhG): status = sticker doodle bertulis (img/edst), sama gaya dengan Studio */
+  const stk = (k, alt, cls) => `<img class="${cls || 'el-stk'}" src="../img/edst/${k}.webp" alt="${esc(alt || '')}">`;
   const ready = it => !!(it.pw.id && it.pw.status !== 'proses' && it.pw.status !== 'error');
   const draftUrl = it => { const d = it.pw.draft; return d && d.status === 'sedia' && d.id ? 'https://drive.google.com/file/d/' + encodeURIComponent(d.id) + '/view' : ''; };
 
@@ -69,7 +71,7 @@
   A.xNo = async el => { const k = el.dataset.k, x = (T.extra || {}).items || {}, keep = x[k]; if (!keep) return; delete x[k]; render(true);
     try { await studioCall('job_add', { type: 'air_wait', input: { extra: k, drop: true } }); toast('Okay, footage kekal dalam folder sahaja'); } catch (err) { x[k] = keep; render(true); toast('Mac mini tak jawab'); } };
   function card(it) { const s = stat(it), ok = ready(it), tag = ok ? 'a' : 'div', href = ok ? ` href="./?v=${encodeURIComponent(it.pw.id)}"` : '';
-    return `<div class="el-card"><${tag} class="lk"${href}>${thumb(it)}<span class="el-pill" style="${s.c ? `--pc:${s.c}` : ''}">${esc(s.t)}</span></span><div class="bd"><h4>${grpOf(it) === 'ai' ? '<span class="el-ai">AI</span>' : ''}${esc(it.name)}</h4>${s.pct ? `<div class="el-bar"><i style="width:${Math.min(100, s.pct)}%"></i></div>` : ''}<span class="el-meta">${esc(s.sub || (it.at ? ago(it.at) : ''))}</span></div></${tag}>${xtra(it)}${it.k[0] === 'w' ? '' : `<button class="el-dots" data-act="menu" data-k="${esc(it.k)}" aria-label="Lagi untuk ${esc(it.name)}">${IC.dots}</button>`}</div>`; }
+    return `<div class="el-card"><${tag} class="lk"${href}>${thumb(it)}${s.k ? stk(s.k, s.t) : `<span class="el-pill" style="${s.c ? `--pc:${s.c}` : ''}">${esc(s.t)}</span>`}</span><div class="bd"><h4>${grpOf(it) === 'ai' ? '<span class="el-ai">AI</span>' : ''}${esc(it.name)}</h4>${s.pct ? `<div class="el-bar"><i style="width:${Math.min(100, s.pct)}%"></i></div>` : ''}<span class="el-meta">${esc(s.sub || (it.at ? ago(it.at) : ''))}</span></div></${tag}>${xtra(it)}${it.k[0] === 'w' ? '' : `<button class="el-dots" data-act="menu" data-k="${esc(it.k)}" aria-label="Lagi untuk ${esc(it.name)}">${IC.dots}</button>`}</div>`; }
   function sheetNew() { const n = T.nw, up = n.up, mb = f => f.size >= 1048576 ? Math.round(f.size / 1048576) + ' MB' : Math.max(1, Math.round(f.size / 1024)) + ' KB';
     const st = ((T.toedit || {}).stages) || [], opts = n.src === 'mac' ? st.flatMap(s => (s.items || []).filter(i => i.clips > 0).map(i => `<option value="${esc(s.name + '|' + i.name)}"${n.f === s.name + '|' + i.name ? ' selected' : ''}>${esc(s.name.replace(/^\d+\.\s*/, ''))} / ${esc(i.name)} (${i.clips} klip)</option>`)).join('') : '';
     const body = n.src === 'phone' ? (n.files.length ? `<div class="el-picks">${n.files.map((f, i) => `<div class="el-pk"><video src="${n.urls[i]}#t=0.1" muted playsinline preload="metadata"></video><span class="sz">${mb(f)}</span>${up ? '' : `<button class="rm" data-act="nwRm" data-i="${i}" aria-label="Buang ${esc(f.name)}">${IC.x}</button>`}</div>`).join('')}${up ? '' : `<button class="el-add" data-act="nwPick" aria-label="Tambah video lagi">${IC.plus}</button>`}</div>`
@@ -100,7 +102,7 @@
       const dr = d.draft; if (dr && dr.at && now - dr.at < 30 * 6e4 && dr.status !== 'sedia' && dr.status !== 'error') out.push({ id: d.id, nm, k: 'Draf', st: 'run', pct: Math.max(0, Math.min(100, +dr.pct || 0)), step: dr.msg || 'Mac mini sedang render draf', at: dr.at }); });
     return out.sort((a, b) => b.at - a.at); }
   function runBox() { const r = runs(); if (!r.length) return '';
-    return `<p class="el-eye">Render</p>${r.map(x => `<a class="el-run ${x.st}" href="./?v=${encodeURIComponent(x.id)}#siap"><div class="rt"><b>${x.st === 'ok' ? '✅' : x.st === 'bad' ? '⚠️' : '<i class="sp"></i>'} ${esc(x.nm)}</b><span>${x.st === 'ok' ? 'Siap' : x.pct + '%'}</span></div><div class="rg"><i style="width:${Math.max(3, x.st === 'ok' ? 100 : x.pct)}%"></i></div><small>${esc(x.k)} · ${esc(String(x.step).slice(0, 120))}</small></a>`).join('')}`; }
+    return r.map(x => `<a class="el-run c ${x.st}" href="./?v=${encodeURIComponent(x.id)}#siap" aria-label="${esc(x.k + ' ' + x.nm)}">${stk(x.st === 'ok' ? 'done' : x.k === 'Final' ? 'final' : 'working', x.k, 'el-rstk')}<b>${esc(x.nm)}</b><span class="rg"><i style="width:${Math.max(3, x.st === 'ok' ? 100 : x.pct)}%"></i></span><em>${x.st === 'ok' ? 'Siap' : x.st === 'bad' ? '⚠️' : x.pct + '%'}</em>${x.st === 'bad' ? `<small>${esc(x.k)} · ${esc(String(x.step).slice(0, 120))}</small>` : ''}</a>`).join(''); }
 
   /* 1 Dis 2026 (Mira): "letak notice video yang dah due di atas main page, nampakkan cantik sikit". Sumber sama dengan Studio:
      items[].sample.postBy (tarikh akhir post sample) yang belum done. Tunjuk yang dah lewat, hari terakhir, dan 3 hari lagi. Tekan = buka video / storyboard kalau ada. */
@@ -111,11 +113,13 @@
   function dueGo(it) { const n = nrm(it.title || ''), hit = t => { const m = nrm(t || ''); return m.length >= 4 && n.length >= 4 && (m.includes(n) || n.includes(m) || m.includes(n.slice(0, 8))); };
     const pw = T.edpwa.find(e => !e.hidden && e.final !== 'siap' && e.status !== 'error' && hit(String(e.title || '').replace(/^Edit\s+/i, '').split(' · ')[0])); if (pw) return './?v=' + encodeURIComponent(pw.id);
     const sb = (T.sb || []).find(d => d && d.v && !d.hidden && (d.item === it.id || hit(d.name) || hit(d.title))) || (T.tracker || []).find(e => hit(e.name) && /storyboard|lulus/i.test(e.status || '')); return sb ? '#sb/' + sb.id : ''; }
-  function dueBox() { const L = dues(); if (!L.length) return ''; const late = L.filter(x => x.left < 0).length;
+  function duePill() { const L = dues(); if (!L.length) return ''; const late = L.filter(x => x.left < 0).length;
+    return `<button class="el-duep${late ? ' late' : ''}" data-act="dueTog" aria-expanded="${!!T.dueOpen}">${late ? late + ' lewat' : L.length + ' hampir due'}</button>`; }
+  function dueBox() { const L = dues(); if (!L.length || !T.dueOpen) return ''; const late = L.filter(x => x.left < 0).length;
     const row = x => { const l = x.left, tone = l < 0 ? 'late' : l === 0 ? 'now' : 'soon', go = dueGo(x.it), tag = go ? 'a' : 'div';
       return `<${tag} class="el-due-r ${tone}"${go ? ` href="${go}"` : ''}><span class="d"><b>${l < 0 ? -l : l === 0 ? '!' : l}</b><i>${l < 0 ? 'hari lewat' : l === 0 ? 'hari ni' : 'hari lagi'}</i></span><span class="n"><b>${esc(x.it.title || '')}</b><i>${esc(STG[x.it.stage])} · post sebelum ${esc(String(x.it.sample.postBy).split('-').reverse().slice(0, 2).join('/'))}</i></span>${go ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>' : ''}</${tag}>`; };
     const show = T.dueAll ? L : L.slice(0, 3);
-    return `<section class="el-due${T.dueOpen ? ' open' : ''}" aria-label="Video yang dah due"><div class="h" role="button" tabindex="0" data-act="dueTog" aria-expanded="${!!T.dueOpen}"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="7.5"/><path d="M12 9v4.5l2.5 1.5M9 3h6"/></svg></span><b>${late ? late + ' video dah lewat' : 'Hampir due'}</b><span>${L.length > late && late ? (L.length - late) + ' lagi hampir due' : ''}</span><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></div>${T.dueOpen ? show.map(row).join('') + (L.length > 3 ? `<button class="el-due-m" data-act="dueAll">${T.dueAll ? 'Tunjuk sikit' : 'Tunjuk semua ' + L.length}</button>` : '') : ''}</section>`; }
+    return `<section class="el-due${T.dueOpen ? ' open' : ''}" aria-label="Video yang dah due">${T.dueOpen ? show.map(row).join('') + (L.length > 3 ? `<button class="el-due-m" data-act="dueAll">${T.dueAll ? 'Tunjuk sikit' : 'Tunjuk semua ' + L.length}</button>` : '') : ''}</section>`; }
   /* 5 Dis 2026 (Mira): kotak "video dah lewat" boleh dilipat (lalai tertutup, diingat) */
   try { T.dueOpen = localStorage.getItem('ms:elDueOpen') === '1'; } catch (e) {}
   A.dueTog = () => { T.dueOpen = !T.dueOpen; try { localStorage.setItem('ms:elDueOpen', T.dueOpen ? '1' : '0'); } catch (e) {} render(true); };
@@ -137,10 +141,10 @@
     const chip = (k, l, n) => `<button class="el-chip" data-act="filt" data-f="${k}" aria-pressed="${F === k}">${l}<i>${n}</i></button>`;
     const y = scrollY;
     root.innerHTML = `<div class="edlist">
-      <div class="el-top"><b>Editor</b><button class="el-ib" data-act="search" aria-pressed="${!!(T.qOpen || q)}" aria-label="Cari">${IC.search}</button></div>
+      <div class="el-top"><b>Editor</b>${duePill()}<button class="el-ib" data-act="search" aria-pressed="${!!(T.qOpen || q)}" aria-label="Cari">${IC.search}</button></div>
       ${T.qOpen || q ? `<div class="el-search">${IC.search}<input class="inp" id="elQ" value="${esc(T.q)}" placeholder="Cari video" autocomplete="off"></div>` : ''}
       ${dueBox()}
-      <div class="el-tabs2 t3 elimg" role="tablist" aria-label="Senarai"><button role="tab" data-act="view" data-v="vid" aria-selected="${T.view !== 'sb' && T.view !== 'ft'}" aria-label="Video Draft"><img src="../img/edapp/tab-draft.webp" alt=""><i>${all.length}</i></button><button role="tab" data-act="view" data-v="sb" aria-selected="${T.view === 'sb'}" aria-label="Storyboard"><img src="../img/edapp/tab-storyboard.webp" alt=""><i>${window.EdSb ? EdSb.count() : 0}</i></button><button role="tab" data-act="view" data-v="ft" aria-selected="${T.view === 'ft'}" aria-label="Footage"><img src="../img/edapp/tab-footage.webp" alt=""><i>${window.EdFt ? EdFt.count() : 0}</i></button></div>
+      <div class="el-tabs2 t3 elimg stk" role="tablist" aria-label="Senarai"><button role="tab" data-act="view" data-v="vid" aria-selected="${T.view !== 'sb' && T.view !== 'ft'}" aria-label="Video Draft"><img src="../img/edst/tab-draft.webp" alt=""><i>${all.length}</i></button><button role="tab" data-act="view" data-v="sb" aria-selected="${T.view === 'sb'}" aria-label="Storyboard"><img src="../img/edst/tab-storyboard.webp" alt=""><i>${window.EdSb ? EdSb.count() : 0}</i></button><button role="tab" data-act="view" data-v="ft" aria-selected="${T.view === 'ft'}" aria-label="Footage"><img src="../img/edst/tab-footage.webp" alt=""><i>${window.EdFt ? EdFt.count() : 0}</i></button></div>
       ${T.view === 'ft' ? `${window.EdFt ? EdFt.section() : ''}` : T.view === 'sb' ? `${window.EdSb ? EdSb.section() : ''}` : `${grpBar}${runBox()}${window.EdAnim ? EdAnim.listBox() : ''}
       ${cont ? `<p class="el-eye">Sambung edit</p><div class="el-cont">${thumb(cont)}</span><div class="inf"><h3>${esc(cont.name)}</h3><span class="el-meta">${esc([cont.e && cont.e.style, cont.at ? 'diedit ' + ago(cont.at) : ''].filter(Boolean).join(' · '))}</span>
         <div class="el-btns"><a class="el-btn go" href="./?v=${encodeURIComponent(cont.pw.id)}">${IC.cut}Buka editor</a>${draftUrl(cont) ? `<a class="el-btn" href="${draftUrl(cont)}" target="_blank" rel="noopener">${IC.play}Draf</a>` : ''}<button class="el-btn" data-act="menu" data-k="${esc(cont.k)}" aria-label="Lagi">${IC.dots}</button></div></div></div>${xtra(cont)}` : ''}

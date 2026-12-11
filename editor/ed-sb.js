@@ -80,12 +80,14 @@
   function section() {
     const L = docs().sort((a, b) => (b.updated || 0) - (a.updated || 0)), O = olds().sort((a, b) => (b.updated || 0) - (a.updated || 0));
     if (!L.length && !O.length) return `<div class="el-empty">${E.T.loaded ? 'Tiada storyboard lagi. Tekan Storyboard auto pada kad produk dalam Studio › Edit.' : 'Memuatkan…'}</div>`;
-    const oldRow = e => `<a class="sb-row old" href="#sb/${esc(e.id)}"><span class="sb-rth sb-ph"></span><span class="inf"><b>${esc(e.name || 'Storyboard')}</b><span class="el-meta">${(e.parts || []).length || e.videos || 1} video · storyboard dengan Claude${/lulus/i.test(e.status || '') ? ' · dah lulus' : ''}</span></span>${IC.chev}</a>`;
+    const stk = (k, alt) => `<img class="sb-stk" src="../img/edst/${k}.webp" alt="${alt}">`;   /* 12 Dis 2026 (Mira): sticker status + baris padat */
+    const oldRow = e => `<a class="sb-row old" href="#sb/${esc(e.id)}"><span class="sb-rw"><span class="sb-rth sb-ph"></span></span><span class="inf"><b>${esc(e.name || 'Storyboard')}</b><span class="el-meta">${(e.parts || []).length || e.videos || 1} video · storyboard dengan Claude</span></span>${/lulus/i.test(e.status || '') ? stk('approved', 'Dah lulus') : stk('to-approve', 'Tunggu kau lulus')}</a>`;
     return `<div class="sb-rows">${O.map(oldRow).join('')}${L.map(d => { const hs = (d.vids || []).filter(isHS), ok = hs.filter(v => v.st === 'sedia').length, bld = hs.filter(v => v.st === 'build').length;
       const first = hs.find(v => (v.hooks || [])[0]) || null;
       const sub = d.status === 'proses' ? `Disediakan ${Math.round(d.pct || 0)}% · ${d.step || 'Mac mini sedang buat'}` : d.status === 'error' ? 'Ralat: ' + (d.msg || '') :
         `${(d.vids || []).length} video · ${hs.length} Hard Sell${ok ? ' · ' + ok + ' draf siap' : ''}${bld ? ' · ' + bld + ' sedang dibina' : ''}`;
-      return `<a class="sb-row" href="#sb/${esc(d.id)}">${first ? frame(d, (first.hooks[0] || {}).i, 'sb-rth') : '<span class="sb-rth sb-ph"></span>'}<span class="inf"><b>${esc(d.title || d.name)}</b><span class="el-meta" style="color:${d.status === 'error' ? 'var(--el-bad)' : ''}">${esc(sub)}</span>${d.status === 'proses' ? `<span class="el-bar"><i style="width:${Math.max(3, d.pct || 0)}%"></i></span>` : ''}</span>${IC.chev}</a>`; }).join('')}</div>`;
+      const st = d.status === 'proses' || bld ? stk('working', 'Sedang dibuat') : d.status === 'error' ? '' : hs.some(v => v.st === 'draf') ? stk('to-approve', 'Tunggu kau lulus') : hs.some(v => v.err) ? '' : hs.length && ok === hs.length ? stk('approved', 'Dah lulus') : '';
+      return `<a class="sb-row" href="#sb/${esc(d.id)}"><span class="sb-rw">${first ? frame(d, (first.hooks[0] || {}).i, 'sb-rth') : '<span class="sb-rth sb-ph"></span>'}</span><span class="inf"><b>${esc(d.title || d.name)}</b><span class="el-meta" style="color:${d.status === 'error' ? 'var(--el-bad)' : ''}">${esc(sub)}</span>${d.status === 'proses' ? `<span class="el-bar"><i style="width:${Math.max(3, d.pct || 0)}%"></i></span>` : ''}</span>${st || IC.chev}</a>`; }).join('')}</div>`;
   }
 
   const count = () => docs().length + olds().length;
