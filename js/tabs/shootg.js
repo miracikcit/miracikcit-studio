@@ -47,13 +47,11 @@ A.sgJobCard=el=>{const j=get('jobs',el.dataset.id);if(!j)return;const o=save('it
 function sgProjects(R){const cf=ui.sgCF||'all',n=k=>R.filter(r=>r.c===k).length;
   const L=R.filter(r=>cf==='all'||r.c===cf);
   const chip=(k,l)=>`<button type="button" class="cip${cf===k?' on':''}" data-act="sgCatF" data-id="${k}">${l}</button>`;
-  return airHome()+sgWeekend(R)+`<div class="sgcips">${chip('all','All · '+R.length)}${chip('hard','Hard sell · '+n('hard'))}${chip('soft','Soft sell · '+n('soft'))}${chip('creative','Creative · '+n('creative'))}</div>
+  return airHome()+`<div class="sgcips">${chip('all','All · '+R.length)}${chip('hard','Hard sell · '+n('hard'))}${chip('soft','Soft sell · '+n('soft'))}${chip('creative','Creative · '+n('creative'))}</div>
    <div class="sgl">${L.map(sgRow).join('')||`<div class="empty">Tiada projek${cf==='all'?'':' '+SG_CAT[cf][0]}. Tambah dari Ideas atau New job.</div>`}</div>
    <p class="meta sgnote">Baris ada anak panah = tekan untuk buka kad penuh. Lain = kerja dalam tab Video / Post.</p>`}
 AFTER['to-shoot']=()=>{if(ui.sgTab==='vo'&&AFTER.vo)AFTER.vo();
-  document.querySelectorAll('details[data-wkg]').forEach(d=>d.addEventListener('toggle',()=>{ui.wkO=ui.wkO||{};ui.wkO[d.dataset.wkg]=d.open}));
-  const wb=document.querySelector('details[data-wkbox]');if(wb)wb.addEventListener('toggle',()=>{ui.wkShut=!wb.open});
-  document.querySelectorAll('input[data-wk]').forEach(i=>{i.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();A.wkAdd({dataset:{id:i.dataset.wk}})}};i.oninput=()=>{ui.wkDraft=ui.wkDraft||{};ui.wkDraft[i.dataset.wk]=i.value}});document.querySelectorAll('details[data-sg]').forEach(d=>d.addEventListener('toggle',()=>{if(d.open){if(ui.sgOpen!==d.dataset.sg){ui.sgOpen=d.dataset.sg;render(true)}}else if(ui.sgOpen===d.dataset.sg)ui.sgOpen=null}))};
+document.querySelectorAll('details[data-sg]').forEach(d=>d.addEventListener('toggle',()=>{if(d.open){if(ui.sgOpen!==d.dataset.sg){ui.sgOpen=d.dataset.sg;render(true)}}else if(ui.sgOpen===d.dataset.sg)ui.sgOpen=null}))};
 
 /* ---------- Ideas: tambah cepat, dua kumpulan (belum / dah ada footage) ---------- */
 function sgIdeas(){const L=byStage('ideas').filter(it=>sgCat(it)==='creative');
@@ -98,12 +96,18 @@ function sgWeekend(R){const W=R.filter(r=>r.wk);if(!W.length)return '';const {sa
       <div class="sgl wkl">${L.map(x=>wkRow(it.id,x,done.has(x.id))).join('')}
         ${!L.length&&it.details?`<p class="meta wkn">${esc(noEmoji(it.details).slice(0,160))}</p>`:''}
         <div class="wkadd"><input id="wkIn-${esc(it.id)}" value="${esc((ui.wkDraft||{})[it.id]||'')}" placeholder="${L.length?'Add a shot…':'No shot list yet · type a shot…'}" enterkeyhint="done" data-wk="${esc(it.id)}"><button type="button" class="go g" data-act="wkAdd" data-id="${it.id}">Add</button></div></div></details>`};
-  return `<details class="wkbox"${ui.wkShut?'':' open'} data-wkbox><summary><span><i class="eyebrow">Shoot day</i><b>This weekend${isT?' · today':''}</b></span><span class="wkn2">${W.length} project${W.length>1?'s':''}</span></summary>
+  return `<div class="wkbox wkpop"><div class="rowh wkph"><span><i class="eyebrow">Shoot day</i><b>This weekend${isT?' · today':''}</b><small class="wkn2">${W.length} project${W.length>1?'s':''}</small></span><button class="btn icon sm" data-act="closeModal" aria-label="Close">${IC.x}</button></div>
     <div class="cips wkday">${[['sat',sat],['sun',sun]].map(([k,d])=>`<button type="button" class="cip${dy===k?' on':''}" data-act="wkSet" data-id="${k}">${lab(d)}</button>`).join('')}</div>
     ${W.map(grp).join('')}
     <button class="btn solid tab wkgo" data-act="wkUp">${IC.up||''}Upload today's footage</button>
-    <p class="meta">Tak sempat shoot = kekal minggu depan sendiri. Tick dan shot sendiri: 0 token.</p></details>`}
-A.wkSet=el=>{const k=el.dataset.id==='sun'?'sun':'sat';if(typeof plSetSettings==='function')plSetSettings({shootDay:k});else{S.settings=Object.assign({},S.settings,{shootDay:k})}render(true)};
+    <p class="meta">Tak sempat shoot = kekal minggu depan sendiri. Tick dan shot sendiri: 0 token.</p></div>`}
+/* Shoot day = pop out (Mira 11 Dis): butang sticker camcorder (img/camcorder.webp, doodle Codex) sebelah Guides di kepala Shoot. */
+function wkCamBtn(){const n=sgRows().filter(r=>r.wk).length;return `<button type="button" class="wkcam" data-act="wkPop" aria-label="Shoot day · ${n} project${n===1?'':'s'}"><img src="img/camcorder.webp" alt="" width="46" height="46">${n?`<i>${n}</i>`:''}</button>`}
+function wkBind(){const m=$('#modal');if(!m)return;
+  m.querySelectorAll('details[data-wkg]').forEach(d=>d.addEventListener('toggle',()=>{ui.wkO=ui.wkO||{};ui.wkO[d.dataset.wkg]=d.open}));
+  m.querySelectorAll('input[data-wk]').forEach(i=>{i.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();A.wkAdd({dataset:{id:i.dataset.wk}})}};i.oninput=()=>{ui.wkDraft=ui.wkDraft||{};ui.wkDraft[i.dataset.wk]=i.value}})}
+A.wkPop=()=>{const h=sgWeekend(sgRows());modal(h||`<div class="rowh"><h2>Shoot day</h2><button class="btn icon sm" data-act="closeModal" aria-label="Close">${IC.x}</button></div><p class="meta">Tiada projek menunggu shoot minggu ni.</p>`,TAB['to-shoot'].c);wkBind()};
+A.wkSet=el=>{const k=el.dataset.id==='sun'?'sun':'sat';if(typeof plSetSettings==='function')plSetSettings({shootDay:k});else{S.settings=Object.assign({},S.settings,{shootDay:k})}render(true);if($('#modal .wkpop'))A.wkPop()};
 /* Tick / Add / ✕ simpan senyap dan ubah baris terus (tanpa lukis semula): papan kekunci iPhone kekal terbuka, tulisan yang belum Add tak hilang. */
 function wkRow(id,x,on){return `<label class="wkt${on?' on':''}"><input type="checkbox" data-act="wkTick" data-id="${esc(id)}" data-x="${esc(x.id)}"${on?' checked':''}><span>${esc(x.t)}</span>${x.g?`<small>${x.g}</small>`:''}${x.own?`<button type="button" class="wkx" data-act="wkDel" data-id="${esc(id)}" data-x="${esc(x.id)}" aria-label="Remove shot">✕</button>`:''}</label>`}
 function wkCount(it){const g=document.querySelector(`[data-wkg="${CSS.escape(it.id)}"] .wkc`);if(!g)return;const L=wkShots(it),d=new Set(it.shotDone||[]);g.textContent=L.length?L.filter(x=>d.has(x.id)).length+' / '+L.length:''}
@@ -151,7 +155,7 @@ A.sjSave=async el=>{const u=ui.sgJ,v=id=>((($('#'+id)||{}).value)||'').trim();co
 
 V['to-shoot']=()=>{const t=sgTabGet(),R=sgRows(),nP=R.length;let nV=0;try{nV=voPending().length}catch(e){}
   const seg=`<div class="seg sgseg">${[['proj','Projects',nP],['vo','VO',nV],['ai','AI',aiShootN()]].map(([k,l,n])=>`<button type="button" class="${t===k?'on':''}" data-act="sgTab" data-id="${k}" aria-pressed="${t===k}">${l} · ${n}</button>`).join('')}</div>`;
-  const right=`<button class="btn icon sm" data-act="gdShoot" aria-label="Shoot guides">${IC.guides}</button><button class="btn sm solid tab" data-act="sgJob">${IC.plus}New job</button>`;
+  const right=(t==='proj'?wkCamBtn():'')+`<button class="btn icon sm" data-act="gdShoot" aria-label="Shoot guides">${IC.guides}</button><button class="btn sm solid tab" data-act="sgJob">${IC.plus}New job</button>`;
   const body=t==='vo'?sgVoView():t==='ai'?`<div class="btns sgvob"><button class="btn sm" data-act="go" data-id="aied">Open AI EDITOR</button></div>`+aiShoot():sgProjects(R);
   if(t==='vo'&&typeof VR!=='undefined'&&VR.on)return body;   /* Fasa 3: mod rakam penuh skrin, tanpa kepala Shoot */
   return head('All videos in progress',right)+seg+body};

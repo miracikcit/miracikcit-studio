@@ -111,7 +111,7 @@ function fuBody(){const u=ui.fu,it=get('items',u.id);if(!it)return '';
     ${opt('pick',IC.footage,'Pilih folder dari CLAUDE EDITS','Footage dah ada di Mac mini. Pautkan sahaja.')}</div>
     <div class="fubody">${body}</div>${tsVoBtn(!!it.vo,'fuVo',it.id)}<div class="btns" style="justify-content:space-between;align-items:center;margin-top:10px">${tok(0)}<button class="btn" data-act="closeModal">Tutup</button></div>`}
 const fuKeep=()=>{const u=ui.fu;if(!u)return;const n=$('#fuN');if(n)u.name=n.value;const f=$('#fuF');if(f)u.sel=f.value};
-A.fuOpen=el=>{const it=get('items',el.dataset.id);if((ui.fuUp||{})[it.id]){toast('Upload sedang berjalan');return}
+A.fuOpen=el=>{const it=get('items',el.dataset.id);if(!it){closeModal();toast('Kad ni dah tiada');return}if((ui.fuUp||{})[it.id]){toast('Upload sedang berjalan');return}
   ui.fu={id:it.id,mode:'air',main:fuGuess(it),name:fuSafe(it.title),sel:it.folder||'',b:''};if(sbtOn(it))sbtPick(it,el.dataset.b||sbtNext(it));modal(fuBody(),TAB['to-shoot'].c)};
 /* 2026-11-26 (Mira): "aku nak transfer files je". AirDrop dari Photos ke Mac mini; worker (mac-mini/airdrop.py) pindahkan fail yang
    sampai dalam 30 minit ke <folder utama>/<nama kad>. Mira pilih folder utama sahaja; subfolder = nama kad. 0 token. */
