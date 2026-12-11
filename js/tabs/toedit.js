@@ -76,6 +76,12 @@ function teStepL(r,e){const st=String((e&&e.status)||'');
   const stt=teStarted(r,e),ft=useFt?(stt||ftState(r.key).ok):r.kind==='f'||(r.kind==='r'&&r.clips>0),vo=voStepOn(r)&&typeof voState==='function'?voState(r):null;
   const skip=useFt&&stt&&!ftState(r.key).ok;const L=[['FT',ft,skip]].concat(vo?[['VO',vo.ok||fin]]:[],!e&&typeof osOn==='function'&&osOn(r)?[['OS',false],['FN',false]]:[['SB',sb],['DR',dr],['FN',fin]]);
   return {L,vo}}
+/* 12 Dis 2026 (Mira): jalur langkah = sticker boleh tekan; langkah sekarang ambil fungsi butang besar (butang besar dibuang) */
+function teFlowStk(r,e,big){const o=teStepL(r,e),L=o.L,cur=L.findIndex(x=>!x[1]);let bt='',ba='';
+  let dot='';if(big){const B=big.trim(),m=/^<(button|a)\b([^>]*)>/.exec(B);if(m){bt=m[1];ba=m[2].replace(/\s*class="[^"]*"/,'').replace(/\s*style="[^"]*"/,'');const end=B.indexOf('</'+bt+'>');dot=end>0?B.slice(end+bt.length+3):''}}
+  return `<div class="tefs">${L.map((x,i)=>{const c=x[2]?'sk':x[1]?'d':i===cur?'n':'',nm=x[0]==='FT'&&!FT_ON(r.stage,r.name)?'Footage':TE_FL[x[0]],img=`<img src="img/ted/sq-${x[0].toLowerCase()}.webp" alt="" height="56">`;
+    if(i===cur&&bt)return `<${bt} class="tfs ${c}"${ba} aria-label="${esc(nm)}" aria-current="step"${bt==='button'&&!/type=/.test(ba)?' type="button"':''}>${img}${dot?`<span class="tfdot">${dot}</span>`:''}</${bt}>`;
+    const a=teSq(x[0],r,e,o.vo);return a?`<button type="button" class="tfs ${c}" ${a} aria-label="Open ${esc(nm)}"${i===cur?' aria-current="step"':''}>${img}</button>`:`<span class="tfs ${c}"${i===cur?' aria-current="step"':''}><img src="img/ted/sq-${x[0].toLowerCase()}.webp" alt="${esc(nm)}${x[2]?' skipped':x[1]?' done':''}" height="56"></span>`}).join('')}</div>`}
 function teFlowAll(r,e){const o=teStepL(r,e),L=o.L,cur=L.findIndex(x=>!x[1]);
   return `<div class="teflow">${L.map((x,i)=>`<div class="${x[2]?'sk':x[1]?'d':i===cur?'n':''}"${i===cur?' aria-current="step"':''}><b>${x[2]?'–':x[1]?'✓':i+1}</b>${x[0]==='FT'&&!FT_ON(r.stage,r.name)?'Footage':TE_FL[x[0]]}</div>`).join('')}</div>`}
 function teSteps(r,e){const id=sbIdOf(r.key);
@@ -184,7 +190,7 @@ function teRow(r,off){const e=r.ed,busy=ui.edNow&&ui.edNow[r.key],tu=r.tu,sid=sb
   /* 11 Dis malam (Mira): kotak kuning tenote DIBUANG; butang Editor kekal butang (pop up besar A.edGo tunjuk ikon + tab). Draf yang dah ada butang Open draft dalam senarai video = tiada butang besar pendua. */
   if(sp.big&&/data-act="edGo"/.test(sp.big)){const bu=(sp.big.match(/data-u="([^"]*)"/)||[])[1];if(bu&&/[?&;](?:amp;)?v=/.test(bu)&&vids.includes('data-u="'+bu+'"'))sp.big='';else sp.big=teGoFix(sp.big.replace(/<svg[\s\S]*?<\/svg>/g,''),r.title||r.name).replace(/<button class="btn sm"/,'<button class="btn solid tab"')}
   if(/data-act="edGo"/.test(sp.small))sp.small=teGoFix(sp.small.replace(/(<button[^>]*data-act="edGo"[^>]*>)<svg[\s\S]*?<\/svg>/g,'$1'),r.title||r.name);
-  const flow=teOsFlow(r,e)||(/ensteps|data-act="enOpen"/.test(en)||osRun||act?'':teFlowAll(r,e));
+  const osf=teOsFlow(r,e),noF=/ensteps|data-act="enOpen"/.test(en)||osRun||act,hasCur=teStepL(r,e).L.some(x=>!x[1]),flow=osf||(noF?'':teFlowStk(r,e,hasCur?sp.big:''));if(!osf&&!noF&&hasCur)sp.big='';
   const body=flow+(sp.big?`<div class="tebig">${sp.big}</div>`:'')+(vids?`<div class="tevs">${vids}</div>`:'')+box+en
     +`<div class="btns tem tesm">${sp.small}${voMic(r)}${more}</div>`+(air?`<details class="tefold"${/class="spin"|baki \d/.test(air)?' open':''}><summary>Footage</summary>${air}</details>`:'')+edErrBox(r)+(e&&edDead(e)?'':edNote(r,e))+tipRep(e);
   return `<details class="tyr tpm ter k-${TE_K[r.seg]||'c'}" data-td="${esc(id)}"${(ui.tdO||{})[id]?' open':''}><summary>${dl}<span class="tym"><b>${esc(r.title||r.name)}</b><span>${esc(sub)}</span></span><span class="tpm-r"><span class="tyst tyimg"><img src="img/ted/pill-${tu.k==='me'?'turn':tu.k==='run'?'work':'start'}.webp" alt="${tu.k==='me'?'Your turn':tu.k==='run'?'Working':'Start'}" height="32"></span>${teSteps(r,e)}</span></summary><div class="tebd">${teDots(body)}</div></details>`}
