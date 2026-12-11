@@ -335,8 +335,11 @@ function tpPostView(sv,plan,X,groups,day,vid){const at=day?'':tpAT(),pf=day?'':(
   const fo=ui.tpFO||pf;
   const chips=`<div class="tpchips2 tpat">${[['','All',O.length],['m','miracikcit',nA('m')],['j','miracikcitjuga',nA('j')]].map(([k,l,n])=>`<button type="button" class="tpf${k?' '+k:''}" data-act="tpAT" data-id="${k}" aria-pressed="${at===k}">${k?`<img src="icons/acc-${k}.jpg" alt="" width="18" height="18">`:''}${l} · ${n}</button>`).join('')}<button type="button" class="tpf tpfo" data-act="tpFO" aria-pressed="${!!fo}" aria-label="Filter by video type">${fo?'Filter ✕':'Filter'}</button></div>`
     +(fo?`<div class="tpchips2">${TPM_K.map(([k,l])=>`<button type="button" class="tpf fk k-${k}" data-act="tpPF" data-id="${pf===k?'':k}" aria-pressed="${pf===k}">${l}</button>`).join('')}</div>`:'');
+  /* 11 Dis 2026 (Mira): New videos = video siap render dari Editor dalam 2 hari lepas, baris sama gaya kad; lepas 2 hari hilang sendiri */
+  const NW=day?[]:O.filter(o=>o.f&&o.f.mtime&&Date.now()-o.f.mtime<2*864e5&&o.v.status!=='Excluded').sort((x,y)=>y.f.mtime-x.f.mtime);
+  const fresh=NW.length?`<section class="tpdg tpnew2"><p class="tpday">New videos · ${NW.length}</p><div class="tpmbox">${NW.map(o=>tpMini(o,vid,0)).join('')}</div></section>`:'';
   const list=L.length?tpMiniList(L,vid,day):`<div class="empty">${day?'No posting cards on this day.':at||pf?'No cards here. Press All.':'All videos settled.'}</div>`;
-  return {chips,grid:at?tpGrid(at,O,X):'',list,n:L.length,all:O.length}}
+  return {chips,fresh,grid:at?tpGrid(at,O,X):'',list,n:L.length,all:O.length}}
 /* seret selesai: a ke tempat b. Slot masa kekal, video yang boleh gerak bergilir.
    Baris akaun sendiri = tarikh Sheet berubah (TikTok + IG + FB ikut, status Tetap). Baris X (hard sell slot @miracikcit) = IG + FB sahaja, simpan readymeta xd / xt + xpin. */
 const tpXSave=L=>L.forEach(o=>{const rm=get('readymeta',o.id)||{id:o.id};save('readymeta',Object.assign({},rm,{xd:o.xd,xt:o.xt,xpin:o.xpin}))});
