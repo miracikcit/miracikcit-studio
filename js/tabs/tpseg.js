@@ -305,17 +305,21 @@ function tpMiniList(O,vid,day){const seen=new Set(),by=new Map(),key=o=>o.d+'|'+
 /* boleh diseret dalam grid IG akaun `acc`? */
 const tpgMov=(r,v,acc,td)=>!!(v&&v.acc===acc&&v.date&&v.time&&v.date>=td&&/^(auto|tetap|)$/i.test(v.status||'')&&!r.sched.some(Boolean)&&!r.posted.some(Boolean)&&!schedXNeed(r,v));
 /* IG / FB hard sell slot @miracikcit yang tumpang slot @miracikcitjuga: boleh diseret selagi belum ada tick dan belum dibekukan oleh tick */
+/* Fasa 4 (11 Dis 2026, Mira): Photo post dalam grid boleh diseret dan bertukar tempat dengan video; slot masa ikut tempat baru. Unit yang ada tick Scheduled = berkunci. */
+const ppgKey=p=>'pp:'+p.p.id+'|'+p.i;
+const ppgMov=(p,td)=>!!(p&&p.date&&p.date>=td&&p.st!=='done'&&!(p.u.rows||[]).some(r=>r.ok));
+const tpPSave=L=>{const by={};L.forEach(o=>{(by[o.id]=by[o.id]||[]).push(o)});Object.keys(by).forEach(id=>{const p=get('photos',id);if(!p)return;const units=(p.units||[]).map(u=>Object.assign({},u));by[id].forEach(o=>{if(units[o.i])Object.assign(units[o.i],{date:o.date,time:o.time,acc:o.acc,fixed:o.fixed,gp:o.gp?1:0})});ppSave(Object.assign({},p,{units}))})};
 const tpgMovX=(r,v,x,td)=>!!(x&&x.date&&x.time&&!x.fix&&x.date>=td&&/^(auto|tetap|)$/i.test(v.status||'')&&!r.sched.some(Boolean)&&!r.posted.some(Boolean));
 function tpGrid(a,O,X){const acc=tpATn(a),td=ymd(new Date()),T=[];
   const pv=(r,d,t)=>{const p=ui.tpPrev&&ui.tpPrev.get(schKey(r));return p?{d:p[0],t:p[1]}:{d,t}};   /* giliran baru ditunjuk terus sementara Sheet ditulis */
   O.forEach(o=>{const r=o.r,v=o.v;if(v.status==='Excluded')return;
     if(schedXNeed(r,v)){const x=X.get(schKey(r));if(a==='j'&&x&&x.date)T.push(Object.assign({o,x:1,mov:tpgMovX(r,v,x,td)},pv(r,x.date,x.time||'')));return}
     if(v.acc===acc&&v.date)T.push(Object.assign({o,mov:tpgMov(r,v,acc,td)},pv(r,v.date,v.time||'')))});
-  (typeof ppPlanC==='function'?ppPlanC():[]).forEach(p=>{if(p.date&&p.acc===acc&&(p.u.rows||[]).some(x=>x.p==='ig'))T.push({pp:p,d:p.date,t:p.time||''})});
+  (typeof ppPlanC==='function'?ppPlanC():[]).forEach(p=>{if(p.date&&p.acc===acc&&(p.u.rows||[]).some(x=>x.p==='ig')){const q=ui.tpPrev&&ui.tpPrev.get(ppgKey(p));T.push({pp:p,d:q?q[0]:p.date,t:q?q[1]:(p.time||''),mov:ppgMov(p,td)})}});
   T.sort((x,y)=>(y.d+y.t).localeCompare(x.d+x.t));
   const nMov=T.filter(x=>x.mov).length,cut=!ui.tpGridAll&&T.length>12,show=cut?T.slice(0,12):T;
   const when=x=>esc(bk4Day(x.d)+(x.t?' · '+timeLbl(x.t):''));
-  const tile=x=>{if(x.pp){const p=x.pp.p;return `<button type="button" class="igt k-ph lock" data-id="pp-${esc(p.id)}-${x.pp.i}" data-pp="${esc(x.d)}" aria-label="Photo post ${esc(p.title||'')}, ${when(x)}">${p.th?`<img src="${p.th}" alt="" draggable="false">`:''}<b>${esc(p.title||'Photo post')}</b><i class="igk"></i><span class="igd">${when(x)}</span></button>`}
+  const tile=x=>{if(x.pp){const p=x.pp.p;return `<button type="button" class="igt k-ph${x.mov?'':' lock'}" data-k="${esc(ppgKey(x.pp))}" data-id="pp-${esc(p.id)}-${x.pp.i}" data-pp="${esc(x.d)}"${x.mov?' data-mov="1"':''} aria-label="Photo post ${esc(p.title||'')}, ${when(x)}${x.mov?'':', locked'}">${p.th?`<img src="${p.th}" alt="" draggable="false">`:''}<b>${esc(p.title||'Photo post')}</b><i class="igk"></i><span class="igd">${x.mov?'':'🔒 '}${when(x)}</span></button>`}
     const r=x.o.r,k=x.o.k,nm=x.o.g.name+(r.vid?' · '+r.vid:''),f=x.o.f;
     return `<button type="button" class="igt k-${k}${x.mov?'':' lock'}" data-k="${esc(schKey(r))}" data-id="rv-${r.tab}-${r.row}"${x.mov?' data-mov="1"':''} aria-label="${esc(nm)}, ${when(x)}${x.mov?'':', locked'}">${f&&f.drive?bk4Img(f.drive).replace('<img ','<img draggable="false" '):''}<b>${esc(nm)}</b><i class="igk"></i><span class="igd">${x.mov?'':'🔒 '}${when(x)}</span></button>`};
   const undo=ui.tpUndo&&ui.tpUndo.a===a&&Date.now()-ui.tpUndo.at<6e5&&!schedBusy;
@@ -340,24 +344,27 @@ async function tpGridMove(a,b){const at=tpAT();if(!at)return;const acc=tpATn(at)
   G.forEach(g=>g.rows.forEach(r=>{const v=plan.get(schKey(r));if(!v||isSettled(r))return;
     if(schedXNeed(r,v)){const x=X.get(schKey(r));if(at==='j'&&tpgMovX(r,v,x,td)){const rm=get('readymeta',rmKey(r))||{};L.push({k:schKey(r),x:1,id:rmKey(r),d:x.date,t:x.time,pv:{xd:rm.xd||'',xt:rm.xt||'',xpin:rm.xpin||0}})}return}
     if(tpgMov(r,v,acc,td))L.push({k:schKey(r),d:v.date,t:v.time,st:/^tetap$/i.test(v.status)?'Tetap':'Auto'})}));
+  (typeof ppPlanC==='function'?ppPlanC():[]).forEach(p=>{if(p.acc===acc&&(p.u.rows||[]).some(x=>x.p==='ig')&&ppgMov(p,td))L.push({k:ppgKey(p),pp:1,id:p.p.id,i:p.i,d:p.date,t:p.time||'',pv:{date:p.u.date||'',time:p.u.time||'',acc:p.u.acc||'',fixed:!!p.u.fixed,gp:p.u.gp?1:0}})});
   L.sort((x,y)=>(x.d+x.t).localeCompare(y.d+y.t));const slots=L.map(o=>[o.d,o.t]);
   const i=L.findIndex(o=>o.k===a),j=L.findIndex(o=>o.k===b);if(i<0||j<0||i===j)return;
   const m=L.splice(i,1)[0];L.splice(j,0,m);
   const ch=L.map((o,n)=>Object.assign({nd:slots[n][0],nt:slots[n][1]},o)).filter(o=>o.nd!==o.d||o.nt!==o.t);if(!ch.length)return;
   ui.tpPrev=new Map(ch.map(o=>[o.k,[o.nd,o.nt]]));try{
-  const xs=ch.filter(o=>o.x),ms=ch.filter(o=>!o.x).map(o=>({k:o.k,date:o.nd,time:o.nt,status:'Tetap',old:{date:o.d,time:o.t,status:o.st}}));
-  const msg='Schedule updated · '+ch.length+' video'+(ch.length>1?'s':'')+' moved';
-  let pinned=0;const pin=()=>{pinned=1;tpXSave(xs.map(o=>({id:o.id,xd:o.nd,xt:o.nt,xpin:1})));dataBump()};
+  const xs=ch.filter(o=>o.x),ps=ch.filter(o=>o.pp),ms=ch.filter(o=>!o.x&&!o.pp).map(o=>({k:o.k,date:o.nd,time:o.nt,status:'Tetap',old:{date:o.d,time:o.t,status:o.st}}));
+  const msg='Schedule updated · '+ch.length+' post'+(ch.length>1?'s':'')+' moved';
+  let pinned=0;const pin=()=>{pinned=1;tpXSave(xs.map(o=>({id:o.id,xd:o.nd,xt:o.nt,xpin:1})));tpPSave(ps.map(o=>({id:o.id,i:o.i,date:o.nd,time:o.nt,acc,fixed:true,gp:1})));dataBump()};
   if(!ms.length)pin();
-  else if(!(await schMany(ms,msg,pin))){if(pinned){tpXSave(xs.map(o=>Object.assign({id:o.id},o.pv)));dataBump()}ui.tpPrev=null;render(true);return}
-  ui.tpUndo={a:at,at:Date.now(),xs:xs.map(o=>Object.assign({id:o.id},o.pv)),L:ms.map(o=>({k:o.k,date:o.old.date,time:o.old.time,status:o.old.status,old:{date:o.date,time:o.time}}))};
+  else if(!(await schMany(ms,msg,pin))){if(pinned){tpXSave(xs.map(o=>Object.assign({id:o.id},o.pv)));tpPSave(ps.map(o=>Object.assign({id:o.id,i:o.i},o.pv)));dataBump()}ui.tpPrev=null;render(true);return}
+  ui.tpUndo={a:at,at:Date.now(),ps:ps.map(o=>Object.assign({id:o.id,i:o.i},o.pv)),xs:xs.map(o=>Object.assign({id:o.id},o.pv)),L:ms.map(o=>({k:o.k,date:o.old.date,time:o.old.time,status:o.old.status,old:{date:o.date,time:o.time}}))};
   ui.tpPrev=null;if(!ms.length)toast(msg);render(true)}finally{if(ui.tpPrev){ui.tpPrev=null;render(true)}}}
 A.tpUndo=async()=>{const u=ui.tpUndo;if(!u)return;const ids=new Set((u.xs||[]).map(o=>o.id)),ks=new Set(u.L.map(o=>o.k));
   if((parseSheet()||[]).some(g=>g.rows.some(r=>(ids.has(rmKey(r))||ks.has(schKey(r)))&&(r.sched.some(Boolean)||r.posted.some(Boolean))))){ui.tpUndo=null;toast('Cannot undo: one of these videos is already scheduled');render(true);return}
-  const now=(u.xs||[]).map(o=>{const rm=get('readymeta',o.id)||{};return {id:o.id,xd:rm.xd||'',xt:rm.xt||'',xpin:rm.xpin||0}});
-  let put=0;const back=()=>{put=1;tpXSave(u.xs||[]);dataBump()};
+  const uOf=o=>((get('photos',o.id)||{}).units||[])[o.i];
+  if((u.ps||[]).some(o=>{const x=uOf(o);return !x||(x.rows||[]).some(r=>r.ok)})){ui.tpUndo=null;toast('Cannot undo: one of these photo posts is already scheduled');render(true);return}
+  const now=(u.xs||[]).map(o=>{const rm=get('readymeta',o.id)||{};return {id:o.id,xd:rm.xd||'',xt:rm.xt||'',xpin:rm.xpin||0}}),nowP=(u.ps||[]).map(o=>{const x=uOf(o)||{};return {id:o.id,i:o.i,date:x.date||'',time:x.time||'',acc:x.acc||'',fixed:!!x.fixed,gp:x.gp?1:0}});
+  let put=0;const back=()=>{put=1;tpXSave(u.xs||[]);tpPSave(u.ps||[]);dataBump()};
   if(!u.L.length)back();
-  else if(!(await schMany(u.L,'Order restored',back))){if(put){tpXSave(now);dataBump()}render(true);return}
+  else if(!(await schMany(u.L,'Order restored',back))){if(put){tpXSave(now);tpPSave(nowP);dataBump()}render(true);return}
   ui.tpUndo=null;if(!u.L.length)toast('Order restored');render(true)};
 function tpGridJump(el){const id=el.dataset.id;
   if(el.dataset.pp){ui.tpSeg='today';ui.tpDay=el.dataset.pp;render(true);window.scrollTo(0,0);setTimeout(()=>tpFlash(document.getElementById(id)),80);return}

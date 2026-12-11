@@ -384,27 +384,48 @@ A.thHDel=el=>confirmBox('Padam posting ni dan gambarnya dalam Drive? Aku tak aka
      Posted = semua baris Scheduled dan tarikh dah sampai. Sumber slot sama dengan To Publish (ppPlanC). 0 token.
    - t.seg: 'draft' | 'ready' | 'posted' | 'hist' (sejarah caption lama, dulu Senarai) | 'buat' (editor). Editor hanya dibuka bila ada kerja (bukan kosong) atau t.pe2 (New post).
    - Jenis: Threads sahaja = Threads; selain itu Carousel. Story gambar masuk dalam Fasa 4. */
-const PP2_K={car:['Carousel','#B0578D'],th:['Threads','#2E2723']};
+const PP2_K={car:['Carousel','#B0578D'],th:['Threads','#2E2723'],st:['Story','#C8862A']};
 const pp2Sig=t=>[t.imgs.length,(t.points||'').length,t.did||'',t.res?1:0].join('|');   /* isi editor masa Mira balik ke senarai; berubah selepas tu (draf auto, gambar dari Design) = buka editor semula */
-const pp2View=t=>t.pe2||(!peEmpty(t)&&t.lst!==pp2Sig(t))?'buat':['ready','posted','hist'].includes(t.seg)?t.seg:'draft';
+const pp2View=t=>t.pe2||(!peEmpty(t)&&t.lst!==pp2Sig(t))?'buat':['ready','posted','hist','story'].includes(t.seg)?t.seg:'draft';
 const pp2KOf=pl=>{const a=pl||[];return a.length&&a.every(p=>p==='th')?'th':'car'};
 function pp2Units(){const nw=new Date(),now=ymd(nw)+' '+pad(nw.getHours())+':'+pad(nw.getMinutes()),L=ppPlanC(),isP=o=>o.st==='done'&&o.date&&(o.date+' '+(o.time||'00:00'))<=now;
   return {ready:L.filter(o=>!isP(o)).sort((a,b)=>((a.date||'9999')+(a.time||'')).localeCompare((b.date||'9999')+(b.time||''))),posted:L.filter(isP).sort((a,b)=>(b.date+(b.time||'')).localeCompare(a.date+(a.time||'')))}}
-function pp2Row(o){const k=PP2_K[o.k],st={draft:'Draft',todo:'To schedule',sched:'Scheduled',posted:'Posted',wait:'No slot yet'}[o.st];
+function pp2Row(o){const k=PP2_K[o.k],st={draft:'Draft',todo:'To schedule',sched:'Scheduled',posted:'Posted',wait:'No slot yet',review:'To approve',making:'Being made',okst:'Approved'}[o.st];
   const body=`<span class="pp2th">${o.th?`<img src="${o.th}" alt="">`:'<i></i>'}${o.n>1?`<b>${o.n}</b>`:''}</span><span class="pp2m"><b>${esc(o.t)}</b><span><em style="background:${k[1]}">${k[0]}</em> ${esc(o.sub)}</span></span>
     <span class="pp2s"><span class="pp2st ${o.st}">${st}</span>${o.pl?`<span class="pp2pd">${o.pl.map(x=>`<i class="${x[1]?'d':''}">${x[0]}</i>`).join('')}</span>`:''}</span>`;
   return `<div class="pp2r glass" style="--k:${k[1]}">${o.act?`<button type="button" class="pp2b" ${o.act}>${body}</button>`:`<div class="pp2b">${body}</div>`}${o.del?`<button type="button" class="btn icon sm bad" data-act="peDDel" data-id="${esc(o.del)}" aria-label="Delete draft">${IC.trash}</button>`:''}</div>`}
 function pp2List(t,sg,U){const kf=ui.pp2K||'all',PL={th:'TH',fb:'FB',ig:'IG',tt:'TT'};let rows=[];
   if(sg==='draft')rows=(ui.peDr||[]).map(d=>({k:pp2KOf(d.plats),th:d.th,n:(d.imgs||[]).length,t:String(d.dtxt||d.points||'').split('\n')[0].trim()||'Untitled',sub:fmtD(d.updated)+' · step '+(d.step||1)+' of 4'+(d.id===t.did?' · open now':''),st:'draft',act:`data-act="peOpen" data-id="${esc(d.id)}"`,del:d.id}));
   else rows=U[sg].map(o=>{const p=o.p,u=o.u,n=(p.units||[]).length,any=(u.rows||[]).some(r=>r.ok);
-    return {k:ppIsCar(u)?'car':'th',th:p.th,n:(ppPhotoIds(p,(u.rows[0]||{}).p)||[]).length,t:p.title||'Photo post',day:o.date,sub:[ppNo(p)+(n>1?' · day '+(o.i+1)+'/'+n:''),o.date?timeLbl(o.time):''].filter(Boolean).join(' · '),
+    return {k:ppIsCar(u)?'car':'th',th:p.th,n:(ppPhotoIds(p,(u.rows[0]||{}).p)||[]).length,t:p.title||'Photo post',day:o.date,tm:o.time||'',sub:[ppNo(p)+(n>1?' · day '+(o.i+1)+'/'+n:''),o.date?timeLbl(o.time):''].filter(Boolean).join(' · '),
       st:sg==='posted'?'posted':!o.date?'wait':o.st==='done'||any?'sched':'todo',pl:(u.rows||[]).map(r=>[PL[r.p]||r.p,r.ok]),act:sg==='ready'?`data-act="pp2Go" data-id="${esc(p.id)}" data-i="${o.i}"`:''}});
+  /* Story gambar (koleksi stories): To approve / Being made = Drafts, Approved (ikut hari stPlan) = Ready, Posted = Posted */
+  if(typeof stIsPh==='function'){const thb=d=>{const it=(d.items||[]).find(x=>x.drive);return it?'https://drive.google.com/thumbnail?id='+encodeURIComponent(it.drive)+'&sz=w240':''},
+      row=(d,st,day,sub)=>({k:'st',th:thb(d),n:(d.items||[]).length,t:stTitle(d)||'Story',day,tm:'21:00',sub:[stKind(d),sub].filter(Boolean).join(' · '),st,pl:st==='review'||st==='making'?null:[['IG',(d.p||{}).ig],['FB',(d.p||{}).fb]],act:`data-act="pp2St" data-id="${esc(d.id)}"`});
+    if(sg==='draft')rows=stBy('semak','buat').filter(stIsPh).sort((a,b)=>(a.readyAt||a.created||0)-(b.readyAt||b.created||0)).map(d=>row(d,d.st==='semak'?'review':'making','',d.st==='semak'?'watch it, then approve':(+d.pct||0)+'%')).concat(rows);
+    else if(sg==='ready')rows=rows.concat(stPlan().filter(o=>!o.done&&stIsPh(o.d)).map(o=>row(o.d,'okst',o.date,'9 PM')));
+    else rows=rows.concat(stAll().filter(d=>d.st==='posted'&&stIsPh(d)).map(d=>row(d,'posted',ymd(new Date(d.postedAt||0)),'')));
+    if(sg==='ready')rows.sort((a,b)=>((a.day||'9999')+(a.tm||'')).localeCompare((b.day||'9999')+(b.tm||'')));
+    if(sg==='posted')rows.sort((a,b)=>((b.day||'')+(b.tm||'')).localeCompare((a.day||'')+(a.tm||'')))}
   const all=rows.length;rows=rows.filter(r=>kf==='all'||r.k===kf);
-  const chips=all?`<div class="pp2ch">${[['all','All'],['car','Carousel'],['th','Threads']].map(c=>`<button type="button" class="${kf===c[0]?'on':''}" data-act="pp2K" data-x="${c[0]}">${c[1]}</button>`).join('')}</div>`:'';
+  const chips=all?`<div class="pp2ch">${[['all','All'],['car','Carousel'],['th','Threads'],['st','Story']].map(c=>`<button type="button" class="${kf===c[0]?'on':''}" data-act="pp2K" data-x="${c[0]}">${c[1]}</button>`).join('')}</div>`:'';
   if(!rows.length)return chips+`<p class="pp2e">${sg==='draft'?(all?'No drafts of this type.':'No drafts yet. Tap New post to start one.'):sg==='ready'?(all?'Nothing of this type is waiting.':'Nothing waiting. Finish a draft and send it to To Publish.'):(all?'Nothing of this type posted yet.':'Nothing posted yet.')}</p>`;
   let h='',d=null;rows.forEach(r=>{if(sg!=='draft'&&r.day!==d){d=r.day;h+=`<p class="pp2d">${d?esc(tpDayLbl(d)):'Waiting for a free day'}</p>`}h+=pp2Row(r)});
   return chips+`<div class="pp2l">${h}</div>`}
 A.pp2K=el=>{ui.pp2K=el.dataset.x;render(true)};
+A.pp2St=el=>{const t=thUi();ui.pp2StId=el.dataset.id;ui.pp2StFrom=pp2View(t);t.seg='story';t.pe2=0;t.lst=pp2Sig(t);render(true);window.scrollTo(0,0)};
+A.pp2StGo=()=>{const t=thUi();t.seg='draft';t.pe2=0;t.lst=pp2Sig(t);ui.pp2K='st';go('threads')};
+/* satu set Story gambar: luluskan (To approve), tengok / pulangkan (Approved), atau post (hari ni). Kad dan butang sama dengan stories.js */
+function pp2Story(){const d=get('stories',ui.pp2StId),from=['draft','ready','posted'].includes(ui.pp2StFrom)?ui.pp2StFrom:'draft',back=`<div class="pe-top"><button type="button" class="btn sm" data-act="pp2Seg" data-x="${from}">‹ Photo posts</button></div>`;
+  if(!d||d.st==='buang'||typeof stIsPh!=='function')return back+'<p class="pp2e">This Story set is gone.</p>';
+  const o=stPlan().find(x=>x.d.id===d.id),td=ymd(new Date());
+  const body=d.st==='semak'?stCheckCard(d)
+    :d.st==='buat'?(old=>`<div class="card glass tpc"><div class="tptitle" style="margin:0">${esc(stTitle(d))}</div><div class="meta">${esc(d.status||'Claude is working')} · ${+d.pct||0}%</div><div class="pvbar"><i style="width:${Math.max(2,Math.min(100,+d.pct||0))}%"></i></div>${old?'<p class="meta" style="color:var(--bad)">No news for over 45 minutes.</p>':''}<div class="btns" style="margin-top:8px">${d.chat?`<a class="btn sm" href="${esc(d.chat)}" target="_blank" rel="noopener">Open Claude chat</a>`:''}${old?`<button class="btn sm" data-act="stDel" data-id="${esc(d.id)}">Discard</button>`:''}</div></div>`)(Date.now()-(d.updated||0)>45*60000)
+    :d.st==='ok'&&!(o&&o.date&&o.date<=td)?`<p class="pp2d" style="margin:0 0 8px">${o&&o.date?'Planned for '+esc(tpDayLbl(o.date)):'Approved'} · post it from To Publish on that day</p><div class="card glass tpc"><div class="tpv2" style="margin:0 0 4px">${stTagH(d)}<span class="meta">${esc(d.name||'')}</span></div><div class="tptitle" style="margin:0 0 6px">${esc(stTitle(d))}</div>${stThumbs(d)}${stLines(d)}</div>
+      <div class="btns" style="margin-top:12px"><button type="button" class="btn sm" data-act="stBack" data-id="${esc(d.id)}">Back to To approve</button><button type="button" class="btn sm" data-act="stDel" data-id="${esc(d.id)}">Discard</button></div>`
+    :`<p class="pp2d" style="margin:0 0 8px">${d.st==='posted'?'Posted':o&&o.date?(o.date===td?'Post today · 9 PM':'Planned for '+esc(tpDayLbl(o.date))):'Approved'}</p><div class="tybox m">${stPostCard({d,date:(o&&o.date)||td,done:d.st==='posted'?1:0}).replace('<details class="tyr','<details open class="tyr')}</div>
+      ${d.st==='ok'?`<div class="btns" style="margin-top:12px"><button type="button" class="btn sm" data-act="stBack" data-id="${esc(d.id)}">Back to To approve</button><button type="button" class="btn sm" data-act="stDel" data-id="${esc(d.id)}">Discard</button></div>`:''}`;
+  return head('Photo Story')+back+body}
 /* baris Ready = kad posting dalam To Publish pada HARI slot tu (sama macam ppJump) */
 A.pp2Go=el=>{const o=ppPlanC().find(z=>z.p.id===el.dataset.id&&z.i===+el.dataset.i);ui.tpSeg='today';ui.tpDay=(o&&o.date)||'';go('ready');const id=o&&o.date?'pp-'+o.p.id+'-'+o.i:'pp-wait';
   setTimeout(()=>{render(true);const c=document.getElementById(id);if(c){let d=c.parentElement;while(d){if(d.tagName==='DETAILS')d.open=true;d=d.parentElement}tpFlash(c)}},450)};
@@ -415,10 +436,11 @@ A.pp2New=async el=>{await peSave();const t=peClear();t.pe2=1;t.seg='buat';render
 V.threads=()=>{const t=thUi();peDrLoad();const sg=pp2View(t),c=TAB.threads.c;
   if(sg==='buat')return `<div class="pe-top"><button type="button" class="btn sm" data-act="pp2Back">‹ Photo posts</button><button class="btn sm" data-act="pp2New">${IC.plus}New</button></div>`+
     (peEmpty(t)?peAutoBox():'')+`<div class="pe" style="--c:${c}">`+peSteps()+[peGambar,peEdit,pePosting,pePost][Math.max(0,Math.min(3,(t.step||1)-1))]()+`</div>`;
+  if(sg==='story')return pp2Story();
   if(sg==='hist')return head('Old captions Claude learns from')+`<div class="pe-top"><button type="button" class="btn sm" data-act="pp2Seg" data-x="posted">‹ Posted</button></div>`+thList();
-  const U=pp2Units(),dn=(ui.peDr||[]).length,hn=thPosts().filter(thFinal).length,b=(k,l,n)=>`<button type="button" class="${sg===k?'on':''}" data-act="pp2Seg" data-x="${k}">${l} · ${n}</button>`;
+  const U=pp2Units(),SP=typeof stIsPh==='function',sD=SP?stBy('semak','buat').filter(stIsPh).length:0,sR=SP?stPlan().filter(o=>!o.done&&stIsPh(o.d)).length:0,sP=SP?stAll().filter(d=>d.st==='posted'&&stIsPh(d)).length:0,dn=(ui.peDr||[]).length,hn=thPosts().filter(thFinal).length,b=(k,l,n)=>`<button type="button" class="${sg===k?'on':''}" data-act="pp2Seg" data-x="${k}">${l} · ${n}</button>`;
   return head('Carousel, Threads and photo posts')+
-    `<div class="seg pp2seg" style="--c:${c}">${b('draft','Drafts',`<span id="peDrN">${dn}</span>`)}${b('ready','Ready',U.ready.length)}${b('posted','Posted',U.posted.length)}</div>
+    `<div class="seg pp2seg" style="--c:${c}">${b('draft','Drafts',sD?dn+sD:`<span id="peDrN">${dn}</span>`)}${b('ready','Ready',U.ready.length+sR)}${b('posted','Posted',U.posted.length+sP)}</div>
     <div class="pp2new"><button type="button" class="btn solid tab" data-act="pp2New">${IC.plus}New post</button><button type="button" class="btn" data-act="pp2New" data-x="ai">✦ One sentence</button>${typeof pcTpls==='function'&&pcTpls().length?`<button type="button" class="btn" data-act="pcTplNew">My template</button>`:''}${peCarList().length?`<button type="button" class="btn" data-act="pcCarNew">From video</button>`:''}</div>`+
     pp2List(t,sg,U)+(sg==='draft'?`<div style="margin-top:14px">${peAutoBox()}</div>`:'')+(sg==='posted'&&hn?`<div class="btns" style="margin-top:14px"><button type="button" class="btn sm" data-act="pp2Seg" data-x="hist">Caption history · ${hn}</button></div>`:'')};
 

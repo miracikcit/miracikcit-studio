@@ -2203,3 +2203,6 @@ button.pp2b{cursor:pointer}
 .pc-tp b{font-size:10.5px;font-weight:500;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pc-tx{position:absolute;top:-7px;right:-7px;width:26px;height:26px;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--bad);font-size:15px;line-height:1;cursor:pointer}
 .pc-tools button:focus-visible,.pc-rs button:focus-visible,.pc-ki:focus-visible,.pc-di:focus-visible,.pc-tp button:focus-visible{outline:2px solid var(--c);outline-offset:2px}
+
+/* Fasa 4 (11 Dis 2026): status Story gambar dalam senarai Photo */
+.pp2st.review{background:#C0492F}.pp2st.making{background:#8A7F78}.pp2st.okst{background:#B98A12}
