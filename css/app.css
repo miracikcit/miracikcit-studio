@@ -2383,3 +2383,7 @@ body:has(.pd) .nav{display:none}
 .skcek{display:flex;flex-direction:column;gap:3px;margin:8px 0;padding:9px 12px;border-radius:12px;background:color-mix(in srgb,var(--bad) 10%,transparent);font-size:13px}
 .skcek b{color:var(--bad);font-weight:600}.skcek small{color:var(--muted)}
 .skbad{color:var(--bad);font-weight:600}.skok{color:var(--ok)}
+/* Perakam VO Fasa 3 (11 Dis): Record over oren, gelombang boleh diseret, Record all */
+.vrwave{touch-action:none;cursor:pointer}
+.vrb.rec.ov{background:#fff4e8;border-color:#d08a55}.vrb.rec.ov b{color:#d08a55}
+.sgall{width:100%;justify-content:center;margin:0 0 10px}

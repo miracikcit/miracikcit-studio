@@ -76,7 +76,8 @@ A.sgMake=el=>{const it=get('items',el.dataset.id);if(!it)return;const c=sgCat(it
 /* ---------- VO + AI: guna paparan sedia ada ---------- */
 function sgVoView(){const h=V.vo();if(ui.voOpen)return h;
   const m=h.match(/^<div class="head"><div>[\s\S]*?<\/h1><\/div><div class="btns">([\s\S]*?)<\/div><\/div>/);
-  return m?`<div class="btns sgvob">${m[1].replace('📖 Kamus','📖 Dictionary').replace('Tambah</button>','Add</button>')}</div>`+h.slice(m[0].length):h}
+  const n=typeof voPending==='function'?voPending().length:0,all=n?`<button class="btn solid rose sgall" data-act="vrAll">${IC.mic}Record all · ${n} video${n>1?'s':''}</button>`:'';   /* Fasa 3: rakam semua berturut-turut */
+  return m?all+`<div class="btns sgvob">${m[1].replace('📖 Kamus','📖 Dictionary').replace('Tambah</button>','Add</button>')}</div>`+h.slice(m[0].length):all+h}
 
 /* ---------- New job: harga wajib ---------- */
 A.sgJob=()=>{ui.sgJ={c:'hard',inc:'',plat:'shopee'};sgJobModal()};
@@ -112,4 +113,5 @@ V['to-shoot']=()=>{const t=sgTabGet(),nI=byStage('ideas').length,R=sgRows(),nP=R
   const seg=`<div class="seg sgseg">${[['ideas','Ideas',nI],['proj','Projects',nP],['vo','VO',nV],['ai','AI',aiShootN()]].map(([k,l,n])=>`<button type="button" class="${t===k?'on':''}" data-act="sgTab" data-id="${k}" aria-pressed="${t===k}">${l} · ${n}</button>`).join('')}</div>`;
   const right=`<button class="btn icon sm" data-act="gdShoot" aria-label="Shoot guides">${IC.guides}</button><button class="btn sm solid tab" data-act="sgJob">${IC.plus}New job</button>`;
   const body=t==='ideas'?sgIdeas():t==='vo'?sgVoView():t==='ai'?`<div class="btns sgvob"><button class="btn sm" data-act="go" data-id="aied">Open AI EDITOR</button></div>`+aiShoot():sgProjects(R);
+  if(t==='vo'&&typeof VR!=='undefined'&&VR.on)return body;   /* Fasa 3: mod rakam penuh skrin, tanpa kepala Shoot */
   return head('All videos in progress',right)+seg+body};

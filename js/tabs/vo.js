@@ -96,23 +96,39 @@ function voDetail(d){
 function voFolderBox(d){const A0=voFolderAud(d),x=vsDoc(d.id);if(!A0.length||(d.vos||[]).length||VS.up[d.id]||vsBusy(x)||vsAirWait(x)||(x&&x.status==='semak'))return '';
   return `<div class="card glass vsbox"><h3 style="margin:0 0 4px">VO dalam folder</h3><p class="meta" style="margin:0 0 8px">Mac mini jumpa ${A0.length>1?A0.length+' fail audio':'fail audio'} dalam folder ${esc(d.sub||'')}. Tekan Bersihkan: Mac mini buang emm dan ayat berulang, pecah kalau lebih 2 minit. Fail asal kekal dalam folder.</p>
     <div class="clist">${A0.map(f=>`<div class="crow glass"><div class="crt" style="min-width:0"><b style="overflow-wrap:anywhere">${esc(f)}</b></div><div class="crb"><button class="btn sm solid tab" data-act="vsFolderGo" data-id="${esc(d.id)}" data-x="${esc(f)}">Bersihkan & pecah</button></div></div>`).join('')}</div></div>`}
-function vrView(d){const dur=vrDur(),segs=vrSegs(),cur=segs.findIndex(x=>VR.pos>=x.s&&VR.pos<=x.e);
+/* 11 Dis 2026 (Shoot gabung Fasa 3, lakaran 4 skrin 6): butang besar ikut keadaan: Record -> Pause (masa rakam) -> Continue (slider di hujung,
+   sambung di hujung) / Record over (slider di tengah: rakaman dari slider sampai garis potong seterusnya, atau hujung, DIGANTI rakaman baru).
+   Tekan / seret gelombang = lompat. Start again = kosongkan. Record all (Shoot › VO) = semua VO belum siap berturut-turut, FINAL jadi Save · next. */
+const vrSegEnd=p=>{const d=vrDur();return Math.min(d,...VR.cuts.filter(c=>c>p+0.01),d)};
+const vrAtEnd=()=>VR.pos>=vrDur()-0.05;
+function vrRecLab(){return VR.rec?['❚❚','Pause']:!vrDur()?['●','Record']:vrAtEnd()?['●','Continue']:['●','Record over']}
+function vrRecSync(){const b=$('#vrRecB');if(b){const [i,l]=vrRecLab(),x=`<b>${i}</b>${l}`;if(b.innerHTML!==x)b.innerHTML=x;b.classList.toggle('ov',!VR.rec&&!!vrDur()&&!vrAtEnd())}
+  const h=$('#vrHelp'),t=vrHelp();if(h&&h.innerHTML!==t)h.innerHTML=t}
+function vrHelp(){const d=vrDur();if(VR.rec)return (VR.ov?'Merakam ganti bahagian tu. Tekan Pause bila siap.':'Merakam. Tekan Pause bila nak berhenti sekejap.')+' Tunggu sesaat lepas tekan, baru cakap.';
+  if(!d)return 'Tekan RECORD dan mula cakap. Ayat pertama jadi tajuk video.';
+  if(!vrAtEnd()){const e=vrSegEnd(VR.pos);return `<b>Record over</b> ganti ${vrFmt(VR.pos)} sampai ${e>=d-0.05?'hujung':vrFmt(e)} dengan rakaman baru.${e>=d-0.05&&VR.cuts.length?' Tekan CUT dulu kalau nak simpan bahagian selepas tu.':''}`}
+  return 'Continue = sambung di hujung. Seret slider atau tekan gelombang ke bahagian salah untuk Record over. CUT + DELETE buang bahagian.'}
+function vrView(d){const dur=vrDur(),q=VR.q||[],qi=q.indexOf(VR.id),[ri,rl]=vrRecLab();
   return head('Mod rakam',`<span class="pill" style="--pc:var(--bad)">● VO ${VR.n}</span>`)+`<div class="card glass vrbox">
-   <p class="meta" style="margin:0 0 6px">${esc(d.sub||d.id)}</p>${vrPrompt(d)}
+   <p class="meta" style="margin:0 0 6px">${q.length>1&&qi>=0?`<b>Video ${qi+1} of ${q.length}</b> · `:''}${esc(d.sub||d.id)}</p>${vrPrompt(d)}
    <div class="vrclock" id="vrClock">${VR.rec?'● '+vrFmt((Date.now()-VR.t0)/1000):vrFmt(VR.pos)+' / '+vrFmt(dur)}</div>
    <canvas id="vrWave" class="vrwave" width="680" height="110"></canvas>
    <input type="range" id="vrPos" class="vrpos" min="0" max="${Math.max(0.1,dur).toFixed(2)}" step="0.05" value="${Math.min(VR.pos,dur).toFixed(2)}" ${VR.rec||!dur?'disabled':''}>
-   <p class="meta" style="margin:4px 0 10px">${dur?`${segs.length} bahagian · bahagian di slider: ${cur+1}. Tekan CUT di awal dan akhir bahagian yang tak suka, letak slider di tengah, tekan DELETE. Rakaman baru disambung di hujung.`:'Tekan RECORD dan mula cakap. Ayat pertama jadi tajuk video.'}</p>
+   <p class="meta" id="vrHelp" style="margin:4px 0 10px">${vrHelp()}</p>
    <div class="vrbtns">
-    <button class="vrb rec${VR.rec?' on':''}" data-act="vrRec" ${VR.busy?'disabled':''}><b>●</b>Record</button>
+    <button class="vrb rec${VR.rec?' on':''}${!VR.rec&&dur&&!vrAtEnd()?' ov':''}" id="vrRecB" data-act="vrRec" ${VR.busy?'disabled':''}><b>${ri}</b>${rl}</button>
     <button class="vrb" data-act="vrStop" ${VR.rec||VR.play?'':'disabled'}><b>■</b>Stop</button>
     <button class="vrb" data-act="vrPlay" ${VR.rec||!dur?'disabled':''}><b>${VR.play?'❚❚':'▶'}</b>${VR.play?'Pause':'Play'}</button>
     <button class="vrb" data-act="vrCut" ${VR.rec||!dur?'disabled':''}><b>✂</b>Cut</button>
     <button class="vrb bad" data-act="vrDel" ${VR.rec||!dur?'disabled':''}><b>🗑</b>Delete</button>
-    <button class="vrb fin" data-act="vrFinal" ${VR.rec||!dur||VR.busy?'disabled':''}><b>✓</b>FINAL</button>
+    <button class="vrb fin" data-act="vrFinal" ${VR.rec||!dur||VR.busy?'disabled':''}><b>✓</b>${qi>=0&&qi<q.length-1?'Save · next':'FINAL'}</button>
    </div>
-   <div class="btns" style="justify-content:center;margin-top:10px"><button class="btn sm" data-act="vrQuit">Batal (buang rakaman ni)</button></div></div>`}
-AFTER.vo=()=>{if(VR.on){vrDraw();const r=$('#vrPos');if(r)r.oninput=()=>{VR.pos=+r.value;if(VR.play)vrPlayFrom(VR.pos);vrDraw();vrClock()}}};
+   <div class="btns" style="justify-content:center;margin-top:10px"><button class="btn sm" data-act="vrRestart" ${VR.rec||!dur||VR.busy?'disabled':''}>Start again</button>${q.length>1&&qi>=0?`<button class="btn sm" data-act="vrSkip" ${VR.rec||VR.busy?'disabled':''}>${qi<q.length-1?'Skip this video':'Skip and finish'}</button>`:''}<button class="btn sm" data-act="vrQuit" ${VR.busy?'disabled':''}>Batal (buang rakaman ni)</button></div></div>`}
+function vrSeek(t){VR.pos=Math.max(0,Math.min(vrDur(),t));if(VR.play)vrPlayFrom(VR.pos);const r=$('#vrPos');if(r)r.value=VR.pos;vrDraw();vrClock();vrRecSync()}
+AFTER.vo=()=>{if(VR.on){vrDraw();const r=$('#vrPos');if(r)r.oninput=()=>vrSeek(+r.value);
+  const cv=$('#vrWave');if(cv){let dn=false;const at=e=>{const b=cv.getBoundingClientRect();return (e.clientX-b.left)/b.width*vrDur()};
+    cv.onpointerdown=e=>{if(VR.rec||!vrDur())return;dn=true;try{cv.setPointerCapture(e.pointerId)}catch(_){}vrSeek(at(e))};
+    cv.onpointermove=e=>{if(dn)vrSeek(at(e))};cv.onpointerup=cv.onpointercancel=()=>{dn=false}}}};
 function vrClock(){const c=$('#vrClock');if(c)c.textContent=VR.rec?'● '+vrFmt((Date.now()-VR.t0)/1000):vrFmt(VR.pos)+' / '+vrFmt(vrDur())}
 function vrDraw(){const cv=$('#vrWave');if(!cv)return;const g=cv.getContext('2d'),W=cv.width,H=cv.height,d=vrDur(),n=VR.pcm.length;g.clearRect(0,0,W,H);
   if(n){const step=Math.max(1,Math.floor(n/W));const segs=vrSegs(),cur=segs.find(x=>VR.pos>=x.s&&VR.pos<=x.e);
@@ -125,36 +141,50 @@ async function vrEnsure(){if(!VR.ctx){const AC=window.AudioContext||window.webki
 A.vrOpen=async el=>{if(!navigator.mediaDevices||!window.MediaRecorder){toast('Phone ni tak boleh rakam di sini');return}
   try{await vrEnsure()}catch(e){toast('Benarkan mikrofon untuk Studio');return}
   const d=voList().find(x=>x.id===el.dataset.id);if(d)voEnsure(d);
-  wakeOn();Object.assign(VR,{pt:0,on:true,id:el.dataset.id,n:+el.dataset.x||1,pcm:new Float32Array(0),sr:VR.ctx.sampleRate,cuts:[],pos:0,rec:false,play:false,busy:false});render(true);window.scrollTo(0,0)};
-A.vrRec=()=>{if(VR.rec)return;vrStopPlay();const mime=['audio/mp4','audio/webm;codecs=opus','audio/webm'].find(m=>MediaRecorder.isTypeSupported(m))||'';
+  wakeOn();Object.assign(VR,{q:null,ov:null,pt:0,on:true,id:el.dataset.id,n:+el.dataset.x||1,pcm:new Float32Array(0),sr:VR.ctx.sampleRate,cuts:[],pos:0,rec:false,play:false,busy:false});render(true);window.scrollTo(0,0)};
+A.vrRec=()=>{if(VR.rec){A.vrStop();return}if(!VR.on||!VR.stream||VR.busy)return;vrStopPlay();const ov=vrDur()&&!vrAtEnd()?{s:+VR.pos.toFixed(3),e:vrSegEnd(VR.pos)}:null;VR.ov=ov;const mime=['audio/mp4','audio/webm;codecs=opus','audio/webm'].find(m=>MediaRecorder.isTypeSupported(m))||'';
   const ch=[];const mr=new MediaRecorder(VR.stream,mime?{mimeType:mime}:{});VR.mr=mr;
   mr.ondataavailable=e=>{if(e.data&&e.data.size)ch.push(e.data)};
   mr.onstop=async()=>{VR.busy=true;render(true);try{const ab=await new Blob(ch,{type:mr.mimeType||'audio/mp4'}).arrayBuffer();const buf=await new Promise((res,rej)=>VR.ctx.decodeAudioData(ab,res,rej));
       const L=buf.getChannelData(0),R=buf.numberOfChannels>1?buf.getChannelData(1):null,add=new Float32Array(L.length);for(let i=0;i<L.length;i++)add[i]=R?(L[i]+R[i])/2:L[i];
-      const out=new Float32Array(VR.pcm.length+add.length);out.set(VR.pcm);out.set(add,VR.pcm.length);if(VR.pcm.length)VR.cuts.push(vrDur());VR.pcm=out;VR.sr=buf.sampleRate;VR.pos=vrDur()}
-    catch(e){toast('Rakaman tak dapat dibaca. Cuba rakam lagi')}VR.busy=false;render(true)};
+      if(ov){const sr=VR.sr,a=Math.round(ov.s*sr),b=Math.min(VR.pcm.length,Math.round(ov.e*sr)),out=new Float32Array(a+add.length+VR.pcm.length-b);   /* Record over: ganti [s, e] */
+        out.set(VR.pcm.subarray(0,a));out.set(add,a);out.set(VR.pcm.subarray(b),a+add.length);const ad=add.length/sr,dl=ad-(ov.e-ov.s),rest=b<VR.pcm.length;
+        VR.cuts=VR.cuts.filter(c=>c<ov.s-0.01).concat(VR.cuts.filter(c=>c>ov.e+0.01).map(c=>c+dl));if(ov.s>0.05)VR.cuts.push(ov.s);if(rest)VR.cuts.push(ov.s+ad);
+        VR.pcm=out;VR.pos=ov.s+ad;if(navigator.vibrate)navigator.vibrate([20,40,20])}
+      else{const out=new Float32Array(VR.pcm.length+add.length);out.set(VR.pcm);out.set(add,VR.pcm.length);if(VR.pcm.length)VR.cuts.push(vrDur());VR.pcm=out;VR.sr=buf.sampleRate;VR.pos=vrDur()}}
+    catch(e){toast('Rakaman tak dapat dibaca. Cuba rakam lagi')}VR.busy=false;VR.ov=null;render(true)};
   mr.start();VR.rec=true;VR.t0=Date.now();clearInterval(VR.tick);VR.tick=setInterval(vrClock,200);if(navigator.vibrate)navigator.vibrate(30);render(true)};
 A.vrStop=()=>{if(VR.rec&&VR.mr){VR.rec=false;clearInterval(VR.tick);VR.mr.stop();return}if(VR.play){vrStopPlay();render(true)}};
 function vrStopPlay(){if(VR.src){try{VR.src.onended=null;VR.src.stop()}catch(e){}VR.src=null}VR.play=false;cancelAnimationFrame(VR.raf)}
 function vrPlayFrom(t){vrStopPlay();const d=vrDur();if(t>=d-0.05)t=0;const b=VR.ctx.createBuffer(1,VR.pcm.length,VR.sr);b.copyToChannel(VR.pcm,0);
   const s=VR.ctx.createBufferSource();s.buffer=b;s.connect(VR.ctx.destination);const t0=VR.ctx.currentTime-t;s.start(0,t);VR.src=s;VR.play=true;
   s.onended=()=>{if(VR.src===s){VR.play=false;VR.src=null;render(true)}};
-  const loop=()=>{if(!VR.play)return;VR.pos=Math.min(d,VR.ctx.currentTime-t0);const r=$('#vrPos');if(r)r.value=VR.pos;vrDraw();vrClock();VR.raf=requestAnimationFrame(loop)};loop()}
+  const loop=()=>{if(!VR.play)return;VR.pos=Math.min(d,VR.ctx.currentTime-t0);const r=$('#vrPos');if(r)r.value=VR.pos;vrDraw();vrClock();vrRecSync();VR.raf=requestAnimationFrame(loop)};loop()}
 A.vrPlay=async()=>{if(VR.play){vrStopPlay();render(true);return}await vrEnsure();vrPlayFrom(VR.pos);render(true)};
 A.vrCut=()=>{const p=+VR.pos.toFixed(2);if(p<0.05||p>vrDur()-0.05){toast('Gerakkan slider ke tempat nak belah');return}if(VR.cuts.some(c=>Math.abs(c-p)<0.1))return;VR.cuts.push(p);if(navigator.vibrate)navigator.vibrate(20);render(true)};
 A.vrDel=()=>{const segs=vrSegs(),k=segs.findIndex(x=>VR.pos>=x.s&&VR.pos<=x.e);if(k<0)return;const x=segs[k];
   const go=()=>{vrStopPlay();const a=Math.round(x.s*VR.sr),b=Math.round(x.e*VR.sr),len=b-a;const out=new Float32Array(VR.pcm.length-len);out.set(VR.pcm.subarray(0,a));out.set(VR.pcm.subarray(b),a);
     VR.pcm=out;const dl=x.e-x.s;VR.cuts=VR.cuts.filter(c=>c<x.s-0.01||c>x.e+0.01).map(c=>c>x.e?c-dl:c);VR.pos=Math.min(x.s,vrDur());render(true);toast('Bahagian dibuang')};
   if(segs.length===1)confirmBox('Buang semua rakaman ni?',go,'Ya, buang');else go()};
+A.vrRestart=()=>confirmBox('Buang semua rakaman video ni dan mula semula?',()=>{vrStopPlay();Object.assign(VR,{pcm:new Float32Array(0),cuts:[],pos:0,pt:0});render(true)},'Yes, start again');
+function vrNext(){const q=VR.q||[],i=q.indexOf(VR.id),nx=q[i+1];if(!nx)return false;const d=get('vo',nx)||voList().find(x=>x.id===nx);if(!d)return false;voEnsure(d);
+  vrStopPlay();Object.assign(VR,{id:nx,n:((d.vos||[]).reduce((m,v)=>Math.max(m,v.n),0))+1,pcm:new Float32Array(0),cuts:[],pos:0,pt:0,rec:false,play:false,busy:false,ov:null});
+  ui.voOpen=nx;render(true);window.scrollTo(0,0);return true}
+A.vrSkip=()=>{if(VR.busy)return;const go=()=>{if(!vrNext()){vrClose();render(true);toast('Record all selesai')}};vrDur()?confirmBox('Langkau video ni? Rakaman yang belum disimpan dibuang.',go,'Yes, skip'):go()};
+A.vrAll=async()=>{if(!navigator.mediaDevices||!window.MediaRecorder){toast('Phone ni tak boleh rakam di sini');return}const L=voPending();if(!L.length){toast('Tiada VO menunggu');return}
+  try{await vrEnsure()}catch(e){toast('Benarkan mikrofon untuk Studio');return}
+  const d=L[0];voEnsure(d);wakeOn();ui.voOpen=d.id;
+  Object.assign(VR,{q:L.map(x=>x.id),pt:0,on:true,id:d.id,n:((d.vos||[]).reduce((m,v)=>Math.max(m,v.n),0))+1,pcm:new Float32Array(0),sr:VR.ctx.sampleRate,cuts:[],pos:0,rec:false,play:false,busy:false,ov:null});render(true);window.scrollTo(0,0)};
 A.vrQuit=()=>confirmBox('Keluar dan buang rakaman yang belum FINAL?',()=>{vrClose();render(true)},'Ya, keluar');
-function vrClose(){wakeOff();vrStopPlay();clearInterval(VR.tick);if(VR.mr&&VR.rec){try{VR.mr.stop()}catch(e){}}if(VR.stream){VR.stream.getTracks().forEach(t=>t.stop());VR.stream=null}Object.assign(VR,{on:false,rec:false,pcm:new Float32Array(0),cuts:[]})}
+function vrClose(){wakeOff();vrStopPlay();clearInterval(VR.tick);if(VR.mr&&VR.rec){try{VR.mr.stop()}catch(e){}}if(VR.stream){VR.stream.getTracks().forEach(t=>t.stop());VR.stream=null}Object.assign(VR,{on:false,rec:false,pcm:new Float32Array(0),cuts:[],q:null,ov:null})}
 function vrWav(){const src=VR.pcm,sr0=VR.sr,sr=24000,n=Math.floor(src.length*sr/sr0),buf=new ArrayBuffer(44+n*2),v=new DataView(buf);
   const w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
   for(let i=0;i<n;i++){const x=src[Math.min(src.length-1,Math.floor(i*sr0/sr))];v.setInt16(44+i*2,Math.max(-1,Math.min(1,x))*0x7fff,true)}return new Blob([buf],{type:'audio/wav'})}
 A.vrFinal=async()=>{if(!ASSETS){toast('Upload tak tersedia');return}if(!vrDur())return;vrStopPlay();VR.busy=true;render(true);
   const id=VR.id,n=VR.n,f=new File([vrWav()],id+'-vo'+n+'-'+Date.now()+'.wav',{type:'audio/wav'});toast('Sedang simpan VO '+n);
   let r;try{r=await ASSETS.upload(f)}catch(e){VR.busy=false;render(true);toast('Upload gagal. Rakaman masih ada, tekan FINAL sekali lagi');return}
-  vrClose();const d=get('vo',id)||{id};const vos=(d.vos||[]).filter(v=>v.n!==n).concat([{n,asset:r.id,status:'proses',at:Date.now()}]).sort((a,b)=>a.n-b.n);
+  if(VR.on&&VR.id===id&&VR.n===n&&!vrNext())vrClose();   /* sesi dah bertukar masa upload = jangan tutup sesi baru */
+  const d=get('vo',id)||{id};const vos=(d.vos||[]).filter(v=>v.n!==n).concat([{n,asset:r.id,status:'proses',at:Date.now()}]).sort((a,b)=>a.n-b.n);
   save('vo',Object.assign({},d,{vos}));render(true);
   try{await studioJob('vo_final',{id,asset:r.id,n},15*60000);toast('VO '+n+' disimpan')}catch(e){toast('Mac mini tak dapat simpan: '+String((e&&e.message)||'').slice(0,80))}};
 A.voPlayV=el=>{if(!voAud)voAud=new Audio();voQ=[];voAud.src=blobUrl(el.dataset.x);voAud.play().catch(()=>toast('Tak dapat main audio'))};
