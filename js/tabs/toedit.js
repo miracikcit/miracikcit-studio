@@ -83,14 +83,14 @@ function teSteps(r,e){const id=sbIdOf(r.key);
   const o=teStepL(r,e),L=o.L,vo=o.vo;
   const cur=L.findIndex(x=>!x[1]),me=r.tu&&r.tu.k==='me';return `<span class="tpm-pd st${me?' me':''}">${L.map((x,i)=>{const c=x[2]?'sk':x[1]?'d':i===cur?'n':'',a=teSq(x[0],r,e,vo),g=teSqImg(x[0]);return a?`<button type="button" class="${c}" ${a} aria-label="Open ${TE_SQ[x[0]]}">${g}</button>`:`<i class="${c}"${x[2]?' title="Skipped"':''}>${teSqImg(x[0],x[0]+(x[2]?' skipped':''))}</i>`}).join('')}</span>`}
 /* 12 Dis 2026 (Mira): petak langkah, pil giliran dan butang baris video = sticker doodle bertulis (img/ted/), saiz kekal kecil supaya kad compact */
-const teSqImg=(k,al)=>`<img src="img/ted/sq-${k.toLowerCase()}.webp" alt="${al||''}" height="20">`;
+const teSqImg=(k,al)=>`<img src="img/ted/sq-${k.toLowerCase()}.webp" alt="${al||''}" height="30">`;
 const TE_RS={Done:'done',Draft:'draft',Storyboard:'storyboard',Approved:'approved',Check:'check'};
 function teStk(h){return String(h).replace(/<span class="tevp ([^"]*)" title="([^"]*)">([\s\S]*?)<\/span><span class="ac">([\s\S]*)<\/span><\/div>$/,(m,cls,st,inn,ac)=>{
   const re=/<(button|a)([^>]*class="btn[^"]*"[^>]*)>\s*(Open draft|Open storyboard|Open Editor|Filter footage|Open|Chat)\s*<\/\1>/;
-  if(/\brun\b/.test(cls)||/class="spin"/.test(inn))return m;const k=TE_RS[st]||'open';
-  if(re.test(ac)){const ac2=ac.replace(re,(m2,t,at,lab)=>{const kk=lab==='Open draft'?'draft':lab==='Open storyboard'?'storyboard':k;return `<${t}${at.replace(/class="btn[^"]*"/,'class="testk"')} aria-label="${lab} · ${st}"><img src="img/ted/row-${kk}.webp" alt="" height="26"></${t}>`});
+  if(/class="spin"/.test(inn))return m;const k=TE_RS[st]||'open';
+  if(re.test(ac)){const ac2=ac.replace(re,(m2,t,at,lab)=>{const kk=lab==='Open draft'?'draft':lab==='Open storyboard'?'storyboard':k;return `<${t}${at.replace(/class="btn[^"]*"/,'class="testk"')} aria-label="${lab} · ${st}"><img src="img/ted/row-${kk}.webp" alt="" height="40"></${t}>`});
     return `<span class="tevp ${cls} sr" title="${st}">${inn}</span><span class="ac">${ac2}</span></div>`}
-  if(st==='Done'&&!/<(button|a)\b/.test(ac))return `<span class="tevp ${cls} sr">${inn}</span><span class="ac"><img class="testk" src="img/ted/row-done.webp" alt="Done" height="26"></span></div>`;
+  if(st==='Done'&&!/<(button|a)\b/.test(ac))return `<span class="tevp ${cls} sr">${inn}</span><span class="ac"><img class="testk" src="img/ted/row-done.webp" alt="Done" height="40"></span></div>`;
   return m})}
 const TE_SQ={FT:'Filter footage',VO:'VO',SB:'storyboard',DR:'draft in Editor',OS:'One Shoot',FN:'final'};
 function teSq(k,r,e,vo){const id=sbIdOf(r.key);
@@ -187,7 +187,7 @@ function teRow(r,off){const e=r.ed,busy=ui.edNow&&ui.edNow[r.key],tu=r.tu,sid=sb
   const flow=teOsFlow(r,e)||(/ensteps|data-act="enOpen"/.test(en)||osRun||act?'':teFlowAll(r,e));
   const body=flow+(sp.big?`<div class="tebig">${sp.big}</div>`:'')+(vids?`<div class="tevs">${vids}</div>`:'')+box+en
     +`<div class="btns tem tesm">${sp.small}${voMic(r)}${more}</div>`+(air?`<details class="tefold"${/class="spin"|baki \d/.test(air)?' open':''}><summary>Footage</summary>${air}</details>`:'')+edErrBox(r)+(e&&edDead(e)?'':edNote(r,e))+tipRep(e);
-  return `<details class="tyr tpm ter k-${TE_K[r.seg]||'c'}" data-td="${esc(id)}"${(ui.tdO||{})[id]?' open':''}><summary>${dl}<span class="tym"><b>${esc(r.title||r.name)}</b><span>${esc(sub)}</span></span><span class="tpm-r"><span class="tyst tyimg"><img src="img/ted/pill-${tu.k==='me'?'turn':tu.k==='run'?'work':'start'}.webp" alt="${tu.k==='me'?'Your turn':tu.k==='run'?'Working':'Start'}" height="20"></span>${teSteps(r,e)}</span></summary><div class="tebd">${teDots(body)}</div></details>`}
+  return `<details class="tyr tpm ter k-${TE_K[r.seg]||'c'}" data-td="${esc(id)}"${(ui.tdO||{})[id]?' open':''}><summary>${dl}<span class="tym"><b>${esc(r.title||r.name)}</b><span>${esc(sub)}</span></span><span class="tpm-r"><span class="tyst tyimg"><img src="img/ted/pill-${tu.k==='me'?'turn':tu.k==='run'?'work':'start'}.webp" alt="${tu.k==='me'?'Your turn':tu.k==='run'?'Working':'Start'}" height="32"></span>${teSteps(r,e)}</span></summary><div class="tebd">${teDots(body)}</div></details>`}
 function teView(rows,segL,te,off){rows.forEach(r=>{r.tu=teTurn(r,r.ed)});const q=S.sync.macq,bz=!off&&q&&q.busy&&Date.now()-(q.at||0)<20*60000;
   const mac=`<p class="temac ${off?'off':bz?'busy':'on'}"><i></i>${off?'Mac mini off':bz?'Mac mini busy · '+esc(macqL(q.busy))+(q.left?' · '+q.left+' more':''):'Mac mini on'}</p>`;
   const warn=off?`<div class="banner glass">Mac mini has not answered since ${esc(off)}. EDIT NOW needs the Mac mini on and the Claude app open.</div>`:'';
