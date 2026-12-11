@@ -37,7 +37,7 @@ IC.pov=P('<path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z"/><c
 IC.plans=P('<rect x="4.5" y="4.5" width="15" height="15" rx="2"/><path d="M9.5 4.5v15m5-15v15m-10-10h15m-15 5h15"/>');
 const TABS_=[
  ['home','Home','#9A4F5D'],['ideas','Ideas','#C29A3C'],['links','Confirmed Projects','#5A8FB5'],['to-shoot','Shoot','#CF8A55'],['shot','Shot','#C2666A'],['to-edit','Edit','#8676BE'],
- ['ready','To Publish','#8A6A52'],['published','Published','#6B5548'],['caption','Caption','#B0704F'],['threads','Photo Post','#7A5C6E'],['jobs','Jobs','#A8763E'],
+ ['ready','To Publish','#8A6A52'],['published','Published','#6B5548'],['caption','Caption','#B0704F'],['threads','Photo & Stories','#7A5C6E'],['jobs','Jobs','#A8763E'],
  ['editor','Editor','#9C6396'],['footage','Footage library','#9A8C7A'],['inspiration','Gaya','#4E3A2E'],['transcribe','Transcribe','#8C6A4F'],['media-kit','Media Kit','#B0937B'],['design','Design','#B5677A'],['vo','VO','#B5546B'],['plans','Creative Plans','#9A4F5D'],['insight','Insight','#6E6A9E'],['youtube','YouTube','#C4302B'],['pov','POV','#2F6F78'],['tests','Tests & Reports','#7C6A3E'],['guides','Shoot Guides','#2F7D32'],['kit','Kit Mira','#A65A41'],['pertama','PERTAMA & Gambar','#7A6A8C'],['aied','AI EDITOR','#5E7F6E'],['kalendar','Kalendar','#B07A3C'],['lagi','More','#9A8C7A']
 ].map(([k,l,c])=>({k,l,c,ic:IC[k==='vo'?'mic':k.replace('-','')]||IC.plus}));
 const NAV=['home','to-shoot','to-edit','threads','ready'];   /* 11 Dis 2026 (Mira, menu B, lakaran 7KZ7Agcs68dg7j8C29vYbm): HOME | SHOOT | VIDEO | PHOTO | POST. VIDEO = tab Edit (kad projek, BUKAN app Editor), PHOTO = Photo post, POST = To Publish. Lagi = butang More di penjuru atas Home */

@@ -533,6 +533,76 @@ def job_story_auto(inp, sheet, cfg, W):
     return {"story": out}
 
 
+# ---------- Story klip bertulis (12 Dis 2026, Mira: Photo & Stories, lakaran https://claude.ai/artifact/SvpgyrsQbSJwCiM9TMTuEN) ----------
+def job_story_ov(inp, sheet, cfg, W):
+    """Mira Approve set dalam Photo Editor: setiap klip yang ada item.ov (PNG lapisan tulisan + sticker + watermark, 1080x1920 telus)
+    dicantum ke klip KOSONG (item.file di Mac, salinan Drive item.blank). 0 token. Fail bertulis lama masuk d.old (dibuang sweep)."""
+    import base64
+    import tempfile
+    sid = str(inp.get("id") or "")
+    d0 = _get(sheet, sid)
+    if not d0:
+        raise RuntimeError("Set Story tiada")
+    items = [dict(it) for it in d0.get("items") or []]
+    todo = [it for it in items if it.get("type") == "clip" and it.get("ov") and it.get("ov") != it.get("ovDone")]
+    if not todo:
+        _merge(sheet, sid, {"ovBusy": 0})
+        return {"n": 0}
+    parent = sheet.call("dpath", base="studio", path=["TO POST FINAL", "STORIES"], share=True)["id"]
+    out_dir = os.path.join(WORK, sid)
+    os.makedirs(out_dir, exist_ok=True)
+    old = list(d0.get("old") or [])
+    try:
+        for n, it in enumerate(todo):
+            src = it.get("file") or ""
+            if not os.path.isfile(src):
+                raise RuntimeError("Klip asal tiada lagi di Mac mini (%s)" % (it.get("name") or it.get("k")))
+            f = sheet.call("file_get", id=it["ov"])
+            with tempfile.TemporaryDirectory(prefix="story-ov-") as tmp:
+                png = os.path.join(tmp, "ov.png")
+                with open(png, "wb") as fh:
+                    fh.write(base64.b64decode(f["b64"]))
+                out = os.path.join(out_dir, "%s_%s_t%s.mp4" % (sid, it.get("k"), datetime.datetime.now().strftime("%H%M%S")))
+                cmd = [_ff(W), "-y", "-v", "error", "-i", src, "-i", png, "-filter_complex",
+                       "[0:v]scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2,setsar=1[b];"
+                       "[1:v]scale=1080:1920,format=rgba[o];[b][o]overlay=0:0,format=yuv420p[v]",
+                       "-map", "[v]", "-map", "0:a?", "-c:v", "libx264", "-preset", "medium", "-crf", "22", "-maxrate", "9M", "-bufsize", "18M",
+                       "-c:a", "copy", "-movflags", "+faststart", out]
+                r = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
+                if r.returncode != 0 or not os.path.isfile(out) or os.path.getsize(out) < 20000:
+                    raise RuntimeError("ffmpeg gagal: " + (r.stderr or "")[-200:])
+            fid = W.drive_upload(sheet, out, parent)
+            prev = it.get("drive")
+            if prev and prev != it.get("blank"):
+                old.append(prev)
+            for x in items:
+                if x.get("k") == it.get("k") and x.get("ov") == it.get("ov"):
+                    x.update({"drive": fid, "ovDone": it["ov"], "size": os.path.getsize(out), "name": os.path.basename(out), "out": out})
+            # set mungkin diubah di phone semasa kerja: ambil yang terbaru, ganti klip ni sahaja
+            cur = _get(sheet, sid)
+            ci = [dict(x) for x in cur.get("items") or []]
+            for x in ci:
+                if x.get("k") == it.get("k") and x.get("ov") == it.get("ov"):
+                    x.update({"drive": fid, "ovDone": it["ov"], "size": os.path.getsize(out), "name": os.path.basename(out), "out": out})
+            _merge(sheet, sid, {"items": ci, "old": old, "status": "Klip %d/%d siap" % (n + 1, len(todo))})
+            try:                                   # PNG dibuang SELEPAS rekod disimpan (cuba semula masih ada PNG kalau simpan gagal)
+                sheet.call("dtrash", id=it["ov"])
+            except Exception:
+                pass
+    except Exception as e:
+        try:
+            _merge(sheet, sid, {"ovErr": str(e)[:160]})
+        except Exception:
+            pass
+        raise
+    finally:
+        try:
+            _merge(sheet, sid, {"ovBusy": 0})
+        except Exception:
+            pass
+    return {"n": len(todo)}
+
+
 # ---------- harian: kemas fail + auto buat ----------
 def _docs(sheet):
     return [dict(x["d"], id=x["p"][8:]) for x in sheet.call("pull", since=0).get("docs", []) if x["p"].startswith("stories/") and x.get("d")]

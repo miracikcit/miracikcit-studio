@@ -62,10 +62,10 @@ function plCell(x,src,rect,c,L,filt){const iw=src.naturalWidth||src.width,ih=src
   x.filter=filt||'none';x.drawImage(src,dx,dy,dw,dh);x.filter='none';x.restore()}
 /* opt: {prev: pratonton (contoh samar + petak kosong), skip: indeks tulisan yang sedang ditaip}. Pulangkan kotak dalam pecahan. */
 function plDraw(cv,im,opt){opt=opt||{};const L=im.deco.L,x=cv.getContext('2d'),W=cv.width,H=cv.height,u=W/1080,out={lines:[],cells:[],els:[]};
-  x.fillStyle=L.bg||'#f1ede6';x.fillRect(0,0,W,H);
+  if(!opt.ov){x.fillStyle=L.bg||'#f1ede6';x.fillRect(0,0,W,H)}   /* opt.ov (12 Dis): lapisan sahaja atas latar telus, untuk Story klip (Mac mini cantum ke video) */
   const filt=thFilter(im.e);
   plCells(L).forEach((f,i)=>{const r={x:f[0]*W,y:f[1]*H,w:f[2]*W,h:f[3]*H,r:plFull(L)?0:10*u};out.cells.push({x:f[0],y:f[1],w:f[2],h:f[3]});
-    const c=L.cells[i]||(L.cells[i]={m:'fill',z:1,px:0,py:0});const src=i===0&&!L.blank?(im.el.naturalWidth?im.el:null):plImg(im,i);
+    const c=L.cells[i]||(L.cells[i]={m:'fill',z:1,px:0,py:0});if(opt.ov)return;const src=i===0&&!L.blank?(im.el.naturalWidth?im.el:null):plImg(im,i);
     if(src)plCell(x,src,r,c,L,filt);
     else if(opt.prev){x.save();x.fillStyle='rgba(0,0,0,.05)';x.strokeStyle='rgba(0,0,0,.25)';x.setLineDash([8*u,6*u]);x.lineWidth=2*u;x.fillRect(r.x,r.y,r.w,r.h);x.strokeRect(r.x,r.y,r.w,r.h);
       x.setLineDash([]);x.fillStyle='rgba(0,0,0,.4)';x.font=`600 ${Math.round(34*u)}px 'Helvetica Neue',Helvetica,Arial,sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText('+ gambar',r.x+r.w/2,r.y+r.h/2);x.restore()}});

@@ -2862,6 +2862,9 @@ def studio_jobs(sheet, cfg):
             elif j["type"] == "story_auto":   # 12 Dis: Story 0 token dari footage projek (gambar kosong, Mira approve dalam Photo Editor)
                 import stories
                 outp = stories.job_story_auto(inp, sheet, cfg, sys.modules[__name__])
+            elif j["type"] == "story_ov":   # 12 Dis: Story klip, tulisan + sticker dari Photo & Stories dicantum ke klip (ffmpeg, 0 token)
+                import stories
+                outp = stories.job_story_ov(inp, sheet, cfg, sys.modules[__name__])
             elif j["type"] in ("os_start", "os_go", "os_style"):   # 8 Dis: One Shoot dalam kad Edit (oneshoot.py; buka sesi Claude Opus M / H)
                 import oneshoot
                 outp = getattr(oneshoot, "job_" + j["type"])(inp, sheet, cfg, sys.modules[__name__])

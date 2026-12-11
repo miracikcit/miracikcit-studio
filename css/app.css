@@ -2622,3 +2622,5 @@ button.tyst.trgo{border:0;font:inherit;font-size:11px;font-weight:700;padding:6p
 .cvf{padding:0;border:3px solid transparent;border-radius:12px;overflow:hidden;aspect-ratio:9/16;background:rgba(0,0,0,.08);cursor:pointer}
 .cvf.on{border-color:var(--c)}.cvf img{display:block;width:100%;height:100%;object-fit:cover}
 .tpcv .btn.sm.tpcvs{background:#8A6A52;border-color:#8A6A52;color:#fff}
+
+.pp2r .pp2ed{flex:none;align-self:center;margin-left:6px;white-space:nowrap}   /* 12 Dis: butang Edit pada baris Story Approved */

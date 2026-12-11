@@ -63,7 +63,7 @@ function osPart0(d,p,r,e){const id=d.id,ep=edParts(e).find(x=>x.id===p.k)||null,
     return fin('vo')?go('Make Shorts','Low','Versi tulisan English dari video VO yang dah final.'):{st:'After the VO video is final',tone:'var(--muted)',ds:'Shorts dibuat dari video VO yang dah final.'}}
   if(p.t==='story'){const L=(S.stories||[]).filter(x=>x.os===id);
     if(L.length>=(p.clip?1:0)+(p.photo?1:0)&&L.every(x=>/^(ok|posted)$/.test(x.st||'')))return {done:1};
-    if(L.some(x=>x.st==='semak'))return {st:'Ready to approve',tone:'var(--warn)',ds:'Gambar: lulus dalam tab Photo. Klip: To Publish › Bank › Stories.',btn:`<button class="btn sm solid" data-act="${L.some(x=>x.st==='semak'&&typeof stIsPh==='function'&&stIsPh(x))?'pp2StGo':'go'}" data-id="ready">Approve</button>`};
+    if(L.some(x=>x.st==='semak'))return {st:'Ready to approve',tone:'var(--warn)',ds:'Gambar dan klip: lulus dalam tab Photo & Stories.',btn:`<button class="btn sm solid" data-act="${L.some(x=>x.st==='semak'&&typeof stIsPh==='function'&&stIsPh(x))?'pp2StGo':'go'}" data-id="ready">Approve</button>`};
     if(p.ph==='q')return busy();
     const what=[p.clip&&p.clip+(p.clip>1?' clips':' clip'),p.photo&&p.photo+(p.photo>1?' photos':' photo')].filter(Boolean).join(', ');
     return go('Make Stories','',what+'. Mac mini pilih dari footage (tiada Claude). Klip tanpa tulisan, gambar tanpa ayat.')}   /* 12 Dis (Mira): tak tunggu video final, 0 token */

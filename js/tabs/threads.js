@@ -385,10 +385,12 @@ const pp2View=t=>t.pe2||(!peEmpty(t)&&t.lst!==pp2Sig(t))?'buat':['ready','posted
 const pp2KOf=pl=>{const a=pl||[];return a.length&&a.every(p=>p==='th')?'th':'car'};
 function pp2Units(){const nw=new Date(),now=ymd(nw)+' '+pad(nw.getHours())+':'+pad(nw.getMinutes()),L=ppPlanC(),isP=o=>o.st==='done'&&o.date&&(o.date+' '+(o.time||'00:00'))<=now;
   return {ready:L.filter(o=>!isP(o)).sort((a,b)=>((a.date||'9999')+(a.time||'')).localeCompare((b.date||'9999')+(b.time||''))),posted:L.filter(isP).sort((a,b)=>(b.date+(b.time||'')).localeCompare(a.date+(a.time||'')))}}
+/* 12 Dis: Story campur gambar + klip, kira setiap jenis untuk baris (lakaran SvpgyrsQbSJwCiM9TMTuEN) */
+const stMix=d=>{const its=d.items||[],p=its.filter(x=>x.type==='photo').length,c=its.length-p,f=(n,w)=>n?n+' '+w+(n===1?'':'s'):'';return [f(p,'photo'),f(c,'clip')].filter(Boolean).join(' + ')};
 function pp2Row(o){const k=PP2_K[o.k],st={draft:'Draft',todo:'To schedule',sched:'Scheduled',posted:'Posted',wait:'No slot yet',review:'To approve',making:'Being made',okst:'Approved'}[o.st];
   const body=`<span class="pp2th">${o.th?`<img src="${o.th}" alt="">`:'<i></i>'}${o.n>1?`<b>${o.n}</b>`:''}</span><span class="pp2m"><b>${esc(o.t)}</b><span><em style="background:${k[1]}">${k[0]}</em> ${esc(o.sub)}</span></span>
     <span class="pp2s"><span class="pp2st ${o.st}">${st}</span>${o.pl?`<span class="pp2pd">${o.pl.map(x=>`<i class="${x[1]?'d':''}">${x[0]}</i>`).join('')}</span>`:''}</span>`;
-  return `<div class="pp2r glass" style="--k:${k[1]}">${o.act?`<button type="button" class="pp2b" ${o.act}>${body}</button>`:`<div class="pp2b">${body}</div>`}${o.del?`<button type="button" class="btn icon sm bad" data-act="peDDel" data-id="${esc(o.del)}" aria-label="Delete draft">${IC.trash}</button>`:''}</div>`}
+  return `<div class="pp2r glass" style="--k:${k[1]}">${o.act?`<button type="button" class="pp2b" ${o.act}>${body}</button>`:`<div class="pp2b">${body}</div>`}${o.ed?`<button type="button" class="btn sm solid tab pp2ed" data-act="stEdit" data-id="${esc(o.ed)}">✎ Edit</button>`:''}${o.del?`<button type="button" class="btn icon sm bad" data-act="peDDel" data-id="${esc(o.del)}" aria-label="Delete draft">${IC.trash}</button>`:''}</div>`}
 function pp2List(t,sg,U){const kf=ui.pp2K||'all',PL={th:'TH',fb:'FB',ig:'IG',tt:'TT'};let rows=[];
   if(sg==='draft')rows=(ui.peDr||[]).map(d=>({k:pp2KOf(d.plats),th:d.th,n:(d.imgs||[]).length,t:String(d.dtxt||d.points||'').split('\n')[0].trim()||'Untitled',sub:fmtD(d.updated)+((d.step||1)>=3?' · captions':' · editing')+(d.id===t.did?' · open now':''),st:'draft',act:`data-act="peOpen" data-id="${esc(d.id)}"`,del:d.id}));
   else rows=U[sg].map(o=>{const p=o.p,u=o.u,n=(p.units||[]).length,any=(u.rows||[]).some(r=>r.ok);
@@ -396,7 +398,7 @@ function pp2List(t,sg,U){const kf=ui.pp2K||'all',PL={th:'TH',fb:'FB',ig:'IG',tt:
       st:sg==='posted'?'posted':!o.date?'wait':o.st==='done'||any?'sched':'todo',pl:(u.rows||[]).map(r=>[PL[r.p]||r.p,r.ok]),act:sg==='ready'?`data-act="pp2Go" data-id="${esc(p.id)}" data-i="${o.i}"`:''}});
   /* Story gambar (koleksi stories): To approve / Being made = Drafts, Approved (ikut hari stPlan) = Ready, Posted = Posted */
   if(typeof stIsPh==='function'){const thb=d=>{const it=(d.items||[]).find(x=>x.drive);return it?'https://drive.google.com/thumbnail?id='+encodeURIComponent(it.drive)+'&sz=w240':''},
-      row=(d,st,day,sub)=>({k:'st',th:thb(d),n:(d.items||[]).length,t:stTitle(d)||'Story',day,tm:'21:00',sub:[stKind(d),typeof stAccOf==='function'?stAccOf(d):'',sub].filter(Boolean).join(' · '),st,pl:st==='review'||st==='making'?null:[['IG',(d.p||{}).ig],['FB',(d.p||{}).fb]],act:`data-act="${d.st==='semak'&&typeof stEditable==='function'&&stEditable(d)&&typeof A.stEdit==='function'?'stEdit':'pp2St'}" data-id="${esc(d.id)}"`});
+      row=(d,st,day,sub)=>({k:'st',th:thb(d),n:(d.items||[]).length,t:stTitle(d)||'Story',day,tm:'21:00',sub:[stKind(d),stMix(d),typeof stAccOf==='function'?stAccOf(d):'',sub].filter(Boolean).join(' · '),st,ed:d.st==='ok'&&typeof stEditable==='function'&&stEditable(d)&&typeof A.stEdit==='function'?d.id:'',pl:st==='review'||st==='making'?null:[['IG',(d.p||{}).ig],['FB',(d.p||{}).fb]],act:`data-act="${d.st==='semak'&&typeof stEditable==='function'&&stEditable(d)&&typeof A.stEdit==='function'?'stEdit':'pp2St'}" data-id="${esc(d.id)}"`});
     if(sg==='draft')rows=stBy('semak','buat').filter(stIsPh).sort((a,b)=>(a.readyAt||a.created||0)-(b.readyAt||b.created||0)).map(d=>row(d,d.st==='semak'?'review':'making','',d.st==='semak'?(typeof stEditable==='function'&&stEditable(d)?'open it, change what you like, approve':'watch it, then approve'):(+d.pct||0)+'%')).concat(rows);
     else if(sg==='ready')rows=rows.concat(stPlan().filter(o=>!o.done&&stIsPh(o.d)).map(o=>row(o.d,'okst',o.date,'9 PM')));
     else rows=rows.concat(stAll().filter(d=>d.st==='posted'&&stIsPh(d)).map(d=>row(d,'posted',ymd(new Date(d.postedAt||0)),'')));
@@ -411,7 +413,7 @@ A.pp2K=el=>{ui.pp2K=el.dataset.x;render(true)};
 A.pp2St=el=>{const t=thUi();ui.pp2StId=el.dataset.id;ui.pp2StFrom=pp2View(t);t.seg='story';t.pe2=0;t.lst=pp2Sig(t);render(true);window.scrollTo(0,0)};
 A.pp2StGo=()=>{const t=thUi();t.seg='draft';t.pe2=0;t.lst=pp2Sig(t);ui.pp2K='st';go('threads')};
 /* satu set Story gambar: luluskan (To approve), tengok / pulangkan (Approved), atau post (hari ni). Kad dan butang sama dengan stories.js */
-function pp2Story(){const d=get('stories',ui.pp2StId),from=['draft','ready','posted'].includes(ui.pp2StFrom)?ui.pp2StFrom:'draft',back=`<div class="pe-top"><button type="button" class="btn sm" data-act="pp2Seg" data-x="${from}">‹ Photo posts</button></div>`;
+function pp2Story(){const d=get('stories',ui.pp2StId),from=['draft','ready','posted'].includes(ui.pp2StFrom)?ui.pp2StFrom:'draft',back=`<div class="pe-top"><button type="button" class="btn sm" data-act="pp2Seg" data-x="${from}">‹ Photo &amp; Stories</button></div>`;
   if(!d||d.st==='buang'||typeof stIsPh!=='function')return back+'<p class="pp2e">This Story set is gone.</p>';
   const o=stPlan().find(x=>x.d.id===d.id),td=ymd(new Date());
   const body=d.st==='semak'?stCheckCard(d)
@@ -429,12 +431,12 @@ A.pp2Back=async()=>{await peSave();const t=thUi();t.seg='draft';t.pe2=0;t.lst=pp
 A.pp2New=async el=>{await peSave();const t=peClear();t.pe2=1;t.seg='buat';render(true);window.scrollTo(0,0);
   if(el&&el.dataset.x==='ai')setTimeout(()=>{const a=document.getElementById('plAsk');if(a){a.scrollIntoView({block:'center'});a.focus()}},120)};
 V.threads=()=>{const t=thUi();peDrLoad();const sg=pp2View(t),c=TAB.threads.c;
-  if(sg==='buat')return `<div class="pe-top"><button type="button" class="btn sm" data-act="pp2Back">‹ Photo posts</button><button class="btn sm" data-act="pp2New">${IC.plus}New</button></div>`+
+  if(sg==='buat')return `<div class="pe-top"><button type="button" class="btn sm" data-act="pp2Back">‹ Photo &amp; Stories</button><button class="btn sm" data-act="pp2New">${IC.plus}New</button></div>`+
     (peEmpty(t)?peAutoBox():'')+`<div class="pe" style="--c:${c}">`+peSteps()+[peGambar,peEdit,pePosting,pePost][Math.max(0,Math.min(3,(t.step||1)-1))]()+`</div>`;
   if(sg==='story')return pp2Story();
   if(sg==='hist')return head('Old captions Claude learns from')+`<div class="pe-top"><button type="button" class="btn sm" data-act="pp2Seg" data-x="posted">‹ Posted</button></div>`+thList();
   const U=pp2Units(),SP=typeof stIsPh==='function',sD=SP?stBy('semak','buat').filter(stIsPh).length:0,sR=SP?stPlan().filter(o=>!o.done&&stIsPh(o.d)).length:0,sP=SP?stAll().filter(d=>d.st==='posted'&&stIsPh(d)).length:0,dn=(ui.peDr||[]).length,hn=thPosts().filter(thFinal).length,b=(k,l,n)=>`<button type="button" class="${sg===k?'on':''}" data-act="pp2Seg" data-x="${k}">${l} · ${n}</button>`;
-  return head('Carousel, Threads and photo posts')+
+  return head('Carousel, Threads, photos and Stories')+
     `<div class="seg pp2seg" style="--c:${c}">${b('draft','Drafts',sD?dn+sD:`<span id="peDrN">${dn}</span>`)}${b('ready','Ready',U.ready.length+sR)}${b('posted','Posted',U.posted.length+sP)}</div>
     <div class="pp2new"><button type="button" class="btn solid tab" data-act="pp2New">${IC.plus}New post</button><button type="button" class="btn" data-act="pp2New" data-x="ai">✦ One sentence</button>${typeof pcTpls==='function'&&pcTpls().length?`<button type="button" class="btn" data-act="pcTplNew">My template</button>`:''}${peCarList().length?`<button type="button" class="btn" data-act="pcCarNew">From video</button>`:''}</div>`+
     pp2List(t,sg,U)+(sg==='posted'&&hn?`<div class="btns" style="margin-top:14px"><button type="button" class="btn sm" data-act="pp2Seg" data-x="hist">Caption history · ${hn}</button></div>`:'')};
