@@ -83,9 +83,16 @@
       window.ED_GSETS = () => gsL;
       window.ED_GSAVE = o => base.doc('gsets/' + o.id).set(o);
       /* p44: set lalai ikut folder (settings/main.gsFold). Folder dibaca dari laluan projek: .../CLAUDE EDITS/01. HARD SELL/... */
-      let gsFoldMap = {};
-      try { base.doc('settings/main').onSnapshot(sn => { gsFoldMap = (sn.exists && sn.data().gsFold) || {}; window.RAK_SW = (sn.exists && sn.data().rak) || {}; if (window.rakLoad) window.rakLoad(window.RAK_SW); window.PERANAN = (sn.exists && sn.data().peranan) || {}; if (window.perLoad) window.perLoad(window.PERANAN);   /* p88 3b */   /* p86 Rak Font */ }); } catch (e) {}
-      window.ED_GSDEF = () => { const m = String((window.ED_MAN || {}).dir || '').match(/CLAUDE EDITS\/(\d\d)\./); return (m && gsFoldMap[m[1]]) || ''; };
+      let gsFoldMap = {}, gsStar = '';   /* Gaya Mira Fasa 1 (11 Dis 2026): settings/main.gsStar = set bintang, lalai bila folder tiada set sendiri */
+      try { base.doc('settings/main').onSnapshot(sn => { gsFoldMap = (sn.exists && sn.data().gsFold) || {}; { const s0 = gsStar; gsStar = (sn.exists && sn.data().gsStar) || ''; if (s0 !== gsStar && window.gsLoad) try { window.gsLoad(gsL); } catch (e) {} } window.RAK_SW = (sn.exists && sn.data().rak) || {}; if (window.rakLoad) window.rakLoad(window.RAK_SW); window.PERANAN = (sn.exists && sn.data().peranan) || {}; if (window.perLoad) window.perLoad(window.PERANAN);   /* p88 3b */   /* p86 Rak Font */ }); } catch (e) {}
+      window.ED_GSDEF = () => { const m = String((window.ED_MAN || {}).dir || '').match(/CLAUDE EDITS\/(\d\d)\./); return (m && gsFoldMap[m[1]]) || gsStar || ''; };
+      window.ED_GSSTAR = () => gsStar;
+      /* Gaya Mira Fasa 1: Templat saya (effect) + template tajuk yang disorok dikongsi semua device: doc settings/ed-fxMine + settings/ed-ttHide. Enjin: lsSet -> ED_SYNCOUT, edSyncIn */
+      /* satu doc setiap senarai (settings/ed-fxMine, settings/ed-ttHide = {list, updated}) supaya dua device yang ubah senarai berlainan tak saling timpa */
+      try { const got = {}, pend = {}, seen = {};
+        window.ED_SYNCOUT = (k, v) => { if (!seen[k]) { pend[k] = v; return; } base.doc('settings/ed-' + k).set({ list: v, updated: Date.now() }); };
+        ['fxMine', 'ttHide'].forEach(k => base.doc('settings/ed-' + k).onSnapshot(sn => { const first = !seen[k]; seen[k] = 1; got[k] = sn.exists && Array.isArray(sn.data().list) ? sn.data().list : null;
+          if (window.edSyncIn) window.edSyncIn({ [k]: got[k] }, k); if (first && k in pend) { const v = pend[k]; delete pend[k]; window.ED_SYNCOUT(k, v); } })); } catch (e) {}
       try { base.collection('gsets').onSnapshot(snap => { gsL = snap.docs.map(d => Object.assign({ id: d.id }, d.data())); if (window.gsLoad) window.gsLoad(gsL); }); } catch (e) {} }
   })();
 

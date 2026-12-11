@@ -651,3 +651,6 @@ html.pwa:not(.edfold) .edfoldb svg { transform: rotate(180deg); }
 html.pwa.edsheet .edfoldb { display: none; }
 html.pwa #panel .cadj { padding: 12px; border: 1px solid var(--line); border-radius: 16px; background: var(--glass); }
 html.pwa #edph::before { content: none; }   /* satu kepala playhead sahaja (di pembaris) */
+/* p108 Gaya Mira: cip "Back to my style" bila video lari dari set bintang */
+html.pwa #panel .gsrow .gsoff { border-color: rgba(229, 72, 77, .55); min-height: 32px; padding: 6px 12px; }
+html.pwa #panel .gsrow .gsoff i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #e5484d; margin-right: 6px; vertical-align: middle; }

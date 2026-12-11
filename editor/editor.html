@@ -2192,8 +2192,8 @@ html.tfon #fbFloat { display: none; }
 .tfsheet.big .tfod { grid-template-columns: 50px minmax(0, 1fr) 40px; }
 @media (min-width: 900px) { .tfgr { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; } .tfsheet.big .tfgr { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; } }
 </style>
-<link rel="stylesheet" href="../../ed-capcut.css?v=e3c4e7ef29">
-<link rel="stylesheet" href="../../../fonts/own.css?v=e3c4e7ef29">
+<link rel="stylesheet" href="../../ed-capcut.css?v=0f0ddc079a">
+<link rel="stylesheet" href="../../../fonts/own.css?v=0f0ddc079a">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="i-fback" viewBox="0 0 24 24"><path d="M15 6L7 12l8 6z" fill="currentColor"/><path d="M18 5v14"/></symbol>
@@ -2313,9 +2313,9 @@ html.tfon #fbFloat { display: none; }
 <audio id="vo" preload="metadata"></audio>
 <audio id="bgm" loop preload="none"></audio>
 
-<script src="../../../js/config.js?v=e3c4e7ef29"></script>
-<script src="../../../js/runtime.js?v=e3c4e7ef29"></script>
-<script src="../../ed-boot.js?v=e3c4e7ef29"></script>
+<script src="../../../js/config.js?v=0f0ddc079a"></script>
+<script src="../../../js/runtime.js?v=0f0ddc079a"></script>
+<script src="../../ed-boot.js?v=0f0ddc079a"></script>
 <script>window.EMJ_BASE = "../../../emoji/";</script>
 <script>
 const T0 = performance.now(), DIAG = { id: Date.now().toString(36), ua: navigator.userAgent.slice(0, 120), w: innerWidth, marks: {}, long: [], taps: [] };
@@ -2510,7 +2510,14 @@ const DEL78 = ["e-arrow", "e-badges", "e-bigaes", "e-bigblur", "e-bigcute", "e-b
 FX_KINDS.forEach(g => { g[1] = g[1].filter(it => !DEL78.includes(it[0])); });
 const FX_GROUPS = [["Latar", ["Latar"]], ["Teks", ["Text", "Big Text", "Paper Labels"]], ["Kamera", ["Zoom"]], ["Cutout", ["Cutout"]], ["Kad", ["Cards", "Labels"]], ["Gambar", ["Photos", "USP", "End Card"]], ["HUD", ["HUD"]]];
 const fxGrpOf = c => (FX_GROUPS.find(g => g[1].includes(c)) || [c])[0];
-const lsGet = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } }, lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const lsGet = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } }, lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} if ((k === "fxMine" || k === "ttHide") && window.ED_SYNCOUT) try { window.ED_SYNCOUT(k, v); } catch (e) {} };   /* p108: dua senarai ni dikongsi semua device */
+/* p108: doc settings/editor masuk. Kali pertama device ni (atau Sheet belum ada senarai) = gabung, supaya templat dalam phone tak hilang; selepas tu Sheet menang. */
+window.edSyncIn = (o, only) => { let ch = 0; const same = (a, b) => JSON.stringify(a) === JSON.stringify(b), raw = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  ["fxMine", "ttHide"].filter(k => !only || k === only).forEach(k => { const loc = lsGet(k, []), rem = o && Array.isArray(o[k]) ? o[k] : null, fk = "edSync1:" + k; let first = true; try { first = localStorage.getItem(fk) !== "1"; } catch (e) {}
+    if (rem === null || first) { const id = x => k === "fxMine" ? x && x.id : x, m = (rem || []).slice(); loc.forEach(x => { if (!m.some(y => id(y) === id(x))) m.push(x); }); try { localStorage.setItem(fk, "1"); } catch (e) {}
+      if (!same(m, loc)) { raw(k, m); ch = 1; } if (!same(m, rem || []) && window.ED_SYNCOUT) window.ED_SYNCOUT(k, k === "fxMine" ? m.slice(0, 40) : m); }
+    else if (!same(rem, loc)) { raw(k, rem); ch = 1; } });
+  if (ch) try { if (D && $("panel")) drawPanel(); } catch (e) {} };
 const fxRecent = () => lsGet("fxRecent", []).filter(k => fxDef(k)), fxMine = () => lsGet("fxMine", []).filter(m => m && fxDef(m.k));
 const FX_KEEP = ["s", "x", "y", "d", "c1", "c2", "bo", "gap", "var", "c", "sk", "tn", "bh", "ow", "wob", "fy", "fm", "rx", "ry", "spd", "lv"];   /* medan gaya yang disimpan dalam templat sendiri (bukan teks / gambar) */
 document.addEventListener("toggle", e => { if (e.target && e.target.id === "fxList") { fxListOpen = e.target.open; const sm = e.target.querySelector("summary"); if (sm) sm.textContent = sm.textContent.replace(/tekan untuk (tutup|buka)/, "tekan untuk " + (fxListOpen ? "tutup" : "buka")); } }, true);
@@ -2829,8 +2836,8 @@ function gsLines(x, g, main) {   /* templat + fon setiap baris pada satu sticker
   if (main) { const z = g.ff ? ttTn(x).replace(/^hlw ?/, "") : ""; if (z) x.tn = "x " + z; else delete x.tn; } else x.tn = ttTn(x);
 }
 function gsRow(smp) {
-  const sm = smp || hookFx() || { a: "", text: "tajuk", b: "" }, list = GSETS.filter(g => ok("gset:" + g.id));
-  return `<div class="row gsrow"><span class="lab">Set gaya<span class="gsbtn">${window.ED_GSAVE && hookFx() ? `<button class="chip gstog" data-gssave="1">Simpan set</button>` : ""}<button class="chip gstog" data-gstog="1">${gsOpen ? "Sorok" : "Tunjuk"}</button></span></span><div class="grid gsgrid">${gsOpen ? list.map(g => `<div class="opt"><button class="mini hk" aria-pressed="${gsOn(g)}" data-gset="${g.id}" aria-label="Guna set ${esc(g.n)}"><div>${effectHTML({ a: sm.a || "", text: sm.text || "", b: sm.b || "", items: [""], k: "e-hook" + g.hook, al: "", ol: 0, fx: "", ff: g.ff }, photoUrl)}</div></button><h3>${esc(g.n)}</h3><p></p>${lk("gset:" + g.id)}</div>`).join("") : ""}</div></div>`;
+  const sm = smp || hookFx() || { a: "", text: "tajuk", b: "" }, star = window.ED_GSSTAR ? window.ED_GSSTAR() : "", list = GSETS.filter(g => ok("gset:" + g.id)).sort((x, y) => (y.id === star) - (x.id === star)), sg = star && GSETS.find(g => g.id === star), off = sg && hookFx() && !gsOn(sg);   /* p108 */
+  return `<div class="row gsrow"><span class="lab">Set gaya<span class="gsbtn">${off ? `<button class="chip gstog gsoff" data-gset="${sg.id}" aria-label="Back to my style: ${esc(sg.n)}"><i></i>Back to my style</button>` : ""}${window.ED_GSAVE && hookFx() ? `<button class="chip gstog" data-gssave="1">Simpan set</button>` : ""}<button class="chip gstog" data-gstog="1">${gsOpen ? "Sorok" : "Tunjuk"}</button></span></span><div class="grid gsgrid">${gsOpen ? list.map(g => `<div class="opt"><button class="mini hk" aria-pressed="${gsOn(g)}" data-gset="${g.id}" aria-label="Guna set ${esc(g.n)}"><div>${effectHTML({ a: sm.a || "", text: sm.text || "", b: sm.b || "", items: [""], k: "e-hook" + g.hook, al: "", ol: 0, fx: "", ff: g.ff }, photoUrl)}</div></button><h3>${g.id === star ? "★ " : ""}${esc(g.n)}</h3><p></p>${lk("gset:" + g.id)}</div>`).join("") : ""}</div></div>`;
 }
 function gsApply(id) {
   const g = GSETS.find(q => q.id === id); if (!g) return; snapshot();
@@ -7184,7 +7191,7 @@ document.addEventListener("click", e => {
   if (d.hfx) { const hx = hookFx(); if (hx) { snapshot(); hx.fx = d.hfx; touched(); drawPanel(); } return hookDemo(); }
   if (b.id === "hookReplay") return hookDemo();
   if (b.id === "hlHideCap") { S.hlHideCap = S.hlHideCap === false; touched(); grKey = ""; drawCaption(); return drawPanel(); }
-  if (b.id === "ttUnhide") { try { localStorage.removeItem("ttHide"); } catch (e2) {} return drawPanel(); }
+  if (b.id === "ttUnhide") { lsSet("ttHide", []); return drawPanel(); }   /* p108 */
   if (b.id === "hlBtn" || b.id === "hlAuto" || b.id === "hlClear" || b.id === "hlDel") {
     S.hlx = S.hlx || {}; let msg = "";
     if (b.id === "hlClear") { S.words.forEach(w => { if (w.hl === 1) delete w.hl; else if (isKey(w)) w.hl = 0; }); S.hlx = {}; hlSel = -1; msg = "Semua word highlight dibuang"; }
@@ -7234,7 +7241,7 @@ document.addEventListener("click", e => {
   if (d.tset && d.tti) return tsetApply(d.tset, [+d.tti]);
   if (d.tsetall) return tsetApply(d.tsetall, HLS.filter(h => ttOf(h.id)).map(h => h.id));
   if (d.ttcol !== undefined) { const x = ttOf(+d.tti); if (!x || ttLine === "all") return; snapshot(); x.hx = { ...(x.hx || {}) }; x.hx[ttLine] = { ...(x.hx[ttLine] || {}), c: d.ttcol }; x.tn = ttTn(x); touched(); ttShow(x); drawStickers(); return drawPanel(); }
-  if (d.tthide) { const L = ttHidden(); if (!L.includes(d.tthide)) L.push(d.tthide); try { localStorage.setItem("ttHide", JSON.stringify(L)); } catch (e2) {} toast("Template disorok. Pulihkan di bawah kalau tersilap"); return drawPanel(); }
+  if (d.tthide) { const L = ttHidden(); if (!L.includes(d.tthide)) L.push(d.tthide); lsSet("ttHide", L); toast("Template disorok. Pulihkan di bawah kalau tersilap"); return drawPanel(); }
   if (d.ttpick !== undefined) { hlSel = +d.ttpick; hlScope = "one"; ttShow(ttOf(hlSel)); drawPanel(); { const c = document.querySelector(`[data-ttpick="${hlSel}"]`); if (c) c.scrollIntoView({ inline: "center", block: "nearest" }); } return setTimeout(() => { const el = $("ttTop"); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); }, 60); }
   if (d.hlt !== undefined) return hlApplyT(+d.hlt, d.hlid);   /* p21 */
   if (d.hlgo !== undefined) { const h = HLS.find(q => q.id === +d.hlgo); if (!h) return; hlSel = h.id; hlScope = "one"; if (playing) stop(); seek(h.t); document.querySelectorAll("#panel .hlrow").forEach(r => r.classList.toggle("sel", +r.dataset.hlrow === h.id)); return $("play").click(); }

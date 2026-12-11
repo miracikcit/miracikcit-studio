@@ -112,6 +112,49 @@ def _probe(W, path):
     return {"dur": float(fmt.get("duration") or 0), "t0": t0, "a": (good[0]["index"] if good else None)}
 
 
+# Gaya Mira Fasa 1 (11 Dis 2026, Mira): draf pertama auto ikut set lalai, bukan font lama "mont".
+# Set folder (settings/main.gsFold) dulu, kalau tiada = set bintang (gsStar). Sama dengan gsFromDoc / GSETS dalam enjin Editor (src/editor.js):
+# gaya caption, kata kunci dan palet sahaja; tajuk templat set masuk bila video dibuka dalam Editor (p44). Apa-apa gagal = gaya lama.
+GS_BUILT = {"halus": "bigkey", "krim": "bigkey", "pastel": "bigkey", "tinggi": "bigkey", "butter": "bigkey", "campur": "biasa", "sign": "bigkey", "lilac": "biasa"}
+
+
+def gs_style(sid, doc=None):
+    """Gaya video (style projek) untuk satu id set: 'krim' (bina dalam) atau doc set sendiri. None = tak dikenali."""
+    if sid in GS_BUILT:
+        return {"pal": "gs-" + sid, "font": "gs-" + sid, "capStyle": GS_BUILT[sid]}
+    o = doc or {}
+    b = o.get("b") or {}
+    if not b.get("f") or o.get("status") == "semak" or o.get("off"):
+        return None
+    if o.get("base") in GS_BUILT:   # salinan set bina dalam: gaya asal + font caption kalau Mira tukar
+        st = gs_style(o["base"])
+        cap = o.get("cap") or {}
+        if o.get("capx") and cap.get("f"):
+            st["capFont"] = {"f": str(cap["f"]), "w": int(cap.get("w") or 400), "z": float(cap.get("z") or 1)}
+        return st
+    a = o.get("a") or b
+    cap = o.get("cap") or {"f": a.get("f"), "w": a.get("w")}
+    key = o.get("key") or b
+    col = o.get("col") or {}
+    it = lambda q: "italic" if q.get("i") else "normal"
+    return {"pal": "gsx", "font": "gsx", "capStyle": o.get("capStyle") or "bigkey",
+            "fontDef": [a.get("f"), int(a.get("w") or 400), it(a), key.get("f"), int(key.get("w") or 400), it(key), cap.get("f"), int(cap.get("w") or 400), 1, 1, float(cap.get("z") or 1)],
+            "palDef": [col.get("t") or "#ffffff", col.get("k") or "#ffd447"]}
+
+
+def gs_default(ctx, folder):
+    try:
+        st = ctx.sheet.call("dget", path="settings/main").get("doc") or {}
+        m = re.search(r"CLAUDE EDITS/(\d\d)\.", str(folder or ""))
+        sid = ((st.get("gsFold") or {}).get(m.group(1)) if m else "") or st.get("gsStar") or ""
+        if not sid:
+            return {"font": "mont"}
+        doc = ctx.sheet.call("dget", path="gsets/" + sid[2:]).get("doc") if sid.startswith("u-") else None
+        return gs_style(sid, doc) or {"font": "mont"}
+    except Exception:
+        return {"font": "mont"}
+
+
 class Ctx:
     def __init__(self, sheet, W, sid):
         self.sheet, self.W, self.sid = sheet, W, sid
@@ -1617,7 +1660,7 @@ def _ok_vo(ctx, plan, folder, v, k, pi, hs):
     Pj = {"title": "Edit %s %s · %s · HARD · faceless VO" % (plan["short"], k, acc), "src": os.path.relpath(folder, ed), "vo": "vo_cut.m4a", "words": "words.json",
           "hook": vp["hooks"][0]["text"], "clips": clips, "pool": pool, "handle": 1.0, "stickers": [title],
           "zooms": [{"t": 0.05, "z": 1.12, "k": "punch"}], "capInit": {"capMode": "single", "capSize": 1.6, "hlPlace": "cap", "hlMode": "manual"},
-          "style": {"font": "mont"}, "series": {"part": pi + 1, "total": len(hs)}, "kind": "hs"}
+          "style": gs_default(ctx, folder), "series": {"part": pi + 1, "total": len(hs)}, "kind": "hs"}
     if plan.get("photos"):
         Pj["photos"] = plan["photos"]
     pj = os.path.join(ed, "project.json")
@@ -1661,7 +1704,7 @@ def _ok_talk(ctx, plan, folder, v, k, pi, hs, hi, sb, part):
     P.update(title="Edit %s %s · %s · HARD%s" % (plan["short"], k, acc, " · TikTok sahaja" if v.get("ttOnly") else ""),
              hook=h["text"], talk=True, offsets=offs, words="words.json", zooms=zooms,
              stickers=[title] + [s for s in P.get("stickers", []) if not s.get("end")],
-             capInit={"capMode": "single", "capSize": 1.6, "hlPlace": "cap", "hlMode": "manual"}, style={"font": "mont"},
+             capInit={"capMode": "single", "capSize": 1.6, "hlPlace": "cap", "hlMode": "manual"}, style=gs_default(ctx, folder),
              series={"part": pi + 1, "total": len(hs)}, kind="hs")
     if plan.get("photos"):
         P["photos"] = plan["photos"]

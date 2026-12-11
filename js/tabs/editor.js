@@ -41,7 +41,7 @@ function edPwaFor(e){const L=(S.edpwa||[]).filter(x=>x.status!=='error');const f
 
 /* Cover reel ikut Kit Gaya (28 Nov 2026): Mac mini pilih frame terbaik dari video projek ni (muka paling jelas),
    kemudian jana cover 9:16 dengan templat Design (job ed_cover). Hasil masuk tab Design. */
-A.edCover=el=>{const e=(S.edpwa||[]).find(x=>x.id===el.dataset.id);if(!e)return;ui.edCv={id:e.id,kit:(ui.edCv&&ui.edCv.kit)||'majalah',title:e.title||'',sub:''};edCoverModal()};
+A.edCover=el=>{const e=(S.edpwa||[]).find(x=>x.id===el.dataset.id);if(!e)return;ui.edCv={id:e.id,kit:(ui.edCv&&ui.edCv.id===e.id&&ui.edCv.kit)||(typeof gsStarId==='function'&&gsStarId()?'set:'+gsStarId():(ui.edCv&&ui.edCv.kit)||'majalah'),title:e.title||'',sub:''};edCoverModal()};
 function edCoverModal(){const c=ui.edCv;
   modal(`<h2>Cover reel</h2><p class="meta" style="margin-top:-6px">Mac mini ambil frame terbaik dari video, kemudian buat cover 9:16 ikut templat. Tajuk dan muka dalam kawasan tengah 4:5 supaya cantik di grid. ${tok(0)}</p>
    <div class="crkits" style="margin:10px 0 14px">${crKits().map(k=>`<button class="crkit${c.kit===k.id?' on':''}" data-act="edCvKit" data-id="${esc(k.id)}">${crMini(k.id)}<span>${esc(k.name)}</span></button>`).join('')}${typeof gsCoverSets==='function'?gsCoverSets().map(g=>`<button class="crkit${c.kit==='set:'+g.id?' on':''}" data-act="edCvKit" data-id="set:${esc(g.id)}">${gsPrev(g.lines)}<span>${esc(g.n)}</span></button>`).join(''):''}</div>

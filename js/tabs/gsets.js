@@ -38,8 +38,8 @@ function gsView(){const users=gsUser(),pend=S.gsets.filter(g=>g.status!=='aktif'
        <span class="meta">${busy?`<i class="spin"></i>${esc(g.msg||GS_ST[g.status])} · ${+g.pct||0}%`:g.status==='error'?'Gagal: '+esc(g.err||'tak diketahui'):GS_ST[g.status]||''}</span></div>
        ${g.status==='semak'?`<button class="btn sm solid tab" data-act="gsOpen" data-id="${esc(g.id)}">Semak</button>`:g.status==='error'?`<button class="btn sm" data-act="gsRetry" data-id="${esc(g.id)}">Cuba lagi</button><button class="btn sm icon" data-act="gsDrop" data-id="${esc(g.id)}" aria-label="Buang">${IC.trash}</button>`:''}</div>`}).join('')}`:''}
    <div class="rowh" style="margin:16px 0 8px;align-items:baseline"><p class="eyebrow" style="margin:0">Set aku · ${GS_BUILT.length+users.length}</p><button type="button" class="btn sm" data-act="gsNewFont">${IC.plus}Set baru dari font</button></div>
-   ${users.map(g=>gsRoleCard('u-'+g.id,g,gsPrev(gsDocLines(g),gsOrd(g).map(r=>g.txt&&g.txt[r])),1)).join('')}${GS_BUILT.map(b=>gsRoleCard(b[0],gsBuiltDoc(b),gsPrev(b[2]),0)).join('')}
-   <p class="eyebrow" style="margin:16px 0 8px">Set lalai ikut folder</p>
+   ${(st=>users.map(g=>['u-'+g.id,g,gsPrev(gsDocLines(g),gsOrd(g).map(r=>g.txt&&g.txt[r])),1,gsDocLines(g)]).concat(GS_BUILT.map(b=>[b[0],gsBuiltDoc(b),gsPrev(b[2]),0,b[2]])).sort((x,y)=>(y[0]===st)-(x[0]===st)).map(x=>gsRoleCard(x[0],x[1],x[2],x[3],x[4])).join(''))(gsStarId())}
+   <p class="eyebrow" style="margin:16px 0 8px">Set lalai ikut folder</p><p class="meta" style="margin:0 0 8px">Folder tanpa set sendiri ikut ★ Default${gsStarId()?': '+esc(gsName(gsStarId())):' (belum pilih)'}.</p>
    <div class="gsfold">${GS_FOLD.map(f=>`<button type="button" class="btn sm" data-act="gsFold" data-x="${f[0]}"><b>${f[0]}</b> ${esc(f[1])}: ${esc(gsName(fold[f[0]]))}</button>`).join('')}</div>
    <div class="btns" style="margin-top:16px"><button type="button" class="btn sm" data-act="inSeg" data-x="dump">${IC.plus}Set baru dari screenshot</button></div>`}
 /* 4 Dis 2026 (Fasa 2): grid rujukan + Jadikan Set pindah ke segmen Rujukan: tekan gambar > Jadikan Set (tetingkap inOpen, inspiration.js) */
@@ -102,11 +102,12 @@ function gsRoles(d){const tb=gsF(d.b),sm=[gsF(d.a),gsF(d.c)].filter(Boolean),ts=
   return {t:uniq([tb].concat(ts)),h:own?uniq([gsF(h.b)||tb].concat(gsF(h.s)?[gsF(h.s)]:ts)):null,c:gsF(d.cap)||gsF(d.a)||tb}}
 function gsFams(d){const r=gsRoles(d);return [...new Set(r.t.concat(r.h||[],[r.c]).filter(Boolean).map(x=>x.f))]}
 const gsFontHtml=l=>l.filter(Boolean).map(x=>{gsFont(x.f,x.w,x.i);return `<span style="font-family:'${gsSafe(x.f)}',sans-serif;font-weight:${x.w};font-style:${x.i?'italic':'normal'}">${esc(typeof rkShow==='function'?rkShow(x.f):x.f)}</span>`}).join(' + ');
-function gsRoleCard(id,d,prev,user){const r=gsRoles(d),n=gsFams(d).length,row=(k,lab,html)=>`<div class="gsrl"><i>${lab}</i><em>${html}</em><button type="button" data-act="gsRole" data-id="${esc(id)}" data-x="${k}">Tukar</button></div>`;
-  return `<div class="card glass gsrole"><div class="gsrh"><button type="button" class="gsrp" ${user&&!d.base?`data-act="gsOpen" data-id="${esc(id.slice(2))}" aria-label="Ubah set ${esc(d.name||'Set saya')}"`:'disabled'}>${prev}</button>
-     <div><b>${esc(d.name||'Set saya')}</b><span class="gsbadge${n<=2?' ok':''}">${n<=2?'font selaras':n+' font berlainan'}</span>${user?'<small>set aku</small>':''}</div></div>
+function gsRoleCard(id,d,prev,user,lines){const st=gsStarId()===id,r=gsRoles(d),n=gsFams(d).length,row=(k,lab,html)=>`<div class="gsrl"><i>${lab}</i><em>${html}</em><button type="button" data-act="gsRole" data-id="${esc(id)}" data-x="${k}">Tukar</button></div>`;
+  return `<div class="card glass gsrole${st?' star':''}"><div class="gsrh"><button type="button" class="gsrp" ${user&&!d.base?`data-act="gsOpen" data-id="${esc(id.slice(2))}" aria-label="Ubah set ${esc(d.name||'Set saya')}"`:'disabled'}>${prev}</button>
+     <div><b>${esc(d.name||'Set saya')}</b>${st?'<span class="gsbadge star">★ Default</span>':''}<span class="gsbadge${n<=2?' ok':''}">${n<=2?'font selaras':n+' font berlainan'}</span>${user?'<small>set aku</small>':''}</div></div>
     ${row('t','Tajuk',gsFontHtml(r.t))}${row('h','Highlight',r.h?gsFontHtml(r.h):'<span class="gssame">sama dengan tajuk</span>')}${row('c','Caption',gsFontHtml([r.c]))}
-    ${n>2?`<button type="button" class="btn sm solid tab gssel" data-act="gsAlign" data-id="${esc(id)}">Selaraskan font</button>`:''}</div>`}
+    ${n>2?`<button type="button" class="btn sm solid tab gssel" data-act="gsAlign" data-id="${esc(id)}">Selaraskan font</button>`:''}
+    ${gsFour(id,prev,lines)}${st?'':`<button type="button" class="btn sm gsmk" data-act="gsStar" data-id="${esc(id)}">★ Make default</button>`}</div>`}
 /* doc set yang boleh diubah untuk id kad. Set bina dalam = salinan baru (disimpan hanya bila Mira betul-betul pilih font) */
 function gsEditable(id){if(id.indexOf('u-')===0){const g=get('gsets',id.slice(2));return g?JSON.parse(JSON.stringify(g)):null}
   const b=GS_BUILT.find(x=>x[0]===id);if(!b)return null;const d=gsBuiltDoc(b);
@@ -131,7 +132,7 @@ A.gsRoleSet=el=>{const u=ui.gsRole;if(!u)return;const d=u.d,p=el.dataset.p,F={f:
   else if(p==='s'){['a','c'].forEach(k=>{if(d[k]&&d[k].f){d[k]=Object.assign({},d[k],F);if(d.base)d.tf=Object.assign({},d.tf||{},{[k]:F})}})}
   else if(p==='hb'||p==='hs'){d.hl=Object.assign({},d.hl||{},{[p==='hb'?'b':'s']:F})}
   else if(p==='c'){d.cap={f:F.f,w:F.w,z:+el.dataset.z||1};if(d.base)d.capx=1}
-  d.id=gsPut(d);if(nw)toast('Salinan "'+d.name+'" dibuat. Set asal kekal');gsRoleDraw();render(true)};
+  d.id=gsPut(d);gsStarSync(d);if(nw)toast('Salinan "'+d.name+'" dibuat. Set asal kekal');gsRoleDraw();render(true)};
 A.gsRoleSame=()=>{const u=ui.gsRole;if(!u||!u.d.hl)return;const d=u.d;delete d.hl;if(!d._new)d.id=gsPut(Object.assign(d,{hl:null}));gsRoleDraw();render(true)};
 /* Selaraskan font / Set baru dari font: satu font untuk Tajuk + Highlight, satu untuk Caption */
 function gsPairHtml(){const u=ui.gsPair,nw=u.mode==='new';
@@ -147,7 +148,7 @@ A.gsPairOk=()=>{const u=ui.gsPair;if(!u||!u.f1||!u.f2)return;gsPairKeep();const 
   if(u.mode==='new'){const L=sz=>Object.assign({c:'#ffffff',u:'',al:'',size:sz},F);
     d={name:(u.name||'').trim().slice(0,40)||F.f,a:L(100),b:L(100),c:L(100),cap,key:F,col:{t:'#ffffff',k:'#ffd447'},capStyle:'biasa',fxf:F.f,status:'aktif',pct:100,from:'font',_new:1}}
   else{d=u.d;['a','b','c'].forEach(k=>{if(d[k]&&d[k].f)d[k]=Object.assign({},d[k],F)});d.hl=null;d.key=F;d.fxf=F.f;d.cap=cap;if(d.base){d.tf={a:F,b:F,c:F};d.capx=1}}
-  const nw=!!d._new;gsPut(d);ui.gsPair=null;closeModal();render(true);toast(u.mode==='new'?'"'+d.name+'" disimpan. Buka app Editor untuk guna':nw?'Salinan "'+d.name+'" dibuat dengan font selaras':'Font "'+d.name+'" diselaraskan')};
+  const nw=!!d._new;d.id=gsPut(d);gsStarSync(d);ui.gsPair=null;closeModal();render(true);toast(u.mode==='new'?'"'+d.name+'" disimpan. Buka app Editor untuk guna':nw?'Salinan "'+d.name+'" dibuat dengan font selaras':'Font "'+d.name+'" diselaraskan')};
 /* ---- set lalai ikut folder ---- */
 A.gsFold=el=>{const f=el.dataset.x,cur=((S.settings&&S.settings.gsFold)||{})[f]||'';const opt=(id,n)=>`<button type="button" class="btn${cur===id?' solid tab':''}" data-act="gsFoldSet" data-x="${f}" data-id="${esc(id)}">${esc(n)}</button>`;
   modal(`<h2>Set lalai folder ${esc(f)}</h2><p class="meta" style="margin:0 0 10px">Draf baru dalam folder ni mula dengan set ni.</p><div class="gsfold">${opt('','Tiada')}${gsUser().map(g=>opt('u-'+g.id,g.name||'Set saya')).join('')}${GS_BUILT.map(b=>opt(b[0],b[1])).join('')}</div>
@@ -158,14 +159,41 @@ A.gsFoldSet=el=>{const m=Object.assign({},(S.settings&&S.settings.gsFold)||{});i
 const GS_PL={halus:[['Poppins',800,0],['Poppins',300,0],['Poppins',500,0]],krim:[['Fredoka',700,0],['Patrick Hand SC',400,0],['Patrick Hand SC',400,0]],pastel:[['Poppins',800,0],['Instrument Serif',400,1],['Instrument Serif',400,0]],
  tinggi:[['Anton',400,0],['Libre Caslon Text',400,0],['Josefin Sans',300,0]],butter:[['Poppins',800,0],['Instrument Serif',400,1],['Poppins',500,0]],campur:[['Fredoka',700,0],['Fredoka',700,0],['Fredoka',700,0]],
  sign:[['Poppins',800,0],['Mrs Saint Delafield',400,0],['Libre Caslon Text',400,0]],lilac:[['Poppins',800,0],['Caveat',500,0],['Caveat',500,0]]};
-function gsPlSets(){return gsUser().map(g=>{const sm=g.a||g.c||g.b,cp=g.cap||sm;return {id:'u-'+g.id,n:g.name||'Set saya',f:[[g.b.f,g.b.w,g.b.i],[sm.f,sm.w,sm.i],[cp.f,cp.w,0]]}}).concat(GS_BUILT.map(b=>({id:b[0],n:b[1],f:GS_PL[b[0]]})))}
-A.plGSet=el=>{const s=gsPlSets().find(x=>x.id===el.dataset.x);if(!s)return;const css=L=>(L[2]?'italic ':'')+(+L[1]||400)+" SZpx '"+gsSafe(L[0])+"',sans-serif",fam={};
+const gsPhOk=p=>!!p&&Array.isArray(p.f)&&p.f.length===3&&p.f.every(L=>Array.isArray(L)&&L[0]);
+function gsPlSets(){return gsUser().map(g=>{const sm=g.a||g.c||g.b,cp=g.cap||sm,ph=gsPhOk(g.ph)?g.ph:null;return {id:'u-'+g.id,n:g.name||'Set saya',f:ph?ph.f:[[g.b.f,g.b.w,g.b.i],[sm.f,sm.w,sm.i],[cp.f,cp.w,0]],bg:ph&&ph.bg,ink:ph&&ph.ink}}).concat(GS_BUILT.map(b=>({id:b[0],n:b[1],f:GS_PL[b[0]]})))}
+function gsPlApply(id,quiet){const s=gsPlSets().find(x=>x.id===id);if(!s)return;const css=L=>(L[2]?'italic ':'')+(+L[1]||400)+" SZpx '"+gsSafe(L[0])+"',sans-serif",fam={};
   s.f.forEach(L=>{gsFont(L[0],L[1],L[2]);fam[gsSafe(L[0])]=css(L)});
   /* satu keluarga satu gaya: tajuk menang kalau keluarga sama dipakai dua peranan */
   fam[gsSafe(s.f[2][0])]=css(s.f[2]);fam[gsSafe(s.f[1][0])]=css(s.f[1]);fam[gsSafe(s.f[0][0])]=css(s.f[0]);
-  plSetSettings({plGaya:Object.assign({},plGaya(),{s:gsSafe(s.f[0][0]),h:gsSafe(s.f[1][0]),n:gsSafe(s.f[2][0]),gs:s.id,fam})});plFontsP=null;plFonts().then(()=>{if(typeof plPaint==='function')plPaint()});
-  if(document.querySelector('#modal .pl-gaya'))A.plGaya();else render(true);toast('Carousel guna set "'+s.n+'"')};
+  const C=c=>/^#[0-9a-f]{3,8}$/i.test(c||'')?c:'';
+  plSetSettings({plGaya:Object.assign({},plGaya(),{s:gsSafe(s.f[0][0]),h:gsSafe(s.f[1][0]),n:gsSafe(s.f[2][0]),gs:s.id,fam},C(s.bg)?{bg:s.bg}:{},C(s.ink)?{ink:s.ink}:{})});plFontsP=null;plFonts().then(()=>{if(typeof plPaint==='function')plPaint()});
+  try{const t=ui.th;if(t&&(C(s.bg)||C(s.ink))){t.imgs.forEach(x=>{const L=x.deco&&x.deco.L;if(L&&L.blank&&C(s.bg))L.bg=s.bg;if(L&&C(s.ink)&&!plFull(L))L.ink=s.ink});thDirty()}}catch(e){}   /* slide yang sedang dibuka ikut warna set, sama macam plGayaSet */
+  if(quiet)return;if(document.querySelector('#modal .pl-gaya'))A.plGaya();else render(true);toast('Carousel guna set "'+s.n+'"')}
+A.plGSet=el=>gsPlApply(el.dataset.x);
 /* ---- Cover reel ikut Set Gaya (editor.js edCoverModal; Mac mini design_kits.slide_set). def = baris a / b / c + cap untuk PIL ---- */
 function gsCoverSets(){const L=(x,size)=>({f:x[0],w:x[1],i:x[2]?1:0,c:x[3],u:x[5]||'',size});
   return gsUser().map(g=>({id:'u-'+g.id,n:g.name||'Set saya',lines:gsDocLines(g),def:{a:g.a,b:g.b,c:g.c,cap:g.cap}}))
     .concat(GS_BUILT.map(b=>({id:b[0],n:b[1],lines:b[2],def:{a:L(b[2][0],Math.round(b[2][0][4]/.43*100)),b:L(b[2][1],Math.round(b[2][1][4]*100)),c:L(b[2][2],Math.round(b[2][2][4]/.43*100)),cap:{f:GS_PL[b[0]][2][0],w:GS_PL[b[0]][2][1],i:0}}})))}
+/* ---- Gaya Mira Fasa 1 (11 Dis 2026, Mira lulus lakaran https://claude.ai/artifact/7KZ7Agcs68dg7j8C29vYbm) ----
+   SATU set bintang = lalai semua tempat: settings/main.gsStar ('krim' | 'u-<id>').
+   - Editor: video baru pakai set folder (gsFold) dulu, kalau tiada = set bintang (ed-boot.js ED_GSDEF); cip "Back to my style" bila lari.
+   - Photo: bintang ditukar = Gaya aku ikut sekali (gsPlApply). plGaya.gs !== bintang = "Off style" (peai.js plGayaHtml).
+   - Bahagian gambar set = doc.ph {f:[[tajuk],[tangan],[kecil]] (f, w, i), bg, ink}; tiada ph = diterbit dari font set (gsPlSets).
+     "Save to my style" dalam Gaya aku tulis ph ke set bintang (set bina dalam = salinan dulu, bintang pindah ke salinan).
+   - Cover reel: kit lalai = set bintang (editor.js A.edCover). Draf pertama auto: mac-mini/sbhs.py gs_default(). */
+const gsStarId=()=>{const s=(S.settings&&S.settings.gsStar)||'';return s&&(GS_BUILT.some(b=>b[0]===s)||gsUser().some(g=>'u-'+g.id===s))?s:''};
+const gsSetOk=()=>{if(DB&&S.settings===null){toast('Settings not loaded yet. Try again in a moment');return false}return true};
+A.gsStar=el=>{const id=el.dataset.id;if(!gsSetOk()||!gsPlSets().some(x=>x.id===id))return;plSetSettings({gsStar:id});gsPlApply(id,1);render(true);toast('★ "'+gsName(id)+'" is now your default for video and photo')};
+/* empat pratonton pada kad set: tajuk video, cover (baris tajuk set), slide gambar dan story (font gambar set) */
+function gsFour(id,prev,lines){const P=(gsPlSets().find(x=>x.id===id)||{}).f;if(!P||!lines)return '';const G=plGaya(),u=gsUser().find(g=>'u-'+g.id===id),ph=u&&gsPhOk(u.ph)?u.ph:{};
+  const pl=(ink,z)=>[[P[1][0],P[1][1],P[1][2],ink,.34*z],[P[0][0],P[0][1],P[0][2],ink,.62*z],[P[2][0],P[2][1],P[2][2],ink,.26*z]],bg=/^#[0-9a-f]{3,8}$/i.test(ph.bg||'')?ph.bg:G.bg,ink=/^#[0-9a-f]{3,8}$/i.test(ph.ink||'')?ph.ink:G.ink;
+  const f=(c,h,l,st)=>`<figure class="${c}"${st||''}>${h}<figcaption>${l}</figcaption></figure>`;
+  return `<div class="gs4">${f('t916',prev,'Video title')}${f('t916',gsPrev(lines,['mop paling','senang','aku pernah guna']),'Cover')}${f('t34 sl',gsPrev(pl(ink,1),['sebab 1','perah','tangan tak basah']),'Photo slide',` style="--bgc:${esc(bg)}"`)}${f('t916',gsPrev(pl('#ffffff',1),['baru sampai','mop baru','jom try']),'Story')}</div>`}
+/* Gaya aku (Photo) lari dari set bintang? */
+const gsPlOff=()=>{const st=gsStarId();return !!st&&plGaya().gs!==st};
+A.plGSave=()=>{const st=gsStarId();if(!st||!gsSetOk())return;const G=plGaya(),L=k=>{const c=String(plFS(k)||'');return [gsSafe(G[k]),+((c.match(/\b(\d{3})\b/)||[0,400])[1]),/^italic/.test(c)?1:0]};
+  const d=gsEditable(st);if(!d)return;const copy=!!d._new;d.ph={f:[L('s'),L('h'),L('n')],bg:G.bg,ink:G.ink};const nid=gsPut(d);
+  const sid=copy?'u-'+nid:st;plSetSettings(Object.assign({plGaya:Object.assign({},G,{gs:sid})},copy?{gsStar:sid}:{}));
+  if(document.querySelector('#modal .pl-gaya'))A.plGaya();else render(true);toast(copy?'Saved as "'+d.name+'" (your copy). It is now ★ Default':'Saved to ★ "'+(d.name||'Set saya')+'"')};
+/* font set bintang ditukar di Studio = Gaya aku (Photo) ikut sekali, selagi Photo memang sedang ikut bintang */
+function gsStarSync(d){try{const st=gsStarId();if(st&&d&&st==='u-'+d.id&&plGaya().gs===st)gsPlApply(st,1)}catch(e){}}
