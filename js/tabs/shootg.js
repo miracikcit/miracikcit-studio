@@ -103,8 +103,8 @@ function sgWeekend(R){const W=R.filter(r=>r.wk);if(!W.length)return '';const {sa
     ${W.map(grp).join('')}
     <button class="btn solid tab wkgo" data-act="wkUp">${IC.up||''}Upload today's footage</button>
     <p class="meta">Tak sempat shoot = kekal minggu depan sendiri. Tick dan shot sendiri: 0 token.</p></div>`}
-/* Shoot day = pop out (Mira 11 Dis): butang sticker camcorder (img/to-shoot.webp, doodle Codex) sebelah Guides di kepala Shoot. */
-function wkCamBtn(){const n=sgRows().filter(r=>r.wk).length;return `<button type="button" class="wkcam" data-act="wkPop" aria-label="Shoot day · ${n} project${n===1?'':'s'}"><img src="img/to-shoot.webp" alt="" width="46" height="46">${n?`<i>${n}</i>`:''}</button>`}
+/* Shoot day = pop out (Mira 11 Dis): butang sticker camcorder (img/nav/t-to-shoot.webp, doodle Codex) sebelah Guides di kepala Shoot. */
+function wkCamBtn(){const n=sgRows().filter(r=>r.wk).length;return `<button type="button" class="wkcam" data-act="wkPop" aria-label="Shoot day · ${n} project${n===1?'':'s'}"><img src="img/nav/t-to-shoot.webp" alt="" width="46" height="46">${n?`<i>${n}</i>`:''}</button>`}
 function wkBind(){const m=$('#modal');if(!m)return;
   m.querySelectorAll('details[data-wkg]').forEach(d=>d.addEventListener('toggle',()=>{ui.wkO=ui.wkO||{};ui.wkO[d.dataset.wkg]=d.open}));
   m.querySelectorAll('input[data-wk]').forEach(i=>{i.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();A.wkAdd({dataset:{id:i.dataset.wk}})}};i.oninput=()=>{ui.wkDraft=ui.wkDraft||{};ui.wkDraft[i.dataset.wk]=i.value}})}
