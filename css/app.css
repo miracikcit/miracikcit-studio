@@ -2552,3 +2552,19 @@ button.tyst.trgo{border:0;font:inherit;font-size:11px;font-weight:700;padding:6p
 .trbt.pri{background:#6B4FD6;border-color:#6B4FD6;color:#fff}
 .trbt.del{color:var(--bad)}
 .trbt:active{transform:scale(.94)}
+
+/* 12 Dis 2026 (Mira): sticker doodle bertulis tab Video, saiz kecil kekal compact */
+.tpm-pd.st{gap:2px}
+.tpm-pd.st i,.tpm-pd.st button,.tpm-pd.st i.d,.tpm-pd.st i.n,.tpm-pd.st button.d,.tpm-pd.st button.n,.tpm-pd.st i.sk,.tpm-pd.st.me .n{border:0;background:none;box-shadow:none;padding:0;min-width:0;border-radius:0;line-height:0;position:relative}
+.tpm-pd.st img{height:20px;width:auto;display:block}
+.tpm-pd.st .n img{filter:drop-shadow(0 0 1.5px rgba(194,83,79,.9))}
+.tpm-pd.st.me .n img{height:26px}
+.tpm-pd.st i:not(.d):not(.n) img,.tpm-pd.st button:not(.d):not(.n) img{opacity:.4;filter:grayscale(1)}
+.tpm-pd.st .sk img{opacity:.25}
+.tyst.tyimg,.tpm .tyst.tyimg{background:none;padding:0;border-radius:0;line-height:0;display:inline-block}
+.tyst.tyimg img{height:20px;width:auto;display:block}
+.tev .tevp.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.tev .testk{background:none;border:0;padding:0;margin:0;line-height:0;display:inline-block;cursor:pointer;-webkit-appearance:none;appearance:none;position:relative}
+.tev .testk::after{content:"";position:absolute;inset:-9px -4px}
+.tev .testk img,.tev img.testk{height:26px;width:auto;display:block}
+.tev .testk:active{transform:scale(.94)}
