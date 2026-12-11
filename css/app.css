@@ -2535,4 +2535,18 @@ body:has(.pd) .nav{display:none}
 
 /* 11 Dis 2026: ikon doodle menu bawah + butang tepi Shoot (Mira pilih C Doodle) */
 .nav .navi{width:32px;height:32px;display:block;margin:-4px 0 -2px;transition:transform .15s}.nav a.on .navi{transform:scale(1.12)}
-.sgs .go.gic{background:rgba(255,255,255,.9);border:1px solid var(--line);padding:0;width:48px;height:48px;min-height:48px;border-radius:16px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(110,90,78,.12)}.sgs .go.gic img{width:40px;height:40px;display:block}.sgs .go.gic:active{transform:scale(.94)}
+.sgs .go.gic{background:none;border:0;padding:0;width:68px;height:68px;min-height:68px;border-radius:0;display:flex;align-items:center;justify-content:center;box-shadow:none;flex:none}.sgs .go.gic img{width:68px;height:68px;display:block;filter:drop-shadow(0 2px 3px rgba(110,90,78,.18))}.sgs .go.gic:active{transform:scale(.94)}
+
+/* 12 Dis 2026 (Mira): baris Trial padat macam kad publish */
+.tpmbox{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.trm{border-left:5px solid #6B4FD6}
+.trm .tym>span{display:block}.trm .tym>span .trtag{display:inline-flex;vertical-align:1px;font-size:8.5px;padding:2px 6px;letter-spacing:.08em;margin-right:3px}
+.trm .trth{width:30px;height:40px;border-radius:6px}
+button.tyst.trgo{border:0;font:inherit;font-size:11px;font-weight:700;padding:6px 12px;border-radius:999px;cursor:pointer;box-shadow:0 2px 6px rgba(107,79,214,.3)}button.tyst.trgo:active{transform:scale(.95)}
+.trm .trtb{padding:0 10px 8px 50px}
+.trm .trtb .trpb{gap:5px;margin-top:2px}
+.trm .trtb .btn{min-height:28px;padding:0 10px;font-size:9.5px;letter-spacing:.06em}.trm .trtb .trpost{min-height:28px;font-size:10px;padding:0 12px;flex:0 1 auto}
+.trft{display:flex;gap:2px;margin-top:6px;flex-wrap:wrap}
+.trft button{background:none;border:0;padding:3px 8px 3px 0;font:inherit;font-size:11.5px;color:var(--muted);cursor:pointer}
+.trft button+button::before{content:"·";margin-right:8px;color:var(--line)}
+.trft .trskip{color:var(--bad)}

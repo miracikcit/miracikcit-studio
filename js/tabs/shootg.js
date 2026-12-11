@@ -1,5 +1,5 @@
 /* 11 Dis 2026 (Mira pilih Doodle): butang tepi baris Shoot = logo tab doodle img/nav/*.webp, tulisan jadi aria-label */
-const sgIc=(k,l,act,id)=>`<button class="go gic" data-act="${act}" data-id="${esc(String(id))}" aria-label="${l}" title="${l}"><img src="img/nav/${k}.webp" alt="" width="40" height="40"></button>`;
+const sgIc=(k,l,act,id)=>`<button class="go gic" data-act="${act}" data-id="${esc(String(id))}" aria-label="${l}" title="${l}"><img src="img/nav/t-${k}.webp" alt="" width="64" height="64"></button>`;
 /* ---------- SHOOT GABUNG (Fasa 1, 11 Dis 2026, Mira lulus lakaran 4 artifact XCCT13h9uA7qn28UfFbdBc) ----------
    Tab SHOOT menu bawah = Ideas · Projects · VO · AI (Mira 11 Dis: "AI bagi tab sendiri").
    Projects = SEMUA video sedang berjalan (kad Shoot, folder tab Edit, video siap dalam To Publish) dalam baris padat gaya To Post,
@@ -21,17 +21,17 @@ function sgMoney(it){const j=it.jobId&&get('jobs',it.jobId),out=[];if(j&&j.fee)o
 function sgRows(){const out=[],seen=new Set(),vk=sgVoKeys(),sf=new Set();let F=[];try{F=toEditFolders()}catch(e){}
   byStage('toshoot').concat(byStage('shot')).forEach(it=>{seen.add(it.id);let fo=null;try{fo=edFolderOf(it,F)}catch(e){}const fk=fo?fo.key:String(it.folder||'').includes('/')?it.folder:'';if(fk)sf.add(fk);const vp=it.vo&&!sgVoHas(it)||vk.has(fk);const c=sgCat(it),pb=it.sample&&it.sample.postBy?'post by '+dmy(it.sample.postBy):it.shootDate?'shoot '+dmy(it.shootDate):'';
     const fc=sbtOn(it)?sbtList(it).every(b=>footCountF(b.folder)>0):footCount(it)>0;let st,btn;
-    if(it.media==='gambar'){st='Photo post idea';btn=`${sgIc('photo','Make photo post','insPhoto',it.id)}`}
+    if(it.media==='gambar'){st='Photo post idea';btn=`${sgIc('photo-post','Make photo post','insPhoto',it.id)}`}
     else if(fc&&vp){st='Footage in · waiting for VO';btn=vk.has(fk)?`${sgIc('vo','Record VO','sgVoD',vk.get(fk).id)}`:`${sgIc('vo','Record VO','sgVo',it.id)}`}
-    else if(fc){st='Footage in · ready to edit';btn=`${sgIc('video','Start edit','tsToEdit',it.id)}`}
-    else{st='Shoot this weekend';btn=`<button class="go" data-act="fuOpen" data-id="${it.id}">Upload footage</button>`}
+    else if(fc){st='Footage in · ready to edit';btn=`${sgIc('start-edit','Start edit','tsToEdit',it.id)}`}
+    else{st='Shoot this weekend';btn=sgIc('upload','Upload footage','fuOpen',it.id)}
     out.push({k:'s',id:it.id,it,c,n:it.title||'Untitled',st:[st,pb,sgMoney(it)].filter(Boolean).join(' · '),btn,o:fc&&vp?1:fc?2:3,wk:!fc&&it.media!=='gambar'&&!it.hasFoot})});
   try{const {own,loose}=edSplit(F),sh=sbtShares(),rdy=byStage('ready');
     F.filter(x=>!sf.has(x.key)&&!rdy.some(r=>nrm(r.title)===nrm(x.name)||itMatch(r,x.name))&&fno(x.stage)!=='06'&&!HELPER_DIR.test(x.name)&&(!isPublishedName(x.name)||multiKey(x.key))&&!sh.has(x.key)).forEach(x=>{const it=own.get(x.key);if(it)seen.add(it.id);
       const c=it?sgCat(it):fno(x.stage)==='01'?'hard':'creative',e=edFor(x.key,x.name),vo=vk.get(x.key);
       const st=vo?'Waiting for VO':e?(e.final?'Final ready':e.status||'Editing'):'Footage in · ready to edit';
-      out.push({k:'e',id:x.key,it,c,n:(it&&it.title)||x.name,st:[st,(x.clips||0)+' clips'].join(' · '),btn:vo?`${sgIc('vo','Record VO','sgVoD',vo.id)}`:`${sgIc('video',e?'Open in Video tab':'Start edit','sgEdit',x.key)}`,o:vo?1:2})});
-    loose.forEach(it=>{if(seen.has(it.id))return;seen.add(it.id);out.push({k:'e',id:it.id,it,c:sgCat(it),n:it.title||'Untitled',st:'In Video tab · no footage in folder',btn:`${sgIc('video','Open in Video tab','sgEdit','')}`,o:2})})}catch(e){}
+      out.push({k:'e',id:x.key,it,c,n:(it&&it.title)||x.name,st:[st,(x.clips||0)+' clips'].join(' · '),btn:vo?`${sgIc('vo','Record VO','sgVoD',vo.id)}`:`${e?sgIc(!e.final&&/draf|semak|render/i.test(e.status||'')?'draft':'open-video','Open in Video tab','sgEdit',x.key):sgIc('start-edit','Start edit','sgEdit',x.key)}`,o:vo?1:2})});
+    loose.forEach(it=>{if(seen.has(it.id))return;seen.add(it.id);out.push({k:'e',id:it.id,it,c:sgCat(it),n:it.title||'Untitled',st:'In Video tab · no footage in folder',btn:`${sgIc('open-video','Open in Video tab','sgEdit','')}`,o:2})})}catch(e){}
   byStage('ready').forEach(it=>{if(seen.has(it.id)||isPublishedName(it.title))return;out.push({k:'r',id:it.id,it,c:sgCat(it),n:it.title||'Untitled',st:['Video ready',sgMoney(it)].filter(Boolean).join(' · '),btn:`${sgIc('post','Open in Post tab','go','ready')}`,o:0})});
   S.jobs.filter(j=>j.paid!==false&&!jobDone(j)&&!S.items.some(it=>it.jobId===j.id)).forEach(j=>out.push({k:'j',id:j.id,c:'hard',n:j.brand||j.no||'Paid job',st:['Paid job','RM '+(rm2(j.fee)||'0'),j.postDate?'post by '+dmy(j.postDate):''].filter(Boolean).join(' · '),btn:`<button class="go" data-act="sgJobCard" data-id="${esc(j.id)}">Make shoot card</button>`,o:3}));
   return out.sort((a,b)=>a.o-b.o)}

@@ -1,11 +1,11 @@
 /* Simpan app dalam phone supaya boleh dibuka tanpa internet. Data sendiri disimpan oleh runtime.js. */
-const V = '2026.12.12-1';
+const V = '2026.12.12-2';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-180.png'];
 const SHELL = 'studio-' + V, SC = self.registration.scope, NET_MS = 3000;
 /* Fasa 1B: precache shell Studio + editor. Senarai fail dibaca dari HTML sendiri (index.html guna ?v=<versi>, editor.html guna ?v=<hash isi>),
    jadi kunci cache sentiasa sama dengan apa yang page minta dan fail lapuk tak boleh terhidang. Semua diambil terus dari rangkaian (cache: 'reload'). */
 const PAGES = [['index.html', ''], ['editor/editor.html', 'editor/v/x/'], ['editor/index.html', 'editor/']];
-const EXTRA = ['editor/manifest.webmanifest', 'icons/editor-180.png', 'icons/editor-192.png', 'img/camcorder.webp', 'img/nav/home.webp', 'img/nav/shoot.webp', 'img/nav/video.webp', 'img/nav/photo.webp', 'img/nav/post.webp', 'img/nav/vo.webp', 'img/edapp/logo.webp', 'img/edapp/tab-draft.webp', 'img/edapp/tab-storyboard.webp', 'img/edapp/tab-footage.webp'];
+const EXTRA = ['editor/manifest.webmanifest', 'icons/editor-180.png', 'icons/editor-192.png', 'img/camcorder.webp', 'img/nav/home.webp', 'img/nav/shoot.webp', 'img/nav/video.webp', 'img/nav/photo.webp', 'img/nav/post.webp', 'img/nav/vo.webp', 'img/nav/t-vo.webp', 'img/nav/t-start-edit.webp', 'img/nav/t-draft.webp', 'img/nav/t-open-video.webp', 'img/nav/t-post.webp', 'img/nav/t-photo-post.webp', 'img/nav/t-upload.webp', 'img/edapp/logo.webp', 'img/edapp/tab-draft.webp', 'img/edapp/tab-storyboard.webp', 'img/edapp/tab-footage.webp'];
 async function precache() {
   const c = await caches.open(SHELL);
   await c.addAll(CORE.map(u => new Request(u, { cache: 'reload' })));   // wajib: gagal = versi lama terus dipakai
