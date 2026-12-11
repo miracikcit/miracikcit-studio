@@ -395,7 +395,13 @@ def tick(sheet, W, down=None):
         except Exception:
             log.exception("AirDrop VO gagal")
             aud = []
+        pw = st.get("pwait")
+        ph1 = pw and all((st.get(k) or {}).get("t0", 0) <= pw["t0"] for k in ("wait", "lwait"))
+        if ph1:   # Codex 11 Dis: Upload pictures paling baru = ambil gambar dulu
+            cand = _ph_tick(sheet, W, st, cand, now)
         cand = _listing_tick(sheet, W, st, cand, now)
+        if pw and not ph1:
+            cand = _ph_tick(sheet, W, st, cand, now)
         w = st.get("wait")
         moved = 0
         if w:
@@ -687,6 +693,94 @@ def _listing_job(inp, sheet, W, item):
     return {"until": int((now + LIST_S) * 1000)}
 
 
+# ---- Upload pictures melalui AirDrop ke tab Photo (11 Dis 2026, Mira: butang Upload pictures, gambar terus masuk editor) ----
+# Job air_wait {photo:1, t0}: PH_S seterusnya, GAMBAR AirDrop (bukan video / audio) dikecilkan 1440 px JPEG (sips), dimuat naik ke
+# Drive "PHOTO DRAF/Upload", fail asal ke Trash. Doc footin/phup {status: tunggu|naik|sedia|tamat|batal|error, ids, done, up, n, recv, until}.
+# Tiada medan `air` supaya tak sekat AirDrop footage (airBusy). Senyap PH_QUIET selepas gambar terakhir = sedia; phone ambil ids
+# dari Drive dan masukkan semua ke editor. {photo:1, cancel:1} = "Semua dah sampai" / Batal.
+PH_S = 15 * 60
+PH_QUIET = 20
+
+
+def _ph_put(sheet, pw, **kw):
+    kw.update(at=int(time.time() * 1000), ack=1, ids=list(pw.get("ids") or []), done=len(pw.get("ids") or []), until=int(pw.get("until", 0) * 1000), t0=int(pw.get("t0", 0) * 1000))
+    _send(sheet, "footin/phup", kw)
+
+
+def _ph_tick(sheet, W, st, cand, now):
+    pw = st.get("pwait")
+    if not pw:
+        return cand
+    bad = set(pw.get("bad") or [])
+    # Codex 11 Dis: kad Shoot / listing yang dimulakan SELEPAS Upload pictures menang (gambar dia tak masuk Photo)
+    newer = any((st.get(k) or {}).get("t0", 0) > pw["t0"] and now <= (st.get(k) or {}).get("until", 0) for k in ("wait", "lwait"))
+    mine = [] if newer else [f for f in cand if not f["video"] and not f.get("audio") and f["at"] >= pw["t0"] - 5 and f["name"] not in bad]
+    if mine:
+        try:
+            if not pw.get("fid"):
+                pw["fid"] = sheet.call("dpath", base="studio", path=["PHOTO DRAF", "Upload"], share=True)["id"]
+            tr = os.path.expanduser("~/.Trash")
+            with tempfile.TemporaryDirectory(prefix="miracikcit-phup-") as tmp:
+                for i, f in enumerate(mine):
+                    _ph_put(sheet, pw, status="naik", up=i, n=len(mine))
+                    out = os.path.join(tmp, "p%d.jpg" % i)
+                    r = subprocess.run(["sips", "-s", "format", "jpeg", "-s", "formatOptions", "85", "-Z", "1440", f["path"], "--out", out], capture_output=True, text=True, timeout=120)
+                    if r.returncode or not os.path.exists(out):
+                        log.warning("AirDrop Photo: gambar tak dapat dibaca %s", f["name"])
+                        pw["bad"] = sorted(bad | {f["name"]})
+                        continue
+                    pw.setdefault("ids", []).append(W.drive_upload(sheet, out, pw["fid"], "up-%d-%d.jpg" % (int(time.time() * 1000), i)))
+                    b, e = os.path.splitext(f["name"])
+                    try:
+                        shutil.move(f["path"], os.path.join(tr, "%s_photo%d%s" % (b, int(time.time() * 1000) % 10000000, e)))
+                    except Exception:
+                        log.warning("AirDrop Photo: tak dapat buang %s ke Trash", f["name"])
+                        pw["bad"] = sorted(set(pw.get("bad") or []) | {f["name"]})
+                    _save(st)
+            pw.update(last=time.time(), recv=_incoming["n"])
+            _save(st)
+            _ph_put(sheet, pw, status="tunggu", recv=pw["recv"])
+            log.info("AirDrop Photo: %d gambar ke Drive", len(pw.get("ids") or []))
+        except Exception as e:
+            log.exception("AirDrop Photo gagal")
+            # Codex 11 Dis: gambar yang dah naik tetap dibuka dalam editor
+            _ph_put(sheet, pw, status="sedia" if pw.get("ids") else "error", msg=str(e)[:200])
+            st.pop("pwait", None)
+            _save(st)
+            return [f for f in cand if f not in mine]
+    elif _incoming["n"] != pw.get("recv", 0):
+        pw["recv"] = _incoming["n"]
+        _save(st)
+        _ph_put(sheet, pw, status="tunggu", recv=pw["recv"])
+    quiet = pw.get("ids") and not mine and not _incoming["n"] and time.time() - pw.get("last", now) >= PH_QUIET
+    if now > pw["until"] or quiet:
+        _ph_put(sheet, pw, status="sedia" if pw.get("ids") else "tamat")
+        st.pop("pwait", None)
+        _save(st)
+    return [f for f in cand if f not in mine]
+
+
+def _ph_job(inp, sheet, W):
+    with _lock:
+        st = _load()
+        old = st.get("pwait")
+        if inp.get("cancel"):
+            if old:
+                _ph_put(sheet, old, status="sedia" if old.get("ids") else "batal")
+                st.pop("pwait", None)
+                _save(st)
+            return {"ok": True}
+        now = time.time()
+        t0 = min(now, float(inp.get("t0") or 0) / 1000.0 or now)
+        if now - t0 > PH_S:
+            t0 = now
+        st["pwait"] = {"t0": t0, "until": now + PH_S, "ids": [], "bad": []}
+        _save(st)
+        _ph_put(sheet, st["pwait"], status="tunggu")
+    tick(sheet, W)
+    return {"until": int((now + PH_S) * 1000)}
+
+
 def job_wait(inp, sheet, W):
     """Kad ditekan: 30 minit seterusnya, fail AirDrop masuk folder kad ni."""
     item = re.sub(r"[^\w-]", "", str(inp.get("item") or ""))
@@ -694,6 +788,8 @@ def job_wait(inp, sheet, W):
         return _extra_job(inp, sheet, W)
     if inp.get("move"):
         return _move_job(inp, sheet, W)
+    if inp.get("photo"):
+        return _ph_job(inp, sheet, W)
     if inp.get("listing"):
         return _listing_job(inp, sheet, W, item)
     if inp.get("vo"):

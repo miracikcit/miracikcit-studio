@@ -437,7 +437,7 @@ V.threads=()=>{const t=thUi();peDrLoad();const sg=pp2View(t),c=TAB.threads.c;
   return head('Carousel, Threads and photo posts')+
     `<div class="seg pp2seg" style="--c:${c}">${b('draft','Drafts',sD?dn+sD:`<span id="peDrN">${dn}</span>`)}${b('ready','Ready',U.ready.length+sR)}${b('posted','Posted',U.posted.length+sP)}</div>
     <div class="pp2new"><button type="button" class="btn solid tab" data-act="pp2New">${IC.plus}New post</button><button type="button" class="btn" data-act="pp2New" data-x="ai">✦ One sentence</button>${typeof pcTpls==='function'&&pcTpls().length?`<button type="button" class="btn" data-act="pcTplNew">My template</button>`:''}${peCarList().length?`<button type="button" class="btn" data-act="pcCarNew">From video</button>`:''}</div>`+
-    pp2List(t,sg,U)+(sg==='draft'?`<div style="margin-top:14px">${peAutoBox()}</div>`:'')+(sg==='posted'&&hn?`<div class="btns" style="margin-top:14px"><button type="button" class="btn sm" data-act="pp2Seg" data-x="hist">Caption history · ${hn}</button></div>`:'')};
+    pp2List(t,sg,U)+(sg==='posted'&&hn?`<div class="btns" style="margin-top:14px"><button type="button" class="btn sm" data-act="pp2Seg" data-x="hist">Caption history · ${hn}</button></div>`:'')};
 
 /* 24 Nov (Mira): ingat gaya dari gambar. Screenshot posting lama > Mac mini baca teks (Apple Vision, 0 token) > disimpan sebagai contoh gaya. */
 A.thShotOld=()=>pickFile('image/*',async fs=>{const t=thUi();if(!ASSETS||!window.studioJob){toast('Perlu sambungan Studio');return}let n=0;

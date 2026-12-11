@@ -125,8 +125,47 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.i
 /* ---------- sambung ke tab ---------- */
 const pdV0=V.threads;
 V.threads=()=>{const t=thUi(),sg=pp2View(t);
-  if(sg!=='buat')return pdV0().replace(/<div class="pp2new">[\s\S]*?<\/div>/,`<div class="pp2new"><button type="button" class="btn solid tab" data-act="pp2New">${IC.plus}New post</button></div>`);
+  phupAuto(t,sg);
+  if(sg!=='buat')return pdV0().replace(/<div class="pp2new">[\s\S]*?<\/div>/,()=>`<div class="pp2new"><button type="button" class="btn solid tab" data-act="pp2New">${IC.plus}New post</button><button type="button" class="btn solid tab" data-act="phupGo"${phupOn()?' disabled':''}>${IC.up}Upload pictures</button></div>${phupBar()}`);
   peDrLoad();return (t.step||1)>=3?pdDoneView(t):pdView(t)};
+/* 11 Dis (Mira): Upload pictures = AirDrop ke Mac mini (air_wait {photo:1}, airdrop.py _ph_tick), Mac mini kecilkan + Drive "PHOTO DRAF/Upload",
+   doc footin/phup {status tunggu|naik|sedia|tamat|batal|error|dibuka, ids, done, up, n, recv, until}. Bila sedia: phone ambil semua dari Drive
+   (bar %), terus buka editor dengan SEMUA gambar (maks 10). Dibuka = status 'dibuka' supaya tak dibuka dua kali. */
+const PHUP_S=15*60000;
+const phupOn=()=>{const d=get('footin','phup');return d&&((d.status==='tunggu'&&Date.now()<(d.until||0))||(d.status==='naik'&&Date.now()-(d.at||0)<5*60000))};
+A.phupGo=async el=>{if(phupOn()){toast('Still waiting for pictures. Tap Done or Cancel first');return}const old=el.innerHTML;el.disabled=true;el.innerHTML='<i class="spin"></i>Telling Mac mini';
+  const now=Date.now();save('footin',{id:'phup',status:'tunggu',until:now+PHUP_S,at:now,t0:now,ack:0,done:0,ids:[]});ui.phupL=null;   /* simpan dulu: ack Mac mini tak tertimpa (Codex) */
+  try{await studioCall('job_add',{type:'air_wait',input:{photo:1,t0:now}});render(true);
+    if(/iPhone|iPad|iPod/.test(navigator.userAgent))setTimeout(()=>{location.href='photos-redirect://'},700);else toast('Wait for "Mac mini ready", then AirDrop the pictures')}
+  catch(e){save('footin',{id:'phup',status:'batal',at:Date.now()});el.disabled=false;el.innerHTML=old;render(true);toast('Mac mini did not answer: '+String((e&&(e.message||e.code))||'check internet').slice(0,70))}};
+A.phupStop=async()=>{const d=get('footin','phup')||{id:'phup'};
+  try{await studioCall('job_add',{type:'air_wait',input:{photo:1,cancel:1}});if(!(d.ids||[]).length)save('footin',Object.assign({},d,{status:'batal',at:Date.now()}));render(true);toast((d.ids||[]).length?'Opening '+d.ids.length+' pictures soon':'AirDrop cancelled')}
+  catch(e){toast('Mac mini did not answer')}};
+A.phupHide=()=>{const d=get('footin','phup');if(d)save('footin',Object.assign({},d,{status:'batal',at:Date.now()}));render(true)};
+const phupBarH=(txt,pc,btn,c)=>`<div class="stbar phup" style="--c:${c||'var(--warn)'};margin:0 0 12px"><div class="stt"><span>${c?'':'<i class="spin"></i> '}${txt}</span><span>${pc}${btn?' · '+btn:''}</span></div>${c?'':`<div class="stg"><i style="width:${parseInt(pc)||3}%"></i></div>`}</div>`;
+function phupBar(){const d=get('footin','phup');if(!d)return '';const now=Date.now(),L=ui.phupL,n=(d.ids||[]).length,x=(a,l)=>`<button type="button" class="airx" data-act="${a}">${l}</button>`;
+  if(L&&L.at===d.at)return L.err?phupBarH('Could not open the pictures from Drive','',x('phupRetry','Try again')+' · '+x('phupHide','Close'),'var(--bad)'):phupBarH(`Opening ${L.n} pictures in the editor`,Math.max(3,L.pct)+'%');
+  if(d.status==='tunggu'&&now<(d.until||0)){const age=now-(d.at||0),left=Math.max(1,Math.ceil((d.until-now)/60000));
+    if(!d.ack&&age>40000)return phupBarH('Mac mini did not answer. Do not AirDrop yet','',x('phupGoR','Try again')+' · '+x('phupStop','Cancel'),'var(--bad)');
+    if(!d.ack)return `<div class="stbar phup" style="--c:var(--warn);margin:0 0 12px"><div class="stt"><span><i class="spin"></i> Telling Mac mini</span><span class="afr-pc" data-t0="${d.at||0}">${Math.min(95,Math.round(age/400))}%</span></div><div class="stg"><i style="width:${Math.min(95,Math.round(age/400))}%"></i></div></div>`;
+    if(d.recv){const pc=Math.min(95,Math.round(n/(n+d.recv)*100));return phupBarH(`Receiving ${d.recv} pictures`,pc+'%')}
+    return phupBarH(n?`${n} pictures in · AirDrop more or tap Done`:'Mac mini ready · AirDrop your pictures now',n?Math.min(95,30+n*6)+'%':'left '+left+' min',x('phupStop',n?'Done':'Cancel'))}
+  if(d.status==='naik'&&now-(d.at||0)<5*60000){const pc=Math.round(((d.up||0)+.5)/Math.max(1,d.n||1)*100);return phupBarH(`Mac mini preparing picture ${Math.min((d.up||0)+1,d.n||1)} of ${d.n||1}`,Math.max(3,Math.min(97,pc))+'%')}
+  if(d.status==='sedia'&&n)return phupBarH(`Opening ${Math.min(10,n)} pictures in the editor`,'3%');
+  if(d.status==='error'&&now-(d.at||0)<864e5)return phupBarH('Upload pictures failed: '+esc(String(d.msg||'').slice(0,90)),'',x('phupHide','Close'),'var(--bad)');
+  return ''}
+A.phupGoR=el=>{const d=get('footin','phup');if(d)save('footin',Object.assign({},d,{status:'batal'}));A.phupGo(el)};
+A.phupRetry=()=>{ui.phupL=null;ui.phupRun=null;render(true)};
+function phupAuto(t,sg){const d=get('footin','phup');if(!d||d.status!=='sedia'||!(d.ids||[]).length||ui.phupRun===d.at)return;
+  if(sg==='buat'&&!peEmpty(t))return;   /* editor ada kerja: tunggu Mira balik ke senarai */
+  ui.phupRun=d.at;setTimeout(()=>phupLoad(d),0)}
+async function phupLoad(d){const ids=(d.ids||[]).slice(0,10),fs=[];ui.phupL={at:d.at,n:ids.length,pct:3};render(true);
+  try{for(let i=0;i<ids.length;i++){const r=await fetch('https://lh3.googleusercontent.com/d/'+String(ids[i]).split('~')[0]+'=w1440',{referrerPolicy:'no-referrer'});if(!r.ok)throw new Error('http '+r.status);
+      fs.push(new File([await r.blob()],'P'+(i+1)+'.jpg',{type:'image/jpeg'}));ui.phupL.pct=Math.round((i+1)/ids.length*95);render(true)}}
+  catch(e){ui.phupL.err=1;render(true);return}
+  await peSave();const t=peClear();t.pe2=1;t.seg='buat';thAddImgs(fs);t.sel=0;
+  save('footin',Object.assign({},d,{status:'dibuka',opened:Date.now()}));ui.phupL=null;render(true);window.scrollTo(0,0);
+  toast(d.ids.length>10?`10 of ${d.ids.length} pictures opened (max 10 slides)`:ids.length+' pictures in the editor')}
 const pdNew0=A.pp2New;
 A.pp2New=async el=>{await pdNew0(el);const t=thUi();t.pdNew=1;render(true)};   /* + New post = kertas kosong terus */
 
