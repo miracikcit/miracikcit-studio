@@ -30,21 +30,42 @@ function pubFoot(e){const key=pubFolderKey(e),fi=folderInfo(key);const best=(S.f
   const bst=best.map(d=>{const hd=d.moved||d.location;return line(hd?'hd':'wait',`<b>Klip terbaik</b> · ${esc(d.name||'')} · ${esc(String(d.files||d.clips||'').slice(0,12))} klip <span class="pill" style="--pc:${hd?'#5A8FB5':'var(--warn)'}">${hd?'Dalam Hard Disk':'Waiting to transfer'}</span>${d.backedUp?' · Drive ✓':''}`)}).join('');
   return raw+bst+(fin?line('ok',`<b>Video final</b> · 00 · SIAP POST · ${fin} fail`):'')+
     `<button type="button" class="pblink" data-act="pubFolder" data-id="${esc(e.key)}">${key?'Tukar folder footage':'Pilih folder footage'}</button>`}
-V.published=()=>{if(ui.carOpen&&get('carousel',ui.carOpen))return carView(get('carousel',ui.carOpen));const sv=sheetView();const num=e=>{const g=e.groups.find(x=>x.tab==='PRODUCTS')||e.groups.find(x=>x.tab==='NON');return g?(+g.no||0):-1};
-  const every=publishedEntries(sv).sort((a,b)=>num(b)-num(a)||a.name.localeCompare(b.name));const k=ui.pubTab||'job',nj=every.filter(e=>pubKind(e)==='job').length;const all=every.filter(e=>pubKind(e)===k);
-  const gapN=all.filter(e=>linkGaps(e)>0).length,edN=all.filter(e=>pubRedo(e).length).length;const pf=ui.pubF||'';
-  const list=all.filter(e=>hit('pub',e.name)&&(pf==='link'?linkGaps(e)>0:pf==='edit'?pubRedo(e).length>0:true));
-  const chip=(id,t)=>`<button type="button" class="pbf${pf===id?' on':''}" data-act="pubF" data-id="${id}">${t}</button>`;
-  return head(all.length+(k==='job'?' barang':' video creative'))+sheetNote()+kindSeg(k,nj,every.length-nj,'pubTab')+searchBox('pub',k==='job'?'Cari barang':'Cari video')+
-  `<div class="pbfs">${chip('','Semua')}${chip('link','Link belum · '+gapN)}${chip('edit','Sedang edit · '+edN)}</div>
-  <div class="list">${list.map(e=>{const g=e.groups.find(x=>x.tab==='PRODUCTS')||e.groups.find(x=>x.tab==='NON');const rows=pubRows(e);const gap=linkGaps(e);const open=ui.openPub===e.key;const rd=pubRedo(e);
-    return `<details class="col card glass pbc"${open?' open':''} data-pub="${esc(e.key)}"><summary><div class="rowh" style="align-items:center"><span class="bigno">${g&&g.no?esc(g.no):'·'}</span><div style="flex:1;min-width:0"><h3>${esc(e.name)}</h3><div class="meta">${e.vids} video dibuat${rd.length?' · '+rd.length+' sedang edit':''}${e.tab==='APP'||e.tab==='FAIL'?' · tiada dalam sheet':''}</div></div>
-      ${gap?`<span class="pill" style="--pc:var(--bad)">${gap} link</span>`:''}<span class="ic chev">${IC.chev}</span></div></summary>
-     ${open?`${rows.length?`<p class="eyebrow pbh">Video dan link</p>${rows.map((r,i)=>{const o=subParse(r.sub);return `<div class="pbv"><span class="pbt"><b>${esc(String(r.vid||i+1))}</b> · ${esc(noEmoji(String(r.caption).split('\n')[0]).slice(0,70))}</span><span class="pbxs">${subPlats(r).map(p=>{const po=r.posted[PLAT4.indexOf(p)];return `<button type="button" class="pbx${o[p]?' ok':po?' bad':''}" data-act="pubLink" data-id="${esc(e.key)}" data-x="${r.tab||''}|${r.row}|${p}" aria-label="Link ${p}${o[p]?' ada':po?' belum ada':''}">${p}</button>`}).join('')}</span></div>`}).join('')}`:''}
+/* 11 Dis 2026 (Mira, Shoot gabung lakaran 4): Published = senarai LIPAT ikut bulan, baris padat, income kecil di atas.
+   Isi setiap produk bila dibuka (link, footage asal, Start edit, Carousel) = sama macam dulu (pubBody). */
+function pubBody(e){const rows=pubRows(e);return `${rows.length?`<p class="eyebrow pbh">Video dan link</p>${rows.map((r,i)=>{const o=subParse(r.sub);return `<div class="pbv"><span class="pbt"><b>${esc(String(r.vid||i+1))}</b> · ${esc(noEmoji(String(r.caption).split('\n')[0]).slice(0,70))}</span><span class="pbxs">${subPlats(r).map(p=>{const po=r.posted[PLAT4.indexOf(p)];return `<button type="button" class="pbx${o[p]?' ok':po?' bad':''}" data-act="pubLink" data-id="${esc(e.key)}" data-x="${r.tab||''}|${r.row}|${p}" aria-label="Link ${p}${o[p]?' ada':po?' belum ada':''}">${p}</button>`}).join('')}</span></div>`}).join('')}`:''}
       <p class="eyebrow pbh">Footage asal</p>${pubFoot(e)}
-      <div class="pbs"><div class="btns pbbt"><button class="btn solid tab pbgo" data-act="pubStart" data-id="${esc(e.key)}">Start edit${IC.next}</button><button class="btn pbcar" data-act="carNew" data-id="${esc(e.key)}">${IC.plus}Carousel</button></div><span class="pbsn">${tok(0)} Pindah ke tab Edit sebagai video baru</span></div>`:''}</details>`}).join('')||`<div class="empty">${all.length?'Tiada padanan.':'Belum ada video settled.'}</div>`}</div>
+      <div class="pbs"><div class="btns pbbt"><button class="btn solid tab pbgo" data-act="pubStart" data-id="${esc(e.key)}">Start edit${IC.next}</button><button class="btn pbcar" data-act="carNew" data-id="${esc(e.key)}">${IC.plus}Carousel</button></div><span class="pbsn">${tok(0)} Pindah ke tab Edit sebagai video baru</span></div>`}
+function pubDate(e){let d='',s='';const up=x=>{if(x&&x>d)d=x};
+  pubRows(e).forEach(r=>{const m=get('readymeta',rmKey(r));const t=m&&m.settledAt?ymd(new Date(m.settledAt)):'';if(t>s)s=t;up(r.sch&&r.sch.date)});if(s)return s;
+  if(e.item)up(ymd(new Date((e.item.stageAt&&e.item.stageAt.published)||e.item.created||0)));if(e.legacy)up(String(e.legacy.date||'').slice(0,10));return d}
+const BULAN_EN=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const pubSmp=e=>e.item&&e.item.sample?e.item:S.items.find(it=>it.sample&&itMatch(it,e.name))||null;
+const pubCat=e=>{const it=e.item||S.items.find(x=>x.cat&&itMatch(x,e.name));return it&&it.cat&&SG_CAT[it.cat]?it.cat:pubKind(e)==='job'?'hard':'creative'};
+A.pubC=el=>{ui.pubC=el.dataset.id;render(true)};
+V.published=()=>{if(ui.carOpen&&get('carousel',ui.carOpen))return carView(get('carousel',ui.carOpen));const sv=sheetView();
+  if(ui.pubTab){ui.pubC=ui.pubTab==='creative'?'creative':'hard';ui.pubTab=''}
+  const every=publishedEntries(sv).map(e=>Object.assign(e,{d:pubDate(e),c:pubCat(e),s:pubSmp(e)}));const pc=ui.pubC||'all',pf=ui.pubF||'';
+  const all=every.filter(e=>pc==='all'||e.c===pc),n=k=>every.filter(e=>e.c===k).length;
+  const gapN=all.filter(e=>linkGaps(e)>0).length,edN=all.filter(e=>pubRedo(e).length).length;
+  const list=all.filter(e=>hit('pub',e.name)&&(pf==='link'?linkGaps(e)>0:pf==='edit'?pubRedo(e).length>0:true)).sort((a,b)=>b.d.localeCompare(a.d)||a.name.localeCompare(b.name));
+  const yr=String(new Date().getFullYear()),paid=rmTotal(S.jobs.filter(j=>j.paid!==false&&jobYear(j)===yr).map(j=>j.fee)),prod=rmTotal(every.filter(e=>e.s&&(!e.d||e.d.slice(0,4)===yr)).map(e=>e.s.sample.price));
+  const cip=(k,l)=>`<button type="button" class="cip${pc===k?' on':''}" data-act="pubC" data-id="${k}">${l}</button>`;
+  const chip=(id,t)=>`<button type="button" class="cip${pf===id?' on':''}" data-act="pubF" data-id="${id}">${t}</button>`;
+  const by=new Map();list.forEach(e=>{const m=e.d?e.d.slice(0,7):'';if(!by.has(m))by.set(m,[]);by.get(m).push(e)});
+  const cur=ymd(new Date()).slice(0,7),q=!!(ui.q.pub||'').trim(),om=ui.pubM||{};
+  const mLab=m=>m?BULAN_EN[+m.slice(5,7)-1]+(m.slice(0,4)===yr?'':' '+m.slice(0,4)):'Earlier';
+  const row=e=>{const gap=linkGaps(e),open=ui.openPub===e.key,rd=pubRedo(e);
+    const sub=[e.vids+' video'+(e.vids>1?'s':''),e.d?dmy(e.d):'',e.s&&e.s.sample.price?'sample RM '+e.s.sample.price:'',rd.length?rd.length+' being edited':'',e.tab==='APP'||e.tab==='FAIL'?'not in Sheet':''].filter(Boolean).join(' · ');
+    return `<details class="sgr" style="--kc:${SG_CAT[e.c][1]}" data-pub="${esc(e.key)}"${open?' open':''}><summary class="sgs"><span class="sgtx"><b>${esc(e.name)}</b><small>${sgTag(e.c)}${esc(sub)}</small></span>${gap?`<span class="pill" style="--pc:var(--bad)">${gap} missing</span>`:''}<span class="ic chev">${IC.chev}</span></summary>${open?`<div class="sgo">${pubBody(e)}</div>`:''}</details>`};
+  const months=[...by.entries()].map(([m,L])=>{const op=q||(m in om?om[m]:m===cur);const rm=rmTotal(L.filter(e=>e.s).map(e=>e.s.sample.price));
+    return `<details class="pbm"${op?' open':''} data-pubm="${esc(m)}"><summary><b>${esc(mLab(m))} · ${L.length}</b>${rm?`<span>${rmBig(rm)}</span>`:''}<span class="ic chev">${IC.chev}</span></summary>${op?`<div class="sgl">${L.map(row).join('')}</div>`:''}</details>`}).join('');
+  return `<div class="head"><div><p class="eyebrow">Published</p><h1>Published</h1></div><div class="rmtot pbtot"><span>Paid ${yr}</span><b>${rmBig(paid)}</b><span>Products</span><b>${rmBig(prod)}</b></div></div>`+sheetNote()+
+  `<div class="sgcips">${cip('all','All · '+every.length)}${cip('hard','Hard sell · '+n('hard'))}${n('soft')?cip('soft','Soft sell · '+n('soft')):''}${cip('creative','Creative · '+n('creative'))}</div>`+searchBox('pub','Search')+
+  `<div class="sgcips">${chip('','All')}${chip('link','Links missing · '+gapN)}${chip('edit','Being edited · '+edN)}</div>
+  ${months||`<div class="empty">${all.length?'Tiada padanan.':'Belum ada video settled.'}</div>`}
   <p class="meta" style="margin-top:16px">Kotak platform: hijau = link ada, merah = dah posted tapi link belum. Link disimpan dalam Sheet (PRODUCTS Q, NON PRODUCT N).</p>`};
-AFTER.published=()=>document.querySelectorAll('details[data-pub]').forEach(d=>d.addEventListener('toggle',()=>{if(d.open){if(ui.openPub!==d.dataset.pub){ui.openPub=d.dataset.pub;render(true)}}else if(ui.openPub===d.dataset.pub){ui.openPub=null}}));
+AFTER.published=()=>{const cur=ymd(new Date()).slice(0,7);if(!(ui.q.pub||'').trim())document.querySelectorAll('details[data-pubm]').forEach(d=>d.addEventListener('toggle',()=>{const m=d.dataset.pubm,om=ui.pubM=ui.pubM||{},was=m in om?om[m]:m===cur;if(was===d.open)return;om[m]=d.open;render(true)}));
+  document.querySelectorAll('details[data-pub]').forEach(d=>d.addEventListener('toggle',()=>{if(d.open){if(ui.openPub!==d.dataset.pub){ui.openPub=d.dataset.pub;render(true)}}else if(ui.openPub===d.dataset.pub){ui.openPub=null}}))};
 const pubEntry=key=>publishedEntries(sheetView()).find(x=>x.key===key);
 const pubRowOf=(e,x)=>{const [tab,row]=x.split('|');return pubRows(e).find(r=>String(r.row)===row&&String(r.tab||'')===tab)};
 /* Tampal link satu platform terus dari kotak */
