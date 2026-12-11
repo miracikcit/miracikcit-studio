@@ -2532,3 +2532,7 @@ body:has(.pd) .nav{display:none}
 .edpn{flex:1;min-width:0;overflow-wrap:anywhere;background:#fff;border:1px solid #EADCD2;border-radius:10px;padding:6px 10px;font-size:13px}
 .tev.go{grid-template-columns:10px minmax(0,1fr) auto;padding-bottom:8px}.tev.go .ac{grid-column:1/-1}
 .tev.go .teop{flex:1;min-height:44px;border:0;border-radius:12px;background:#8B3A4A;color:#fff;font-weight:600;font-size:15px}
+
+/* 11 Dis 2026: ikon doodle menu bawah + butang tepi Shoot (Mira pilih C Doodle) */
+.nav .navi{width:32px;height:32px;display:block;margin:-4px 0 -2px;transition:transform .15s}.nav a.on .navi{transform:scale(1.12)}
+.sgs .go.gic{background:rgba(255,255,255,.9);border:1px solid var(--line);padding:0;width:48px;height:48px;min-height:48px;border-radius:16px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(110,90,78,.12)}.sgs .go.gic img{width:40px;height:40px;display:block}.sgs .go.gic:active{transform:scale(.94)}
