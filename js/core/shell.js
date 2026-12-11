@@ -41,9 +41,15 @@ const searchBox=(k,ph)=>`<div class="search">${IC.search}<input class="inp" id="
 const hit=(k,...s)=>{const q=(ui.q[k]||'').trim().toLowerCase();return !q||s.join(' ').toLowerCase().includes(q)};
 const V={},AFTER={},A={};
 /* butang Editor (lihat nota EDAPP di atas). Mesti selepas `const A` */
+/* 11 Dis 2026 malam (Mira, lakaran TXHWturnyb4bXWBZAjGYVY): pop up besar = logo Editor + 3 langkah (ikon Home Screen, tab yang menyala ikut link, nama video). Tab: ?v= Video Draft, ?sb= Storyboard, ?ft= Footage. */
+const ED_TABS=[['draft','Video Draft'],['storyboard','Storyboard'],['footage','Footage']];
 A.edGo=el=>{const u=(el&&el.dataset.u)||EDAPP;if(!edStandalone()){window.open(u,'_blank','noopener');return}
-  modal(`<h2>Buka app Editor</h2><p class="meta" style="margin:0 0 4px">iPhone tak benarkan Studio buka app lain. Tekan ikon <b>Editor</b> (hijau) di Home Screen. Semua video kau ada di situ.</p>
-    <div class="btns" style="justify-content:space-between;margin-top:14px"><button class="btn" data-act="edCopy">${IC.copy}Copy link</button><button class="btn solid tab" data-act="closeModal">Okay</button></div>`,TAB.editor.c)};
+  const k=/[?&;]ft=/.test(u)?'footage':/[?&;]sb=/.test(u)?'storyboard':/[?&;]v=/.test(u)?'draft':'',L=ED_TABS.find(t=>t[0]===k),nm=(el&&el.dataset.n)||'';
+  modal(`<div class="edpop"><img class="edpl" src="img/edapp/logo.webp" alt="Editor"><h2>Go to the Editor app</h2><p class="meta">iPhone doesn't let Studio open another app.</p>
+    <ol class="edps"><li><span>On your Home Screen, tap</span><img class="edpi" src="img/edapp/logo.webp" alt="Editor icon"></li>
+    ${L?`<li><span>Tap <b>${L[1]}</b></span><span class="edpt">${ED_TABS.map(t=>`<img src="img/edapp/tab-${t[0]}.webp" alt="${t[1]}"${t[0]===k?' class="on"':''}>`).join('')}</span></li>`:''}
+    ${nm?`<li><span>Find</span><b class="edpn">${esc(nm)}</b></li>`:''}</ol>
+    <div class="btns" style="justify-content:space-between;margin-top:14px"><button class="btn" data-act="edCopy">${IC.copy}Copy link</button><button class="btn solid tab" data-act="closeModal">Okay</button></div></div>`,'#8B3A4A')};
 A.edCopy=()=>copyText(EDAPP,'Link app Editor dicopy');
 
 /* 2 Dis 2026 (Mira: "aku perlukan button untuk naik semula ke atas"): butang bulat ↑ di kanan bawah, atas menu, keluar bila skrol jauh */

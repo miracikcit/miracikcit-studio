@@ -2521,3 +2521,14 @@ body:has(.pd) .nav{display:none}
 
 /* 11 Dis 2026: kotak Approve Trial B, ayat pembuka klip */
 .trhko span small.trsay{display:block;font-size:11.5px;color:var(--mut,#7a7480);font-weight:400;margin:2px 0 0}
+/* 11 Dis 2026 malam (Mira, lakaran TXHWturnyb4bXWBZAjGYVY): pop up Editor besar + butang Open dalam senarai video */
+.edpop{display:flex;flex-direction:column;gap:6px}.edpop h2{text-align:center;margin:4px 0 0}.edpop>.meta{text-align:center;margin:0}
+.edpl{width:132px;height:132px;border-radius:30px;align-self:center;box-shadow:0 4px 14px rgba(46,39,35,.18)}
+.edps{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px;counter-reset:eds}
+.edps li{counter-increment:eds;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;background:#F7F3EF;border-radius:14px;padding:10px 12px;font-size:14px}
+.edps li::before{content:counter(eds);width:26px;height:26px;border-radius:50%;background:#8B3A4A;color:#fff;display:grid;place-items:center;font-weight:700;font-size:13px;flex:none}
+.edpi{width:44px;height:44px;border-radius:11px;box-shadow:0 1px 4px rgba(0,0,0,.15)}
+.edpt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:100%}.edpt img{width:100%;height:auto;min-width:0;border-radius:10px;opacity:.35;border:2px solid transparent}.edpt img.on{opacity:1;border-color:#8B3A4A;box-shadow:0 0 0 3px #F6DEDC}
+.edpn{flex:1;min-width:0;overflow-wrap:anywhere;background:#fff;border:1px solid #EADCD2;border-radius:10px;padding:6px 10px;font-size:13px}
+.tev.go{grid-template-columns:10px minmax(0,1fr) auto;padding-bottom:8px}.tev.go .ac{grid-column:1/-1}
+.tev.go .teop{flex:1;min-height:44px;border:0;border-radius:12px;background:#8B3A4A;color:#fff;font-weight:600;font-size:15px}
