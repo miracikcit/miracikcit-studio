@@ -247,7 +247,7 @@ function bk4Board(){const L=bkBoardList().map(d=>{const s=bkStage(d),i=s.findInd
 /* angka merah tab Bank = semua item giliran Mira (termasuk Video AI tersangkut yang perlu Mira tekan) */
 function tpTurnN(sv){let n=0;BK4_ORD.forEach(k=>{try{n+=bk4Turn(k,sv).length}catch(e){}});return n}
 function tpBank(sv,plan,G){const B=bankAll(sv,plan,G),cur=B.find(b=>b.id===ui.tpBank);
-  if(cur){let body='';try{body=cur.id==='yt'?ytShortsView()+`<p class="tpday" style="margin-top:14px">Long videos</p>`+ytLongView():cur.id==='ai'?noHead(V.aied()):cur.id==='tr'?trSwLine()+trNext7()+trAutoBox()+trWonBox():cur.id==='st'?stBankView(sv):noHead(V.pov())}catch(e){body='<div class="empty">Could not open this view.</div>'}
+  if(cur){let body='';try{body=cur.id==='yt'?ytShortsView()+`<p class="tpday" style="margin-top:14px">Long videos</p>`+ytLongView():cur.id==='ai'?noHead(V.aied()):cur.id==='tr'?trBankV()+trAutoBox()+trWonBox():cur.id==='st'?stBankView(sv):noHead(V.pov())}catch(e){body='<div class="empty">Could not open this view.</div>'}
     return `<button type="button" class="bkback" data-act="tpBankGo" data-id="">‹ Bank</button><div class="bk4hd" style="--c:${TP_STR[cur.id][1]}">${esc(TP_STR[cur.id][0])}${cur.id==='ai'&&aiUi().open&&get('aied',aiUi().open)?'<small>'+esc(get('aied',aiUi().open).name)+'</small>':''}</div><div class="bkbody">${body}</div>`}
   const T={};BK4_ORD.forEach(k=>T[k]=[]);B.forEach(b=>{try{T[b.id]=bk4Turn(b.id,sv)}catch(e){T[b.id]=[]}});
   const X=BK4_ORD.map(id=>B.find(b=>b.id===id)).filter(Boolean).map(b=>{const on=tpStreamOn(b.id),n=bkDays(b);return Object.assign({},b,{on,n,lv:bkLv(n),w:T[b.id].length})});

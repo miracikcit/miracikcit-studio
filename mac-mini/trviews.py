@@ -47,7 +47,7 @@ def hook_of(t, k):
     return t.get("hook2", "") if k == "hook" else (t.get("hooks") or {}).get(k, "")
 
 
-def rows(days=28):
+def rows(days=28, all_=False):
     """Semua langkah trial yang ditanda posted dalam `days` hari lepas."""
     lim = now() - days * 86400000
     docs = [x for x in call("pull", since=0).get("docs", []) if x.get("d")]
@@ -63,6 +63,9 @@ def rows(days=28):
                 continue
             key = "%s|%s" % (m.get("id"), k)
             v = views.get(key) or {}
+            # 11 Dis 2026 (Mira: baca bila tekan): hanya trial yang dah 3 hari, dan sekali sahaja setiap trial
+            if not all_ and (now() - (s.get("at") or 0) < 3 * 86400000 or v.get("views") is not None):
+                continue
             out.append({"key": key, "langkah": LBL[k], "akaun": s.get("acc") or m.get("acc") or "?",
                         "dipost": time.strftime("%Y-%m-%d %H:%M", time.localtime((s.get("at") or 0) / 1000)),
                         "tajuk": t.get("title") or m.get("id"), "hook_asal": t.get("hook0") or "",
@@ -89,7 +92,14 @@ def num(x):
 
 def main(a):
     cmd = a[0] if a else ""
-    if cmd == "list":
+    if cmd == "want":
+        # 11 Dis 2026 (Mira): tugasan malam jalan HANYA bila Mira tekan Baca views dalam Studio, atau suis Auto Ahad hidup + hari Ahad.
+        st = dget("trauto/settings")
+        ok = dget("trauto/views").get("okAt") or 0
+        req = st.get("viewsReq") or 0
+        sun = time.localtime().tm_wday == 6 and st.get("viewsAuto") is not False and now() - ok > 20 * 3600000
+        print("yes" if (req > ok or sun) and rows() else "no")
+    elif cmd == "list":
         print(json.dumps(rows(), ensure_ascii=False, indent=1))
     elif cmd == "set" and len(a) >= 3:
         d = dget("trauto/views")

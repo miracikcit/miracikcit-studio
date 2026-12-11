@@ -26,6 +26,10 @@ FONT = os.path.join(HOME, "fonts", "DMSans[opsz,wght].ttf")
 VEXT = (".mp4", ".mov", ".m4v")
 STEPS = ("zoom", "hook", "hookb", "hookc", "hookx")
 LAZY = ("hookb", "hookc", "hookx")   # render hanya bila ada dalam trauto/plan
+# 11 Dis 2026 (Mira, lakaran Trial 3): Mac buat trial sendiri tapi BREK bila bank penuh (21 trial belum post = 7 hari x 3)
+# atau dah buat 4 hari ni. Trial B (hook) hanya dirender selepas Mira APPROVE hook dalam Studio (e.ok[k]); tiada lagi hook
+# ditulis Claude secara auto. Skip dalam Studio = trialmeta.skipAll: semua fail trial video tu dibuang, Mac tak buat lagi.
+BANK_MAX, DAY_MAX = 21, 4
 TAG = {"zoom": "TRIAL-A-ZOOM", "hook": "TRIAL-B-HOOK", "hookb": "TRIAL-B2-HOOK", "hookc": "TRIAL-B3-HOOK", "hookx": "TRIAL-C-HOOK"}
 
 
@@ -457,10 +461,35 @@ def plan_c(sheet):
         log("Trial C diperlukan (A + B1 lemah)", eid)
 
 
+def _proj(fn, cache={"t": 0, "v": {}}):
+    """Folder projek video final (finals_src.json), supaya app boleh cari hook storyboard produk tu (0 token)."""
+    if time.time() - cache["t"] > 300:
+        try:
+            cache["v"] = json.load(open(os.path.join(HOME, "finals_src.json")))
+        except Exception:
+            pass
+        cache["t"] = time.time()
+    return cache["v"].get(fn) or ""
+
+
+def _bank(st):
+    """Trial siap yang belum post (fail masih ada)."""
+    return sum(1 for e in st.values() if not e.get("cleared") and not e.get("skipAll")
+               for s in (e.get("steps") or {}).values() if s.get("st") == "ready" and not s.get("purged") and (s.get("file") or s.get("drive")))
+
+
+def _today_n():
+    d = time.strftime("%Y-%m-%d")
+    if _run.get("dd") != d:
+        _run["dd"], _run["dn"] = d, 0
+    return _run["dn"]
+
+
 def doc_of(eid, e):
     return {"src": e["src"], "title": e.get("title"), "hook0": e.get("hook0", ""), "hook2": e.get("hook2", ""),
             "hooks": e.get("hooks") or {}, "needC": bool(e.get("needC")), "ig": e.get("ig") or {},
             "made": e["made"], "old": e.get("old", False), "gone": e.get("gone", False),
+            "proj": _proj(e["src"]), "ok": e.get("ok") or {}, "sugg": e.get("sugg") or [], "skipAll": bool(e.get("skipAll")),
             "steps": {k: {kk: v for kk, v in (e.get("steps") or {}).get(k, {}).items()} for k in STEPS},
             "updated": int(time.time() * 1000)}
 
@@ -531,41 +560,28 @@ def work(sheet, W=None):
                 e = st[eid]
                 s = e["steps"].setdefault(k, {"st": "wait"})
                 src = src_of(e["src"])
-                if e.get("cleared"):
+                if e.get("cleared") or e.get("skipAll"):
                     break
                 if s.get("purged") or not os.path.exists(src):
                     continue
                 if k != "zoom" and not open_of(eid, k):
+                    # 11 Dis 2026: hook dah approve tapi shot pembuka belum dipilih = beritahu app (bukan ralat)
+                    if (e.get("ok") or {}).get(k) and s.get("st") not in ("ready", "needshot"):
+                        _set(sheet, eid, k, st="needshot")
                     continue   # 7 Dis 2026 (Mira: gaya kabur "burok sungguh"): tiada resipi pembukaan baru = JANGAN render
                 if k in LAZY and ("%s|%s" % (eid, k)) not in _planned(sheet) and s.get("st") != "ready":
                     continue
                 if k == "hookx" and not e.get("needC"):
                     continue
-                if k != "zoom" and not hook_of(e, k) and not (W and not e.get("gone")):
+                # 11 Dis 2026 (Mira): hook baru mesti Mira approve dulu. Tiada hook auto oleh Claude.
+                if k != "zoom" and not ((e.get("ok") or {}).get(k) and hook_of(e, k)):
                     continue
                 need = s.get("st") != "ready" or (k != "zoom" and s.get("h") != hook_of(e, k))
                 if not need or e.get("gone") or s.get("st") == "error" and s.get("tries", 0) >= 2:
                     continue
-            if k != "zoom" and not hook_of(e, k):
-                if k == "hook":
-                    hs = gen_hooks(e, W, 1, sheet)
-                elif k == "hookx":
-                    hs = gen_hooks(e, W, 1, sheet, kind="c")
-                else:   # B2 + B3 sekali jalan
-                    hs = gen_hooks(e, W, 2 if k == "hookb" else 1, sheet)
-                if not hs:
-                    continue
-                with _lock:
-                    st = load()
-                    if k == "hook":
-                        st[eid]["hook2"] = hs[0]
-                    else:
-                        hk = st[eid].setdefault("hooks", {})
-                        hk[k] = hs[0]
-                        if k == "hookb" and len(hs) > 1 and not hk.get("hookc"):
-                            hk["hookc"] = hs[1]
-                    save(st)
-                    e = st[eid]
+                # brek: bank penuh atau dah cukup hari ni (render semula hook yang Mira tukar tak dikira)
+                if s.get("st") != "ready" and (_bank(st) >= BANK_MAX or _today_n() >= DAY_MAX):
+                    return
             base = re.sub(r"\.(mp4|mov|m4v)$", "", e["src"], flags=re.I)
             base = re.sub(r"_FINAL$", "", base, flags=re.I)
             out = os.path.join(OUT, f"{base}__{TAG[k]}.mp4")
@@ -601,6 +617,8 @@ def work(sheet, W=None):
                     fid = W.drive_upload(sheet, out, _parent(sheet), progress=prog)
                 _set(sheet, eid, k, st="ready", pct=100, file=os.path.basename(out), drive=fid,
                      h=hook_of(e, k) if k != "zoom" else None, at=int(time.time() * 1000), tries=0)
+                _today_n()
+                _run["dn"] += 1
                 log("siap", eid, k)
             except Exception as ex:
                 if os.path.exists(tmp_out):
@@ -667,12 +685,10 @@ def quick(sheet, W):
 
 
 def job_trial_hook(inp, sheet, cfg, W):
-    """App: Mira ubah teks hook Trial B -> render semula (dalam tick seterusnya, segera)."""
+    """App: Mira approve / tukar teks hook Trial B (11 Dis 2026: approve = e.ok[k]). Render bila production hidup."""
     eid, h = inp.get("id", ""), str(inp.get("hook", "")).strip()[:90]
     if not h:
         raise RuntimeError("Hook kosong")
-    if paused():
-        raise RuntimeError("Trial production is paused")
     with _lock:
         st = load() or {}
         if eid not in st:
@@ -684,6 +700,7 @@ def job_trial_hook(inp, sheet, cfg, W):
             st[eid]["hook2"] = h
         else:
             st[eid].setdefault("hooks", {})[k] = h
+        st[eid].setdefault("ok", {})[k] = True
         st[eid]["steps"][k] = dict(st[eid]["steps"].get(k) or {}, st="wait", tries=0)
         save(st)
         e = st[eid]
@@ -765,14 +782,20 @@ def sweep_posted(sheet):
     st = load() or {}
     for eid, e in st.items():
         live = [k for k, s in (e.get("steps") or {}).items() if not s.get("purged") and (s.get("file") or s.get("drive"))]
-        if not live or e.get("cleared"):
+        if not live or e.get("cleared") or e.get("skipAll"):
             continue
         p = {}
         try:
-            p = ((sheet.call("dget", path="trialmeta/" + eid).get("doc") or {}).get("p")) or {}
+            m = sheet.call("dget", path="trialmeta/" + eid).get("doc") or {}
+            p = m.get("p") or {}
         except Exception:
             continue
         ch = None
+        if m.get("skipAll"):        # 11 Dis 2026: Skip dalam Studio (kalau job trial_skip tak sampai)
+            ch = _purge_all(sheet, eid)
+            if ch:
+                put(sheet, eid, ch)
+            continue
         for k in live:
             if (p.get(k) or {}).get("posted") or ((e.get("ig") or {}).get(k) or {}).get("st") == "posted":
                 ch = purge_step(sheet, eid, k) or ch
@@ -810,3 +833,61 @@ if __name__ == "__main__":   # ujian: python3 trial.py <fail> <hook>
     render_zoom(src, os.path.join(out, "t_zoom.mp4"))
     render_hook(src, os.path.join(out, "t_hook.mp4"), sys.argv[2] if len(sys.argv) > 2 else "Ujian hook baru")
     print("OK")
+
+
+def _purge_all(sheet, eid):
+    ch = None
+    for k in STEPS:
+        ch = purge_step(sheet, eid, k) or ch
+    with _lock:
+        st = load() or {}
+        e = st.get(eid)
+        if e and not e.get("skipAll"):
+            e["skipAll"] = True
+            save(st)
+            ch = e
+    return ch
+
+
+def job_trial_skip(inp, sheet, cfg, W):
+    """11 Dis 2026 (Mira): Skip sekali = buang semua fail trial video tu (Mac Trash, Drive tong). Mac tak buat lagi."""
+    eid = inp.get("id", "")
+    with _lock:
+        if eid not in (load() or {}):
+            raise RuntimeError("Video trial tak dijumpai")
+    e = _purge_all(sheet, eid) or (load() or {}).get(eid)
+    put(sheet, eid, e)
+    return {"ok": True}
+
+
+def job_trial_prod(inp, sheet, cfg, W):
+    """11 Dis 2026: suis 'Mac buat trial sendiri' dalam Studio. on = buang trial_pause, off = cipta trial_pause."""
+    if inp.get("on"):
+        if os.path.exists(PAUSE):
+            os.remove(PAUSE)
+    else:
+        open(PAUSE, "w").write("Studio " + time.strftime("%Y-%m-%d %H:%M"))
+    _run["pz"] = None
+    push_pause(sheet)
+    _run["t"] = 0
+    return {"ok": True, "paused": paused()}
+
+
+def job_trial_sugg(inp, sheet, cfg, W):
+    """Butang 'Cadang hook' (Claude Sonnet, Low): 3 hook dari transkrip video. Disimpan e.sugg, Mira pilih dalam Studio."""
+    eid = inp.get("id", "")
+    with _lock:
+        e = (load() or {}).get(eid)
+    if not e:
+        raise RuntimeError("Video trial tak dijumpai")
+    hs = gen_hooks(e, W, 3, sheet)
+    if not hs:
+        raise RuntimeError("Claude tak dapat hook yang ada bukti dalam video")
+    with _lock:
+        st = load() or {}
+        st[eid]["sugg"] = hs
+        save(st)
+        e = st[eid]
+    put(sheet, eid, e)
+    return {"ok": True, "hooks": hs}
+

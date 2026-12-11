@@ -2905,7 +2905,7 @@ def studio_jobs(sheet, cfg):
             elif j["type"] == "final_posted":   # To Publish > Settled: final ke PERTAMA, Drive dibuang (posted.py)
                 import posted
                 outp = posted.job_final_posted(inp, sheet, cfg, sys.modules[__name__])
-            elif j["type"] in ("trial_hook", "trial_clear"):   # Trial Reels IG: ubah hook Trial B / buang fail trial (0 token)
+            elif j["type"] in ("trial_hook", "trial_clear", "trial_skip", "trial_prod", "trial_sugg"):   # Trial Reels IG: ubah hook Trial B / buang fail trial (0 token)
                 import trial
                 outp = getattr(trial, "job_" + j["type"])(inp, sheet, cfg, sys.modules[__name__])
             elif j["type"] == "mkfolder":

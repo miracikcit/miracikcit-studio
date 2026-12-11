@@ -72,10 +72,17 @@ function trVerdict(t){const acc=trAcc(t),b=TR_BASE[acc]||3000;let any=0,win=0;TR
 const trOff=()=>!!trSet().postOff;
 /* fail dibuang tanpa dipost (gaya lama / Skip) = tak dijadual */
 const trGone=(t,k)=>!!((t.steps||{})[k]||{}).purged&&!trPosted(t,k);
+/* 11 Dis 2026 (Mira, lakaran Trial 3): Skip = buang SEMUA trial video tu (trialmeta.skipAll, Mac buang fail). Trial B / C mesti
+   Mira approve hook dulu (trials.ok[k], ditulis Mac lepas job trial_hook); belum approve = tak dijadual, keluar dalam kotak Approve.
+   Fail B yang dah siap sebelum 11 Dis dikira approved. */
+const trSkAll=t=>!!(t.skipAll||trMeta(t.id).skipAll);
+const trApd=(t,k)=>k==='zoom'||k==='feed90'||!!(t.ok||{})[k]||(((t.steps||{})[k]||{}).st==='ready'&&!!((t.steps||{})[k]||{}).h)||trPosted(t,k);
+/* dijadual hanya bila approve DAN Mac boleh buat (needshot = shot pembuka belum ada) */
+const trApOk=(t,k)=>trApd(t,k)&&(((t.steps||{})[k]||{}).st!=='needshot'||trPosted(t,k));
 /* Pelan semua langkah: [{t, k, acc, date, time, posted, skip}] */
 let trPlanC={t:0,v:null};
 function trPlan(){if(Date.now()-trPlanC.t<3000&&trPlanC.v)return trPlanC.v;const today=ymd(new Date());const occ={},out=[];
-  const ts=S.trials.filter(t=>t.steps).slice().sort((a,b)=>(b.made||0)-(a.made||0));
+  const ts=S.trials.filter(t=>t.steps&&!trSkAll(t)).slice().sort((a,b)=>(b.made||0)-(a.made||0));
   /* had 3 trial SEHARI untuk semua akaun (5 Dis 2026, Mira); hari terlepas = dijadual ke hari kosong seterusnya */
   const CAP=3;const take=(acc,from)=>{const T=trTimes(acc);let d=from<today?today:from;for(let i=0;i<400;i++){const n=occ[d]||0;if(n<CAP){occ[d]=n+1;return {date:d,time:T[Math.min(n,T.length-1)]}}d=addDays(d,1)}return {date:d,time:T[0]}};
   const fix=(acc,d)=>{const T=trTimes(acc);const n=occ[d]||0;occ[d]=n+1;return T[Math.min(n,T.length-1)]};
@@ -89,9 +96,9 @@ function trPlan(){if(Date.now()-trPlanC.t<3000&&trPlanC.v)return trPlanC.v;const
   /* Skip = buang terus (5 Dis 2026, Mira): tak dijadual, tak keluar di mana-mana */
   const has=(t,k)=>trStep(t.id,k).skip||trGone(t,k)||out.find(o=>o.t===t&&o.k===k);
   const prev={hook:'zoom',hookb:'hook',hookc:'hookb'};
-  ['zoom','hook','hookb','hookc'].forEach(k=>ts.forEach(t=>{if(has(t,k)||!keys(t).includes(k))return;const acc=trAcc(t);
+  ['zoom','hook','hookb','hookc'].forEach(k=>ts.forEach(t=>{if(has(t,k)||!keys(t).includes(k)||!trApOk(t,k))return;const acc=trAcc(t);
     const p=prev[k]&&out.find(o=>o.t===t&&o.k===prev[k]);const e=k==='zoom'?(t.old?TR_START:addDays(made(t),7)):addDays(p?p.date:TR_START,7);out.push(Object.assign({t,k,acc},take(acc,e)))}));
-  ts.forEach(t=>{if(!keys(t).includes('hookx')||has(t,'hookx'))return;const acc=trAcc(t);const last=out.filter(o=>o.t===t&&o.posted&&o.k!=='feed90').map(o=>o.date).sort().pop()||today;out.push(Object.assign({t,k:'hookx',acc},take(acc,addDays(last,1))))});
+  ts.forEach(t=>{if(!keys(t).includes('hookx')||has(t,'hookx')||!trApOk(t,'hookx'))return;const acc=trAcc(t);const last=out.filter(o=>o.t===t&&o.posted&&o.k!=='feed90').map(o=>o.date).sort().pop()||today;out.push(Object.assign({t,k:'hookx',acc},take(acc,addDays(last,1))))});
   ts.forEach(t=>{const s=trStep(t.id,'feed90');const acc=trAcc(t);const vd=trVerdict(t);const gap=vd==='win'?60:vd==='lose'?120:90;
     const d=s.posted?ymd(new Date(s.at||Date.now())):s.date||addDays(made(t),gap);out.push({t,k:'feed90',acc,date:s.posted?d:(d<today?today:d),time:'',posted:s.posted?1:0})});
   const v=trOff()?out.filter(o=>o.posted||o.k==='feed90'):out;
@@ -211,8 +218,8 @@ async function trvQueue(){if(trvRun||!trPhone()||!trLive())return;trvRun=1;
       for(const rq of await c.keys()){if(!keep.has(trvBase(rq.url)))await c.delete(rq)}}}
   catch(e){}trvRun=0}
 /* butang utama satu langkah yang perlu dipost: status fail / ambil video % / Post ke IG / soalan "Dah post?" */
-function trPostBtn(o){const t=o.t,k=o.k,key=t.id+'|'+k;const id=esc(key);const s=trFile(t,k);const q=trvOf(key,s);
-  const skip=`<button type="button" class="btn sm trsk" data-act="trSkip" data-id="${id}">Skip</button>`;
+function trPostBtn(o,noSk){const t=o.t,k=o.k,key=t.id+'|'+k;const id=esc(key);const s=trFile(t,k);const q=trvOf(key,s);
+  const skip=noSk?'':`<button type="button" class="btn sm trsk" data-act="trSkip" data-id="${id}">Skip</button>`;
   if(trAskGet()===key)return `<div class="trask2"><b>Posted?</b><div class="btns"><button type="button" class="btn solid trb" data-act="trYes" data-id="${id}">✓ Dah</button><button type="button" class="btn" data-act="trNo" data-id="${id}">Not yet</button></div>
     <button type="button" class="btn sm" data-act="trCapAgain" data-id="${id}">Copy caption again</button></div>`;
   if(!trMeta(t.id).sheet){const sib=trSibs(t,parseSheet()||[]);if(sib)return `<div class="trpb"><span class="meta" style="color:var(--bad);flex:1 1 100%">Caption not sure. Which Sheet card is this video?</span>${sib.map(g=>`<button type="button" class="btn sm" data-act="trPin" data-id="${id}" data-g="${esc(g.name)}">${esc(g.name)}</button>`).join('')}${skip}</div>`}
@@ -302,6 +309,7 @@ A.trPostSw=()=>{const off=!trOff();trSetSave({postOff:off});trPushT=0;toast(off?
 function trSwLine(){return `<div class="trsw" id="trbank"><button type="button" class="btn sm${trOff()?' solid trb':''}" data-act="trPostSw">${trOff()?'▶ Start posting trial':'❚❚ Stop posting trial'}</button><span class="meta">${trOff()?'Posting is stopped. Start = schedule restarts from today.':'Up to 3 trials a day.'}</span></div>`}
 function trStLbl(o){const s=trFile(o.t,o.k);if(o.skip)return ['Skipped',''];if(trIg(o.t,o.k).st==='error'||s.st==='error')return ['failed on Mac','bad'];
   const b=trBlock(o);if(b&&b!=='You post this one')return [b,'bad'];if(s.st==='ready'&&s.drive)return ['ready',''];
+  if(s.st==='needshot')return ['approved · waiting for opening shot',''];
   return s.st==='render'?['making video','']:s.st==='upload'?['upload '+(s.pct||0)+'%','']:trPaused()?['production stopped','bad']:['waiting for Mac','']}
 function trNext7(){if(!S.trials.length)return '';const today=ymd(new Date()),end=addDays(today,6);const P=trPlan();ui.tdO=ui.tdO||{};
   const L=P.filter(o=>o.k!=='feed90'&&!o.posted&&(o.date<=end||trIg(o.t,o.k).st==='error')).sort((a,b)=>(a.date+(a.time||'99')).localeCompare(b.date+(b.time||'99')));
@@ -326,7 +334,12 @@ function trHomeChip(){if(!S.trials.length)return '';const set=trSet();const st=t
   return (bad?`<button type="button" class="tpchip w" data-act="trGo">Trial post failed</button>`:'')
     +`<button type="button" class="tpchip trchip" data-act="trPause">${set.paused?'▶ Resume trials':'❚❚ Pause trials'}</button>`}
 /* Kad Trial Reels di Home (3 Dis 2026, Mira): bulat merah bernombor = trial hari ni yang belum post. Hilang bila semua dah post. */
-function trHomeCard(){if(!S.trials.length)return '';let n=0,done=0,nx=null;
+function trHomeCard(){if(!S.trials.length)return '';let x='';try{const vd=trViewsDue(),set=trSet(),VW=get('trauto','views')||{},ap=trNeedAp().length;
+    const asked=(+set.viewsReq||0)>(+VW.okAt||0);
+    if(vd&&!asked||ap)x=`<button type="button" class="card glass trhome" data-act="trBankGo"><span class="trdot big" aria-hidden="true">${(vd&&!asked?vd:0)+ap}</span><span class="trtag">Trial Reels</span><strong>${[ap?ap+' hook to approve':'',vd&&!asked?vd+' trial views ready to read':''].filter(Boolean).join(' · ')}</strong><em>Tap to open Bank › Trial</em></button>`}catch(e){}
+  return trHomeCard0()+x}
+A.trBankGo=()=>{go('ready');setTimeout(()=>{ui.tpSeg='bank';ui.tpBank='tr';ui.trApO=1;render(true);window.scrollTo(0,0)},300)};
+function trHomeCard0(){let n=0,done=0,nx=null;
   try{n=trDue().length;const today=ymd(new Date());const P=trPlan().filter(o=>o.k!=='feed90'&&!o.skip);done=P.filter(o=>o.posted&&o.date===today).length;nx=P.find(o=>!o.posted&&o.date>today)||null}catch(e){}
   /* 3 Dis malam (Mira: "pastikan ada di home"): kad SENTIASA ada di Home. Bulat merah hanya bila ada yang belum post. */
   if(trOff())return `<button type="button" class="card glass trhome ok" data-act="trGo"><span class="trtag">Trial Reels</span><strong>Posting berhenti</strong><em>${trBank().filter(o=>o.ok).length} dalam bank · tekan untuk Start semula</em></button>`;
@@ -360,7 +373,7 @@ A.trHookGo=async el=>{const h=($('#trHookIn')||{}).value||'';if(!h.trim()){toast
   if(!window.studioJob){toast('Needs Studio connection');return}toast('Sent to Mac mini');try{await studioJob('trial_hook',{id,k,hook:h.trim()},60000)}catch(e){toast('Mac mini did not answer')}};
 A.trMove=el=>{const [id,k]=el.dataset.id.split('|');const t=S.trials.find(x=>x.id===id);if(!t)return;const o=trPlan().find(x=>x.t===t&&x.k===k)||{};const acc=trAcc(t);
   modal(`<h2>${esc(TR_LBL[k])}</h2><p class="meta">${esc(trTitle(t))}</p><label class="meta" for="trDay">Day</label><input class="inp" id="trDay" type="date" value="${esc(o.date||'')}">
-   <p class="meta" style="margin:12px 0 6px">Account (applies to all steps of this video)</p><div class="btns">${SCHED_ACC.map(a=>`<button class="btn sm${a===acc?' solid trb':''}" data-act="trAccSet" data-id="${esc(id)}" data-x="${a}">@${a}</button>`).join('')}</div>
+   <p class="meta" style="margin:10px 0 0">@${esc(acc)} · account follows the video type</p>
    <div class="btns" style="justify-content:flex-end;margin-top:14px"><button class="btn" data-act="trDayClear" data-id="${esc(el.dataset.id)}">Let app choose</button><button class="btn solid trb" data-act="trDaySet" data-id="${esc(el.dataset.id)}">Save</button></div>`)};
 A.trDaySet=el=>{const [id,k]=el.dataset.id.split('|');const d=($('#trDay')||{}).value;if(d)trSave(id,k,{date:d});trPlanC.t=0;closeModal();toast('Day saved')};
 A.trDayClear=el=>{const [id,k]=el.dataset.id.split('|');trSave(id,k,{date:null});trPlanC.t=0;closeModal()};
@@ -368,7 +381,10 @@ A.trAccSet=el=>{const m=JSON.parse(JSON.stringify(trMeta(el.dataset.id)));m.acc=
 A.trClear=el=>confirmBox('Clear the trial files for this video? Mac files go to Trash, Drive files to Drive bin.',async()=>{if(!window.studioJob)return;toast('Clearing');try{await studioJob('trial_clear',{id:el.dataset.id},60000);toast('Trial files cleared')}catch(e){toast('Mac mini did not answer')}},'Yes, clear');
 /* Trial Reels Auto: butang */
 A.trHold=el=>{const [id,k]=el.dataset.id.split('|');const h=!trStep(id,k).hold;trSave(id,k,{hold:h});trPlanC.t=0;trPushT=0;toast(h?'Held. Mac will not post this one':'Back on auto')};
-A.trSkip=el=>{const [id,k]=el.dataset.id.split('|');const sk=!trStep(id,k).skip;if(trAskGet()===el.dataset.id)trAskSet('');trSave(id,k,{skip:sk,hold:false});trPlanC.t=0;trPushT=0;toast(sk?'Dibuang dari jadual trial':'Masuk balik jadual')};
+A.trSkip=el=>{const [id]=el.dataset.id.split('|');const t=S.trials.find(x=>x.id===id);
+  confirmBox('Skip all trials of '+(t?trTitle2(t):'this video')+'? Trial files are deleted now (Mac to Trash, Drive to bin). The final video is not touched.',async()=>{
+    const m=JSON.parse(JSON.stringify(trMeta(id)));m.skipAll=true;save('trialmeta',m);if(trAskGet()===el.dataset.id)trAskSet('');trPlanC.t=0;trPushT=0;closeModal();toast('Skipped · deleting trial files');
+    if(window.studioJob)try{await studioJob('trial_skip',{id},60000)}catch(e){}},'Yes, delete')};
 /* 3 Dis: tindakan Trial sendiri. */
 A.igTrialRetry=async el=>{const [id,k]=el.dataset.id.split('|');if(!window.studioJob){toast('Needs Studio connection');return}toast('Trying again on Mac mini');try{await studioJob('ig_retry',{id,k},60000);toast('Mac will try in the next few minutes')}catch(e){toast('Mac mini did not answer')}};
 A.trMine=async el=>{const [id,k]=el.dataset.id.split('|');if(!window.studioJob){toast('Needs Studio connection');return}try{await studioJob('ig_manual',{id,k},60000);trPlanC.t=0;toast('It is in today\'s list now: tap Post ke IG')}catch(e){toast('Mac mini did not answer')}};
@@ -389,3 +405,102 @@ A.trQsDel=el=>{const s=trSet();trSetSave({qsDone:[...(s.qsDone||[]),el.dataset.i
 A.trQsIdea=el=>{const q=((get('trauto','qs')||{}).items||[]).find(x=>String(x.at)===el.dataset.id);if(!q)return;
   save('items',{title:q.t.slice(0,80),stage:'ideas',stageAt:{ideas:Date.now()},src:{type:'text',text:'Soalan dari komen Trial Reel ('+(q.src||'')+'):\n'+q.t,asset:'',name:''}},true);
   const s=trSet();trSetSave({qsDone:[...(s.qsDone||[]),el.dataset.id].slice(-200)});toast('Added to Ideas')};
+
+/* ---------- Bank › Trial (11 Dis 2026, Mira lulus lakaran 3 https://claude.ai/artifact/U3wvNDu6dCVtsovoY4gtNM) ----------
+   Gaya To Post: cip akaun, baris ikut hari, gambar kecil = tengok video, Post IG dalam baris hari ni. Butang Stop posting DIBUANG.
+   Atas: suis Mac buat trial sendiri (job trial_prod, brek bank 21 / 4 sehari dalam trial.py), kotak Views (suis Auto Ahad +
+   butang Baca views = trauto/settings.viewsReq, tugasan trial-views-ahad jalan setiap malam tapi tamat terus kalau tiada
+   permintaan), kotak merah Approve hook Trial B (hook storyboard sb/<id> 0 token, tulis sendiri, atau Cadang hook = Sonnet Low). */
+const TR_BANK=21,TR_DAYMAX=4;
+const trLv=(lv,x)=>`<span class="trlv ${lv}"><i></i>${esc(x)}</span>`;
+const trSbId=t=>t.proj?'ed-f-'+String(t.proj).toLowerCase().replace(/[^a-z0-9]/g,''):'';
+const trApKey=k=>({hook:'hook',hookb:'hookb',hookc:'hookc',hookx:'hookx'})[k];
+/* pilihan hook (0 token): hook storyboard produk yang bukan hook video asal + hook lama dalam seed + cadangan Claude (sugg) */
+function trHookOpts(t){const used=new Set([t.hook0,t.hook2,...Object.values(t.hooks||{})].filter(Boolean).map(x=>nrm(x)));const out=[];const add=(x,src)=>{x=String(x||'').trim();if(x&&!out.some(o=>nrm(o.t)===nrm(x)))out.push({t:x,src})};
+  const sb=get('sb',trSbId(t));let n=0;((sb&&sb.vids)||[]).forEach(v=>(v.hooks||[]).forEach(h=>{const x=String(h.text||'');if(n<4&&!used.has(nrm(x))&&x.split(/\s+/).filter(w=>/[a-z]{2}/i.test(w)).length>=3){add(x,'storyboard');n++}}));
+  (t.sugg||[]).forEach(x=>add(x,'claude'));if(t.hook2&&!(t.ok||{}).hook)add(t.hook2,'old');return out}
+/* video yang perlu Mira approve hook: langkah bukan-zoom pertama yang belum approve, bila langkah sebelumnya dah dijadual dalam 7 hari / dah post */
+function trNeedAp(){const td=ymd(new Date()),end=addDays(td,9),P=trPlan();const out=[];
+  S.trials.forEach(t=>{if(!t.steps||t.gone||trSkAll(t))return;const prev={hook:'zoom',hookb:'hook',hookc:'hookb',hookx:''};
+    const k=trKeys(t).find(k=>k!=='zoom'&&!trApd(t,k)&&!trPosted(t,k));if(!k)return;
+    const pk=prev[k];const po=pk?P.find(o=>o.t===t&&o.k===pk):null;const due=pk?(po?addDays(po.date,7):null):td;
+    if(!due||(due>end&&!(po&&po.posted)))return;out.push({t,k,due:due<td?td:due})});
+  return out.sort((a,b)=>a.due.localeCompare(b.due))}
+/* trial dah post >= 3 hari, belum ada views (28 hari) */
+function trViewsDue(){const now=Date.now();let n=0;S.trials.forEach(t=>TR_KEYS.forEach(k=>{const s=trStep(t.id,k);const at=+s.at||0;
+  if(s.posted&&at&&now-at>=3*864e5&&now-at<28*864e5&&!trKnown(t,k))n++}));return n}
+const trThumb=(t,k)=>{const s=trFile(t,k).drive?trFile(t,k):(t.steps||{}).zoom||{};return s.drive&&!s.purged?`https://drive.google.com/thumbnail?id=${encodeURIComponent(s.drive)}&sz=w200`:''};
+function trBankV(){if(!S.trials.length)return '<div class="empty">No trial reels yet.</div>';const td=ymd(new Date()),end=addDays(td,6);
+  ui.tdO=ui.tdO||{};const at=ui.trAT==='m'||ui.trAT==='j'?ui.trAT:'';const accOf=a=>a==='miracikcitjuga'?'j':'m';
+  /* Mac */
+  const paused=trPaused(),bank=trBank().filter(o=>o.ok).length;const madeT=S.trials.reduce((n,t)=>n+TR_KEYS.filter(k=>{const s=(t.steps||{})[k]||{};return s.at&&ymd(new Date(+s.at))===td}).length,0);
+  const full=bank>=TR_BANK;
+  const mac=`<div class="trcard"><div class="trch"><b>Mac makes trials by itself</b><button type="button" class="trsw2${paused?'':' on'}" data-act="trProdSw" aria-pressed="${!paused}" aria-label="Mac makes trials by itself"><i></i></button></div>
+    <p class="meta">${paused?'Off. Mac makes no new trials. Nothing is deleted.':full?'Resting: bank is full. Mac starts again when the bank goes down.':'On. Trial A is made straight away; Trial B waits for your approve.'}</p>
+    <div class="trmeter"><i style="width:${Math.min(100,Math.round(bank/TR_BANK*100))}%"></i></div>
+    <p class="meta trmeta2"><span>Bank ${bank} trials · Mac rests at ${TR_BANK} or more (7 days)</span><span>Today ${madeT} / ${TR_DAYMAX}</span></p>
+    <p class="meta trmeta2"><span>${trLv('z','0 token')} Trial A, render, post</span></p></div>`;
+  /* Views */
+  const set=trSet(),VW=get('trauto','views')||{},auto=set.viewsAuto!==false,due=trViewsDue(),asked=(+set.viewsReq||0)>(+VW.okAt||0);
+  const views=`<div class="trcard${due&&!asked?' hot':''}" id="trviews"><div class="trch"><b>Trial views</b><span class="trauto2">Auto Sunday <button type="button" class="trsw2 sm${auto?' on':''}" data-act="trVAuto" aria-pressed="${auto}" aria-label="Read views every Sunday by itself"><i></i></button></span></div>
+    ${due?`<p class="trvd">● ${due} trial${due>1?'s':''} posted 3+ days ago, ready to read</p>`:`<p class="meta">No trial ready to read. Each trial is read once, 3 days after you post it.</p>`}
+    ${VW.okAt?`<p class="meta">Last read ${esc(tpDayLbl(ymd(new Date(VW.okAt))))}</p>`:''}
+    ${asked?`<p class="meta trvd2"><i class="spin"></i>Claude reads them tonight at 9pm (Claude app on the Mac must be open)</p>`:due?`<button type="button" class="btn solid trb trvbtn" data-act="trVRead">Read views tonight ${trLv('h','High')}</button>`:''}</div>`;
+  /* Approve */
+  const AP=trNeedAp();const apO=ui.trApO;const nShot=S.trials.reduce((n,t)=>n+(trSkAll(t)?0:TR_KEYS.filter(k=>((t.steps||{})[k]||{}).st==='needshot').length),0);
+  const ap=AP.length?`<button type="button" class="trap${apO?' on':''}" data-act="trApO"><span class="c">${AP.length}</span><span><b>Approve hook first</b>Trial B waits for you before the Mac makes it</span><span>${apO?'▾':'›'}</span></button>${apO?`<div class="trapl">${AP.slice(0,ui.trApAll?99:5).map(trApCard).join('')}${AP.length>5&&!ui.trApAll?`<button type="button" class="trn7more" data-act="trApAll">+ ${AP.length-5} more</button>`:''}</div>`:''}`:'';
+  /* senarai */
+  const P=trPlan().filter(o=>o.k!=='feed90'&&!o.posted&&!o.skip&&(o.date<=end||trIg(o.t,o.k).st==='error'));
+  const nA=a=>P.filter(o=>accOf(o.acc)===a).length;
+  const chips=`<div class="tpchips2 tpat">${[['','All',P.length],['m','miracikcit',nA('m')],['j','miracikcitjuga',nA('j')]].map(([k,l,n])=>`<button type="button" class="tpf${k?' '+k:''}" data-act="trAT" data-id="${k}" aria-pressed="${at===k}">${k?`<img src="icons/acc-${k}.jpg" alt="" width="18" height="18">`:''}${l} · ${n}</button>`).join('')}</div>`;
+  const L=P.filter(o=>!at||accOf(o.acc)===at).sort((a,b)=>(a.date+(a.time||'99')).localeCompare(b.date+(b.time||'99')));
+  const by=new Map();L.forEach(o=>{const d=o.date<td?td:o.date;if(!by.has(d))by.set(d,[]);by.get(d).push(o)});
+  const later=trPlan().filter(o=>!o.posted&&!o.skip&&o.date>end&&o.k!=='feed90').length;
+  const list=[...by].map(([d,R])=>`<p class="tpday">${esc(tpDayLbl(d))} · ${R.length}</p><div class="tpmbox">${R.map(o=>trRow2(o,d===td)).join('')}</div>`).join('')
+    ||'<div class="tpmbox"><div class="tyr emp"><span class="tyt">–</span><span class="tym"><b style="color:var(--muted)">No trial this week</b></span><span></span></div></div>';
+  return `<div class="trtop">${trLv('z','0 token')}<span class="meta">Only buttons with a coloured dot use Claude</span></div>${mac}${views}${ap}${nShot?`<p class="trn7m">${nShot} approved hook${nShot>1?'s':''} waiting for the Mac to pick the opening shot.</p>`:''}${chips}${list}${later?`<p class="trn7m">${later} more after this week.</p>`:''}`}
+function trRow2(o,today){const t=o.t,k=o.k,id='trv-'+t.id+'-'+k,key=esc(t.id+'|'+k);const [st,c]=trStLbl(o);const j=o.acc==='miracikcitjuga';const th=trThumb(t,k);
+  const ht=k!=='zoom'?trHookTxt(t,k):'';const sheetNo=!trRow(t).r&&!trMeta(t.id).sheet;
+  const right=today&&sheetNo?'<span class="tyst todo">Pick card</span>':today&&st==='ready'?'<span class="tyst trpi">Post IG</span>':`<span class="tyst ${c==='bad'?'todo':'any'}">${esc(st)}</span>`;
+  const open=ui.tdO[id]!=null?ui.tdO[id]:today;
+  const body=`${ht?`<p class="trhk1">Hook: ${esc(ht)}</p>`:''}${today&&sheetNo?trPinBtns(t,key):''}${today?trPostBtn(o,1):''}
+    <div class="trpb"><button type="button" class="btn sm" data-act="trMove" data-id="${key}">✎ Date</button>${k!=='zoom'?`<button type="button" class="btn sm" data-act="trHook" data-id="${key}">✎ Hook</button>`:''}<button type="button" class="btn sm trskip" data-act="trSkip" data-id="${key}">Skip · delete</button></div>`;
+  return `<details class="tyr tpm trm" id="${esc(id)}" data-td="${esc(id)}"${open?' open':''}><summary>${o.time?tpTm(o.time):'<span class="tyt">–</span>'}
+    <span class="trmm">${th?`<button type="button" class="trth" data-act="trPv" data-id="${key}" style="background-image:url('${th}')" aria-label="Watch video"></button>`:'<span class="trth none"></span>'}
+    <span class="tym"><b><img class="tpm-a ${j?'j':'m'}" src="icons/acc-${j?'j':'m'}.jpg" alt="${esc(o.acc)}" width="16" height="16">${esc(trTitle2(t))}</b><span>${trTag(k)}</span></span></span>
+    <span class="tpm-r">${right}</span></summary><div class="trtb">${body}</div></details>`}
+/* 'No caption in Sheet' = pilih kad Sheet (semua kad produk sama, atau cari) */
+function trPinBtns(t,key){const gs=parseSheet()||[];if(trSibs(t,gs))return '';const sib=[];const t1=nrm((t.src||'').split(/[_-]/)[0]).slice(0,5);
+  const c=(sib.length?sib:gs.filter(g=>t1.length>=4&&nrm(g.name).includes(t1))).slice(0,6);
+  return `<div class="trpb"><span class="meta" style="color:var(--bad);flex:1 1 100%">No caption yet. Which Sheet card is this video?</span>${c.map(g=>`<button type="button" class="btn sm" data-act="trPin" data-id="${key}" data-g="${esc(g.name)}">${esc(g.name)}</button>`).join('')||'<span class="meta">No matching card in Sheet. Add its caption in Sheet first.</span>'}</div>`}
+function trApCard(x){const t=x.t,k=x.k,key=esc(t.id+'|'+k);const O=trHookOpts(t);ui.trApSel=ui.trApSel||{};const sel=ui.trApSel[t.id+'|'+k];const th=trThumb(t,'zoom');
+  const busy=(ui.trSg||{})[t.id];
+  return `<div class="trapc"><div class="trapv">${th?`<button type="button" class="trth big" data-act="trPv" data-id="${esc(t.id+'|zoom')}" style="background-image:url('${th}')" aria-label="Watch video"></button>`:''}
+    <div><b>${esc(trTitle2(t))}</b><span class="meta">${trTag(k)} · @${esc(trAcc(t))} · from ${esc(tpDayLbl(x.due))}</span>${t.hook0?`<span class="meta">Video now opens with: ${esc(t.hook0)}</span>`:''}</div></div>
+    ${O.length?`<p class="meta" style="margin:8px 0 4px">Pick a hook (${O.some(o=>o.src==='storyboard')?'from this product\'s storyboard, ':''}0 token)</p>`:'<p class="meta" style="margin:8px 0 4px">No storyboard hook for this video. Write your own, or ask Claude.</p>'}
+    ${O.map((o,i)=>`<button type="button" class="trhko${sel===o.t?' sel':''}" data-act="trApPick" data-id="${key}" data-x="${esc(o.t)}"><i></i><span>${esc(o.t)}${o.src==='claude'?'<small>Claude</small>':''}</span></button>`).join('')}
+    <label class="trhko own${sel!=null&&!O.some(o=>o.t===sel)?' sel':''}"><i></i><input class="inp" maxlength="70" placeholder="✎ Write your own hook" data-aphk="${key}" value="${esc(sel!=null&&!O.some(o=>o.t===sel)?sel:'')}"></label>
+    <div class="trpb"><button type="button" class="btn solid trb" data-act="trApGo" data-id="${key}">✓ Approve</button><button type="button" class="btn sm" data-act="trSugg" data-id="${key}"${busy?' disabled':''}>${busy?'<i class="spin"></i>Claude is writing…':'Ask Claude for hooks '+trLv('l','Low')}</button><button type="button" class="btn sm trskip" data-act="trSkip" data-id="${key}">Skip · delete</button></div></div>`}
+A.trAT=el=>{ui.trAT=el.dataset.id||'';render(true)};
+A.trApO=()=>{ui.trApO=!ui.trApO;render(true)};
+A.trApAll=()=>{ui.trApAll=1;render(true)};
+A.trApPick=el=>{ui.trApSel=ui.trApSel||{};ui.trApSel[el.dataset.id]=el.dataset.x;render(true)};
+document.addEventListener('input',e=>{const k=e.target&&e.target.dataset&&e.target.dataset.aphk;if(k){ui.trApSel=ui.trApSel||{};ui.trApSel[k]=e.target.value}});
+A.trApGo=async el=>{const key=el.dataset.id;const [id,k]=key.split('|');const inp=document.querySelector(`[data-aphk="${CSS.escape(key)}"]`);
+  const h=String((inp&&inp.value.trim())||(ui.trApSel||{})[key]||'').trim();if(!h){toast('Pick or write a hook first');return}
+  if(!window.studioJob){toast('Needs Studio connection');return}el.disabled=true;el.innerHTML='<i class="spin"></i>Saving';
+  try{await studioJob('trial_hook',{id,k,hook:h},60000);const t=S.trials.find(x=>x.id===id);if(t){t.ok=Object.assign({},t.ok,{[k]:true});if(k==='hook')t.hook2=h;else t.hooks=Object.assign({},t.hooks,{[k]:h})}
+    delete (ui.trApSel||{})[key];trPlanC.t=0;toast('Approved. Mac makes it when production is on');render(true)}catch(e){toast('Mac mini did not answer');el.disabled=false;el.textContent='✓ Approve'}};
+A.trSugg=async el=>{const [id]=el.dataset.id.split('|');if(!window.studioJob){toast('Needs Studio connection');return}ui.trSg=ui.trSg||{};ui.trSg[id]=1;render(true);
+  try{const o=await studioJob('trial_sugg',{id},180000);const t=S.trials.find(x=>x.id===id);if(t&&o&&o.hooks)t.sugg=o.hooks;toast('3 hooks from Claude')}catch(e){toast('Claude could not write hooks now')}delete ui.trSg[id];render(true)};
+A.trProdSw=async el=>{const on=trPaused();if(!window.studioJob){toast('Needs Studio connection');return}el.disabled=true;
+  try{await studioJob('trial_prod',{on},60000);save('trauto',{id:'prod',paused:!on,at:Date.now()},true);toast(on?'Mac makes trials again':'Mac stops making trials')}catch(e){toast('Mac mini did not answer')}el.disabled=false;render(true)};
+A.trVAuto=()=>{const on=trSet().viewsAuto===false;trSetSave({viewsAuto:on});toast(on?'Views are read every Sunday by itself':'Views are read only when you press');render(true)};
+A.trVRead=()=>{trSetSave({viewsReq:Date.now()});toast('Claude reads the views tonight at 9pm');render(true)};
+/* tengok video trial: ambil dari Drive (bar %), main dalam Studio */
+A.trPv=async el=>{const key=el.dataset.id;const [id,k]=key.split('|');const t=S.trials.find(x=>x.id===id);if(!t)return;const s=trFile(t,k);
+  if(!s.drive||s.purged){toast('Video file is not on Drive');return}if(!trLive()){toast('Needs Studio connection');return}
+  modal(`<div class="trpvm"><div class="trpvv" id="trpvv"><button type="button" class="btn trpost ldbar" data-trvp="${esc(key)}" style="--p:0%">${ldTxt({})}</button></div><p class="meta">${esc(trTitle2(t))} · ${trTag(k)}</p><div class="btns" style="justify-content:flex-end"><button class="btn" data-act="closeModal">Close</button></div></div>`);
+  await trvGet(key,s,{pr:0});const q=TRV[key]||{};const box=document.getElementById('trpvv');if(!box)return;
+  if(!q.file){box.innerHTML='<p class="meta" style="color:var(--bad)">Could not get the video. Try again.</p>';return}
+  const u=URL.createObjectURL(q.file);box.innerHTML=`<video src="${u}" controls playsinline autoplay></video>`};
