@@ -424,7 +424,7 @@ def _classify(takes, skrip, done):
     sc = {s.get("label"): s for s in (skrip.get("scripts") or [])}
     say = lambda lab: " ".join([str((sc.get(lab) or {}).get("hook", {}).get("say") or "")])
     hs_text = " ".join(str(b.get("say") or "") for lab in ("HS1", "HS2", "HS3") for b in ((sc.get(lab) or {}).get("beats") or []))
-    cer_text = " ".join(str(p) for lab in ("Cerita 1", "Cerita 2") for p in ((sc.get(lab) or {}).get("points") or []))
+    cer_text = " ".join(str(p) for lab in ("Cerita 1", "Cerita 2") for p in ((sc.get(lab) or {}).get("lines") or (sc.get(lab) or {}).get("points") or []))
     talk = [t for t in takes if _kind(t) == "talk"]
     shorts = [t for t in talk if t["dur"] <= 15]
     longs = [t for t in talk if t["dur"] > 15]
@@ -499,7 +499,7 @@ def _classify2(takes, skrip):
     sc = [s for s in (skrip.get("scripts") or []) if s.get("kind") in ("hs", "cerita")]
     def ref(s):
         h = str((s.get("hook") or {}).get("say") or "")
-        if s.get("kind") == "hs":
+        if s.get("kind") == "hs" or s.get("lines"):   # 11 Dis: Cerita skrip v3 pun ayat penuh
             return " ".join([h] + [str(x) for x in (s.get("lines") or [])])
         return " ".join([h] + [str(x) for x in (s.get("points") or [])] + [str(s.get("cta") or "")])
     refs = {}
@@ -1193,7 +1193,7 @@ def _sb_hs_run(ctx, inp, cfg, key, stage, name, folder):
         cdur = {t["f"]: t["dur"] for t in takes}
         takes.sort(key=lambda t: (t["t0"], t["f"]))
         done = [str(x).upper() for x in (item.get("shotDone") or [])]
-        v2 = skrip.get("v") == 2
+        v2 = (skrip.get("v") or 0) >= 2   # 11 Dis: skrip v3 guna padanan v2 (satu take satu video)
         try:
             ovr = (sheet_ovr(ctx) or {})
         except Exception:

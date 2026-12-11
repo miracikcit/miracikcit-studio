@@ -60,14 +60,16 @@ const SK_EST={hs:90,vo:60};   /* saat biasa Mac mini tulis skrip (29 Nov: 70-90 
 function modeBtns(it,inSheet){if(!isJob(it))return '';const m=it.mode||'',has=!!(it.productId&&get('products',it.productId)),j=jbOf('sk:'+it.id)||jbOf('nota:'+it.id),je=jbErr('sk:'+it.id),err=(je&&je.m)||(ui.skErr&&ui.skErr[it.id]);
   /* 29 Nov: % sebenar dari giliran Mac mini (jobGo): Menunggu giliran, kemudian % sejak Mac mini mula. Nota masih dibuat = tunjuk % nota (skrip dibuat terus lepas nota). */
   if(j){const pct=jbPct(j),nota=j.type==='nota';return `<div class="kalload"><b><i class="spin"></i>${nota?'Tulis nota + skrip':j.est<=SK_EST.vo?'Tulis point VO':'Tulis skrip 6 video'} · ${pct}%</b><div class="kalbar"><span style="width:${pct}%"></span></div><small>${esc(jbTxt(j))}</small></div>`}
-  const b=(k,lab,sub,t)=>`<button type="button" class="kalmb${m===k?' on':''}" data-act="modeSet" data-id="${esc(it.id)}" data-x="${k}"${inSheet?' data-s="1"':''}><b>${lab}</b><small>${sub}</small>${tok(has?t:0,has?'Claude tulis skrip ikut mod':'Pilih mod sahaja; skrip dibuat bila nota siap','Opus L')}</button>`;
+  const b=(k,lab,sub,t,md)=>`<button type="button" class="kalmb${m===k?' on':''}" data-act="modeSet" data-id="${esc(it.id)}" data-x="${k}"${inSheet?' data-s="1"':''}><b>${lab}</b><small>${sub}</small>${tok(has?t:0,has?(k==='hs'?'Jawab 2 soalan dulu, Claude tulis skrip dari cerita kau':'Claude tulis skrip ikut mod'):'Pilih mod sahaja; skrip dibuat bila nota siap',md||'Opus L')}</button>`;
   return (err?`<div class="kalwarn"><b>Skrip gagal</b><span>${esc(err)}</span><button class="btn sm" data-act="modeSet" data-id="${esc(it.id)}" data-x="${esc(m||'hs')}" data-r="1">Cuba lagi</button></div>`:'')
-    +`<div class="kalmbs">${b('hs','HARD SELL','4 HS + 2 Cerita · 01',TOK.nota)}${b('vo','SOFT VO','Point VO · 02',15000)}</div>`}
+    +`<div class="kalmbs">${b('hs','HARD SELL','4 HS + 2 Cerita · 01',TOK.skrip,'Opus M')}${b('vo','SOFT VO','Point VO · 02',15000)}</div>`}
 A.modeSet=async el=>{const it=get('items',el.dataset.id),k=el.dataset.x;if(!it||!['hs','vo'].includes(k))return;const sk=skOf(it);
   if(sk&&(sk.mode||'hs')===k&&!el.dataset.r){if(el.dataset.s)kalSheet(it.id);toast(k==='vo'?'Dah mod Soft VO':'Dah mod Hard Sell');return}
   save('items',Object.assign({},it,{mode:k}));ui.skErr=ui.skErr||{};delete ui.skErr[it.id];
-  if(!it.productId||!get('products',it.productId)||!window.studioJob){toast(k==='vo'?'Mod Soft VO. Skrip dibuat bila nota siap':'Mod Hard Sell. Skrip dibuat bila nota siap');el.dataset.s?kalSheet(it.id):render(true);return}
+  if(!it.productId||!get('products',it.productId)||!window.studioJob){toast(k==='vo'?'Mod Soft VO. Skrip dibuat bila nota siap':'Mod Hard Sell. Bila nota siap, tekan Write script dan jawab 2 soalan');el.dataset.s?kalSheet(it.id):render(true);return}
   if(jbOf('sk:'+it.id))return;
+  /* 11 Dis (skrip v3): Hard Sell bermula dari kisah Mira; belum jawab 2 soalan (dan tiada Voice Memo) = buka borang Your story first */
+  const pr=get('products',it.productId);if(k==='hs'&&!(pr.kisah&&(pr.kisah.guna||pr.kisah.best))&&!(pr.rasa&&pr.rasa.text)){A.skMake({dataset:{id:it.id}});return}
   const tick=setInterval(()=>{if(!jbOf('sk:'+it.id))return clearInterval(tick);if(el.dataset.s&&ui.kalItem===it.id&&$('#modal .kalmode'))$('#modal .kalmode').innerHTML=modeBtns(get('items',it.id),1)},3000);
   try{await jobGo('sk:'+it.id,'skrip',{product:it.productId,item:it.id,mode:k},{est:k==='vo'?SK_EST.vo:SK_EST.hs,lab:k==='vo'?'Claude tulis point VO':'Claude tulis 4 Hard Sell + 2 Cerita'})}
   catch(e){ui.skErr[it.id]='Tak dapat hantar ke Mac mini: '+String((e&&(e.message||e.code))||'semak internet').slice(0,100);clearInterval(tick)}

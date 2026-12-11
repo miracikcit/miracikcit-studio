@@ -2376,3 +2376,10 @@ body:has(.pd) .nav{display:none}
 .pbtot{display:grid;grid-template-columns:auto auto;gap:0 8px;align-items:baseline;text-align:right}.pbtot span{font-size:11px;color:var(--muted)}.pbtot b{font-size:15px}
 .sgch{flex:none;color:var(--muted);display:inline-flex}.sgch svg{width:15px;height:15px;transition:transform .15s}.sgr[open]>.sgs .sgch svg{transform:rotate(180deg)}
 .sgs .go,.cip{min-height:36px}
+/* Skrip v3 (11 Dis, Shoot gabung Fasa 2): soalan kisah + semakan automatik */
+.sklab{display:flex;flex-direction:column;gap:4px;margin-top:12px;font-weight:500;font-size:14px}
+.sklab small{font-weight:400;color:var(--muted);font-size:13px}
+.sklab textarea{width:100%;font:inherit;font-weight:400;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card,#fff);color:inherit;resize:vertical}
+.skcek{display:flex;flex-direction:column;gap:3px;margin:8px 0;padding:9px 12px;border-radius:12px;background:color-mix(in srgb,var(--bad) 10%,transparent);font-size:13px}
+.skcek b{color:var(--bad);font-weight:600}.skcek small{color:var(--muted)}
+.skbad{color:var(--bad);font-weight:600}.skok{color:var(--ok)}

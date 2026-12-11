@@ -1255,8 +1255,17 @@ def run_nota(inp, sheet, cfg):
 # Berdasarkan nota produk + formula Insight. Satu shot list gabungan supaya Mira shoot sekali. Simpan products/<id>.skrip.
 SKRIP_HARD = [100, 75, 50, 25, 0]   # sama dengan IMB_HARD dalam imbang.js
 
-SKRIP_PROMPT = """Kau tulis SKRIP SHOOT untuk video jualan @miracikcit (content creator Malaysia, mak-mak, cakap rojak santai macam bersembang dengan kawan).
-Satu produk = 6 video dari SATU sesi shoot. Balas SATU objek JSON sahaja, tanpa markdown.
+# 11 Dis 2026 (Shoot gabung Fasa 2, Mira setuju 9 kelemahan skrip Boya): skrip v3. Mula dari KISAH MIRA (2 soalan dalam Studio: guna untuk apa,
+# apa yang best), setiap saat ayat penuh (Cerita pun), paling banyak 2 fakta yang boleh ditunjuk, setiap HS rangka lain, shot boleh buat seorang diri,
+# semak automatik 0 token (_skrip_semak) + satu pusingan baiki ayat yang ditanda (Sonnet low). products/<id>.skrip.v = 3, .cek = baki masalah.
+SKRIP_PROMPT = """Kau tulis SKRIP SHOOT untuk video @miracikcit (content creator Malaysia, mak-mak, cakap rojak santai macam bersembang dengan kawan).
+Satu produk = beberapa video dari SATU sesi shoot. Mira shoot SEORANG DIRI (tripod, di rumah). Balas SATU objek JSON sahaja, tanpa markdown.
+
+KISAH MIRA (jawapan Mira sendiri dalam Studio. INI SUMBER UTAMA SEMUA SKRIP):
+{kisah}
+
+APA MIRA CAKAP MASA CUBA PRODUK (Voice Memo, transkrip; tambahan kepada kisah):
+{rasa}
 
 PRODUK (dari nota: rujukan FAKTA sahaja, JANGAN salin ayat nota):
 {nota}
@@ -1264,52 +1273,61 @@ PRODUK (dari nota: rujukan FAKTA sahaja, JANGAN salin ayat nota):
 FORMULA YANG MENANG DALAM INSIGHT AKAUN MIRA (guna bila sesuai):
 {insight}
 
-VIDEO YANG PERLU (ikut susunan ni, 6 skrip):
-{plan}
-
-APA MIRA SENDIRI CAKAP LEPAS CUBA PRODUK NI (Voice Memo "cuba dulu", transkrip; INI SUMBER UTAMA: guna situasi, perasaan dan perkataan Mira sendiri, susun jadi ayat skrip. Kosong = belum cuba, guna situasi pembeli sahaja):
-{rasa}
-
 CARA MIRA BERCAKAP (ayat sebenar dari take video lepas, tiru gaya, panjang ayat dan perkataan ni):
 {cakap}
 
-AYAT / POINT YANG MIRA TAK GUNA ATAU BUANG DALAM SKRIP LEPAS (elak gaya macam ni):
+AYAT YANG MIRA BUANG DALAM SKRIP LEPAS (elak gaya macam ni):
 {drop}
 
-PERATURAN AYAT (Mira 30 Nov 2026, WAJIB, sebab skrip lama tak relatable dan Mira tak faham):
-- Tulis macam Mira bercakap: guna "aku" dan "korang". JANGAN "saya", "anda", "Hai semua".
-- Ayat pendek (paling banyak 14 perkataan) dan setiap ayat SAMBUNG dengan ayat sebelum (sebab, jadi, lepas tu, sekarang). Dibaca berturut-turut mesti jadi satu cerita kecil, bukan senarai fakta.
-- TIADA istilah teknikal atau singkatan dalam ayat: TX, RX, EQ, GHz, mAh, GB, mm, ISP, HDR, IPS dan seumpamanya. Guna nama biasa ("mic kecik", "benda kecik yang cucuk kat phone", "kamera belakang"). Kalau nama butang / mod memang perlu, terangkan dalam "kamus".
-- TIADA nombor spesifikasi. Tukar jadi apa yang orang rasa: "tahan seharian shoot", "muat dalam poket", "kecik macam ibu jari".
-- TIADA nota dalaman dalam ayat: "(claim brand)", "itu claim brand", "keadaan ideal", "ikut spec". Claim jenama yang tak pasti: jangan sebut langsung.
-- JANGAN reka pengalaman peribadi Mira (anak buat apa, rumah macam mana, kenduri, "aku dulu..."). Guna situasi pembeli ("korang yang ..."), soalan, atau apa yang nampak dalam video.
-- TIADA nombor harga (tiada RM, diskaun %, harga asal vs hari ni, separuh harga). Guna: murah, tengah promo, stok terhad, promo tak lama, ramai repeat. Tiada health claim. Ikut "JANGAN Sebut" dalam nota. Jangan reka fakta.
-- Tiada dua video guna hook, ayat pertama atau penutup yang sama.
+VIDEO YANG PERLU (ikut susunan ni):
+{plan}
+
+CARA TULIS (Mira 11 Dis 2026, WAJIB; skrip lama ditolak sebab beat kosong, bunyi risalah spec, bukan cerita Mira, rangka sama):
+1. SETIAP SAAT ADA AYAT PENUH. Tiada beat kosong, tiada "(cakap bebas)", tiada soalan panduan, tiada tempat kosong "___". Mira baca terus dan rakam.
+2. MULA DARI KISAH MIRA. Setiap video dibina dari situasi sebenar dalam KISAH MIRA (untuk apa dia guna, apa yang best). JANGAN reka situasi lain untuk Mira (anak buat apa, kenduri, live selling, cikgu, "aku dulu..."). Penonton boleh disebut ("korang yang ..."), tapi yang bercerita tetap pengalaman Mira dalam kisah. Kisah kosong = guna apa yang nampak dalam video sahaja.
+3. PALING BANYAK 2 FAKTA PRODUK SETIAP VIDEO, dan setiap fakta mesti boleh DITUNJUK depan kamera masa ayat tu disebut. Tulis fakta tu dalam "fakta". Ayat lain = situasi, rasa, hasil.
+4. Ayat cara Mira: "aku" dan "korang". JANGAN "saya", "anda", "Hai semua". Max 14 perkataan seayat, setiap ayat sambung ayat sebelum (sebab, jadi, lepas tu, sekarang).
+5. TIADA istilah / singkatan / nombor spec (GB, mAh, meter, dB, GHz, mm, TX, RX, EQ ...). Tukar jadi apa orang rasa ("tahan seharian", "kecik macam ibu jari").
+6. TIADA penafian dibaca kuat: "claim brand", "keadaan ideal", "ikut spec", "dicuba". Claim tak pasti = jangan sebut langsung.
+7. TIADA harga: tiada RM, %, diskaun, "harga jatuh", "separuh harga", harga asal vs hari ni.
+8. TIADA beg kuning (Mira tiada beg kuning). CTA = "link kat bio" atau "komen NAK".
+9. {desak}
+10. Tiada health claim. Ikut "JANGAN Sebut" dalam nota. Jangan reka fakta.
+11. Tiada dua video guna hook, ayat pertama atau penutup yang sama.
 
 JENIS VIDEO:
-- HS (HS1, HS2, HS3): satu TAKE sendiri setiap satu, 45-60 SAAT (WAJIB: hook + lines = 115-145 perkataan), untuk SATU jenis pembeli dan SATU masalah sahaja (setiap HS orang / masalah LAIN).
-  "hook.say" = ayat pertama 2-3 saat; "hookType" satu dari rezeki | tunjuk | jangan | masalah | carabaru, setiap HS jenis lain.
-  "lines" = 11-14 ayat SELEPAS hook ikut susunan: siapa + masalah orang tu (2-3 ayat) -> nama produk + macam mana dia selesaikan masalah tu, sambil tunjuk (2-3 ayat) -> 3-5 benefit yang orang rasa, setiap satu boleh ditunjuk depan kamera (5-6 ayat) -> promo + desakan (1-2 ayat) -> CTA "link kat bio" / "komen NAK" (ayat terakhir). Setiap ayat tambah benda baru, jangan ulang point untuk panjangkan. JANGAN sebut beg kuning (Mira tiada beg kuning).
-  Mira ulang ayat hook di hujung take untuk loop (jangan tulis dalam lines).
-- CERITA (Cerita 1, Cerita 2, Cerita 3): take sendiri, 60-90 s, Mira cakap BEBAS ikut faham sendiri. "hook.say" = ayat buka, "points" = 3 SOALAN PANDUAN untuk Mira (tanya Mira guna "kau", BUKAN soalan kepada penonton), Mira jawab dengan cerita sendiri depan kamera (contoh "Kau selalu rakam kat mana, apa yang susah?", "Masa cuba tadi, apa yang buat kau rasa best?", "Siapa yang kau rasa patut ada benda ni?"), "cta" = ayat tutup lembut. Setiap Cerita sudut lain.
-- HS4 FACELESS: masa shoot TIADA cakap (tangan sahaja, senyap). "vo" = 12-15 ayat VO pendek, 45-60 SAAT (WAJIB: 115-145 perkataan) yang Mira rakam ASING guna Voice Memo: hook -> masalah -> tunjuk cara guna langkah demi langkah -> 3-4 benefit -> promo -> CTA "link kat bio". Setiap ayat mesti boleh ditunjuk dengan tangan. "actions" = id close-up C yang dipakai.
-- Cakap terus kepada pembeli sasaran (mak-mak, akak, orang lelaki, yang buat live ...) ikut produk.
+- CERITA (Cerita 1, 2, 3; soft, @miracikcit): satu take depan kamera, 45-60 SAAT (WAJIB: hook + lines = 110-145 perkataan). Kisah Mira dari mula ke akhir macam sembang: situasi sebenar -> apa jadi -> apa yang best -> penutup lembut. Produk masuk secara semula jadi, tiada desakan. "lines" = 10-13 ayat penuh selepas hook; ayat terakhir = penutup lembut. Setiap Cerita sudut lain dari kisah.
+- HS (HS1, HS2, HS3): satu take depan kamera, 45-60 SAAT (WAJIB: hook + lines = 115-145 perkataan), untuk SATU jenis pembeli dan SATU masalah (setiap HS orang / masalah lain). WAJIB ikut RANGKA yang diberi (setiap HS rangka LAIN):
+{rangka}
+  "lines" = 11-14 ayat selepas hook; ayat terakhir = CTA. Mira ulang ayat hook di hujung take untuk loop (jangan tulis dalam lines). "hookType" satu dari rezeki | tunjuk | jangan | masalah | carabaru, setiap HS lain.
+- HS4 FACELESS: masa shoot tangan sahaja, senyap. "vo" = 12-15 ayat VO, 45-60 SAAT (WAJIB: 115-145 perkataan), Mira rakam asing. Setiap ayat boleh ditunjuk dengan tangan, kisah Mira tetap jadi asas. "actions" = id aksi tangan C yang dipakai.
 
-SHOT LIST (Mira shoot ikut susunan sendiri; senarai pendek, bahasa biasa):
-- Take depan kamera dah tetap (tak perlu tulis): satu take setiap Cerita dan setiap HS1-HS3.
-- C1-C6: 6 aksi TANGAN SAHAJA, senyap, khas produk ni (buka kotak, pasang, guna, close-up hasil ...). "shot" = nama aksi pendek bahasa biasa (cth "Cucuk benda kecik tu kat phone"), "how" = cara rakam satu baris.
-- G1-G3: 3 gambar (atas meja latar kemas, dalam tangan, Mira + produk senyum).
+SHOT (Mira seorang diri, tripod, rumah, satu sesi):
+- Take depan kamera dah tetap (satu setiap Cerita dan HS1-HS3), tak perlu tulis.
+- C1-C6: 6 aksi TANGAN SAHAJA, senyap, khas produk ni. "shot" = nama aksi bahasa biasa (cth "Tangan cucuk mic kat phone"), "how" = cara rakam satu baris bahasa biasa. MESTI boleh dibuat seorang diri: tiada orang kedua, tiada split-screen, tiada bunyi luar yang perlu dirancang.
+- G1-G3: 3 gambar (atas meja, dalam tangan, Mira + produk senyum).
+- JANGAN tulis kod shot (C1, V2, G3, K1 ...) dalam ayat cakap atau VO.
 
 BENTUK JSON:
 {{"scripts": [
-  {{"label": "Cerita 1", "title": "nama pendek", "angle": "sudut satu baris", "hookType": "cerita", "hook": {{"say": "ayat buka", "text": "teks skrin"}}, "points": ["soalan 1", "soalan 2", "soalan 3"], "cta": "ayat tutup", "caption": "idea caption tanpa harga"}},
-  {{"label": "HS1", "title": "...", "for": "siapa pembeli, cth akak yang buat live", "hookType": "rezeki", "hook": {{"say": "ayat pertama", "text": "teks atas skrin max 7 perkataan"}}, "lines": ["ayat 2", "ayat 3", "... (11-14 ayat)", "ayat terakhir CTA"], "cta": "sama dengan ayat terakhir lines", "caption": "..."}},
-  {{"label": "HS4", "title": "...", "for": "...", "hookType": "masalah", "hook": {{"say": "ayat VO pertama", "text": "..."}}, "vo": ["ayat VO 1 (hook)", "ayat VO 2", "... (12-15 ayat)"], "actions": ["C2", "C4"], "cta": "...", "caption": "..."}}],
+  {{"label": "Cerita 1", "title": "nama pendek", "angle": "sudut satu baris", "hookType": "cerita", "fakta": ["fakta yang ditunjuk"], "hook": {{"say": "ayat pertama", "text": "teks atas skrin max 7 perkataan"}}, "lines": ["ayat 2", "... (10-13 ayat)", "ayat penutup"], "cta": "sama dengan ayat terakhir lines", "caption": "idea caption tanpa harga"}},
+  {{"label": "HS1", "title": "...", "for": "siapa pembeli", "rangka": "kisah", "hookType": "rezeki", "fakta": ["...", "..."], "hook": {{"say": "ayat pertama", "text": "..."}}, "lines": ["ayat 2", "... (11-14 ayat)", "ayat terakhir CTA"], "cta": "sama dengan ayat terakhir lines", "caption": "..."}},
+  {{"label": "HS4", "title": "...", "for": "...", "hookType": "masalah", "fakta": ["..."], "hook": {{"say": "ayat VO pertama", "text": "..."}}, "vo": ["ayat VO 1 (hook)", "ayat VO 2", "... (12-15 ayat)"], "actions": ["C2", "C4"], "cta": "...", "caption": "..."}}],
  "shots": [{{"id": "C1", "shot": "nama aksi", "how": "cara rakam"}}, {{"id": "G1", "shot": "...", "how": "..."}}],
  "kamus": [{{"t": "istilah dari listing / nota", "m": "maksud bahasa mudah satu baris, dan cara sebut (atau: tak perlu sebut)"}}],
- "bagLabel": "ayat promo pendek tanpa harga, max 25 aksara, jangan sebut beg kuning",
+ "bagLabel": "ayat promo pendek tanpa harga, max 25 aksara",
  "prep": ["paling banyak 5 persediaan penting"]}}
-- 6 skrip ikut susunan VIDEO YANG PERLU. "kamus" 4-8 istilah yang ada dalam nota."""
+- Skrip ikut susunan VIDEO YANG PERLU. "kamus" 4-8 istilah yang ada dalam nota.
+- Sebelum balas, baca semula setiap skrip dan betulkan: ada ayat kosong? lebih 2 fakta? beg kuning? harga? "saya"? cerita bukan dari kisah Mira? semua HS bunyi sama?"""
+
+SKRIP_RANGKA = [("kisah", "KISAH DULU: buka dengan saat sebenar Mira guna produk (dari kisah), apa yang jadi, baru kenalkan produk sambil tunjuk, fakta yang ditunjuk, rasa lepas guna, CTA."),
+                ("tunjuk", "TUNJUK DULU: ayat pertama sambil produk terus berfungsi depan kamera ('Tengok ni ...'), terangkan apa yang korang nampak, kenapa Mira suka (dari kisah), siapa patut ada, CTA."),
+                ("masalah", "MASALAH DULU: buka dengan soalan masalah pembeli ('Korang pernah ...?'), Mira cerita dia pun sama (dari kisah), macam mana produk selesaikan sambil tunjuk, hasil, CTA."),
+                ("banding", "SEBELUM DAN SELEPAS: cara lama Mira buat (susah, ditunjuk dengan tangan / benda biasa), lepas tu dengan produk, beza yang nampak, CTA. Tiada split-screen.")]
+SKRIP_DESAK_SAMPLE = ("Produk ni BARU / sample, belum ada pembeli: JANGAN tulis 'ramai repeat', 'check komen', 'best seller', 'laris', 'stok terhad' atau 'promo' "
+                      "(kecuali nota sendiri sebut promo atau review). Desakan cukup dengan sebab kenapa Mira suka + CTA.")
+SKRIP_DESAK = ("Desakan (murah, tengah promo, stok terhad, ramai repeat) HANYA kalau nota sebut benda tu (promo, review, jualan). Tiada dalam nota = jangan reka; "
+               "cukup dengan sebab kenapa Mira suka + CTA.")
 
 SKRIP_VO_PROMPT = """Kau sediakan bahan video SOFT SELL melalui VOICEOVER untuk content creator Malaysia @miracikcit.
 Produk ni Mira TAK nak hard sell. Aliran: Mira rakam VO dulu, kemudian shoot B-roll ikut ayat VO. Balas SATU objek JSON sahaja, tanpa markdown.
@@ -1386,7 +1404,7 @@ def _skrip_shots2(model_shots, scripts):
         lab = labs[i]
         if s.get("kind") == "cerita":
             sid = "V%d" % (3 + int((re.findall(r"\d+", lab) or ["1"])[0]))
-            how = "Cakap bebas ikut soalan, 60-90 s. Buka dan tutup dengan ayat dalam kad."
+            how = ("Depan kamera. Cakap ayat kad %s dalam satu take (45-60 s)." % lab) if s.get("lines") else "Cakap bebas ikut soalan, 60-90 s. Buka dan tutup dengan ayat dalam kad."
         elif s.get("kind") == "hs":
             sid = "H" + ((re.findall(r"\d+", lab) or [str(i + 1)])[0])
             how = "Depan kamera, produk dalam frame. Cakap ayat kad %s dalam satu take (45-60 s), hujung ulang ayat pertama." % lab
@@ -1415,10 +1433,131 @@ def _skrip_clean_v2(s):
     s["cta"] = cl(s.get("cta") or ((s.get("lines") or s.get("vo") or [""])[-1]))
     lab = str(s.get("label") or "")
     sid = ("V%d" % (3 + int((re.findall(r"\d+", lab) or ["1"])[0]))) if s.get("kind") == "cerita" else ("H" + lab[2:]) if s.get("kind") == "hs" else "C"
-    say = [(s.get("hook") or {}).get("say") or ""] + (s.get("vo") if s.get("kind") == "faceless" else s.get("lines") if s.get("kind") == "hs" else
+    say = [(s.get("hook") or {}).get("say") or ""] + (s.get("vo") if s.get("kind") == "faceless" else s.get("lines") if s.get("kind") == "hs" or s.get("lines") else
                                                        ["(cakap bebas: %s)" % q for q in (s.get("points") or [])] + [s.get("cta") or ""])
     s["beats"] = [{"t": "", "shot": sid, "do": "", "say": x, "text": (s.get("hook") or {}).get("text", "") if i == 0 else ""} for i, x in enumerate(say) if x]
     return s
+
+
+# ---- semak skrip automatik (11 Dis 2026, Fasa 2): 0 token. Betulkan sendiri yang pasti (saya / anda), tanda selebihnya (beg kuning pun, sebab tukar
+# perkataan sahaja boleh rosakkan ayat) supaya _skrip_baiki tulis semula.
+SK_BAD = [("harga", re.compile(r"\bRM\s?\d|\d+\s?%|\bdiskaun\b|harga\s+(jatuh|turun|asal)|separuh harga|\bpotongan harga\b", re.I)),
+          ("ayat kosong", re.compile(r"_{2,}|\[|^\s*\(|\(\s*cakap bebas", re.I)),
+          ("nombor spec", re.compile(r"\b\d+([.,]\d+)?\s?(gb|mb|tb|mah|ghz|khz|hz|db|mm|cm|km|meter|m|w|watt|v|volt|jam|hours?|fps|mp|k)\b", re.I)),
+          ("penafian dibaca kuat", re.compile(r"claim brand|keadaan ideal|ikut spec|\bdicuba\b", re.I)),
+          ("kod shot dalam ayat", re.compile(r"\b[CGVKHX][1-9]\b")),
+          ("hai semua", re.compile(r"\bhai (semua|korang semua)\b", re.I)),
+          ("beg kuning (Mira tiada beg kuning)", re.compile(r"beg kuning", re.I))]
+SK_DESAK = re.compile(r"ramai\s+(dah\s+)?repeat|repeat order|(check|tengok|baca)\s+komen|best\s?seller|\blaris\b|stok terhad", re.I)
+
+
+def _sk_fixword(t):
+    t = re.sub(r"\bsaya\b", "aku", str(t or ""))
+    t = re.sub(r"\bSaya\b", "Aku", t)
+    t = re.sub(r"\banda\b", "korang", t)
+    t = re.sub(r"\bAnda\b", "Korang", t)
+    return re.sub(r"\s+", " ", t).strip()
+
+
+def _sk_lines(sc):
+    """Ayat ikut kunci semak Studio: hs / cerita v3 = 0 hook, 1.. lines; faceless = indeks vo."""
+    if sc.get("kind") == "faceless":
+        return [str(x) for x in (sc.get("vo") or [])]
+    return [str((sc.get("hook") or {}).get("say") or "")] + [str(x) for x in (sc.get("lines") or [])]
+
+
+def _skrip_semak(scripts, sample=False):
+    """Pulang [{lab, i, why}] (i = -1 untuk satu video). Ubah terus ayat yang pasti (beg kuning, saya, anda)."""
+    out = []
+    for sc in scripts:
+        k = sc.get("kind")
+        if k not in ("hs", "cerita", "faceless"):
+            continue
+        lab = str(sc.get("label") or "")
+        if k == "cerita" and not sc.get("lines"):
+            out.append({"lab": lab, "i": -1, "why": "Cerita tiada ayat penuh"})
+            continue
+        if k == "faceless":
+            sc["vo"] = [_sk_fixword(x) for x in sc.get("vo") or []]
+        else:
+            sc.setdefault("hook", {})["say"] = _sk_fixword((sc.get("hook") or {}).get("say"))
+            sc["lines"] = [_sk_fixword(x) for x in sc.get("lines") or []]
+            if sc["lines"]:
+                sc["cta"] = sc["lines"][-1]
+        L = _sk_lines(sc)
+        for i, t in enumerate(L):
+            why = [w for w, rx in SK_BAD if rx.search(t)]
+            if not t.strip():
+                why.append("ayat kosong")
+            if sample and SK_DESAK.search(t):
+                why.append("desakan rekaan untuk produk baru")
+            if len(t.split()) > 16:
+                why.append("ayat terlalu panjang")
+            if why:
+                out.append({"lab": lab, "i": i, "why": ", ".join(dict.fromkeys(why))})
+        n = sum(len(t.split()) for t in L)
+        lo = 105 if k == "cerita" else 110
+        if n < lo or n > 155:
+            out.append({"lab": lab, "i": -1, "why": "%d perkataan (sasaran %d-150, 45-60 saat)" % (n, lo)})
+        if len(sc.get("fakta") or []) > 2:
+            out.append({"lab": lab, "i": -1, "why": "%d fakta produk (paling banyak 2)" % len(sc["fakta"])})
+    return out
+
+
+SKBAIKI_PROMPT = """Baiki skrip video @miracikcit yang gagal semakan. Balas SATU objek JSON sahaja.
+Produk: {name}
+Kisah Mira (sumber cerita): {kisah}
+Peraturan: "aku" / "korang", max 14 perkataan seayat, ayat penuh (tiada tempat kosong), tiada nombor spec / istilah, tiada harga, tiada beg kuning (CTA "link kat bio" / "komen NAK"),
+tiada "claim brand", tiada kod shot, {desak} Paling banyak 2 fakta produk. Jumlah 45-60 saat = 110-150 perkataan setiap video.
+Ayat tanpa tanda: kekalkan SAMA kecuali perlu tambah / buang ayat untuk betulkan jumlah perkataan. Ayat mesti tetap bersambung jadi satu cerita.
+
+SKRIP YANG PERLU DIBAIKI (no. ayat, [sebab] = ayat yang gagal):
+{body}
+
+BENTUK: {{"scripts": [{{"label": "HS1", "lines": ["ayat 0 (ayat pertama)", "ayat 1", "..."]}}]}} (setiap skrip di atas, semua ayat dari ayat pertama)"""
+
+
+def _skrip_baiki(cli, cfg, p, scripts, flags, kisah, sample):
+    """Satu pusingan baiki ayat yang gagal semakan (Sonnet low). Gagal = skrip kekal, flag kekal untuk Mira."""
+    labs = list(dict.fromkeys(f["lab"] for f in flags))
+    body = []
+    for sc in scripts:
+        lab = str(sc.get("label") or "")
+        if lab not in labs:
+            continue
+        mk = {}
+        for f in flags:
+            if f["lab"] == lab:
+                mk.setdefault(f["i"], []).append(f["why"])
+        L = _sk_lines(sc)
+        body.append("## %s (%s, sekarang %d perkataan)%s" % (lab, {"faceless": "VO", "cerita": "Cerita"}.get(sc.get("kind"), "Hard Sell"), sum(len(t.split()) for t in L),
+                                                             (" [" + "; ".join(mk[-1]) + "]") if -1 in mk else ""))
+        body += ["%d. %s%s" % (i, t, (" [" + "; ".join(mk[i]) + "]") if i in mk else "") for i, t in enumerate(L)]
+    rs = str((p.get("rasa") or {}).get("text") or "").strip()[:1500]
+    prompt = SKBAIKI_PROMPT.format(name=p.get("name") or "", kisah=(kisah or "-") + (("\nVoice Memo Mira: " + rs) if rs else ""), desak=SKRIP_DESAK_SAMPLE if sample else SKRIP_DESAK, body="\n".join(body))
+    cmd = [cli, "-p", prompt, "--model", cfg.get("sb_model", "claude-sonnet-5-5"), "--effort", "low", "--tools", "", "--system-prompt", AI_SYSTEM,
+           "--no-session-persistence", "--output-format", "json", "--setting-sources", "", "--strict-mcp-config"]
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
+        d = json.loads(r.stdout)
+        m = re.search(r"\{.*\}", str(d.get("result") or ""), re.S)
+        got = {str(x.get("label")): [str(y).strip() for y in (x.get("lines") or []) if str(y).strip()] for x in (json.loads(m.group(0)).get("scripts") or []) if isinstance(x, dict)} if m else {}
+    except Exception as e:
+        log.info("baiki skrip gagal (%s)", e)
+        return {}
+    for sc in scripts:
+        new = got.get(str(sc.get("label") or ""))
+        if not new or len(new) < 6:
+            continue
+        if sc.get("kind") == "faceless":
+            sc["vo"] = new
+            sc.setdefault("hook", {})["say"] = new[0]
+        else:
+            sc.setdefault("hook", {})["say"] = new[0]
+            sc["lines"] = new[1:]
+            sc["cta"] = new[-1]
+    return d.get("usage") or {}
+
 
 
 def _skrip_nota_text(p):
@@ -1505,18 +1644,37 @@ def run_skrip(inp, sheet, cfg):
         except Exception:
             mode = ""
     step, vids = _skrip_plan(sheet)
+    # 11 Dis 2026 (Fasa 2): kisah Mira = 2 jawapan dari Studio {guna, best}; dihantar dalam inp dan disimpan dalam products/<id>.kisah
+    kq = inp.get("kisah") if isinstance(inp.get("kisah"), dict) else None
+    if kq and (str(kq.get("guna") or "").strip() or str(kq.get("best") or "").strip()):
+        p["kisah"] = {"guna": str(kq.get("guna") or "").strip()[:1500], "best": str(kq.get("best") or "").strip()[:1500], "at": int(time.time() * 1000)}
+    kis = p.get("kisah") or {}
+    kisah = "\n".join(x for x in ["Mira guna benda ni untuk: " + str(kis.get("guna") or "").strip() if str(kis.get("guna") or "").strip() else "",
+                                   "Yang paling best bagi Mira: " + str(kis.get("best") or "").strip() if str(kis.get("best") or "").strip() else ""] if x)
+    rasa = str((p.get("rasa") or {}).get("text") or "").strip()
+    sample = False
+    if inp.get("item"):
+        try:
+            itd = sheet.call("dget", path="items/" + str(inp["item"])).get("doc") or {}
+            sample = bool(itd.get("sample") or itd.get("paid") or itd.get("kind") == "job" or itd.get("brand"))
+        except Exception:
+            pass
     if mode == "vo":
         prompt = SKRIP_VO_PROMPT.format(nota=_skrip_nota_text(p))
     else:
+        if not kisah and not rasa:
+            raise RuntimeError("Jawab 2 soalan dulu (guna untuk apa, apa yang best), baru skrip ditulis")
         plan = "\n".join("%d. %s · @%s · %s" % (i + 1, v["label"], v["acc"], {"cerita": "CERITA (soft)", "hs": "HARD SELL" + (" · TikTok sahaja" if v.get("ttOnly") else ""), "faceless": "HARD SELL FACELESS"}[v["kind"]])
                          for i, v in enumerate(vids))
-        rasa = str((p.get("rasa") or {}).get("text") or "").strip()
+        hsl = [v["label"] for v in vids if v["kind"] == "hs"]
+        rangka = "\n".join("  %s = rangka \"%s\": %s" % (lab, SKRIP_RANGKA[i % len(SKRIP_RANGKA)][0], SKRIP_RANGKA[i % len(SKRIP_RANGKA)][1]) for i, lab in enumerate(hsl)) or "  (tiada HS)"
         ck = _cakap_get(sheet)
-        prompt = SKRIP_PROMPT.format(nota=_skrip_nota_text(p), insight="\n".join(fl) or "- (tiada data Insight)", plan=plan,
-                                     rasa=rasa[:3500] or "(kosong: belum cuba)",
+        prompt = SKRIP_PROMPT.format(nota=_skrip_nota_text(p), insight="\n".join(fl) or "- (tiada data Insight)", plan=plan, rangka=rangka,
+                                     kisah=kisah or "(kosong: guna Voice Memo di bawah)", rasa=rasa[:3500] or "(kosong)",
+                                     desak=SKRIP_DESAK_SAMPLE if sample else SKRIP_DESAK,
                                      cakap="\n".join("- " + x for x in (ck.get("say") or [])[-25:]) or "(belum ada)",
                                      drop="\n".join("- " + x for x in (ck.get("drop") or [])[-20:]) or "(belum ada)")
-    cmd = [cli, "-p", prompt, "--model", cfg.get("nota_model", "claude-opus-5-5"), "--effort", cfg.get("nota_effort", "low"),
+    cmd = [cli, "-p", prompt, "--model", cfg.get("nota_model", "claude-opus-5-5"), "--effort", cfg.get("nota_effort", "low") if mode == "vo" else cfg.get("skrip_effort", "medium"),
            "--tools", "", "--system-prompt", AI_SYSTEM, "--no-session-persistence", "--output-format", "json", "--setting-sources", "", "--strict-mcp-config"]  # 3 Dis: hadkan MCP.
     r = subprocess.run(cmd, capture_output=True, text=True, timeout=900)
     try:
@@ -1531,7 +1689,11 @@ def run_skrip(inp, sheet, cfg):
         raise RuntimeError("Jawapan Claude bukan JSON")
     j = json.loads(m.group(0))
     now = int(time.time() * 1000)
+    kis_new = p.get("kisah")
     p = sheet.call("dget", path="products/" + str(pid)).get("doc") or p
+    if kis_new:
+        p["kisah"] = kis_new
+    u2 = {}
     if mode == "vo":
         pts = [str(x) for x in (j.get("points") or []) if str(x).strip()][:6]
         shots = [{"id": str(x.get("id") or "B%d" % (i + 1)), "shot": str(x.get("shot") or ""), "how": str(x.get("how") or ""), "for": x.get("for") or []}
@@ -1562,9 +1724,15 @@ def run_skrip(inp, sheet, cfg):
                 s0.update({k: v for k, v in vids[i].items()})
                 s0.setdefault("ttOnly", False)
         sc = [_skrip_clean_v2(x) for x in sc[:6]]
+        cek = _skrip_semak(sc, sample)   # 11 Dis: semak 0 token, satu pusingan baiki ayat yang gagal
+        if cek:
+            u2 = _skrip_baiki(cli, cfg, p, sc, cek, kisah, sample) or {}
+            sc = [_skrip_clean_v2(x) for x in sc]
+            cek = _skrip_semak(sc, sample)
+        sc = [_skrip_clean_v2(x) for x in sc]   # beats ikut ayat selepas semak
         km = [{"t": str(x.get("t") or "")[:40], "m": str(x.get("m") or "")[:160]} for x in (j.get("kamus") or []) if isinstance(x, dict) and x.get("t")][:8]
-        p["skrip"] = {"v": 2, "at": now, "step": step, "mode": "hs", "scripts": sc, "shots": _skrip_shots2(j.get("shots"), sc), "kamus": km,
-                      "cuba": bool((p.get("rasa") or {}).get("text")),
+        p["skrip"] = {"v": 3, "at": now, "step": step, "mode": "hs", "scripts": sc, "shots": _skrip_shots2(j.get("shots"), sc), "kamus": km,
+                      "cuba": bool((p.get("rasa") or {}).get("text")), "kisah": bool(kisah), "cek": cek[:30],
                       "bagLabel": str(j.get("bagLabel") or "")[:40], "prep": (j.get("prep") or [])[:5]}
         vid = vo_card_hs4(sheet, p, inp.get("item"), old_vo)   # 7 Dis 2026 (Mira): HS4 tangan terus masuk senarai VO supaya dia ingat
         if vid:
@@ -1572,7 +1740,8 @@ def run_skrip(inp, sheet, cfg):
     p["updated"] = now
     sheet.call("dset", path="products/" + str(pid), data=p)
     u = d.get("usage") or {}
-    return {"productId": pid, "n": len(sc), "mode": mode or "hs", "product": p, "usage": {"in": u.get("input_tokens", 0) + u.get("cache_read_input_tokens", 0) + u.get("cache_creation_input_tokens", 0), "out": u.get("output_tokens", 0)}}
+    tin = lambda x: x.get("input_tokens", 0) + x.get("cache_read_input_tokens", 0) + x.get("cache_creation_input_tokens", 0)
+    return {"productId": pid, "n": len(sc), "mode": mode or "hs", "product": p, "usage": {"in": tin(u) + tin(u2), "out": u.get("output_tokens", 0) + u2.get("output_tokens", 0)}}
 
 
 # ---------------------------------------------------------------- Shoot cara Mira Fasa B / C (30 Nov 2026)
@@ -1631,7 +1800,8 @@ Kamus: {kamus}
 Ayat sekarang (no. tanda ayat): {lines}
 Tanda Mira: "?" = Mira TAK FAHAM ayat tu: tulis semula lebih mudah, macam bercakap dengan kawan, tanpa istilah. "x" = Mira BUANG: ganti dengan ayat lain yang lebih relatable (atau "" kalau ayat tu tak perlu).
 Ayat tanpa tanda: kekalkan SAMA seperti asal. Ayat mesti tetap bersambung dari mula ke akhir.
-Peraturan: "aku" / "korang", max 14 perkataan, tiada istilah / singkatan / nombor spec, tiada "claim brand", tiada nombor harga, tiada reka pengalaman peribadi Mira.
+Peraturan: "aku" / "korang", max 14 perkataan, tiada istilah / singkatan / nombor spec, tiada "claim brand", tiada nombor harga, tiada beg kuning, tiada reka pengalaman peribadi Mira di luar kisah ni.
+Kisah Mira: {kisah}
 BENTUK: {{"lines": ["ayat 1", "ayat 2", "..."]}} (jumlah ayat sama dengan asal, "" = buang)"""
 
 
@@ -1646,7 +1816,7 @@ def run_skfix(inp, sheet, cfg):
     marks = {k.split("|", 1)[1]: v for k, v in (sk.get("semak") or {}).items() if k.split("|", 1)[0] == lab and v in ("q", "x")}
     if not marks:
         raise RuntimeError("Tiada ayat bertanda ? atau x")
-    key = "vo" if sc.get("kind") == "faceless" else "lines" if sc.get("kind") == "hs" else None
+    key = "vo" if sc.get("kind") == "faceless" else "lines" if sc.get("kind") == "hs" or sc.get("lines") else None
     cur = ([str((sc.get("hook") or {}).get("say") or "")] + [str(x) for x in (sc.get(key) or [])]) if key == "lines" else \
           [str(x) for x in (sc.get("vo") or [])] if key == "vo" else [str((sc.get("hook") or {}).get("say") or ""), str(sc.get("cta") or "")]
     lines = "\n".join("%d. %s%s" % (i, t, (" [" + ("?" if marks.get(str(i)) == "q" else "x") + "]") if str(i) in marks else "") for i, t in enumerate(cur))
@@ -1655,7 +1825,10 @@ def run_skfix(inp, sheet, cfg):
         raise RuntimeError("Claude Code tak dijumpai dalam Mac mini.")
     facts = _skrip_nota_text(p)[:2500]
     km = "; ".join("%s = %s" % (k.get("t"), k.get("m")) for k in sk.get("kamus") or [])
-    prompt = SKFIX_PROMPT.format(label=lab, name=p.get("name") or pid, facts=facts, kamus=km or "-", lines=lines)
+    kis = p.get("kisah") or {}
+    prompt = SKFIX_PROMPT.format(label=lab, name=p.get("name") or pid, facts=facts, kamus=km or "-", lines=lines,
+                                 kisah=("; ".join(str(kis.get(k) or "") for k in ("guna", "best") if kis.get(k)) or "-") +
+                                       (("; Voice Memo: " + str((p.get("rasa") or {}).get("text") or "")[:1200]) if (p.get("rasa") or {}).get("text") else ""))
     cmd = [cli, "-p", prompt, "--model", cfg.get("sb_model", "claude-sonnet-5-5"), "--effort", "low", "--tools", "", "--system-prompt", AI_SYSTEM,
            "--no-session-persistence", "--output-format", "json", "--setting-sources", "", "--strict-mcp-config"]  # 3 Dis: hadkan MCP.
     r = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
@@ -1685,6 +1858,8 @@ def run_skfix(inp, sheet, cfg):
         sc.setdefault("hook", {})["say"] = new[0] or cur[0]
         sc["cta"] = new[1] or cur[1]
     _skrip_clean_v2(sc)
+    if sk.get("v") == 3:   # 11 Dis: semakan automatik dikemaskini untuk video ni
+        sk["cek"] = [f for f in (sk.get("cek") or []) if f.get("lab") != lab] + _skrip_semak([sc])
     sk["semak"] = {k: v for k, v in (sk.get("semak") or {}).items() if k.split("|", 1)[0] != lab}
     p["skrip"], p["updated"] = sk, int(time.time() * 1000)
     if key == "vo" and sk.get("voId"):
@@ -1857,7 +2032,8 @@ def run_edit_now(inp, sheet, cfg):
                        f"Rancang 6 video ikut skrip tu (hook, beat, CTA), sesuaikan dengan footage sebenar: {lst}. "
                        "Ikut peraturan/SELL.md ('Gaya jualan soft / hard', 'Mod Hard Sell': HS 45-60 s, tiada nombor harga, loop, tiada end card; 'Mod Cerita'); tanda sell dan akaun selepas final ikut peraturan/RENDER.md. "
                        + ("Take footage ikut label shot list (V4 / V5 = Cerita, H1 / H2 / H3 = take HS1 / HS2 / HS3, C1-C6 = aksi tangan; HS4 = aksi tangan + VO dalam <kad>/VO/, VO belum ada = jangan buat HS4, pastikan kad ada dalam senarai VO), jangan teka."
-                          if sk.get("v") == 2 else
+                          + (" Skrip v3: Cerita pun ayat penuh dalam 'lines' (satu take, bukan cakap bebas)." if sk.get("v") == 3 else "")
+                          if (sk.get("v") or 0) >= 2 else
                           "Skrip lama: V4 = Cerita, V1 / V2 = hook, V3 = take Hard Sell; HS4 = aksi tangan + VO dalam <kad>/VO/ (VO belum ada = jangan buat HS4, pastikan kad ada dalam senarai VO), jangan teka."))
     q = lambda x: "'" + str(x).replace("'", "'\\''") + "'"
     d = os.path.join(HOME, "edit-now")
