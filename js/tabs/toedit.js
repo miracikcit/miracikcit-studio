@@ -17,14 +17,72 @@ V['to-edit']=()=>{const te=S.sync.toedit;const folders=toEditFolders();
    .filter(r=>(!isPublishedName(r.name)||(r.kind==='f'&&multiKey(r.key)))&&!HELPER_DIR.test(r.name))   /* 27 Nov: folder Kongsi batch tak jadi kad sendiri */.filter((sh=>r=>!(r.kind==='f'&&sh.has(r.key)))(sbtShares()))   /* 26 Nov (Mira): projek banyak video (GENTING 7 video) kekal walaupun satu video (versi bajet) dah published */.concat(redoRows()).map(r=>Object.assign(r,edDeadline(r.name,r.start),{ed:edFor(r.key,r.name)})).filter(r=>!edAllDone(r.ed))   /* 9 Dis (Mira): kad hilang sebaik semua video final / dibuang, tak tunggu post */.sort((a,b)=>(a.d?a.d.left:99)-(b.d?b.d.left:99));
   const off=macOff();const cnt={};rows.forEach(r=>{r.seg=edSegOf(r);cnt[r.seg]=(cnt[r.seg]||0)+1});const seg=edSegGet(cnt),all=rows.length,segL=ED_SEGS.find(x=>x[0]===seg)[1];rows=rows.filter(r=>r.seg===seg);
   if(ui.teSeg==='best')return head('Klip terbaik lepas final')+teSegs()+ftBestView();
-  return head(te?'Folder sync '+fmtD(te.syncedAt):'Belum sync',`<button class="btn sm" data-act="addEdit">${IC.plus}Tambah</button>`)+teSegs()+airHome()+shotList()+
-  edSegBar(seg,cnt)+`<p class="eyebrow" style="margin:4px 0 10px">${segL} · ${rows.length} daripada ${all}</p>${off?`<div class="banner glass">Mac mini tak jawab sejak ${esc(off)}. EDIT NOW perlukan Mac mini hidup dan app Claude dibuka.</div>`:macqBox()}<div class="list">${rows.map(r=>{const e=r.ed;const busy=ui.edNow&&ui.edNow[r.key];
-    return `<div class="card glass"><div class="rowh">${fnoBadge(r.no)}<div style="flex:1;min-width:0">${r.kind==='r'?`<span class="pill rdp">Video baru #${r.round}</span>`:''}<h3>${esc(r.title||r.name)}</h3>${(b=>b?`<span class="pill sbt-ep" style="--pc:var(--c)">Batch ${b.n}/${b.total}${b.others.length||b.share?' · footage kongsi':''}</span>`:'')(r.kind==='f'?sbtInfo(r.key):null)}<div class="meta">${esc(r.sub)}${r.start?' · masuk '+fmtD(r.start):''}</div></div>${e?`<span class="pill" style="--pc:${edMulti(e)?(edFinN(e)>=edTot(e)?'var(--ok)':'var(--warn)'):edTone(e.status)}">${esc(edMulti(e)?edFinN(e)+'/'+edTot(e)+' siap':e.status||'Draf')}</span>`:''}${voMic(r)}</div>
-    ${trk(r.d,r.t)}
-    ${osAct(r)?'':brSteps(r,e)}
-    ${edPartsList(e,r)}${ftFirst(r,e)&&osOn(r)?`<div class="btns" style="margin-top:12px">${ftBtn(r,1)}</div>`:''}${typeof osRows==='function'?osRows(r,e):''}${typeof enRows==='function'?enRows(r,e):''}
-    <div class="btns tem" style="margin-top:12px">${edOneBig((osAct(r)?'':ftFirst(r,e)?(osOn(r)?'':ftBtn(r,1))+edBtns(r,e,busy,off):edBtns(r,e,busy,off)+sbBtn(r)+ftBtn(r))+(r.kind==='f'?`<button class="btn icon sm" data-act="airMore" data-x="${esc(r.stage)}" data-n="${esc(r.name)}" aria-label="Tambah footage dengan AirDrop" title="Tambah footage dengan AirDrop">${IC.up}</button>`:'')+`<button class="btn icon sm bad" data-act="${r.kind==='f'?'fHide':r.kind==='r'?'redoDel':'delItem'}" data-id="${esc(r.kind==='r'?r.rid:r.key)}" aria-label="Buang">${IC.trash}</button>`)}</div>
-    ${r.kind==='f'?airRowStatus(r):''}${ftFirst(r,e)?`<p class="meta ftfirst">Langkah 1: Tapis footage dulu (buang bahagian yang tak patut masuk video). Lepas tu baru ${osOn(r)?'One Shoot':'EDIT NOW'}.</p>`:''}${edErrBox(r)}${edNote(r,e)}${edNext(r,e)}${tipRep(e)}</div>`}).join('')||`<div class="empty">${te?'Tiada video '+segL+' tunggu edit.':'Belum sync. Tekan Sync folder di Home.'}</div>`}</div>`};
+  return head(te?'Folder sync '+fmtD(te.syncedAt):'Belum sync',`<button class="btn sm" data-act="addEdit">${IC.plus}Tambah</button>`)+teSegs()+airHome()+shotList()+edSegBar(seg,cnt)+teView(rows,segL,te,off)};
+/* 11 Dis 2026 (Mira: "serabut, tak ada indicator betul"; lakaran 1 artifact Jyu11yGk5KPY7i4AQh94ZM, perkara 1-8): kad besar diganti baris lipat gaya To Post
+   (tyr / tpm), dikumpul ikut giliran: Your turn · Claude working · Not started. Tarikh akhir = nombor di kiri, petak langkah FT · SB · DR · FN,
+   guna Claude = bulat warna sahaja (teDots tukar tok() / pvLv dalam tab ni), One Shoot = 5 langkah + bar petak ikut jenis video, Mac mini = titik kecil. */
+const TE_G=[['me','Your turn'],['run','Claude working'],['new','Not started']],TE_K={hs:'h',cre:'c',pov:'p',ai:'ai'};
+const teOsParts=(d,r,e)=>(d.parts||[]).map(p=>Object.assign({p},osPart(d,p,r,e)));
+function teTurn(r,e){const id=sbIdOf(r.key),me=t=>({k:'me',t}),run=t=>({k:'run',t}),st=String((e&&e.status)||'');
+  if(ui.edErr&&ui.edErr[r.key])return me('Did not work');
+  if(osAct(r)){const d=get('oneshoot',id);
+    if(d.st==='scan'||d.st==='style')return run('One Shoot · Claude watching footage'+(d.st==='scan'?' '+(+d.pct||0)+'%':''));
+    if(d.st==='ask')return me('One Shoot · answer Claude');
+    const R=teOsParts(d,r,e),lab='One Shoot · '+R.filter(x=>x.done).length+' of '+R.length+' done';
+    return R.some(x=>!x.done&&!x.spin&&x.btn)?me(lab):run(lab)}
+  if(r.kind==='f'&&/^01\./.test(r.stage||'')&&typeof enOf==='function'){const d=enOf(r.key),s=(d&&d.st)||'';
+    if(jbOf('en:'+id))return run('Enhance · sending');
+    if(s==='prep'||s==='merge')return run('Enhance · '+Math.round(+d.pct||0)+'%');
+    if(s==='close')return me('Close CapCut on the Mac mini');if(s==='export')return me('Export in CapCut');if(s==='error')return me('Enhance did not work')}
+  if((ui.edNow&&ui.edNow[r.key])||esScan(r.key))return run('Opening session');
+  const n=e&&edMulti(e)?' · '+edFinN(e)+'/'+edTot(e)+' final':'';
+  if(e){if(edDead(e))return me('Session closed · continue'+n);
+    if(/perlu|tiada link|persediaan|trust|log masuk/i.test(st))return me(st);
+    if(edInEditor(e))return me('Check draft in Editor'+n);
+    if(/storyboard|lulus/i.test(st)||edParts(e).some(p=>!p.final&&/storyboard|lulus/i.test(p.status||'')))return me('Check storyboard'+n)}
+  const s0=get('sb',id),s=s0&&!s0.hidden?s0:null;
+  if(s&&!e){if(s.status==='proses'&&Date.now()-(s.updated||0)<20*60000)return run('Making storyboard '+Math.round(s.pct||0)+'%');
+    if(s.status==='sedia')return me('Check storyboard');if(s.status==='proses'||s.status==='error')return me('Storyboard did not finish')}
+  if(e)return run((st||'Session open')+n);
+  return {k:'new',t:ftFirst(r,e)?'Filter footage first':''}}
+function teSteps(r,e){const st=String((e&&e.status)||''),id=sbIdOf(r.key);
+  if(osAct(r)){const R=teOsParts(get('oneshoot',id),r,e);if(R.length)return `<span class="tebar">${R.map(x=>`<i class="${x.done?'d':''}" style="--t:${OS_T[x.p.t][1]}"></i>`).join('')}</span>`}
+  const useFt=r.kind==='f'&&typeof ftState==='function'&&(BR_VO.test(r.stage||'')||FT_ON(r.stage,r.name));
+  const fin=!!e&&(edMulti(e)?edFinN(e)>=edTot(e):!!(e.final||/siap/i.test(st))),dr=fin||/render/i.test(st),sb=dr||edInEditor(e)||/draf|semak/i.test(st);
+  const ft=useFt?(!!e||ftState(r.key).ok):r.kind==='f'||(r.kind==='r'&&r.clips>0),vo=voStepOn(r)&&typeof voState==='function'?voState(r):null;
+  const L=[['FT',ft]].concat(vo?[['VO',vo.ok||fin]]:[],!e&&typeof osOn==='function'&&osOn(r)?[['OS',false],['FN',false]]:[['SB',sb],['DR',dr],['FN',fin]]);
+  const cur=L.findIndex(x=>!x[1]);return `<span class="tpm-pd">${L.map((x,i)=>`<i class="${x[1]?'d':i===cur?'n':''}">${x[0]}</i>`).join('')}</span>`}
+/* One Shoot: lima langkah sentiasa nampak (Filter · Pick · Answer · Making · Check) */
+function teOsFlow(r,e){if(typeof osOn!=='function'||!osOn(r)||(e&&!osAct(r)))return '';const d=get('oneshoot',sbIdOf(r.key)),ft=typeof ftState!=='function'||ftState(r.key).ok;let c;
+  if(!d||!d.st||d.closed)c=ft?1:0;else if(d.st==='scan'||d.st==='style'||d.st==='ask')c=2;
+  else{const R=teOsParts(d,r,e);c=R.length&&R.every(x=>x.done)?5:!R.some(x=>x.spin)&&R.some(x=>!x.done&&/draft|check|approve/i.test(x.st||''))?4:3}
+  return `<div class="teflow">${['Filter','Pick','Answer','Making','Check'].map((l,i)=>`<div class="${i<c?'d':i===c?'n':''}"${i===c?' aria-current="step"':''}><b>${i<c?'✓':i+1}</b>${l}</div>`).join('')}</div>`}
+/* guna Claude = bulat warna sahaja: kosong tanpa Claude, hijau Low, kuning Medium, merah High */
+const TE_LV={no:'No Claude',lo:'Low',md:'Medium',hi:'High'};
+const teDot=(l,x)=>`<i class="tkd ${l}${x||''}" role="img" aria-label="Claude use: ${TE_LV[l]}" title="Claude use: ${TE_LV[l]}"></i>`;
+function teDots(h){const t=document.createElement('template');t.innerHTML=h;
+  t.content.querySelectorAll('.tokn,.pvlv').forEach(x=>{const c=x.classList,s=x.getAttribute('style')||'';
+    const l=c.contains('pvlv')?(c.contains('high')?'hi':c.contains('medium')?'md':c.contains('none')?'no':'lo'):c.contains('free')?'no':/--bad/.test(s)?'hi':/--warn/.test(s)?'md':'lo';
+    x.insertAdjacentHTML('afterend',teDot(l));x.remove()});
+  t.content.querySelectorAll('.btns.tem>.edbig').forEach(b=>{const n=b.nextElementSibling;if(n&&n.classList.contains('tkd'))n.classList.add('bigd');else b.insertAdjacentHTML('afterend',teDot('no',' bigd'))});
+  return t.innerHTML}
+function teRow(r,off){const e=r.ed,busy=ui.edNow&&ui.edNow[r.key],tu=r.tu,id='te-'+sbIdOf(r.key),d=r.d,act=osAct(r),f1=ftFirst(r,e);
+  const dl=!d?'<span class="tyt tedl">–</span>':`<span class="tyt tedl${d.left<=3?' red':d.left<=7?' amb':''}" title="${esc(r.t||'')}">${Math.abs(d.left)}<small>${d.left<0?'late':d.left===0?'today':d.left===1?'day':'days'}</small></span>`;
+  const b=r.kind==='f'?sbtInfo(r.key):null;
+  const sub=[r.kind==='r'?'New video #'+r.round:'',b?'Batch '+b.n+'/'+b.total:'',tu.t||String(r.sub||'').split(' · ').slice(1).join(' · ')].filter(Boolean).join(' · ');
+  const vo=voStepOn(r)&&typeof voState==='function'?voState(r):null;
+  const btns=edOneBig((act?'':f1?(osOn(r)?'':ftBtn(r,1))+edBtns(r,e,busy,off):edBtns(r,e,busy,off)+sbBtn(r)+ftBtn(r))+(vo&&!vo.ok?`<button class="btn sm" data-act="voGo" data-id="${esc(vo.id)}" data-x="${esc(r.stage||'')}" data-n="${esc(r.name)}">VO · ${esc(vo.lab)}</button>`:''))+voMic(r)
+    +`<details class="temore"><summary aria-label="More actions" title="More">⋯</summary><div class="btns">${r.kind==='f'?`<button class="btn sm" data-act="airMore" data-x="${esc(r.stage)}" data-n="${esc(r.name)}">${IC.up}Add footage</button>`:''}<button class="btn sm bad" data-act="${r.kind==='f'?'fHide':r.kind==='r'?'redoDel':'delItem'}" data-id="${esc(r.kind==='r'?r.rid:r.key)}">${IC.trash}Remove</button></div></details>`;
+  const body=teOsFlow(r,e)+edPartsList(e,r)+(f1&&osOn(r)?`<div class="btns" style="margin-top:10px">${ftBtn(r,1)}</div>`:'')+(typeof osRows==='function'?osRows(r,e):'')+(typeof enRows==='function'?enRows(r,e):'')
+    +`<div class="btns tem" style="margin-top:10px">${btns}</div>`+(r.kind==='f'?airRowStatus(r):'')+edErrBox(r)+(e&&edDead(e)?'':edNote(r,e))+tipRep(e);
+  return `<details class="tyr tpm ter k-${TE_K[r.seg]||'c'}" data-td="${esc(id)}"${(ui.tdO||{})[id]?' open':''}><summary>${dl}<span class="tym"><b>${esc(r.title||r.name)}</b><span>${esc(sub)}</span></span><span class="tpm-r"><span class="tyst ${tu.k==='me'?'todo':tu.k==='run'?'sch':'any'}">${tu.k==='me'?'Your turn':tu.k==='run'?'Working':'Start'}</span>${teSteps(r,e)}</span></summary><div class="tebd">${teDots(body)}</div></details>`}
+function teView(rows,segL,te,off){rows.forEach(r=>{r.tu=teTurn(r,r.ed)});const q=S.sync.macq,bz=!off&&q&&q.busy&&Date.now()-(q.at||0)<20*60000;
+  const mac=`<p class="temac ${off?'off':bz?'busy':'on'}"><i></i>${off?'Mac mini off':bz?'Mac mini busy · '+esc(macqL(q.busy))+(q.left?' · '+q.left+' more':''):'Mac mini on'}</p>`;
+  const warn=off?`<div class="banner glass">Mac mini has not answered since ${esc(off)}. EDIT NOW needs the Mac mini on and the Claude app open.</div>`:'';
+  if(!rows.length)return mac+warn+`<div class="empty">${te?'No '+segL+' video waiting for edit.':'Belum sync. Tekan Sync folder di Home.'}</div>`;
+  return `<div class="tesum">${TE_G.map(([k,l])=>`<span class="${k}"><b>${rows.filter(r=>r.tu.k===k).length}</b>${l}</span>`).join('')}</div>${mac}${warn}`
+    +TE_G.map(([k,l])=>{const L=rows.filter(r=>r.tu.k===k);return L.length?`<section class="tpdg"><p class="tpday">${l} · ${L.length}</p><div class="tpmbox">${L.map(r=>teRow(r,off)).join('')}</div></section>`:''}).join('')
+    +`<p class="teleg">${['no','lo','md','hi'].map(l=>`<span>${teDot(l)}${TE_LV[l]}</span>`).join('')}</p>`}
 /* 9 Dis 2026 (Mira: "serabut sangat"): kad dipecah empat segmen (POV ditambah petang 9 Dis) ikut folder utama. Hard Sell = 01; Creative = 02, 03, 04, 05; AI = 06.
    (Trial / YouTube TIDAK di sini, Mira 9 Dis.) Kad tanpa folder: ada produk = Hard Sell, lain = Creative.
    Segmen diingat (localStorage edSeg); segmen kosong yang tak dipilih sendiri = buka segmen pertama yang ada kad. */

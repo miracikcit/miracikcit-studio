@@ -103,8 +103,8 @@ function pjCtx(key){const i=String(key).indexOf('|'),k=key.slice(0,i),id=key.sli
   if(k==='g'||k==='n'){const g=G(k==='g'?'PRODUCTS':'NON').find(x=>String(x.start)===id);if(!g)return null;return {k,g,it:S.items.find(x=>x.stage&&x.stage!=='ideas'&&itMatch(x,g.name))||null,name:g.name,cre:k==='n'}}
   return null}
 function pjFind(sel,name,it){const c=sel&&document.querySelector('#main '+sel);if(c)return c;if(!name&&!it)return null;
-  const txt=x=>{const h=x.querySelector('h3,.crt b,strong');return h?h.textContent:''};
-  return [...document.querySelectorAll('#main .card,#main .crow')].find(x=>{const t=txt(x);return t&&((name&&pMatch(t,name))||(it&&itMatch(it,t)))})||null}
+  const txt=x=>{const h=x.querySelector('h3,.crt b,strong,.tym b');return h?h.textContent:''};
+  return [...document.querySelectorAll('#main .card,#main .crow,#main .ter')].find(x=>{const t=txt(x);return t&&((name&&pMatch(t,name))||(it&&itMatch(it,t)))})||null}
 function pjJump(tab,o){o.pre&&o.pre();if(location.hash.slice(1)===tab)render(true);else go(tab);let n=0;
   const t=setInterval(()=>{n++;const c=ui.view===tab?pjFind(o.sel,o.name,o.it):null;if(c||n>16){clearInterval(t);if(c)tpFlash(c);else toast(o.miss||'Kad tak jumpa dalam tab tu')}},120)}
 const PJ_DO={p:['nota','shoot','edit','edit','post','pub'],c:['shoot','shoot','edit','post','pub'],j:['form','shoot','edit','post','form','form']};

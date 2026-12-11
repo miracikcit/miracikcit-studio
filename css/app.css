@@ -2407,3 +2407,27 @@ body:has(.pd) .nav{display:none}
 .wkgo{width:100%;justify-content:center;margin-top:6px}
 .wkg>summary{list-style:none;cursor:pointer}.wkg>summary::-webkit-details-marker{display:none}
 .wkg:not([open])>summary{padding-bottom:6px;border-bottom:1px solid var(--line)}
+/* TAB EDIT lakaran 1 (11 Dis 2026): baris lipat gaya To Post, kumpulan giliran, bulat guna Claude, penunjuk One Shoot */
+.tesum{display:flex;gap:6px;margin:0 0 8px}.tesum span{flex:1;min-width:0;background:rgba(255,255,255,.72);border:1px solid var(--line);border-radius:14px;padding:7px 4px;text-align:center;font-size:10.5px;color:var(--muted);line-height:1.2}
+.tesum b{display:block;font-size:19px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}.tesum .me b{color:#C2534F}
+.temac{display:flex;align-items:center;gap:6px;margin:0 2px 6px;font-size:11px;color:var(--muted)}.temac i{width:8px;height:8px;border-radius:50%;background:#3F7F52;flex:none}
+.temac.busy i{background:#D9A22B}.temac.off i{background:#C2534F}.temac.off{color:#C2534F}
+.tpm.ter{border-left:5px solid var(--kc,#D6C4B6);scroll-margin-top:80px}
+.tedl{font-size:15px;text-align:center;color:var(--ink)}.tedl small{font-size:8.5px}.tedl.red{color:#C2534F}.tedl.amb{color:#B0801C}
+.ter .tym b{display:block}.ter .tpm-pd i.n{border-color:#C2534F;color:#C2534F;box-shadow:0 0 0 1.5px rgba(194,83,79,.22)}
+.tebar{display:flex;gap:2px;width:74px}.tebar i{flex:1;height:6px;border-radius:2px;background:var(--t);opacity:.25}.tebar i.d{opacity:1}
+.tebd{padding:2px 10px 12px}.tebd .edparts{margin-top:4px;border-top:0}.tebd .osbox{margin-top:8px}
+.tebd .osbox:not(.enbox)>.meta,.tebd .osrow .ac>.meta{display:none}
+.teflow{display:flex;align-items:flex-start;margin:8px 0 4px}.teflow div{flex:1;min-width:0;text-align:center;font-size:9.5px;color:var(--muted);position:relative;line-height:1.2}
+.teflow b{display:block;width:20px;height:20px;line-height:20px;border-radius:50%;margin:0 auto 3px;background:#E8DED5;color:#8C7B70;font-size:10.5px;font-weight:700;position:relative;z-index:1}
+.teflow div::after{content:"";position:absolute;top:9px;left:-50%;width:100%;height:2px;background:#E8DED5}.teflow div:first-child::after{display:none}
+.teflow .d b{background:#3F7F52;color:#fff}.teflow .d::after,.teflow .n::after{background:#3F7F52}.teflow .n b{background:#C2534F;color:#fff}.teflow .n{color:var(--ink);font-weight:600}
+.tkd{display:inline-block;width:12px;height:12px;border-radius:50%;flex:none;vertical-align:-1px;box-sizing:border-box}
+.tkd.lo{background:#3F7F52}.tkd.md{background:#D9A22B}.tkd.hi{background:#C2534F}.tkd.no{border:2px solid #C9BBB0}
+.tebd .btns.tem{align-items:center}.tebd .btns.tem>.btn.edbig:not(.icon),.tebd .btns.tem>a.btn.edbig:not(.icon){flex:1 1 calc(100% - 34px)}
+.tebd .btns.tem>.tkd.bigd{order:-1;width:16px;height:16px}
+.temore{margin-left:auto;position:relative}.temore>summary{list-style:none;cursor:pointer;min-width:40px;height:36px;border-radius:12px;display:grid;place-items:center;font-size:18px;line-height:1;background:rgba(255,255,255,.55);border:1px solid var(--line)}
+.temore>summary::-webkit-details-marker{display:none}.temore[open]{flex:1 1 100%;margin-left:0}.temore[open]>summary{margin-left:auto;width:40px}.temore>.btns{margin-top:8px;justify-content:flex-end}
+.teleg{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 4px 0;font-size:11px;color:var(--muted)}.teleg span{display:inline-flex;align-items:center;gap:5px}.teleg .tkd{width:10px;height:10px}
+.tebd .edpart,.tebd .edpart.todo{flex-wrap:nowrap;padding:4px 0;font-size:12.5px}.tebd .edpart .ccn,.tebd .edpart.todo .ccn{flex:1 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tebd .edpart.todo .edpst{flex:0 1 auto;flex-wrap:nowrap;max-width:62%}.tebd .edpst .pill{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tebd .edparts .btn.sm.edpgo{min-height:30px;padding:0 10px;flex:none}
