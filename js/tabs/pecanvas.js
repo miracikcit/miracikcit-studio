@@ -118,7 +118,7 @@ A.pcTplSave=()=>{const t=thUi(),im=pcIm(),L=plL();if(!L||!im)return;if(typeof DB
   list.unshift({id:'t'+uid(),n,th,k:L.k,bg:L.bg||'',ink:L.ink||'',sh:L.sh??80,shh:L.shh??55,
     lines:L.lines.filter(l=>String(l.t||'').trim()||l.ph).slice(0,10).map(l=>({f:l.f,sz:Math.round(l.sz),x:num(l.x),y:num(l.y),al:l.al||'c',c:l.c||'',r:l.r||0,m:l.m?1:0,ph:String(l.t||l.ph||'text').replace(/\*/g,'').slice(0,40)})),
     els:(L.els||[]).filter(e=>pcSrcOk(e.src)).slice(0,12).map(e=>({src:e.src,x:num(e.x),y:num(e.y),w:num(e.w),a:num(e.a||1),r:e.r||0}))});
-  if(!pcTplPut(list))return toast('Templates are full. Delete one in Layout first');t.pcTool='layout';render(true);toast('Saved as "'+n+'". Find it in Layout › My templates')};
+  if(!pcTplPut(list))return toast('Templates are full. Delete one in Layout first');t.pcTool='layout';render(true);toast('Saved as "'+n+'". Find it in Saved')};
 function pcTplApply(id){const T=pcTpls().find(x=>x.id===id),t=thUi(),im=pcIm();if(!T||!im)return false;const old=im.deco.L||{},G=plGaya();plSnap();
   im.deco.L={k:T.k,lines:(T.lines||[]).map((l,i)=>({t:(old.lines&&old.lines[i]&&old.lines[i].t)||'',f:PL_F[l.f]?l.f:'n',sz:+l.sz||40,x:+l.x||.5,y:+l.y||.5,al:l.al==='l'?'l':'c',c:l.c||'',r:+l.r||0,m:l.m?1:0,ph:l.ph||'text'})),
     cells:old.cells&&old.cells.length?old.cells:[{m:'fill',z:1,px:0,py:0}],sh:T.sh??80,shh:T.shh??55,bg:T.bg||old.bg||G.bg,ink:T.ink||old.ink||G.ink,blank:old.blank?1:0,els:(T.els||[]).filter(e=>pcSrcOk(e.src)).map(e=>Object.assign({},e))};

@@ -130,7 +130,7 @@ V.home=()=>{
 function peHome(){const c=TAB.threads.c;
   return `<div class="hbox glass pebox" role="button" tabindex="0" style="--c:${c}" data-act="go" data-id="threads" aria-label="Open Photo Post">
    <span class="pel"><span class="pet"><i class="peic">${IC.threads}</i><span><span class="l">Photo Post</span><span class="pes">Carousel, Threads &amp; photo posts</span></span></span>
-   <button type="button" class="pekit" data-act="go" data-id="design">Kit Design ${IC.next}</button></span>
+   </span>
    <span class="pethumb" aria-hidden="true"><u></u><u></u><u></u></span></div>`}
 /* Kad klip terbaik lepas final (3 Dis 2026: kad B-roll Picker dibuang; tinggal klip terbaik untuk Mira pilih simpan / buang) */
 function bestHome(){const n=ftBest().length;if(!n)return '';

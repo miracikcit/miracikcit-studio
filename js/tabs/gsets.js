@@ -33,15 +33,18 @@ const gsName=id=>{if(!id)return 'Belum pilih';const b=GS_BUILT.find(x=>x[0]===id
 function gsCard(prev,name,attr,tag){return `<button type="button" class="gscard" ${attr||'disabled'}>${prev}<b>${esc(name)}</b>${tag||''}</button>`}
 function gsView(){const users=gsUser(),pend=S.gsets.filter(g=>g.status!=='aktif'&&g.status!=='tpl').sort((a,b)=>(b.created||0)-(a.created||0));
   const imgs=S.inspo.filter(i=>i.asset).sort((a,b)=>(b.created||0)-(a.created||0)),made=new Set(S.gsets.map(g=>g.src).filter(Boolean)),pick=ui.gsPick&&imgs.find(i=>i.id===ui.gsPick),fold=(S.settings&&S.settings.gsFold)||{};
-  return `${pend.length?`<p class="eyebrow" style="margin:0 0 8px">Dari screenshot · ${pend.length}</p>${pend.map(g=>{const busy=g.status==='queued'||g.status==='run';
+  const st=gsStarId(),all=gsAll(),me=all.find(x=>x[0]===st),rest=all.filter(x=>x!==me),anyFold=Object.values(fold).some(Boolean);   /* 11 Dis (Mira pening): bintang sahaja kad besar, set lain petak kecil */
+  return `${me?`<p class="eyebrow" style="margin:0 0 8px">★ My default</p>${gsRoleCard(me[0],me[1],me[2],me[3],me[4])}`:`<div class="card glass gspickst"><b>Pick your ★ default</b><span class="meta">Tap a set below, then ★ Make default. It is used for video titles and photo posts.</span></div>`}
+   <p class="eyebrow" style="margin:16px 0 8px">${me?'Other sets':'All sets'} · ${rest.length}</p>
+   <div class="gsmini">${rest.map(x=>`<button type="button" class="gsmi" data-act="gsMini" data-id="${esc(x[0])}">${x[2]}<b>${esc(x[1].name||'Set saya')}</b>${x[3]?'<small>mine</small>':''}</button>`).join('')}</div>
+   ${pend.length?`<p class="eyebrow" style="margin:16px 0 8px">Dari screenshot · ${pend.length}</p>${pend.map(g=>{const busy=g.status==='queued'||g.status==='run';
      return `<div class="card glass gspend">${g.asset?`<img src="${blobUrl(esc(g.asset))}" alt="">`:''}<div><b>${esc(g.name||'Set baru')}</b>
        <span class="meta">${busy?`<i class="spin"></i>${esc(g.msg||GS_ST[g.status])} · ${+g.pct||0}%`:g.status==='error'?'Gagal: '+esc(g.err||'tak diketahui'):GS_ST[g.status]||''}</span></div>
        ${g.status==='semak'?`<button class="btn sm solid tab" data-act="gsOpen" data-id="${esc(g.id)}">Semak</button>`:g.status==='error'?`<button class="btn sm" data-act="gsRetry" data-id="${esc(g.id)}">Cuba lagi</button><button class="btn sm icon" data-act="gsDrop" data-id="${esc(g.id)}" aria-label="Buang">${IC.trash}</button>`:''}</div>`}).join('')}`:''}
-   <div class="rowh" style="margin:16px 0 8px;align-items:baseline"><p class="eyebrow" style="margin:0">Set aku · ${GS_BUILT.length+users.length}</p><button type="button" class="btn sm" data-act="gsNewFont">${IC.plus}Set baru dari font</button></div>
-   ${(st=>users.map(g=>['u-'+g.id,g,gsPrev(gsDocLines(g),gsOrd(g).map(r=>g.txt&&g.txt[r])),1,gsDocLines(g)]).concat(GS_BUILT.map(b=>[b[0],gsBuiltDoc(b),gsPrev(b[2]),0,b[2]])).sort((x,y)=>(y[0]===st)-(x[0]===st)).map(x=>gsRoleCard(x[0],x[1],x[2],x[3],x[4])).join(''))(gsStarId())}
-   <p class="eyebrow" style="margin:16px 0 8px">Set lalai ikut folder</p><p class="meta" style="margin:0 0 8px">Folder tanpa set sendiri ikut ★ Default${gsStarId()?': '+esc(gsName(gsStarId())):' (belum pilih)'}.</p>
-   <div class="gsfold">${GS_FOLD.map(f=>`<button type="button" class="btn sm" data-act="gsFold" data-x="${f[0]}"><b>${f[0]}</b> ${esc(f[1])}: ${esc(gsName(fold[f[0]]))}</button>`).join('')}</div>
-   <div class="btns" style="margin-top:16px"><button type="button" class="btn sm" data-act="inSeg" data-x="dump">${IC.plus}Set baru dari screenshot</button></div>`}
+   ${anyFold?`<p class="eyebrow" style="margin:16px 0 8px">Set lalai ikut folder</p><div class="gsfold">${GS_FOLD.map(f=>`<button type="button" class="btn sm" data-act="gsFold" data-x="${f[0]}"><b>${f[0]}</b> ${esc(f[1])}: ${esc(gsName(fold[f[0]]))}</button>`).join('')}</div>`:''}
+   <div class="btns" style="margin-top:16px"><button type="button" class="btn sm" data-act="gsNewFont">${IC.plus}New set from fonts</button><button type="button" class="btn sm" data-act="inSeg" data-x="dump">${IC.plus}New set from screenshot</button></div>`}
+const gsAll=()=>gsUser().map(g=>['u-'+g.id,g,gsPrev(gsDocLines(g),gsOrd(g).map(r=>g.txt&&g.txt[r])),1,gsDocLines(g)]).concat(GS_BUILT.map(b=>[b[0],gsBuiltDoc(b),gsPrev(b[2]),0,b[2]]));
+A.gsMini=el=>{const x=gsAll().find(y=>y[0]===el.dataset.id);if(x)modal(`<div class="gsmodal">${gsRoleCard(x[0],x[1],x[2],x[3],x[4])}</div><div class="btns" style="justify-content:space-between;margin-top:10px">${x[3]?`<button class="btn bad" data-act="gsDrop" data-id="${esc(x[0].slice(2))}">Delete set</button>`:'<span></span>'}<button class="btn solid tab" data-act="closeModal">Done</button></div>`)};
 /* 4 Dis 2026 (Fasa 2): grid rujukan + Jadikan Set pindah ke segmen Rujukan: tekan gambar > Jadikan Set (tetingkap inOpen, inspiration.js) */
 function gsRefAct(i){if(!i||!i.asset)return '';const g=S.gsets.find(x=>x.src===i.id);
   return g?`<div class="card glass gsact" style="margin:0 0 12px"><span>✓ Dah jadi set${g.name?': '+esc(g.name):''}</span><button class="btn sm" data-act="gsSeeSet">Lihat di Set</button></div>`
@@ -183,7 +186,7 @@ function gsCoverSets(){const L=(x,size)=>({f:x[0],w:x[1],i:x[2]?1:0,c:x[3],u:x[5
    - Cover reel: kit lalai = set bintang (editor.js A.edCover). Draf pertama auto: mac-mini/sbhs.py gs_default(). */
 const gsStarId=()=>{const s=(S.settings&&S.settings.gsStar)||'';return s&&(GS_BUILT.some(b=>b[0]===s)||gsUser().some(g=>'u-'+g.id===s))?s:''};
 const gsSetOk=()=>{if(DB&&S.settings===null){toast('Settings not loaded yet. Try again in a moment');return false}return true};
-A.gsStar=el=>{const id=el.dataset.id;if(!gsSetOk()||!gsPlSets().some(x=>x.id===id))return;plSetSettings({gsStar:id});gsPlApply(id,1);render(true);toast('★ "'+gsName(id)+'" is now your default for video and photo')};
+A.gsStar=el=>{const id=el.dataset.id;if(!gsSetOk()||!gsPlSets().some(x=>x.id===id))return;plSetSettings({gsStar:id});gsPlApply(id,1);if(document.querySelector('#modal .gsmodal'))closeModal();render(true);toast('★ "'+gsName(id)+'" is now your default for video and photo')};
 /* empat pratonton pada kad set: tajuk video, cover (baris tajuk set), slide gambar dan story (font gambar set) */
 function gsFour(id,prev,lines){const P=(gsPlSets().find(x=>x.id===id)||{}).f;if(!P||!lines)return '';const G=plGaya(),u=gsUser().find(g=>'u-'+g.id===id),ph=u&&gsPhOk(u.ph)?u.ph:{};
   const pl=(ink,z)=>[[P[1][0],P[1][1],P[1][2],ink,.34*z],[P[0][0],P[0][1],P[0][2],ink,.62*z],[P[2][0],P[2][1],P[2][2],ink,.26*z]],bg=/^#[0-9a-f]{3,8}$/i.test(ph.bg||'')?ph.bg:G.bg,ink=/^#[0-9a-f]{3,8}$/i.test(ph.ink||'')?ph.ink:G.ink;
