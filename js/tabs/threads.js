@@ -372,19 +372,55 @@ function thList(){const t=thUi();const n=thPosts().filter(thFinal).length;
     <p class="eyebrow" style="margin-top:16px">${n} posting · gambar dalam Google Drive</p><div class="list" id="thLs">${thListRows()}</div>`}
 A.thSeg=el=>{const t=thUi();t.seg=el.dataset.x;if(t.seg==='list'&&mode==='live')thNoFix();render(true)};
 A.thLf=el=>{thUi().lf=el.dataset.x;render(true)};
-A.thReuse=el=>{const p=get('threads',el.dataset.id);if(!p)return;const t=thUi();t.points=p.points||p.final;t.seg='buat';t.step=3;render(true);window.scrollTo(0,0);toast('Point dimasukkan semula')};
+A.thReuse=el=>{const p=get('threads',el.dataset.id);if(!p)return;const t=thUi();t.points=p.points||p.final;t.seg='buat';t.pe2=1;t.step=3;render(true);window.scrollTo(0,0);toast('Point dimasukkan semula')};
 A.thHCopy=el=>{const p=get('threads',el.dataset.id);if(p)copyText(thParts(p.final).join('\n\n'),'Dicopy')};
 const thImgGone=ids=>ids.filter(i=>!S.threads.some(o=>(o.imgs||[]).includes(i))).forEach(i=>{if(ASSETS)ASSETS.delete(i).catch(()=>{})});
 A.thHImgDel=el=>confirmBox('Buang gambar posting ni dari Google Drive? Caption kekal.',()=>{const p=get('threads',el.dataset.id);if(!p)return;const ids=p.imgs||[];const o=Object.assign({},p);delete o.imgs;delete o.th;save('threads',o,true);thImgGone(ids);render(true);toast('Gambar dibuang')},'Ya, buang');
 A.thHDel=el=>confirmBox('Padam posting ni dan gambarnya dalam Drive? Aku tak akan belajar dari dia lagi.',()=>{const p=get('threads',el.dataset.id);const ids=(p&&p.imgs)||[];del('threads',el.dataset.id);thImgGone(ids);toast('Dipadam')},'Ya, padam');
 
-V.threads=()=>{const t=thUi();peDrLoad();const n=thPosts().filter(thFinal).length,dn=(ui.peDr||[]).length,sg=t.seg==='list'||t.seg==='draf'?t.seg:'buat';
-  const b=(k,l)=>`<button type="button" class="${sg===k?'on':''}" data-act="thSeg" data-x="${k}">${l}</button>`;
-  /* Sedang buat posting = tajuk besar disorok supaya skrin Edit muat satu skrin phone. */
-  const work=sg==='buat'&&!peEmpty(t);
-  return (work?'':head('Posting gambar, semua platform'))+
-    `<div class="pe-top"><div class="seg" style="--c:${TAB.threads.c}">${b('buat','Buat')}${b('draf','Draf · <span id="peDrN">'+dn+'</span>')}${b('list','Senarai · '+n)}</div>${work?`<button class="btn sm" data-act="peNew">${IC.plus}Baru</button>`:''}</div>`+
-    (sg==='list'?thList():sg==='draf'?peDrList():(peEmpty(t)?peAutoBox():'')+`<div class="pe" style="--c:${TAB.threads.c}">`+peSteps()+[peGambar,peEdit,pePosting,pePost][Math.max(0,Math.min(3,(t.step||1)-1))]()+`</div>`)};
+/* ---------- PHOTO POST: senarai Drafts · Ready · Posted (Fasa 2, 11 Dis 2026; Mira lulus lakaran 1 QUHmVS8DhMADggmmbeXjyA + lakaran 2 7KZ7Agcs68dg7j8C29vYbm) ----------
+   Tab `threads` kini bermula dengan SENARAI, bukan skrin Buat. Editor lama (4 langkah) dibuka dari senarai sampai kanvas Fasa 3 siap.
+   - Drafts = draf dalam phone (IndexedDB, ui.peDr). Ready = unit `photos` yang belum semua Scheduled, atau dah Scheduled tapi tarikh belum sampai.
+     Posted = semua baris Scheduled dan tarikh dah sampai. Sumber slot sama dengan To Publish (ppPlanC). 0 token.
+   - t.seg: 'draft' | 'ready' | 'posted' | 'hist' (sejarah caption lama, dulu Senarai) | 'buat' (editor). Editor hanya dibuka bila ada kerja (bukan kosong) atau t.pe2 (New post).
+   - Jenis: Threads sahaja = Threads; selain itu Carousel. Story gambar masuk dalam Fasa 4. */
+const PP2_K={car:['Carousel','#B0578D'],th:['Threads','#2E2723']};
+const pp2Sig=t=>[t.imgs.length,(t.points||'').length,t.did||'',t.res?1:0].join('|');   /* isi editor masa Mira balik ke senarai; berubah selepas tu (draf auto, gambar dari Design) = buka editor semula */
+const pp2View=t=>t.pe2||(!peEmpty(t)&&t.lst!==pp2Sig(t))?'buat':['ready','posted','hist'].includes(t.seg)?t.seg:'draft';
+const pp2KOf=pl=>{const a=pl||[];return a.length&&a.every(p=>p==='th')?'th':'car'};
+function pp2Units(){const nw=new Date(),now=ymd(nw)+' '+pad(nw.getHours())+':'+pad(nw.getMinutes()),L=ppPlanC(),isP=o=>o.st==='done'&&o.date&&(o.date+' '+(o.time||'00:00'))<=now;
+  return {ready:L.filter(o=>!isP(o)).sort((a,b)=>((a.date||'9999')+(a.time||'')).localeCompare((b.date||'9999')+(b.time||''))),posted:L.filter(isP).sort((a,b)=>(b.date+(b.time||'')).localeCompare(a.date+(a.time||'')))}}
+function pp2Row(o){const k=PP2_K[o.k],st={draft:'Draft',todo:'To schedule',sched:'Scheduled',posted:'Posted',wait:'No slot yet'}[o.st];
+  const body=`<span class="pp2th">${o.th?`<img src="${o.th}" alt="">`:'<i></i>'}${o.n>1?`<b>${o.n}</b>`:''}</span><span class="pp2m"><b>${esc(o.t)}</b><span><em style="background:${k[1]}">${k[0]}</em> ${esc(o.sub)}</span></span>
+    <span class="pp2s"><span class="pp2st ${o.st}">${st}</span>${o.pl?`<span class="pp2pd">${o.pl.map(x=>`<i class="${x[1]?'d':''}">${x[0]}</i>`).join('')}</span>`:''}</span>`;
+  return `<div class="pp2r glass" style="--k:${k[1]}">${o.act?`<button type="button" class="pp2b" ${o.act}>${body}</button>`:`<div class="pp2b">${body}</div>`}${o.del?`<button type="button" class="btn icon sm bad" data-act="peDDel" data-id="${esc(o.del)}" aria-label="Delete draft">${IC.trash}</button>`:''}</div>`}
+function pp2List(t,sg,U){const kf=ui.pp2K||'all',PL={th:'TH',fb:'FB',ig:'IG',tt:'TT'};let rows=[];
+  if(sg==='draft')rows=(ui.peDr||[]).map(d=>({k:pp2KOf(d.plats),th:d.th,n:(d.imgs||[]).length,t:String(d.dtxt||d.points||'').split('\n')[0].trim()||'Untitled',sub:fmtD(d.updated)+' · step '+(d.step||1)+' of 4'+(d.id===t.did?' · open now':''),st:'draft',act:`data-act="peOpen" data-id="${esc(d.id)}"`,del:d.id}));
+  else rows=U[sg].map(o=>{const p=o.p,u=o.u,n=(p.units||[]).length,any=(u.rows||[]).some(r=>r.ok);
+    return {k:ppIsCar(u)?'car':'th',th:p.th,n:(ppPhotoIds(p,(u.rows[0]||{}).p)||[]).length,t:p.title||'Photo post',day:o.date,sub:[ppNo(p)+(n>1?' · day '+(o.i+1)+'/'+n:''),o.date?timeLbl(o.time):''].filter(Boolean).join(' · '),
+      st:sg==='posted'?'posted':!o.date?'wait':o.st==='done'||any?'sched':'todo',pl:(u.rows||[]).map(r=>[PL[r.p]||r.p,r.ok]),act:sg==='ready'?`data-act="pp2Go" data-id="${esc(p.id)}" data-i="${o.i}"`:''}});
+  const all=rows.length;rows=rows.filter(r=>kf==='all'||r.k===kf);
+  const chips=all?`<div class="pp2ch">${[['all','All'],['car','Carousel'],['th','Threads']].map(c=>`<button type="button" class="${kf===c[0]?'on':''}" data-act="pp2K" data-x="${c[0]}">${c[1]}</button>`).join('')}</div>`:'';
+  if(!rows.length)return chips+`<p class="pp2e">${sg==='draft'?(all?'No drafts of this type.':'No drafts yet. Tap New post to start one.'):sg==='ready'?(all?'Nothing of this type is waiting.':'Nothing waiting. Finish a draft and send it to To Publish.'):(all?'Nothing of this type posted yet.':'Nothing posted yet.')}</p>`;
+  let h='',d=null;rows.forEach(r=>{if(sg!=='draft'&&r.day!==d){d=r.day;h+=`<p class="pp2d">${d?esc(tpDayLbl(d)):'Waiting for a free day'}</p>`}h+=pp2Row(r)});
+  return chips+`<div class="pp2l">${h}</div>`}
+A.pp2K=el=>{ui.pp2K=el.dataset.x;render(true)};
+/* baris Ready = kad posting dalam To Publish pada HARI slot tu (sama macam ppJump) */
+A.pp2Go=el=>{const o=ppPlanC().find(z=>z.p.id===el.dataset.id&&z.i===+el.dataset.i);ui.tpSeg='today';ui.tpDay=(o&&o.date)||'';go('ready');const id=o&&o.date?'pp-'+o.p.id+'-'+o.i:'pp-wait';
+  setTimeout(()=>{render(true);const c=document.getElementById(id);if(c){let d=c.parentElement;while(d){if(d.tagName==='DETAILS')d.open=true;d=d.parentElement}tpFlash(c)}},450)};
+A.pp2Seg=el=>{const t=thUi();t.seg=el.dataset.x;t.pe2=0;t.lst=pp2Sig(t);if(t.seg==='hist'&&mode==='live')thNoFix();render(true);window.scrollTo(0,0)};
+A.pp2Back=async()=>{await peSave();const t=thUi();t.seg='draft';t.pe2=0;t.lst=pp2Sig(t);render(true);window.scrollTo(0,0)};
+A.pp2New=async el=>{await peSave();const t=peClear();t.pe2=1;t.seg='buat';render(true);window.scrollTo(0,0);
+  if(el&&el.dataset.x==='ai')setTimeout(()=>{const a=document.getElementById('plAsk');if(a){a.scrollIntoView({block:'center'});a.focus()}},120)};
+V.threads=()=>{const t=thUi();peDrLoad();const sg=pp2View(t),c=TAB.threads.c;
+  if(sg==='buat')return `<div class="pe-top"><button type="button" class="btn sm" data-act="pp2Back">‹ Photo posts</button><button class="btn sm" data-act="pp2New">${IC.plus}New</button></div>`+
+    (peEmpty(t)?peAutoBox():'')+`<div class="pe" style="--c:${c}">`+peSteps()+[peGambar,peEdit,pePosting,pePost][Math.max(0,Math.min(3,(t.step||1)-1))]()+`</div>`;
+  if(sg==='hist')return head('Old captions Claude learns from')+`<div class="pe-top"><button type="button" class="btn sm" data-act="pp2Seg" data-x="posted">‹ Posted</button></div>`+thList();
+  const U=pp2Units(),dn=(ui.peDr||[]).length,hn=thPosts().filter(thFinal).length,b=(k,l,n)=>`<button type="button" class="${sg===k?'on':''}" data-act="pp2Seg" data-x="${k}">${l} · ${n}</button>`;
+  return head('Carousel, Threads and photo posts')+
+    `<div class="seg pp2seg" style="--c:${c}">${b('draft','Drafts',`<span id="peDrN">${dn}</span>`)}${b('ready','Ready',U.ready.length)}${b('posted','Posted',U.posted.length)}</div>
+    <div class="pp2new"><button type="button" class="btn solid tab" data-act="pp2New">${IC.plus}New post</button><button type="button" class="btn" data-act="pp2New" data-x="ai">✦ One sentence</button></div>`+
+    pp2List(t,sg,U)+(sg==='draft'?`<div style="margin-top:14px">${peAutoBox()}</div>`:'')+(sg==='posted'&&hn?`<div class="btns" style="margin-top:14px"><button type="button" class="btn sm" data-act="pp2Seg" data-x="hist">Caption history · ${hn}</button></div>`:'')};
 
 /* 24 Nov (Mira): ingat gaya dari gambar. Screenshot posting lama > Mac mini baca teks (Apple Vision, 0 token) > disimpan sebagai contoh gaya. */
 A.thShotOld=()=>pickFile('image/*',async fs=>{const t=thUi();if(!ASSETS||!window.studioJob){toast('Perlu sambungan Studio');return}let n=0;
@@ -426,10 +462,10 @@ A.peStoryDl=async el=>{const d=thUi().story;if(!d?.files||d.downloading)return;d
 const phDrafts=()=>(S.phdraft||[]).filter(d=>['proses','baru','error'].includes(d.status)).sort((a,b)=>(b.updated||0)-(a.updated||0));
 function peAutoBox(){const L=phDrafts(),it=id=>get('items',id)||{};
   const row=d=>{const n=(d.slides||[]).length,ti=esc(d.title||it(d.item).title||'Produk');
-    if(d.status==='proses'){const pct=Math.max(3,Math.min(99,d.pct||5));return `<div class="kalload"><b><i class="spin"></i>${ti} · draf gambar ${pct}%</b><div class="kalbar"><span style="width:${pct}%"></span></div><small>Mac mini muat naik gambar, Claude tulis slide + caption</small></div>`}
-    if(d.status==='error')return `<div class="kalwarn"><b>Draf gambar gagal: ${ti}</b><span>${esc(String(d.msg||'cuba lagi').slice(0,160))}</span><div class="btns" style="gap:6px"><button class="btn sm" data-act="peAutoMake" data-id="${esc(d.item||d.id)}">Cuba lagi</button>${tok(8000,'Claude Sonnet tulis slide + caption','Sonnet')}</div></div>`;
-    return `<div class="card glass" style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px"><div style="min-width:0"><b>${ti}</b><div class="meta">${n} slide · ${(d.imgs||[]).length} gambar · caption ${d.mode==='vo'?'soft':'Hard Sell'} siap</div></div><button class="btn sm solid tab" data-act="peAutoGo" data-id="${esc(d.id)}">Buka draf ${tok(0)}</button></div>`};
-  return `<div class="peauto"><div class="rowh" style="align-items:center"><p class="eyebrow" style="margin:0">Draf auto dari GAMBAR${L.length?' · '+L.length:''}</p><button class="btn sm" data-act="peAutoPick">${IC.plus}Buat dari gambar produk</button></div>${L.map(row).join('')||'<p class="meta" style="margin:4px 0 0">Gambar G1–G5 yang kau AirDrop dengan footage produk jadi draf di sini sendiri.</p>'}</div>`}
+    if(d.status==='proses'){const pct=Math.max(3,Math.min(99,d.pct||5));return `<div class="kalload"><b><i class="spin"></i>${ti} · photo draft ${pct}%</b><div class="kalbar"><span style="width:${pct}%"></span></div><small>Mac mini uploads the photos, Claude writes slides + caption</small></div>`}
+    if(d.status==='error')return `<div class="kalwarn"><b>Photo draft failed: ${ti}</b><span>${esc(String(d.msg||'try again').slice(0,160))}</span><div class="btns" style="gap:6px"><button class="btn sm" data-act="peAutoMake" data-id="${esc(d.item||d.id)}">Try again</button>${tok(8000,'Claude Sonnet tulis slide + caption','Sonnet')}</div></div>`;
+    return `<div class="card glass" style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px"><div style="min-width:0"><b>${ti}</b><div class="meta">${n} slides · ${(d.imgs||[]).length} photos · ${d.mode==='vo'?'soft':'Hard Sell'} caption ready</div></div><button class="btn sm solid tab" data-act="peAutoGo" data-id="${esc(d.id)}">Open draft ${tok(0)}</button></div>`};
+  return `<div class="peauto"><div class="rowh" style="align-items:center"><p class="eyebrow" style="margin:0">Auto drafts from product photos${L.length?' · '+L.length:''}</p><button class="btn sm" data-act="peAutoPick">${IC.plus}From product photos</button></div>${L.map(row).join('')||'<p class="meta" style="margin:4px 0 0">Photos G1–G5 you AirDrop with product footage become drafts here on their own.</p>'}</div>`}
 A.peAutoPick=()=>{const L=S.items.filter(it=>isJob(it)&&/^0[12]\./.test(String(it.folder||''))&&['toshoot','shot','toedit','photo'].includes(it.stage));
   modal(`<h2>Draf gambar dari produk</h2><p class="meta">Mac mini guna gambar dalam folder GAMBAR produk tu. ${tok(8000,'Claude Sonnet tulis slide + caption','Sonnet')}</p>${L.length?`<div class="list">${L.map(it=>`<button class="btn" style="justify-content:flex-start" data-act="peAutoMake" data-id="${esc(it.id)}">${esc(it.title||'')}<span class="meta" style="margin-left:auto">${esc(String(it.folder).split('/')[0])}</span></button>`).join('')}</div>`:'<p class="meta">Belum ada produk dengan folder 01 / 02.</p>'}<div class="btns" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-act="closeModal">Tutup</button></div>`,TAB.threads.c)};
 A.peAutoMake=async el=>{const id=el.dataset.id;if(!id||!window.studioJob)return;closeModal();const cur=(S.phdraft||[]).find(d=>d.id===id)||{id,item:id};

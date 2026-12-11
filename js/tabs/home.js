@@ -94,7 +94,7 @@ V.home=()=>{
   const tall=(k,num,lab)=>{const t=TAB[k];return `<button class="hbox glass" style="--c:${t.c}" data-act="go" data-id="${k}"><b>${num}</b><span class="l">${lab}</span></button>`};
   /* 26 Nov malam (Mira): kotak atas = nombor; baris kecil = ikon sahaja (ikut tab paling selalu dibuka); Shot dibuang, VO masuk kotak atas.
      Susunan kad: To Publish, Posting Schedule, VO, Projects, Editor, Perlu shoot, kemudian yang lain. Semua kad guna rupa Posting Schedule (hpCard). */
-  return `<div class="head"><div><p class="eyebrow">${hr<12?'Selamat pagi':hr<18?'Selamat petang':'Selamat malam'}, Mira</p><h1>Home</h1></div></div>
+  return `<div class="head"><div><p class="eyebrow">${hr<12?'Selamat pagi':hr<18?'Selamat petang':'Selamat malam'}, Mira</p><h1>Home</h1></div><div class="btns"><button type="button" class="btn sm hmore" data-act="go" data-id="lagi" aria-label="More: all tools and records">More ☰</button></div></div>
   ${sheetNote()}
   ${typeof todoHome==='function'?todoHome():''}
   <div class="hgrid hgx">
@@ -128,8 +128,8 @@ V.home=()=>{
   ${insHome()}`};
 /* 3 Dis 2026 (Mira, lakaran A3): kotak besar Photo Editor (tab threads) + baris Kit Design. 3 petak pastel = rupa carousel. */
 function peHome(){const c=TAB.threads.c;
-  return `<div class="hbox glass pebox" role="button" tabindex="0" style="--c:${c}" data-act="go" data-id="threads" aria-label="Buka Photo Editor">
-   <span class="pel"><span class="pet"><i class="peic">${IC.threads}</i><span><span class="l">Photo Editor</span><span class="pes">Carousel &amp; posting gambar</span></span></span>
+  return `<div class="hbox glass pebox" role="button" tabindex="0" style="--c:${c}" data-act="go" data-id="threads" aria-label="Open Photo Post">
+   <span class="pel"><span class="pet"><i class="peic">${IC.threads}</i><span><span class="l">Photo Post</span><span class="pes">Carousel, Threads &amp; photo posts</span></span></span>
    <button type="button" class="pekit" data-act="go" data-id="design">Kit Design ${IC.next}</button></span>
    <span class="pethumb" aria-hidden="true"><u></u><u></u><u></u></span></div>`}
 /* Kad klip terbaik lepas final (3 Dis 2026: kad B-roll Picker dibuang; tinggal klip terbaik untuk Mira pilih simpan / buang) */
@@ -241,7 +241,7 @@ V.lagi=()=>{const sv=sheetView();const t=(k,num,lab,icon)=>{const c=TAB[k].c;ret
   const edN=S.editor.filter(e=>!edDone(e)).length;
   const edb=`<button class="hbox glass mini" style="--c:${TAB.editor.c}" data-act="edGo"><b>${edN}</b><span class="l">Editor</span></button>`;
   return head('Alat dan rekod')+`<p class="hsub lgsec">Kerja video</p><div class="mgrid m3">${t('links',projCount(),'Projects')}${t('vo',voPending().length,'VO')}${edb}${t('published',0,'Published','published')}${t('plans',pl2Counts(pl2Featured())[2],'Creative Plans','plans')}${t('insight',0,'Insight','insight')}${t('youtube',(S.ytplan||[]).filter(y=>!y.done&&!y.skip).length,'YouTube')}${t('pov',pvWait(),'POV')}${t('aied',0,'AI EDITOR','aied')}${t('kalendar',kalItems().filter(it=>it.shootDate&&it.shootDate>=ymd(new Date())).length,'Kalendar shoot','kalendar')}</div>
-  <p class="hsub lgsec">Gambar</p><div class="mgrid m3">${t('threads',0,'Photo Editor','threads')}${t('design',0,'Kit Design','design')}${t('pertama',0,'PERTAMA','pertama')}</div>
+  <p class="hsub lgsec">Gambar</p><div class="mgrid m3">${t('threads',0,'Photo Post','threads')}${t('design',0,'Kit Design','design')}${t('pertama',0,'PERTAMA','pertama')}</div>
   <p class="hsub lgsec">Alat</p><div class="mgrid m3">${t('ideas',byStage('ideas').length,'Ideas')}${t('inspiration',S.inspo.length+S.gaya.length,'Gaya')}${t('caption',0,'Caption','caption')}${t('footage',S.footage.length,'Footage')}${t('transcribe',0,'Transcribe','transcribe')}${t('media-kit',3,'Media Kit')}${t('tests',tsAll().filter(d=>(d.st||'run')==='run').length,'Tests & Reports')}${t('kit',ktItems('').length,'Kit Mira')}${t('guides',GUIDES.length,'Shoot Guides')}</div>`};
 
 /* 3 Dis 2026: Footage Sorter dibuang (kad Sort gambar peribadi + Start sort dibuang). */
