@@ -54,12 +54,15 @@ const trKeys=t=>{const p=trPot(t);return TR_KEYS.filter(k=>k==='zoom'||k==='hook
    dari To Post = tiada hook untuk padan, matchFile jatuh ke kad Sheet pertama "GENTING ...". Sekarang:
    trialmeta.sheet = nama kad Sheet yang dipin (Mira pilih / Claude set), dibaca DULU. Tiada pin + padanan tak pasti (trSibs) = tiada
    tajuk / caption Sheet; kad minta Mira pilih kad Sheet sebelum Post. Jangan teka caption. */
-function trSibs(t,gs){const nm=t.src.replace(/\.(mp4|mov|m4v)$/i,'').split(/[_-]+/);const t1=nrm(nm[0]);if(!t1||t1.length<4||!/^\d+$/.test(nm[1]||''))return null;
+function trSibs(t,gs){if(trSr(t,gs))return null;const nm=t.src.replace(/\.(mp4|mov|m4v)$/i,'').split(/[_-]+/);const t1=nrm(nm[0]);if(!t1||t1.length<4||!/^\d+$/.test(nm[1]||''))return null;
   const f=(((S.sync||{}).topost||{}).files||[]).find(x=>x.name===t.src);if(f&&f.hook)return null;
   const c=gs.filter(g=>nrm(g.name).includes(t1));if(c.length<2)return null;
-  const g=matchFile(t.src,gs);if(g&&(nrm(g.name).startsWith(t1+nm[1])||g.rows.some(r=>String(r.vid)===nm[1])))return null;return c}
+  const g=matchFile(t.src,gs);if(g&&g.tab==='PRODUCTS'&&g.rows.some(r=>String(r.vid)===nm[1]))return null;return c}
+/* 11 Dis 2026 (Mira: GentingAwana_1 = kad GENTING AWANA 4): baris Sheet video final dari Mac (trials.sr, final_rows.json) dipercayai dulu.
+   Tanpa baris, nombor fail TAK dipadankan dengan nombor kad NON (dulu GentingAwana_2 dapat caption kad AWANA 2 tanpa tanya). */
+const trSr=(t,gs)=>t&&t.sr?srRow(t.sr,gs):null;
 function trRow(t){const gs=parseSheet()||[];if(!gs.length)return {g:null,r:null};const pin=trMeta(t.id).sheet;
-  let g=pin?gs.find(x=>x.name===pin):null;if(!g&&!pin&&trSibs(t,gs))return {g:null,r:null};if(!g)g=matchFile(t.src,gs);if(!g)return {g:null,r:null};
+  let g=pin?gs.find(x=>x.name===pin):null;if(!g&&!pin){const r=trSr(t,gs);if(r)return {g:r.group,r}}if(!g&&!pin&&trSibs(t,gs))return {g:null,r:null};if(!g)g=matchFile(t.src,gs);if(!g)return {g:null,r:null};
   const vm=t.src.match(/_(\d+)(?:_|\.)/);const r=g.rows.find(x=>x.vid&&vm&&String(x.vid)===vm[1])||g.rows[0]||null;return {g,r}}
 /* video AI (nama fail ...AI_1.mp4) TAK PERNAH ke @miracikcit: trial IG @miracikcitjuga (4 Dis 2026, Mira) */
 /* 8 Dis 2026 (Mira): laluan trial ikut jenis video. Hard sell (PRODUCTS) + Video AI = IG @miracikcitjuga, creative (NON PRODUCT) = IG @miracikcit. Tiada baris Sheet = pilihan lama (trialmeta.acc / akaun jadual) */

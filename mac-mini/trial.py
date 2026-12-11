@@ -477,6 +477,19 @@ def _proj(fn, cache={"t": 0, "v": {}}):
     return cache["v"].get(fn) or ""
 
 
+def _sr(fn, cache={"t": 0, "v": {}}):
+    """Baris Sheet video final (cache/final_rows.json, ditulis masa render final). 11 Dis 2026: nombor fail
+    (GentingAwana_1) TAK sama nombor kad Sheet (GENTING AWANA 4), jadi app padan ikut baris ni dulu, bukan nama."""
+    if time.time() - cache["t"] > 300:
+        try:
+            cache["v"] = json.load(open(os.path.join(HOME, "cache", "final_rows.json")))
+        except Exception:
+            pass
+        cache["t"] = time.time()
+    r = cache["v"].get(fn) or {}
+    return {k: r[k] for k in ("tab", "row", "vid", "name") if r.get(k) is not None} if r.get("tab") else None
+
+
 def _bank(st):
     """Trial siap yang belum post (fail masih ada)."""
     return sum(1 for e in st.values() if not e.get("cleared") and not e.get("skipAll")
@@ -494,7 +507,7 @@ def doc_of(eid, e):
     return {"src": e["src"], "title": e.get("title"), "hook0": e.get("hook0", ""), "hook2": e.get("hook2", ""),
             "hooks": e.get("hooks") or {}, "needC": bool(e.get("needC")), "ig": e.get("ig") or {},
             "made": e["made"], "old": e.get("old", False), "gone": e.get("gone", False),
-            "proj": _proj(e["src"]), "alts": [{"h": x["h"], "say": x.get("say", "")} for x in e.get("alts") or []], "ok": e.get("ok") or {}, "sugg": e.get("sugg") or [], "skipAll": bool(e.get("skipAll")),
+            "proj": _proj(e["src"]), "sr": _sr(e["src"]), "alts": [{"h": x["h"], "say": x.get("say", "")} for x in e.get("alts") or []], "ok": e.get("ok") or {}, "sugg": e.get("sugg") or [], "skipAll": bool(e.get("skipAll")),
             "steps": {k: {kk: v for kk, v in (e.get("steps") or {}).get(k, {}).items()} for k in STEPS},
             "updated": int(time.time() * 1000)}
 
