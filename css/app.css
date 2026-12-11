@@ -2593,11 +2593,11 @@ button.tyst.trgo{border:0;font:inherit;font-size:11px;font-weight:700;padding:6p
 .tefs::before{content:"";position:absolute;left:8%;right:8%;top:50%;height:2px;background:#E8DED5;z-index:0}
 .tefs .tfs{position:relative;z-index:1;background:none;border:0;padding:0;margin:0;line-height:0;-webkit-appearance:none;appearance:none;flex:none}
 .tefs button.tfs,.tefs a.tfs{cursor:pointer}.tefs .tfs:active{transform:scale(.94)}
-.tefs .tfs img{height:52px;width:auto;display:block}
+.tefs .tfs img{height:34px;width:auto;display:block}
 .tefs .tfs.n img{height:72px;filter:drop-shadow(0 0 2px rgba(194,83,79,.95)) drop-shadow(0 2px 6px rgba(194,83,79,.35))}
 .tefs .tfs:not(.d):not(.n) img{opacity:.38;filter:grayscale(1)}
 .tefs .tfs.sk img{opacity:.22}
-.tefs .tfs.d::after{content:"✓";position:absolute;left:-2px;top:-2px;width:15px;height:15px;border-radius:50%;background:#3F7F52;color:#fff;font-size:9px;font-weight:700;line-height:15px;text-align:center;border:1.5px solid #fff}
+.tefs .tfs.d::after{content:"✓";position:absolute;left:-4px;top:-4px;width:12px;height:12px;border-radius:50%;background:#3F7F52;color:#fff;font-size:7.5px;font-weight:700;line-height:12px;text-align:center;border:1.5px solid #fff}
 .tefs .tfs[disabled]{cursor:default}
 .tebd .btns.tem.tesm{flex-wrap:nowrap!important;overflow:visible;gap:5px;row-gap:0;align-items:center}
 .tebd .btns.tem.tesm>.btn,.tebd .btns.tem.tesm>a.btn{flex:0 1 auto!important;min-width:0!important;max-width:none;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap;height:28px;min-height:28px!important;padding:0 10px!important;font-size:9px!important;letter-spacing:.06em!important;border-radius:9px;order:0}
