@@ -4,18 +4,19 @@
    Koordinat semua pecahan (0..1) lebar / tinggi slide, saiz tulisan dalam px pada lebar 1080, supaya sama di pratonton, 4:5, 3:4 dan 9:16.
    Interaksi atas #plCv: ketik tulisan = pilih + seret (garis pink bila tepat di tengah), dua ketik tulisan = taip terus,
    dua ketik gambar = crop (Tunjuk penuh / Isi frame / Siap, seret alih, cubit besar). Kelas CSS berawalan pl-. */
-const PL_LAY={cover:'Cover',step:'Langkah',pair:'Banding',grid:'Grid',text:'Teks',cta:'CTA'};
+const PL_LAY={free:'Photo',cover:'Cover',step:'Steps',pair:'Compare',grid:'Grid',text:'Text',cta:'CTA'};
 const PL_F={s:['Serif',"400 SZpx 'Instrument Serif',Georgia,serif"],h:['Tangan',"700 SZpx Caveat,'Bradley Hand',cursive"],n:['Sans',"500 SZpx 'Helvetica Neue',Helvetica,Arial,sans-serif"]};
 /* Gaya aku (Fasa B): fon setiap peranan (s tajuk, h tulisan tangan, n tulisan kecil), latar, warna tulisan, tag akaun. settings/main.plGaya */
 const PL_FAM={'Instrument Serif':"400 SZpx 'Instrument Serif',Georgia,serif",'Fraunces':"italic 600 SZpx Fraunces,Georgia,serif",'Caveat':"700 SZpx Caveat,'Bradley Hand',cursive",'Patrick Hand':"400 SZpx 'Patrick Hand',cursive",'Gochi Hand':"400 SZpx 'Gochi Hand',cursive",'Chewy':"400 SZpx Chewy,cursive",'Fredoka':"700 SZpx Fredoka,sans-serif",'Jost':"500 SZpx Jost,sans-serif",'Helvetica Neue':"500 SZpx 'Helvetica Neue',Helvetica,Arial,sans-serif"};
 const PL_GDEF={s:'Instrument Serif',h:'Caveat',n:'Helvetica Neue',bg:'#f1ede6',ink:'#1d1b22',tag:'@miracikcit'};
-const PL_SLOT={s:'Tajuk',h:'Tangan',n:'Kecil'};
+const PL_SLOT={s:'Title',h:'Hand',n:'Small'};
 const plGaya=()=>Object.assign({},PL_GDEF,(S.settings&&S.settings.plGaya)||{});
 const plFS=f=>{const G=plGaya();return PL_FAM[G[f]]||(G.fam||{})[G[f]]||(typeof rakCv==='function'&&rakCv(G[f]))||(PL_F[f]||PL_F.n)[1]};   /* G.fam = fon dari Set Gaya (30 Nov, gsets.js) */
 const PL_INK=['#ffffff','#1d1b22','#f6e7a8','#ff8fb1','#c9a98c'];
 const PL_BG=['#f1ede6','#ffffff','#1d1b22','#e9dfd3','#dfe6dc','#f4d9de'];
 /* peranan tulisan setiap layout: [font, saiz, x, y, jajar, contoh] (contoh hanya nampak samar dalam pratonton, tak masuk gambar) */
 const PL_ROLE={
+  free:[],
   cover:[['h',70,.5,.70,'c','tajuk kecil'],['s',124,.5,.79,'c','Tajuk *besar*'],['n',30,.5,.915,'c','TAG KECIL →']],
   step:[['s',130,.08,.12,'l','SILAP 1'],['n',34,.08,.195,'l','AYAT PENDEK'],['s',54,.5,.885,'c','Satu ayat *penting*.']],
   pair:[['s',110,.08,.12,'l','BANDING'],['h',56,.285,.245,'c','biasa'],['h',56,.715,.245,'c','lebih bagus'],['n',34,.5,.81,'c','Kenapa satu lagi lebih bagus.'],['s',54,.5,.9,'c','Satu ayat *penting*.']],
@@ -24,21 +25,23 @@ const PL_ROLE={
   cta:[['s',130,.5,.42,'c','Nak *tahu lagi?*'],['h',84,.5,.55,'c','komen KATA'],['n',32,.5,.9,'c','SAVE UNTUK NANTI →']]};
 /* tulisan yang belum dialih (tiada l.m) disusun bertindan supaya tak bertindih bila ayat panjang jadi dua baris */
 const PL_STACK={cover:{up:1,at:.955,ids:[2,1,0]},cta:{up:0,at:.36,ids:[0,1]},step:{up:0,at:.06,ids:[0,1]},text:{up:0,at:.06,ids:[0,1]},pair:{up:0,at:.06,ids:[0]},grid:{up:0,at:.05,ids:[0]}};
-const PL_CELL={cover:[[0,0,1,1]],step:[[.08,.25,.84,.55]],pair:[[.08,.29,.41,.46],[.51,.29,.41,.46]],grid:[[.08,.18,.41,.32],[.51,.18,.41,.32],[.08,.52,.41,.32],[.51,.52,.41,.32]],text:[[.08,.25,.84,.56]],cta:[[0,0,1,1]]};
+const PL_CELL={free:[[0,0,1,1]],cover:[[0,0,1,1]],step:[[.08,.25,.84,.55]],pair:[[.08,.29,.41,.46],[.51,.29,.41,.46]],grid:[[.08,.18,.41,.32],[.51,.18,.41,.32],[.08,.52,.41,.32],[.51,.52,.41,.32]],text:[[.08,.25,.84,.56]],cta:[[0,0,1,1]]};
 const plOn=im=>!!(im&&im.deco&&im.deco.L&&im.deco.L.k);
 const plL=()=>{const t=thUi(),im=t.imgs[t.sel];return plOn(im)?im.deco.L:null};
 const plRatio=im=>{const r=im.ratio&&im.ratio!=='asal'?im.ratio:'4:5';const [a,b]=r.split(':').map(Number);return a/b};
 /* layout yang ada gambar penuh di belakang (tulisan putih + bayang) */
-const plFull=L=>L.k==='cover'||(L.k==='cta'&&!L.blank);
-const plCells=L=>L.k==='cta'&&L.blank?[]:(L.k==='text'&&L.blank?[]:PL_CELL[L.k]||[]);
+const plFull=L=>L.k==='cover'||(L.k==='free'&&!L.blank)||(L.k==='cta'&&!L.blank);
+const plCells=L=>(L.k==='cta'||L.k==='text'||L.k==='free')&&L.blank?[]:PL_CELL[L.k]||[];
 
 /* ---------- fon + gambar tambahan ---------- */
 let plFontsP=null;
 function plFonts(){if(!plFontsP){const fam=plGaya().fam||{};Object.entries(fam).forEach(([f,c])=>{if(typeof gsFont==='function')gsFont(f,+((c.match(/\b(\d{3})\b/)||[0,400])[1]),/^italic/.test(c))});plFontsP=document.fonts&&document.fonts.load?Promise.all(Object.values(PL_FAM).concat(Object.values(fam),typeof rakPhotoCv==='function'?rakPhotoCv([plGaya().s,plGaya().h,plGaya().n]):[]).flatMap(f=>/^italic/.test(f)?[f]:[f,'italic '+f]).map(f=>document.fonts.load(f.replace('SZ','24'),'Aa')).map(p=>p.catch(()=>{}))).then(()=>true):Promise.resolve(true)}return plFontsP}
 function plImg(im,i){const L=im.deco.L,c=L&&L.cells[i];if(!c||!c.src)return null;im._ci=im._ci||{};let m=im._ci[i];
   if(!m||m._s!==c.src){m=new Image();m._s=c.src;m.onload=()=>{if($('#plCv'))plPaint()};m.src=c.src;im._ci[i]=m}return m.complete&&m.naturalWidth?m:null}
+/* Fasa 3 (11 Dis 2026): benda bebas L.els [{src, x, y (tengah, pecahan), w (pecahan lebar slide), a (tinggi / lebar), r (darjah)}] = sticker Kit / gambar. Dilukis atas gambar, bawah tulisan. */
+function pcElImg(im,e){if(!e||!e.src)return null;im._ei=im._ei||{};let m=im._ei[e.src];if(!m){m=new Image();m.onload=()=>{if($('#plCv'))plPaint()};m.src=e.src;im._ei[e.src]=m}return m.complete&&m.naturalWidth?m:null}
 function plReady(im){if(!plOn(im))return Promise.resolve();const L=im.deco.L;
-  return Promise.all(L.cells.map((c,i)=>{if(!c||!c.src)return null;plImg(im,i);const m=im._ci[i];return m.complete?null:new Promise(r=>{m.addEventListener('load',r,{once:true});m.addEventListener('error',r,{once:true})})}))}
+  return Promise.all((L.els||[]).map(e=>{pcElImg(im,e);const m=im._ei&&im._ei[e.src];return !m||m.complete?null:new Promise(r=>{m.addEventListener('load',r,{once:true});m.addEventListener('error',r,{once:true})})}).concat(L.cells.map((c,i)=>{if(!c||!c.src)return null;plImg(im,i);const m=im._ci[i];return m.complete?null:new Promise(r=>{m.addEventListener('load',r,{once:true});m.addEventListener('error',r,{once:true})})})))}
 /* tunggu fon + gambar slide sebelum mana-mana thCompose (Download, To Publish, draf) tanpa ubah setiap pemanggil */
 const plTdFonts=tdFonts;tdFonts=function(){return Promise.all([plTdFonts(),plFonts()].concat(ui.th?ui.th.imgs.map(plReady):[])).then(()=>true)};
 
@@ -58,7 +61,7 @@ function plCell(x,src,rect,c,L,filt){const iw=src.naturalWidth||src.width,ih=src
   if(full){x.fillStyle=L.bg||'#f1ede6';x.fillRect(rect.x,rect.y,rect.w,rect.h)}
   x.filter=filt||'none';x.drawImage(src,dx,dy,dw,dh);x.filter='none';x.restore()}
 /* opt: {prev: pratonton (contoh samar + petak kosong), skip: indeks tulisan yang sedang ditaip}. Pulangkan kotak dalam pecahan. */
-function plDraw(cv,im,opt){opt=opt||{};const L=im.deco.L,x=cv.getContext('2d'),W=cv.width,H=cv.height,u=W/1080,out={lines:[],cells:[]};
+function plDraw(cv,im,opt){opt=opt||{};const L=im.deco.L,x=cv.getContext('2d'),W=cv.width,H=cv.height,u=W/1080,out={lines:[],cells:[],els:[]};
   x.fillStyle=L.bg||'#f1ede6';x.fillRect(0,0,W,H);
   const filt=thFilter(im.e);
   plCells(L).forEach((f,i)=>{const r={x:f[0]*W,y:f[1]*H,w:f[2]*W,h:f[3]*H,r:plFull(L)?0:10*u};out.cells.push({x:f[0],y:f[1],w:f[2],h:f[3]});
@@ -67,6 +70,7 @@ function plDraw(cv,im,opt){opt=opt||{};const L=im.deco.L,x=cv.getContext('2d'),W
     else if(opt.prev){x.save();x.fillStyle='rgba(0,0,0,.05)';x.strokeStyle='rgba(0,0,0,.25)';x.setLineDash([8*u,6*u]);x.lineWidth=2*u;x.fillRect(r.x,r.y,r.w,r.h);x.strokeRect(r.x,r.y,r.w,r.h);
       x.setLineDash([]);x.fillStyle='rgba(0,0,0,.4)';x.font=`600 ${Math.round(34*u)}px 'Helvetica Neue',Helvetica,Arial,sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText('+ gambar',r.x+r.w/2,r.y+r.h/2);x.restore()}});
   if(plFull(L)&&(L.sh||0)>0){const y0=H*(1-(L.shh??55)/100),g=x.createLinearGradient(0,y0,0,H);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,`rgba(0,0,0,${(L.sh/100*.9).toFixed(3)})`);x.fillStyle=g;x.fillRect(0,y0,W,H-y0)}
+  (L.els||[]).forEach(e=>{const bw=e.w*W,bh=bw*(e.a||1);out.els.push({x:e.x-e.w/2,y:e.y-bh/H/2,w:e.w,h:bh/H,r:e.r||0});const m=pcElImg(im,e);if(!m)return;x.save();x.translate(e.x*W,e.y*H);x.rotate((e.r||0)*Math.PI/180);x.drawImage(m,-bw/2,-bh/2,bw,bh);x.restore()});
   const light=plFull(L),lay=L.lines.map((l,i)=>{const ph=!String(l.t||'').trim();if(i===opt.skip&&!opt.prev)return null;if(ph&&!opt.prev)return null;
     const ln=ph?Object.assign({},l,{t:l.ph||'tulisan'}):l,rows=plWrap(x,ln,u,W*.86),lh=ln.sz*u*(ln.f==='h'?1:1.04);return {ln,rows,lh,bh:rows.length*lh,y:l.y*H}});
   const st=PL_STACK[L.k];if(st){let cur=st.at*H;const gap=14*u;st.ids.forEach(i=>{const o=lay[i],l=L.lines[i];if(!o||!l||l.m)return;
@@ -75,10 +79,10 @@ function plDraw(cv,im,opt){opt=opt||{};const L=im.deco.L,x=cv.getContext('2d'),W
     if(ph&&!opt.prev){out.lines.push(null);return}
     const o=lay[i];if(!o){out.lines.push(null);return}const {ln,rows,lh,bh}=o,bw=Math.max(...rows.map(r=>r.w),ln.sz*u*.6);
     const cx=ln.al==='l'?ln.x*W+bw/2:ln.x*W,top=o.y-bh/2;
-    x.save();x.textBaseline='middle';x.globalAlpha=ph?.38:1;x.fillStyle=ln.c||(light?'#ffffff':(L.ink||'#1d1b22'));
+    x.save();if(ln.r){const my=top+bh/2;x.translate(cx,my);x.rotate(ln.r*Math.PI/180);x.translate(-cx,-my)}x.textBaseline='middle';x.globalAlpha=ph?.38:1;x.fillStyle=ln.c||(light?'#ffffff':(L.ink||'#1d1b22'));
     if(light){x.shadowColor='rgba(0,0,0,.35)';x.shadowBlur=10*u;x.shadowOffsetY=2*u}
     rows.forEach((r,k)=>{let px=ln.al==='l'?ln.x*W:cx-r.w/2;const py=top+lh*(k+.5);r.segs.forEach(s=>{x.font=plFont(ln,u,s.it);x.textAlign='left';x.fillText(s.t,px,py);px+=s.w})});
-    x.restore();out.lines.push({x:(cx-bw/2)/W,y:top/H,w:bw/W,h:bh/H})});
+    x.restore();out.lines.push({x:(cx-bw/2)/W,y:top/H,w:bw/W,h:bh/H,r:ln.r||0})});
   const tg=plGaya().tag;if(tg){x.save();x.font=plFont({f:'n',sz:24},u);x.textAlign='right';x.textBaseline='bottom';x.globalAlpha=.75;x.fillStyle=light?'#ffffff':(L.ink||'#1d1b22');x.fillText(tg,W-40*u,H-26*u);x.restore()}
   return out}
 function plCompose(im,max,ratio){let r=ratio||im.ratio;if(!r||r==='asal')r='4:5';const [a,b]=r.split(':').map(Number),long=Math.min(max||2160,2160);
@@ -89,8 +93,10 @@ async function plPaint(){await plFonts();const cv=$('#plCv'),t=thUi(),im=t.imgs[
   if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}im._pl=plDraw(cv,im,{prev:true,skip:t.plEdit});plOv();
   clearTimeout(im._tht);im._tht=setTimeout(()=>{try{const c=document.createElement('canvas');c.width=96;c.height=Math.round(96/k);c.getContext('2d').drawImage(cv,0,0,c.width,c.height);im._th=c.toDataURL('image/jpeg',.7);
     document.querySelectorAll(`[data-plth="${im.id}"]`).forEach(n=>n.src=im._th)}catch(e){}},400)}
-function plOv(){const ov=$('#plOv'),t=thUi(),im=t.imgs[t.sel];if(!ov||!im||!im._pl)return;const s=ov.querySelector('.pl-sel'),b=t.plSel!=null&&im._pl.lines[t.plSel];
-  if(s){if(b&&t.plEdit==null){s.hidden=false;Object.assign(s.style,{left:(b.x*100-1)+'%',top:(b.y*100-.6)+'%',width:(b.w*100+2)+'%',height:(b.h*100+1.2)+'%'})}else s.hidden=true}
+function plOv(){const ov=$('#plOv'),t=thUi(),im=t.imgs[t.sel];if(!ov||!im||!im._pl)return;const s=ov.querySelector('.pl-sel'),hd=ov.querySelector('.pc-hd'),el=t.pcSel!=null&&im._pl.els[t.pcSel],b=el||(t.plSel!=null&&im._pl.lines[t.plSel]),on=!!b&&t.plEdit==null&&t.plCrop==null;
+  if(s){if(on){const px=el?0:1,py=el?0:.6;s.hidden=false;Object.assign(s.style,{left:(b.x*100-px)+'%',top:(b.y*100-py)+'%',width:(b.w*100+2*px)+'%',height:(b.h*100+2*py)+'%',transform:b.r?'rotate('+b.r+'deg)':''})}else s.hidden=true}
+  if(hd){if(on){const k=plRatio(im),a=(b.r||0)*Math.PI/180,ox=b.w/2,oy=b.h/2/k,cx=b.x+b.w/2,cy=(b.y+b.h/2)/k,hx=cx+ox*Math.cos(a)-oy*Math.sin(a),hy=(cy+ox*Math.sin(a)+oy*Math.cos(a))*k;
+      hd.hidden=false;hd.style.left='clamp(16px,'+(hx*100).toFixed(2)+'%,calc(100% - 16px))';hd.style.top='clamp(16px,'+(hy*100).toFixed(2)+'%,calc(100% - 16px))'}else hd.hidden=true}
   const cs=ov.querySelector('.pl-csel'),c=t.plCrop!=null&&im._pl.cells[t.plCrop];if(cs){if(c){cs.hidden=false;Object.assign(cs.style,{left:c.x*100+'%',top:c.y*100+'%',width:c.w*100+'%',height:c.h*100+'%'})}else cs.hidden=true}}
 
 /* ---------- ubah + undo ---------- */
@@ -104,10 +110,10 @@ A.plUndo=()=>plSwap('plU','plR');A.plRedo=()=>plSwap('plR','plU');
 function plDef(k,im,tx){const old=im.deco.L,G=plGaya(),texts=tx?tx.map(String):old&&old.lines?old.lines.map(l=>l.t||''):String(thDecoText(im)||'').split('\n').map(s=>s.trim()).filter(Boolean).slice(0,6);
   const R=PL_ROLE[k],lines=R.map((r,i)=>({t:texts[i]||'',f:r[0],sz:r[1],x:r[2],y:r[3],al:r[4],ph:r[5]}));
   for(let i=R.length;i<texts.length;i++)if(texts[i])lines.push({t:texts[i],f:'n',sz:38,x:.5,y:Math.min(.95,.3+.07*(i-R.length)),al:'c',ph:'tulisan'});
-  return {k,lines,cells:old&&old.cells?old.cells:[{m:'fill',z:1,px:0,py:0}],sh:old?old.sh??80:80,shh:old?old.shh??55:55,bg:old&&old.bg||G.bg,ink:old&&old.ink||G.ink,blank:old&&old.blank?1:0}}
+  return {k,lines,cells:old&&old.cells?old.cells:[{m:'fill',z:1,px:0,py:0}],sh:old?old.sh??80:(k==='free'?0:80),shh:old?old.shh??55:55,bg:old&&old.bg||G.bg,ink:old&&old.ink||G.ink,blank:old&&old.blank?1:0,els:old&&old.els?old.els:[]}}
 A.plLay=el=>{const t=thUi(),im=t.imgs[t.sel];if(!im)return;const k=el.dataset.x;plSnap();
   if(!k){if(im.deco.L)im.deco.L.k=''}else{im.deco.L=plDef(k,im);if(!im.ratio||im.ratio==='asal')im.ratio='4:5'}
-  t.plSel=null;t.plCrop=null;t.plEdit=null;thDirty();render(true)};
+  t.plSel=null;t.pcSel=null;t.plCrop=null;t.plEdit=null;thDirty();render(true)};
 const plLine=()=>{const t=thUi(),L=plL();return L&&t.plSel!=null?L.lines[t.plSel]:null};
 A.plFont=el=>{const l=plLine();if(!l)return;plSnap();l.f=el.dataset.x;thDirty();render(true)};
 A.plSz=el=>{const l=plLine();if(!l)return;plSnap();l.sz=Math.max(16,Math.min(260,Math.round(l.sz*(el.dataset.x==='+'?1.12:1/1.12))));thDirty();plPaint()};
@@ -187,34 +193,44 @@ document.addEventListener('change',e=>{const t=ui.th;if(t){t._pls=0;t._plt=0}});
 const PL_SNAP=.018;
 function plFrac(e,cv){const r=cv.getBoundingClientRect();return {x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height}}
 const plIn=(p,b,pad)=>b&&p.x>b.x-pad&&p.x<b.x+b.w+pad&&p.y>b.y-pad&&p.y<b.y+b.h+pad;
-function plHitL(im,p){const B=im._pl&&im._pl.lines||[];for(let i=B.length-1;i>=0;i--)if(plIn(p,B[i],.015))return i;return -1}
+/* kotak yang dipusing: titik sentuh dipusing balik ke rangka kotak dulu */
+function plInR(im,p,b,pad){if(!b)return false;if(!b.r)return plIn(p,b,pad);const k=plRatio(im),cx=b.x+b.w/2,cy=b.y+b.h/2,a=-b.r*Math.PI/180,dx=p.x-cx,dy=(p.y-cy)/k;return plIn({x:cx+dx*Math.cos(a)-dy*Math.sin(a),y:cy+(dx*Math.sin(a)+dy*Math.cos(a))*k},b,pad)}
+function plHitL(im,p){const B=im._pl&&im._pl.lines||[];for(let i=B.length-1;i>=0;i--)if(plInR(im,p,B[i],.015))return i;return -1}
 function plHitC(im,p){const B=im._pl&&im._pl.cells||[];for(let i=B.length-1;i>=0;i--)if(plIn(p,B[i],0))return i;return -1}
-function plGuide(v,h){const ov=$('#plOv');if(!ov)return;ov.querySelector('.pl-gv').hidden=!v;ov.querySelector('.pl-gh').hidden=!h}
+function plGuide(v,h,drag){const ov=$('#plOv');if(!ov)return;ov.querySelector('.pl-gv').hidden=!v;ov.querySelector('.pl-gh').hidden=!h;const sf=ov.querySelector('.pc-safe');if(sf)sf.hidden=!drag}
+function pcHitE(im,p){const B=im._pl&&im._pl.els||[];for(let i=B.length-1;i>=0;i--)if(plInR(im,p,B[i],.01))return i;return -1}
 function plDown(e){const cv=e.target;if(!cv||cv.id!=='plCv')return;const t=thUi(),im=t.imgs[t.sel];if(!plOn(im)||!im._pl)return;e.preventDefault();
   const P=ui.plP||(ui.plP={ptr:new Map()});P.ptr.set(e.pointerId,plFrac(e,cv));try{cv.setPointerCapture(e.pointerId)}catch(_){}
   const p=plFrac(e,cv),L=im.deco.L,now=Date.now(),dbl=P.lt&&now-P.lt<320&&Math.hypot(p.x-P.lp.x,p.y-P.lp.y)<.05;P.lt=dbl?0:now;P.lp=p;P.cv=cv;P.im=im;P.moved=false;
   if(t.plEdit!=null)plEditEnd();
+  if(P.ptr.size===2&&t.pcSel!=null&&t.plCrop==null&&(L.els||[])[t.pcSel]){const [a,b]=[...P.ptr.values()],k=plRatio(im),el=L.els[t.pcSel];if(P.mode!=='el')plSnap();P.mode='elpinch';P.ei=t.pcSel;P.d0=Math.hypot(a.x-b.x,(a.y-b.y)/k)||.01;P.a0=Math.atan2((b.y-a.y)/k,b.x-a.x);P.w0=el.w;P.r0=el.r||0;return}
   if(P.ptr.size===2&&t.plCrop!=null){const [a,b]=[...P.ptr.values()];P.mode='pinch';P.d0=Math.hypot(a.x-b.x,a.y-b.y);P.z0=L.cells[t.plCrop].z||1;return}
   if(t.plCrop!=null){const c=L.cells[t.plCrop];plSnap();P.mode='pan';P.p0=p;P.c0={px:c.px||0,py:c.py||0};return}
   const li=plHitL(im,p);
   if(li>=0){if(dbl){P.mode='edit';P.li=li;return}const l=L.lines[li],b=im._pl.lines[li];plSnap();if(l.al==='l'){l.x=b.x+b.w/2;l.al='c'}l.y=b.y+b.h/2;l.m=1;
-    t.plSel=li;P.mode='line';P.li=li;P.off={x:p.x-l.x,y:p.y-(b.y+b.h/2)};plOv();P.sel=1;return}
+    t.plSel=li;t.pcSel=null;P.mode='line';P.li=li;P.off={x:p.x-l.x,y:p.y-(b.y+b.h/2)};plOv();P.sel=1;return}
+  const ei=pcHitE(im,p);
+  if(ei>=0){const el=L.els[ei];plSnap();t.pcSel=ei;t.plSel=null;P.mode='el';P.ei=ei;P.off={x:p.x-el.x,y:p.y-el.y};plOv();return}
   const ci=plHitC(im,p);
   if(ci>=0){const empty=!(ci===0&&!L.blank)&&!(L.cells[ci]&&L.cells[ci].src);if(empty){P.mode='pick';P.ci=ci;return}if(dbl){P.mode='crop';P.ci=ci;return}}
-  P.mode='none';if(t.plSel!=null){t.plSel=null;P.redraw=1}}
+  P.mode='none';if(t.plSel!=null||t.pcSel!=null){t.plSel=null;t.pcSel=null;P.redraw=1}}
 function plMove(e){const P=ui.plP;if(!P||!P.ptr.has(e.pointerId))return;const t=thUi(),im=P.im,L=im&&im.deco.L;if(!L)return;const p=plFrac(e,P.cv);P.ptr.set(e.pointerId,p);if(e.cancelable)e.preventDefault();
   if(P.mode==='pinch'&&P.ptr.size>=2){const [a,b]=[...P.ptr.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);L.cells[t.plCrop].z=Math.max(.3,Math.min(4,P.z0*d/(P.d0||1)));P.moved=true}
   else if(P.mode==='pan'){const c=L.cells[t.plCrop],b=im._pl.cells[t.plCrop];if(!b)return;c.px=Math.max(-1.5,Math.min(1.5,P.c0.px+(p.x-P.p0.x)/b.w*2));c.py=Math.max(-1.5,Math.min(1.5,P.c0.py+(p.y-P.p0.y)/b.h*2));P.moved=true}
   else if(P.mode==='line'){const l=L.lines[P.li];let x=p.x-P.off.x,y=p.y-P.off.y;if(Math.hypot(x-l.x,y-l.y)<.004&&!P.moved)return;
-    const sv=Math.abs(x-.5)<PL_SNAP,sh=Math.abs(y-.5)<PL_SNAP;if(sv)x=.5;if(sh)y=.5;l.x=Math.max(0,Math.min(1,x));l.y=Math.max(0,Math.min(1,y));plGuide(sv,sh);P.moved=true}
+    const sv=Math.abs(x-.5)<PL_SNAP,sh=Math.abs(y-.5)<PL_SNAP;if(sv)x=.5;if(sh)y=.5;l.x=Math.max(0,Math.min(1,x));l.y=Math.max(0,Math.min(1,y));plGuide(sv,sh,1);P.moved=true}
+  else if(P.mode==='el'){const el=(L.els||[])[P.ei];if(!el)return;let x=p.x-P.off.x,y=p.y-P.off.y;if(Math.hypot(x-el.x,y-el.y)<.004&&!P.moved)return;
+    const sv=Math.abs(x-.5)<PL_SNAP,sh=Math.abs(y-.5)<PL_SNAP;if(sv)x=.5;if(sh)y=.5;el.x=Math.max(0,Math.min(1,x));el.y=Math.max(0,Math.min(1,y));plGuide(sv,sh,1);P.moved=true}
+  else if(P.mode==='elpinch'&&P.ptr.size>=2){const el=(L.els||[])[P.ei];if(!el)return;const [a,b]=[...P.ptr.values()],k=plRatio(im),d=Math.hypot(a.x-b.x,(a.y-b.y)/k),ang=Math.atan2((b.y-a.y)/k,b.x-a.x);
+    el.w=Math.max(.05,Math.min(1.6,P.w0*d/P.d0));let r=P.r0+(ang-P.a0)*180/Math.PI;r=((r+540)%360)-180;el.r=Math.abs(r)<4?0:Math.round(r);P.moved=true}
   else return;
   if(!P.raf)P.raf=requestAnimationFrame(()=>{P.raf=0;plPaint()})}
-function plUp(e){const P=ui.plP;if(!P||!P.ptr.has(e.pointerId))return;P.ptr.delete(e.pointerId);if(P.ptr.size)return;const t=thUi();plGuide(false,false);
+function plUp(e){const P=ui.plP;if(!P||!P.ptr.has(e.pointerId))return;P.ptr.delete(e.pointerId);if(P.ptr.size)return;const t=thUi();plGuide(false,false,0);
   const m=P.mode;P.mode='';
   if(m==='edit')return plEditStart(P.li);
   if(m==='crop'){t.plCrop=P.ci;t.plSel=null;render(true);return}
   if(m==='pick'){plPickCell(P.ci);return}
-  if(m==='line'){if(P.moved)thDirty();else if(t.plU&&t.plU.length)t.plU.pop();render(true);return}
+  if(m==='line'||m==='el'||m==='elpinch'){if(P.moved)thDirty();else if(t.plU&&t.plU.length)t.plU.pop();render(true);return}
   if(m==='pan'||m==='pinch'){if(P.moved)thDirty();else if(m==='pan'&&t.plU&&t.plU.length)t.plU.pop();const z=$('#plV_z'),ip=document.querySelector('[data-pls="z"]'),c=P.im.deco.L.cells[t.plCrop];if(c&&ip){ip.value=Math.round(c.z*100);if(z)z.textContent=ip.value+'%'}return}
   if(P.redraw){P.redraw=0;render(true)}}
 document.addEventListener('pointerdown',plDown,{passive:false});document.addEventListener('pointermove',plMove,{passive:false});

@@ -31,7 +31,7 @@ const gsDocLines=d=>gsOrd(d).map(r=>{const L=d[r];if(!L||!L.f)return null;return
 const gsUser=()=>S.gsets.filter(g=>g.status==='aktif'&&g.b&&g.b.f).sort((a,b)=>(b.updated||0)-(a.updated||0));
 const gsName=id=>{if(!id)return 'Belum pilih';const b=GS_BUILT.find(x=>x[0]===id);if(b)return b[1];const u=S.gsets.find(g=>'u-'+g.id===id);return u?(u.name||'Set saya'):'Belum pilih'};
 function gsCard(prev,name,attr,tag){return `<button type="button" class="gscard" ${attr||'disabled'}>${prev}<b>${esc(name)}</b>${tag||''}</button>`}
-function gsView(){const users=gsUser(),pend=S.gsets.filter(g=>g.status!=='aktif').sort((a,b)=>(b.created||0)-(a.created||0));
+function gsView(){const users=gsUser(),pend=S.gsets.filter(g=>g.status!=='aktif'&&g.status!=='tpl').sort((a,b)=>(b.created||0)-(a.created||0));
   const imgs=S.inspo.filter(i=>i.asset).sort((a,b)=>(b.created||0)-(a.created||0)),made=new Set(S.gsets.map(g=>g.src).filter(Boolean)),pick=ui.gsPick&&imgs.find(i=>i.id===ui.gsPick),fold=(S.settings&&S.settings.gsFold)||{};
   return `${pend.length?`<p class="eyebrow" style="margin:0 0 8px">Dari screenshot · ${pend.length}</p>${pend.map(g=>{const busy=g.status==='queued'||g.status==='run';
      return `<div class="card glass gspend">${g.asset?`<img src="${blobUrl(esc(g.asset))}" alt="">`:''}<div><b>${esc(g.name||'Set baru')}</b>

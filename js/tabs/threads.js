@@ -11,7 +11,7 @@ const TH_PRE={asli:{l:'Asli',b:0,c:0,s:0,w:0},cantik:{l:'Auto cantik',b:8,c:10,s
   pastel:{l:'Pastel',b:14,c:-12,s:-10,w:6},pop:{l:'Pop',b:4,c:18,s:28,w:0},filem:{l:'Filem',b:2,c:-6,s:-18,w:10},sejuk:{l:'Sejuk',b:6,c:6,s:4,w:-14}};
 const TH_RATIO={asal:'Asal','3:4':'3:4','4:5':'4:5','1:1':'1:1','9:16':'9:16'};
 const PE_PLAT={th:{l:'Threads',r:'3:4',b:'tab'},fb:{l:'Facebook',r:'4:5',b:'fb'},ig:{l:'Instagram',r:'4:5',b:'ig'},tt:{l:'TikTok',r:'9:16',b:'tt'}};
-const PE_STEP=['Gambar','Edit','Posting','Post'];
+const PE_STEP=['Photos','Edit','Captions','Post'];
 const thUi=()=>ui.th||(ui.th={imgs:[],sel:0,points:'',tone:'Auto',thread:false,res:null,edit:{},postIds:{},busy:false,learnBusy:false,seg:'buat',dtxt:null,q:'',lf:'all',keep:null,step:1,plats:['th','fb'],rp:'th',more:false,dl:null,did:null});
 const thStyle=()=>(S.settings&&S.settings.thStyle)||{};
 const thPosts=()=>S.threads.slice().sort((a,b)=>(b.created||0)-(a.created||0));
@@ -98,7 +98,7 @@ function peEdit(){const t=thUi();const im=t.imgs[t.sel];if(!im)return peGambar()
     </details>
     <div class="pe-act"><button class="btn" data-act="peDl" data-x="">${peDlLab('edit')}</button><button class="btn solid tab" data-act="peStep" data-x="3">Seterusnya</button></div></div>`}
 document.addEventListener('toggle',e=>{const n=e.target;if(n&&n.classList&&n.classList.contains('pe-more')&&ui.th)ui.th.more=n.open},true);
-A.thSel=el=>{const t=thUi();t.sel=+el.dataset.x;t.lasso=false;t.plSel=null;t.plCrop=null;t.plEdit=null;render(true)};
+A.thSel=el=>{const t=thUi();t.sel=+el.dataset.x;t.lasso=false;t.plSel=null;t.pcSel=null;t.plCrop=null;t.plEdit=null;render(true)};
 A.thDeco=el=>{const im=thUi().imgs[thUi().sel];if(!im)return;im.deco.style=el.dataset.x;thDirty();if(im.deco.style&&!im.mkS)thMask(im);else render(true)};
 A.thCol=el=>{const im=thUi().imgs[thUi().sel];if(!im)return;im.deco.col=+el.dataset.x;thDirty();render(true)};
 A.thShuf=()=>{const im=thUi().imgs[thUi().sel];if(!im)return;im.deco.seed=(im.deco.seed||1)+1;im.deco.pos={};thDirty();thPaint();peDood()};
@@ -419,7 +419,7 @@ V.threads=()=>{const t=thUi();peDrLoad();const sg=pp2View(t),c=TAB.threads.c;
   const U=pp2Units(),dn=(ui.peDr||[]).length,hn=thPosts().filter(thFinal).length,b=(k,l,n)=>`<button type="button" class="${sg===k?'on':''}" data-act="pp2Seg" data-x="${k}">${l} · ${n}</button>`;
   return head('Carousel, Threads and photo posts')+
     `<div class="seg pp2seg" style="--c:${c}">${b('draft','Drafts',`<span id="peDrN">${dn}</span>`)}${b('ready','Ready',U.ready.length)}${b('posted','Posted',U.posted.length)}</div>
-    <div class="pp2new"><button type="button" class="btn solid tab" data-act="pp2New">${IC.plus}New post</button><button type="button" class="btn" data-act="pp2New" data-x="ai">✦ One sentence</button></div>`+
+    <div class="pp2new"><button type="button" class="btn solid tab" data-act="pp2New">${IC.plus}New post</button><button type="button" class="btn" data-act="pp2New" data-x="ai">✦ One sentence</button>${typeof pcTpls==='function'&&pcTpls().length?`<button type="button" class="btn" data-act="pcTplNew">My template</button>`:''}${peCarList().length?`<button type="button" class="btn" data-act="pcCarNew">From video</button>`:''}</div>`+
     pp2List(t,sg,U)+(sg==='draft'?`<div style="margin-top:14px">${peAutoBox()}</div>`:'')+(sg==='posted'&&hn?`<div class="btns" style="margin-top:14px"><button type="button" class="btn sm" data-act="pp2Seg" data-x="hist">Caption history · ${hn}</button></div>`:'')};
 
 /* 24 Nov (Mira): ingat gaya dari gambar. Screenshot posting lama > Mac mini baca teks (Apple Vision, 0 token) > disimpan sebagai contoh gaya. */
