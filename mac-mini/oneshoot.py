@@ -129,6 +129,24 @@ def job_os_go(inp, sheet, cfg, W):
     key = ",".join(ks)
     if d.get("lastGo") == key and now() - (d.get("lastGoAt") or 0) < 10 * 60000:
         return {"dup": 1}
+    if "story" in ks:   # 12 Dis 2026 (Mira): Stories = Mac mini pilih sendiri dari footage (0 token), bukan sesi Claude dan tak tunggu video final
+        pk = d.get("pick") or {}
+
+        import stories
+        bad = []
+        for sort, n in (("klip", pk.get("clip")), ("gambar", pk.get("photo"))):
+            if n:
+                try:
+                    stories.job_story_auto({"key": d.get("key"), "kind": "creative", "sort": sort, "os": oid}, sheet, cfg, W)
+                except Exception as e:
+                    bad.append(sort + ": " + str(e)[:120])
+                    W.log.warning("One Shoot Stories (%s) tak jadi: %s", sort, str(e)[:160])
+        ks = [k for k in ks if k != "story"]
+        if not ks:
+            if bad:                                    # Studio tunjuk sebab dan butang Make Stories keluar semula
+                raise RuntimeError("Stories tak jadi. " + "; ".join(bad))
+            _merge(sheet, oid, {"st": "run", "status": "Stories siap, tunggu Mira semak", "lastGo": key, "lastGoAt": now()})
+            return {"oneshoot": oid, "ks": ["story"]}
     main, no, name = _proj(W, d)
     kinds = []
     for k in ks:

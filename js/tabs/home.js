@@ -109,7 +109,7 @@ V.home=()=>{
   ${typeof ytHomeCard==='function'?ytHomeCard():''}
   ${typeof pvHomeCard==='function'?pvHomeCard():''}
   ${typeof tsHomeCard==='function'?tsHomeCard():''}
-  ${typeof trHomeCard==='function'?trHomeCard():''}
+  ${typeof trHomeCard==='function'?trHomeCard():''}${typeof stHomeCard==='function'?stHomeCard():''}
   <p class="hsec">Alat Studio</p>
   <p class="hsub">Idea &amp; Gaya</p><div class="mgrid m3">${['ideas','inspiration','caption'].map(mini).join('')}</div>
   <p class="hsub">Fail &amp; Media</p><div class="mgrid m3">${['footage','transcribe','media-kit'].map(mini).join('')}</div>

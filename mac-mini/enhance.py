@@ -696,6 +696,18 @@ def _project(i, sheet, W):
 
 
 # ---------------------------------------------------------------- 2. cantum
+def _story_bahan(folder, sheet, cfg, W):
+    """12 Dis 2026 (Mira): sebaik Enhance siap, Mac mini pilih gambar Story hard sell KOSONG dari footage (0 token). Mira approve dalam Photo Editor."""
+    def run():
+        try:
+            import stories
+            stories.job_story_auto({"key": os.path.relpath(folder, stories.ROOT)}, sheet, cfg, W)
+        except Exception as e:
+            W.log.warning("Story selepas Enhance tak jadi: %s", str(e)[:160])
+    import threading
+    threading.Thread(target=run, daemon=True).start()
+
+
 def _merge_run(i, sheet, cfg, W):
     d = _merge(sheet, i, st="merge", pct=1, step="Checking your export", mergeAt=now())
     folder, P = os.path.join(W.STUDIO_BASE, d["key"]), Prog(sheet, i)
@@ -746,6 +758,7 @@ def _merge_run(i, sheet, cfg, W):
     _clean(folder)
     _merge(sheet, i, st="done", pct=100, step="", msg="", doneAt=now(), mergeMs=now() - d["mergeAt"])
     W.log.info("Enhance siap: %s", i)
+    _story_bahan(folder, sheet, cfg, W)
     _tidy(i, sheet)
 
 

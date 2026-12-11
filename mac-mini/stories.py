@@ -16,6 +16,11 @@ Dalam sesi:  python3 stories.py pct <id> <0-99> "<langkah>"
              python3 stories.py semak <id>            (naik Drive, hantar untuk Mira approve)
 Director masa final (tanpa job): python3 stories.py start "<final dalam 00. SIAP POST>" creative|hardsell  -> cetak id, kemudian clip / photo / semak.
              One Shoot: start "<final>" creative <tanda> (set kedua dari final sama); photo ... "-" = gambar tanpa ayat.
+Auto 0 token (12 Dis 2026, Mira lulus lakaran https://claude.ai/artifact/4R1j3P4S4DFNu72AMBbqRR):
+             python3 stories.py auto "<folder utama>/<projek>" [hardsell|creative] [gambar|klip] [os=<id One Shoot>] [manual]
+             Mac mini pilih sendiri dari footage projek (picks B-roll storyboard / bahagian berbintang Filter / frame paling tajam), TIADA sesi Claude.
+             Gambar disimpan KOSONG (item.blank); ayat hard sell (teks hook skrip produk) jadi lapisan boleh ubah dalam Photo Editor Studio.
+             Creative = tanpa ayat. Akaun: creative @miracikcit, hard sell @miracikcitjuga. Job Studio: story_auto {key, manual}.
 Harian:      quick() dalam worker: buang fail set yang dah posted / buang; kalau `stories/_set`.auto hidup dan bank rendah, buka SATU sesi sehari (8-10 malam).
 """
 import datetime, json, os, re, shutil, subprocess, sys, threading, time
@@ -333,6 +338,201 @@ def semak(W, sheet, sid):
     print("semak:", sid, len(items), "item")
 
 
+# ---------- AUTO 0 token (12 Dis 2026): Mac mini pilih gambar kosong / klip dari footage projek ----------
+VID = (".mp4", ".mov", ".m4v")
+BAD = re.compile(r"beg kuning|RM\s?\d|beli sekarang", re.I)
+
+
+def _proj_dir(key):
+    p = os.path.realpath(os.path.join(ROOT, str(key)))
+    if not p.startswith(os.path.realpath(ROOT) + os.sep) or not os.path.isdir(p) or p.count(os.sep) - os.path.realpath(ROOT).count(os.sep) != 2:
+        raise SystemExit("Folder projek tak dijumpai: " + str(key))
+    return p
+
+
+def _vids(p):
+    return [os.path.join(p, f) for f in sorted(os.listdir(p)) if f.lower().endswith(VID) and not f.startswith(".")]
+
+
+def _tapis(p):
+    try:
+        return json.load(open(os.path.join(p, "tapis.json"), encoding="utf-8")).get("files") or {}
+    except Exception:
+        return {}
+
+
+def _cands(W, p, vids):
+    """Masa calon [(fail, saat, berat)]: picks B-roll storyboard, bahagian berbintang Filter footage; tak cukup = setiap beberapa saat."""
+    c = []
+    try:
+        for x in json.load(open(os.path.join(p, "sb", "broll", "picks.json"), encoding="utf-8")).get("picks") or []:
+            if os.path.isfile(x.get("file") or ""):
+                c.append((x["file"], (float(x["in"]) + float(x["out"])) / 2, 2.0 + float(x.get("score") or 0)))
+    except Exception:
+        pass
+    for f, v in _tapis(p).items():
+        fp = os.path.join(p, f)
+        if os.path.isfile(fp):
+            for a, b in v.get("picks") or []:
+                c.append((fp, (float(a) + float(b)) / 2, 2.0))
+    if len(c) < 8:
+        for fp in vids:
+            d = _dur(W, fp)
+            n = max(1, min(10, int(d // 6)))
+            c += [(fp, d * (i + 0.5) / n, 1.0) for i in range(n)]
+    c.sort(key=lambda x: -x[2])
+    return c[:45]
+
+
+def _pick_frames(W, p, vids, tmp, want=3):
+    """Pilih frame paling tajam, terang sederhana, tak serupa antara satu sama lain. Pulang [(fail, saat)]."""
+    from PIL import Image, ImageFilter, ImageStat
+    sc = []
+    for i, (fp, t, w) in enumerate(_cands(W, p, vids)):
+        out = os.path.join(tmp, f"c{i}.jpg")
+        r = subprocess.run([_ff(W), "-y", "-v", "error", "-ss", f"{t:.2f}", "-i", fp, "-frames:v", "1", "-vf", "scale=270:480:force_original_aspect_ratio=increase,crop=270:480", out], capture_output=True, text=True)
+        if r.returncode != 0 or not os.path.isfile(out):
+            continue
+        g = Image.open(out).convert("L")
+        br = ImageStat.Stat(g).mean[0]
+        if br < 45 or br > 232:
+            continue
+        sharp = ImageStat.Stat(g.filter(ImageFilter.FIND_EDGES)).var[0]
+        sc.append((sharp * w, fp, t, list(g.resize((12, 20)).tobytes())))
+    sc.sort(key=lambda x: -x[0])
+    got = []
+    dif = lambda a, b: sum(abs(x - y) for x, y in zip(a, b)) / len(a)
+    for same_file, gap, far in ((False, 0, 16), (True, 25, 20), (True, 8, 12)):   # gambar berlainan dulu: fail lain, kemudian jauh masa, baru longgar
+        for s0, fp, t, sig in sc:
+            if len(got) >= want:
+                break
+            if all((x[1] != fp if not same_file else (x[1] != fp or abs(t - x[2]) > gap)) and dif(sig, x[3]) > far for x in got):
+                got.append((s0, fp, t, sig))
+    return [(g[1], g[2]) for g in sorted(got, key=lambda g: (g[1], g[2]))]
+
+
+def _prod(sheet, name):
+    """Produk untuk folder ni: (ayat hook skrip <= 9 patah, link). Tiada skrip = tiada ayat (Mira taip sendiri dalam editor)."""
+    nrm = lambda x: re.sub(r"[^a-z0-9]", "", str(x or "").lower())
+    n = nrm(name)
+    best = None
+    for x in sheet.call("pull", since=0).get("docs", []):
+        d = x.get("d") or {}
+        if not x["p"].startswith("products/") or not n:
+            continue
+        f, nm = nrm(os.path.basename(str(d.get("folder") or ""))), nrm(d.get("name"))
+        if f == n or (len(n) >= 4 and (n in nm or (nm and nm in n))):
+            best = d
+            if f == n:
+                break
+    if not best:
+        return [], ""
+    lines = []
+    for sc in ((best.get("skrip") or {}).get("scripts") or []):
+        t = re.sub(r"\s+", " ", str((sc.get("hook") or {}).get("text") or "")).strip()
+        if t and len(t.split()) <= 9 and not BAD.search(t) and t not in lines:
+            lines.append(t)
+    return lines, str(best.get("shopee") or best.get("link") or "")
+
+
+def auto(W, sheet, key, kind="", sort="gambar", os_id="", manual=False):
+    """Satu set Story dari footage projek, 0 token. Pulang id set."""
+    p = _proj_dir(key)
+    stage, name = os.path.basename(os.path.dirname(p)), os.path.basename(p)
+    kind = kind if kind in ("creative", "hardsell") else ("hardsell" if stage.startswith(("01.", "06.")) else "creative")
+    sort = "klip" if sort == "klip" and kind == "creative" else "gambar"
+    if name.lower().startswith("moom"):
+        raise SystemExit("Produk Moom tak dipakai untuk Stories (Mira)")
+    for d in _docs(sheet):
+        if d.get("key") == key and (d.get("sort") or "gambar") == sort and (d.get("st") in ("buat", "semak", "ok") or (d.get("st") == "buang" and not manual)):
+            raise SystemExit("Set Story projek ni dah ada" if d.get("st") != "buang" else "Set Story projek ni dah dibuang Mira; hanya butang Make Story boleh buat semula")
+    vids = _vids(p)
+    if not vids:
+        raise SystemExit("Tiada footage lagi dalam folder projek ni")
+    sid = "st-" + (re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:40] or "projek") + "-" + datetime.datetime.now().strftime("%m%d%H%M") + "-" + sort
+    lines, link = _prod(sheet, name) if kind == "hardsell" else ([], "")
+    doc = {"src": name, "name": name, "kind": kind, "items": [], "st": "buat", "pct": 5, "status": "Mac mini memilih", "created": now(), "updated": now(), "auto": 1, "key": key, "sort": sort}
+    if link:
+        doc["link"] = link
+    if os_id:
+        doc["os"] = os_id
+    sheet.call("dset", path="stories/" + sid, data=doc)
+    try:
+        d, f, m = _man(sid)
+        if sort == "klip":
+            segs = []
+            for fn, v in _tapis(p).items():
+                fp, tot = os.path.join(p, fn), float(v.get("dur") or 0)
+                if os.path.isfile(fp):
+                    segs += [(fp, float(a), max(10.0, min(15.0, float(b) - float(a))), tot) for a, b in v.get("picks") or []]
+            segs = [x for x in segs if not x[3] or x[1] + x[2] <= x[3]]
+            if not segs:
+                raise SystemExit("Tiada bahagian berbintang dari Filter footage untuk dijadikan klip")
+            step = max(1, len(segs) // 3)
+            for fp, a, ln, _ in segs[::step][:3]:
+                clip(W, sheet, sid, fp, a, ln)
+        else:
+            tmp = os.path.join(d, "calon")
+            os.makedirs(tmp, exist_ok=True)
+            fr = _pick_frames(W, p, vids, tmp)
+            shutil.rmtree(tmp, ignore_errors=True)
+            if not fr:
+                raise SystemExit("Tiada frame yang cukup tajam dan terang dalam footage ni")
+            for i, (fp, t) in enumerate(fr):
+                out = os.path.join(d, f"{sid}_{i + 1}.jpg")
+                r = subprocess.run([_ff(W), "-y", "-v", "error", "-ss", f"{t:.3f}", "-i", fp, "-frames:v", "1", "-q:v", "2",
+                                    "-vf", "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1", out], capture_output=True, text=True)
+                if r.returncode != 0 or not os.path.isfile(out):
+                    raise SystemExit("ffmpeg gagal ambil frame: " + (r.stderr or "")[-200:])
+                m.append({"k": str(i + 1), "type": "photo", "file": out, "line": lines[i] if i < len(lines) else "", "at": round(t, 2), "pos": "top", "from": os.path.basename(fp)})
+            _save(f, m)
+        if kind == "creative":            # semak() tolak gambar creative berayat; auto memang tiada ayat
+            for x in m:
+                x["line"] = ""
+        semak(W, sheet, sid)
+        d1 = _get(sheet, sid)
+        for it in d1.get("items") or []:
+            if it.get("type") == "photo":
+                it["blank"], it["pos"] = it["drive"], "top"     # gambar kosong; app tulis gambar siap (drive baru) masa Mira Approve
+        _merge(sheet, sid, {"items": d1.get("items") or []})
+    except BaseException as e:
+        try:
+            reset(sheet, sid)
+            sheet.call("dset", path="stories/" + sid, data=None)
+        except Exception:
+            try:
+                _merge(sheet, sid, {"st": "buang", "status": str(e)[:120], "delAt": now()})
+            except Exception:
+                pass
+        raise
+    print(sid)
+    return sid
+
+
+def job_story_auto(inp, sheet, cfg, W):
+    """Butang Make Story from a project (Studio > Photo), atau dipanggil selepas Enhance / One Shoot. Jalan dalam venv (PIL)."""
+    key = str(inp.get("key") or "")
+    try:
+        _proj_dir(key)
+    except SystemExit as e:      # worker hanya tangkap Exception
+        raise RuntimeError(str(e))
+    py = os.path.join(HOME, "venv", "bin", "python3")
+    out = []
+    for sort in ([str(inp.get("sort"))] if inp.get("sort") else ["gambar"]):
+        a = [py if os.path.isfile(py) else sys.executable, os.path.abspath(__file__), "auto", key, sort]
+        if inp.get("kind"):
+            a.append(str(inp["kind"]))
+        if inp.get("os"):
+            a.append("os=" + str(inp["os"]))
+        if inp.get("manual"):
+            a.append("manual")
+        r = subprocess.run(a, capture_output=True, text=True, timeout=600)
+        if r.returncode != 0:
+            raise RuntimeError(((r.stderr or r.stdout or "").strip().splitlines() or ["Story auto gagal"])[-1][:200])
+        out.append((r.stdout or "").strip().splitlines()[-1])
+    return {"story": out}
+
+
 # ---------- harian: kemas fail + auto buat ----------
 def _docs(sheet):
     return [dict(x["d"], id=x["p"][8:]) for x in sheet.call("pull", since=0).get("docs", []) if x["p"].startswith("stories/") and x.get("d")]
@@ -346,12 +546,12 @@ def sweep(sheet, docs):
         done = d.get("st") == "buang" or (d.get("st") == "posted" and now() - (d.get("postedAt") or now()) > 24 * 3600e3)
         if not done:
             continue
-        for it in d.get("items") or []:
-            if it.get("drive"):
-                try:
-                    sheet.call("dtrash", id=it["drive"])
-                except Exception:
-                    pass
+        ids = {it.get(k) for it in d.get("items") or [] for k in ("drive", "blank") if it.get(k)} | {x for x in d.get("old") or [] if x}
+        for fid in ids:
+            try:
+                sheet.call("dtrash", id=fid)
+            except Exception:
+                pass
         w = os.path.join(WORK, d["id"])
         if os.path.isdir(w):
             shutil.rmtree(w, ignore_errors=True)
@@ -370,6 +570,7 @@ def quick(sheet, cfg, W):
     sweep(sheet, docs)
     st = next((d for d in docs if d["id"] == "_set"), {})
     today = datetime.date.today().isoformat()
+    return   # 12 Dis 2026 (Mira): Stories kini 0 token dari footage projek (auto); sesi Claude malam (story_go) tak dijalankan sendiri lagi
     if not st.get("auto") or h not in (20, 21) or _q["day"] == today:
         return
     live = [d for d in docs if not d["id"].startswith("_") and d.get("st") in ("buat", "semak", "ok")]
@@ -401,6 +602,10 @@ def main():
         clip(W, sheet, a[1], a[2], a[3], a[4])
     elif c == "photo" and len(a) >= 5:
         photo(W, sheet, a[1], a[2], a[3], a[4], a[5] if len(a) > 5 else "low")
+    elif c == "auto" and len(a) >= 2:
+        o = a[2:]
+        auto(W, sheet, a[1], next((x for x in o if x in ("creative", "hardsell")), ""), next((x for x in o if x in ("gambar", "klip")), "gambar"),
+             next((x[3:] for x in o if x.startswith("os=")), ""), "manual" in o)
     elif c == "reset" and len(a) >= 2:
         reset(sheet, a[1])
     elif c == "semak" and len(a) >= 2:
