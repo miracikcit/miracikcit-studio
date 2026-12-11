@@ -62,7 +62,7 @@ function sgIdeas(){const L=byStage('ideas').filter(it=>sgCat(it)==='creative');
     return `<details class="sgr" style="--kc:${SG_CAT[k][1]}" data-sg="${esc(it.id)}"${open?' open':''}><summary class="sgs"><span class="sgtx"><b>${esc(it.title||'Untitled')}</b><small>${sgTag(k)}${esc(sub)}</small></span><button class="go g" data-act="sgMake" data-id="${it.id}">Make project</button><span class="ic chev sgch">${IC.chev}</span></summary>
       ${open?`<div class="sgo">${it.details||(it.src&&it.src.text)?`<p class="meta">${esc(noEmoji(it.details||it.src.text).slice(0,400))}</p>`:''}
         <div class="btns"><button class="btn sm" data-act="sgHasF" data-id="${it.id}">${it.hasFoot?'No footage yet':'I have footage'}</button>${it.media==='gambar'?`<button class="btn sm" data-act="insPhoto" data-id="${it.id}">${IC.threads}Photo post</button>`:''}<button class="btn sm" data-act="tsEdit" data-id="${it.id}">${IC.edit}Edit</button><button class="btn icon sm bad" data-act="delItem" data-id="${it.id}" aria-label="Delete">${IC.trash}</button></div></div>`:''}</details>`};
-  return `<div class="card glass sgadd"><input class="inp" id="sgI" placeholder="Type an idea…" autocomplete="off" enterkeyhint="done"><div class="sgcips"><button class="btn sm solid tab sgsave" data-act="sgISave">Save</button></div>
+  return `<div class="card glass sgadd"><input class="inp" id="sgI" placeholder="Type an idea…" autocomplete="off" enterkeyhint="done"><div class="sgcips"><button class="btn sm" data-act="idV">${IC.mic}Voice memo / PDF</button><button class="btn sm solid tab sgsave" data-act="sgISave">Save</button></div>
      <p class="meta" style="margin:6px 0 0">Simpan idea = 0 token. <button type="button" class="linkb" data-act="cpPelan">Creative Plans ›</button></p></div>
    <p class="sgk">No footage yet · ${no.length}</p><div class="sgl">${no.map(row).join('')||'<div class="empty">Tiada.</div>'}</div>
    <p class="sgk">Have footage · ${yes.length}</p><div class="sgl">${yes.map(row).join('')||'<div class="empty">Tiada. Buka idea, tekan I have footage.</div>'}</div>`}
@@ -148,4 +148,6 @@ V['to-shoot']=()=>{const t=sgTabGet(),R=sgRows(),nP=R.length;let nV=0;try{nV=voP
   return head('All videos in progress',right)+seg+body};
 
 /* Ideas = tab sendiri (Mira 11 Dis: keluar dari Shoot, ganti tab Ideas lama, Creative sahaja) */
-V.ideas=()=>head('Creative ideas')+sgIdeas();
+const sgIdOld=V.ideas;   /* Voice memo / PDF lama (ideas.js), Mira 11 Dis: masukkan semula */
+V.ideas=()=>ui.idV?`<div class="btns" style="margin:0 0 10px"><button class="btn sm" data-act="idV">‹ Back to ideas</button></div>`+sgIdOld():head('Creative ideas')+sgIdeas();
+A.idV=()=>{ui.idV=!ui.idV;if(ui.idV&&ui.draft)ui.draft.type='voice';render(true);scrollTo(0,0)};
