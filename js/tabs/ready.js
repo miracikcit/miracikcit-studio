@@ -18,7 +18,7 @@ function tpVid(r,multi,inToday){const sv=sheetView(),G=sv.groups||parseSheet()||
    <div class="tpv1">${chk(exc,'schExc',k,'Excluded')}${tpLine(k,v,late)}${f?(f.drive?vidBtn(f,rm.downloaded,rmKey(r)):''):`<button type="button" class="tpvb off" data-act="rowFileMissing" aria-label="Video file not ready">❌</button>`}${sh?`<button type="button" class="btn sm shopee tpsl" data-act="copy" data-x="${esc(sh)}">Shopee</button>`:''}${multi||inToday?chk(!!rm.settled,'settle',rmKey(r),'Settled'):''}</div>
    <div class="tptitle">${r.vid?'VID '+esc(r.vid)+' · ':''}${esc(noEmoji(String(r.caption).split('\n')[0]))}${done?` <span class="pill">All posted</span>`:''}</div>
    <div class="tpv2">${exc||!v.acc?'':tpAcc(v.acc)}${tpTag(tpKind(r,f))}${exc?'':tpMoved(r,v)}${f&&!f.drive?dlBtn(f,rm.downloaded,rmKey(r),'dl'):''}</div>
-   ${rpBlock(r,v,f)}</div>`}
+   ${typeof cvBlock==='function'?cvBlock(f):''}${rpBlock(r,v,f)}</div>`}
 V.ready=()=>{const sv=sheetView();const items=appReady(sv);
   if(!sv)return head('Sheet CONTENT 2026')+sheetNote()+lsChoice()+itemReady(items);
   const byG=new Map();sv.ready.forEach(r=>{if(!byG.has(r.group))byG.set(r.group,[]);byG.get(r.group).push(r)});

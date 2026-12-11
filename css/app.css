@@ -2611,3 +2611,14 @@ button.tyst.trgo{border:0;font:inherit;font-size:11px;font-weight:700;padding:6p
 .tebd .btns.tem.tesm>.testf::after{content:"";position:absolute;inset:-6px -3px}
 .tebd .btns.tem.tesm>.testf img{height:34px;width:auto;display:block}
 .tebd .btns.tem.tesm>.testf[disabled]{cursor:default}.tebd .btns.tem.tesm>.testf[disabled] img{opacity:.35;filter:grayscale(1)}
+/* 12 Dis 2026: cover reel auto pada kad video Post (editor.js cvBlock) + dialog Change cover */
+.tpcv{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
+.tpcv .tpcvi{flex:none;width:38px;aspect-ratio:9/16;padding:0;border:0;border-radius:7px;overflow:hidden;background:rgba(0,0,0,.08);cursor:pointer}
+.tpcv .tpcvi img{display:block;width:100%;height:100%;object-fit:cover}
+.tpcv .tpcvt{flex:1;min-width:70px;font-size:10px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.tpcv .tpcve{flex:1;min-width:0;margin:0;color:var(--bad)}
+.tpcv .tpcvb{flex:1;min-width:0;margin-top:0}.tpcv .tpcvb .spin{vertical-align:-2px;margin-right:4px}
+.cvfr{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.cvf{padding:0;border:3px solid transparent;border-radius:12px;overflow:hidden;aspect-ratio:9/16;background:rgba(0,0,0,.08);cursor:pointer}
+.cvf.on{border-color:var(--c)}.cvf img{display:block;width:100%;height:100%;object-fit:cover}
+.tpcv .btn.sm.tpcvs{background:#8A6A52;border-color:#8A6A52;color:#fff}

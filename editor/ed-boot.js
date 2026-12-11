@@ -73,6 +73,8 @@
     /* p63: pembetulan caption dikongsi antara video yang kongsi transkrip (doc Studio capfix/<kunci>) */
     window.ED_CAPFIX = { sub: (k, cb) => base.doc('capfix/' + k).onSnapshot(sn => cb(sn.exists ? sn.data() : null)), put: (k, o) => base.doc('capfix/' + k).set(o) };
     /* p67: potongan footage dikongsi antara video yang kongsi transkrip (doc Studio cutfix/<kunci>) */
+    /* 12 Dis 2026 (Mira): ★ Cover frame. Saat footage asal yang Mira pilih disimpan dalam doc Studio edcov/<vid>; Mac mini guna masa render final (edcover.py) */
+    window.ED_COVER = { pin: o => base.doc('edcov/' + VID).set(o) };
     window.ED_CUTFIX = { sub: (k, cb) => base.doc('cutfix/' + k).onSnapshot(sn => cb(sn.exists ? sn.data() : null)), put: (k, o) => base.doc('cutfix/' + k).set(o) };
     /* p66: Semak Caption. Cadangan Claude dalam doc Studio capsug/<kunci> (dikongsi macam capfix); status kerja Mac mini dalam edcap/<vid> */
     window.ED_CAPSUG = { sub: (k, cb) => base.doc('capsug/' + k).onSnapshot(sn => cb(sn.exists ? sn.data() : null)), put: (k, o) => base.doc('capsug/' + k).set(o),
@@ -752,7 +754,7 @@
     { const ic2 = n => `<svg class="ic" aria-hidden="true"><use href="#${n}"/></svg>`, sv = d => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
       const bt = (attr, label, icon) => `<button type="button" ${attr} aria-label="${label}" title="${label}">${icon}</button>`;
       tr.insertAdjacentHTML('afterend', `<div class="ccmenu" id="ccMenu" hidden role="toolbar" aria-label="More">` +
-        bt('data-t="Sticker"', 'Stickers', ic2('i-star')) + bt('data-t="Bunyi"', 'Sounds', ic2('i-note')) + bt('data-t="Style Board"', 'Style Board', ic2('i-palette')) + bt('data-t="Siap"', 'Render', ic2('i-up')) +
+        bt('data-t="Sticker"', 'Stickers', ic2('i-star')) + bt('data-t="Bunyi"', 'Sounds', ic2('i-note')) + bt('data-t="Style Board"', 'Style Board', ic2('i-palette')) + bt('data-t="Siap"', 'Render', ic2('i-up')) + bt('data-cv="1"', 'Cover frame: guna frame ni sebagai cover', sv('M5 3.5h14a1.5 1.5 0 0 1 1.5 1.5v14a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19V5A1.5 1.5 0 0 1 5 3.5zM12 7.6l1.3 2.7 3 .4-2.2 2.1.5 3-2.6-1.4-2.6 1.4.5-3-2.2-2.1 3-.4z')) +
         `<i aria-hidden="true"></i>` +
         bt('data-c="swapClip"', 'Tukar klip', sv('M4 8h14l-3-3M20 16H6l3 3')) + bt('data-c="muteClip"', 'Mute klip', ic2('i-sound')) + bt('data-c="mvL"', 'Alih klip ke kiri', ic2('i-left')) + bt('data-c="mvR"', 'Alih klip ke kanan', ic2('i-right')) + bt('data-sp="1"', 'Kelajuan klip', ic2('i-speed')) +
         bt('data-c="fBack"', 'Undur 1 frame', ic2('i-fback')) + bt('data-c="fFwd"', 'Maju 1 frame', ic2('i-ffwd')) + bt('data-c="resetAll"', 'Reset semua', ic2('i-reset')) +
@@ -764,6 +766,14 @@
       menu.onclick = e => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation();
         if (b.dataset.t) { open(false); if (b.dataset.t === 'Siap') $('ccDone').click(); else goTab(b.dataset.t); }
         else if (b.dataset.sp) { const f = G('spToggle'); if (f) f(); }   /* p25 */
+        else if (b.dataset.cv) {   /* ★ Cover frame: frame A-roll yang sedang dijeda (kiraan sama dengan butang HD, hdGo) */
+          const say = m => window.toast && toast(m);
+          const r = G(`(() => { if (playing) return { e: 'Jeda video dulu pada frame yang nak jadi cover' }; if (typeof adjSync === 'function') adjSync(); const v = document.getElementById('mv'), c = S.clips[curIdx];
+            if (!v || !c || !c.file || c.pStart == null || c.srcMin == null || !/\\.(mp4|mov|m4v)$/i.test(c.file)) return { e: 'Klip ni tiada footage asal untuk cover' };
+            return { file: c.file, t: +Math.max(c.srcMin, Math.min((c.srcMax ?? 1e9) - .02, c.srcMin + (v.currentTime - c.pStart))).toFixed(3) }; })()`);
+          if (!r || r.e) return say((r && r.e) || 'Cover frame tak dapat ditetapkan');
+          if (!window.ED_COVER) return say('Belum sedia. Cuba sekejap lagi');
+          Promise.resolve(window.ED_COVER.pin({ file: r.file, t: r.t, at: Date.now() })).then(() => say('★ Frame ni jadi cover bila render final'), () => say('Tak dapat simpan. Semak internet dan cuba lagi')); }
         else if (b.dataset.c) click(b.dataset.c);          // alat klip: bar kekal terbuka (cth tekan frame berkali-kali)
         else if (b.dataset.x) location.href = edApp ? '../../' : '../../../#editor'; };
       const moreOn = () => more.classList.toggle('on', !menu.hidden || /^(Sticker|Bunyi|Style Board)$/.test(curTab()));

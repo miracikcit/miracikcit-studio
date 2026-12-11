@@ -778,6 +778,7 @@ def slide_set(st, i, ph, gs, title="", sub="", text="", safe=None):
     head_y = (sy0 + sh * (0.48 if parts else 0.3)) / H
     bg, box, s = place_photo(ph, W, H, head_y=head_y, subj_frac=(sh / H) * 0.6)
     bg = darken(bg, 0.92, 0.3)
+    bg0 = bg
     if parts:
         bg = top_gradient(bg, int(sy0 + sh * 0.5), 0.6)
     img = bg.convert("RGBA")
@@ -786,6 +787,7 @@ def slide_set(st, i, ph, gs, title="", sub="", text="", safe=None):
     layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
     ds, dl = ImageDraw.Draw(shadow), ImageDraw.Draw(layer)
     y = sy0 + sh * 0.07
+    lines = []
     for r, tx in zip(roles, parts):
         L = gs.get(r) or gs.get("b") or {}
         u = L.get("u")
@@ -797,6 +799,24 @@ def slide_set(st, i, ph, gs, title="", sub="", text="", safe=None):
             size *= W * 0.86 / tw
             f = _gs_font(L, size, "sans_b" if r == "b" else "sans")
             tw = dl.textlength(tx, font=f)
+        lines.append((tx, f, size, tw, L))
+    # 12 Dis 2026 (Mira: tulisan JANGAN tutup muka): tajuk bertindih muka = turun ke bawah dagu, masih dalam kawasan selamat
+    if lines and safe and getattr(ph, "faces", None):
+        th = sum(l[2] * 1.04 for l in lines) + (W * 0.075 if sub else 0)
+        k = H / max(1, box[3] - box[1])
+        fs = [((fx0 - box[0]) * k, (fy0 - box[1]) * k, (fx1 - box[0]) * k, (fy1 - box[1]) * k) for fx0, fy0, fx1, fy1 in ph.faces]
+        fs = [q for q in fs if q[3] > 0 and q[1] < H and q[2] > 0 and q[0] < W]
+        pad = W * 0.03
+        if any(q[1] - pad < y + th and q[3] + pad > y for q in fs):
+            low = max(q[3] for q in fs) + (max(q[3] - q[1] for q in fs) * 0.28) + pad
+            y2 = min(max(low, sy0 + sh * 0.07), sy1 - sh * 0.05 - th)
+            if not any(q[1] - pad < y2 + th and q[3] + pad > y2 for q in fs):
+                y = y2
+                img = bg0.convert("RGBA")   # tiada gelap di atas: muka kekal cerah, jalur gelap lembut di belakang tajuk sahaja
+                band = Image.new("L", (W, H), 0)
+                ImageDraw.Draw(band).rectangle((0, int(y - th * 0.35), W, int(y + th * 1.35)), fill=120)
+                img.paste(Image.new("RGB", (W, H), (0, 0, 0)), (0, 0), band.filter(ImageFilter.GaussianBlur(th * 0.3)))
+    for tx, f, size, tw, L in lines:
         x = (W - tw) / 2
         ds.text((x, y + size * 0.05), tx, font=f, fill=(0, 0, 0, 150))
         dl.text((x, y), tx, font=f, fill=_gs_rgb(L.get("c")) + (255,))

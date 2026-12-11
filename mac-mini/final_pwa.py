@@ -538,6 +538,13 @@ class Final:
             if not keep:
                 raise Stop("Caption semua video gagal")
             parts, names = [k[0] for k in keep], [k[1] for k in keep]
+            if not self.dry:   # 12 Dis 2026 (Mira): cover reel auto, 0 token. Gambar diambil SEKARANG (sebelum fail asal dipindah); gagal = final tetap siap
+                for p, nm in zip(parts, names):
+                    try:
+                        import edcover
+                        edcover.auto(self.sheet, self.cfg, self.w, p, nm, say=self.say)
+                    except Exception as e:
+                        self.say("Cover auto gagal (tak kritikal): %s" % e)
             acts = self.sheet_plan(prod_tab and product, rows)
             moves = self.move_plan(parts)
             if self.dry:

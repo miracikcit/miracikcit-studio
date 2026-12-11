@@ -7,7 +7,7 @@ const EDAPP='https://miracikcit.github.io/miracikcit-studio/editor/?app=1';   /*
    Studio (standalone): helaian "tekan ikon Editor di Home Screen" + Copy link. Dalam browser biasa: tab baru. */
 const edStandalone=()=>!!(navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches));
 
-function route(){let h=location.hash.slice(1);if(h==='gaya'||h==='resipi')h='inspiration';if(h==='lab')h='media-kit';if(h==='inspire')h='inspiration';if(h==='products')h='links';if(h==='b-roll'||h==='broll')h='footage';if(h==='jobs')h='links';ui.view=TAB[h]?h:'home';render(true);window.scrollTo(0,0)}
+function route(){let h=location.hash.slice(1);if(h==='gaya'||h==='resipi')h='inspiration';if(h==='lab')h='media-kit';if(h==='inspire')h='inspiration';if(h==='products')h='links';if(h==='b-roll'||h==='broll')h='footage';if(h==='jobs')h='links';if(h==='editor')h='home';   /* 12 Dis 2026: tab Editor Studio dibuang */ui.view=TAB[h]?h:'home';render(true);window.scrollTo(0,0)}
 window.addEventListener('hashchange',route);
 function render(force){dataBump();
   if(!force&&window.plHold){renderPending=true;return}   /* 3 Dis: Photo Editor sedang seret slide, sync tunggu jari lepas */
@@ -21,7 +21,7 @@ function render(force){dataBump();
   const m=$('#main');m.style.setProperty('--c',t.c);
   /* 6 Dis 2026: satu render = Sheet / jadual dikira SEKALI (dulu schedPlan 8x, sheetView 1000x+ setiap render; iPhone beku) */
   window.__rm={};try{m.innerHTML=banner()+V[ui.view]();AFTER[ui.view]&&AFTER[ui.view]()}finally{window.__rm=null}
-  typeof todoSyncSoon==='function'&&todoSyncSoon()}
+  typeof todoSyncSoon==='function'&&todoSyncSoon();typeof cvSyncSoon==='function'&&cvSyncSoon()}
 /* 9 Dis 2026 (Mira: Studio "sangkut-sangkut dan stuck"): data yang masuk dari sync / Sheet dulu panggil render() terus, setiap doc satu kali
    (17 kali / 30 s tanpa disentuh, seluruh skrin dilukis semula = skrol tersekat, ketik hilang). Kini renderSoon(): banyak kemaskini = SATU render,
    dan tunggu jari lepas / skrol berhenti dulu. Tindakan Mira sendiri (render(true), save) kekal terus. */

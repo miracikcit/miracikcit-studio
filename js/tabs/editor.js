@@ -1,24 +1,7 @@
-/* ---------- EDITOR ---------- */
-const ED_STATUS=['Storyboard','Draf','Tunggu semakan','Sedia render','Siap'];
-V.editor=()=>{const all=S.editor.slice().sort((a,b)=>(b.updated||0)-(a.updated||0)).filter(e=>hit('ed',e.name,e.style,e.status)&&!edPublished(e));const list=all.filter(e=>!edDone(e));const done=all.filter(e=>edDone(e));const d=S.styles;
-  return head('Sync sendiri dari Mac mini setiap 5 minit',`<button class="btn solid tab" data-act="edAdd">${IC.plus}Tambah</button>`)+`<div class="edgo-box glass"><span>Link app Editor</span><button type="button" class="btn sm" data-act="edCopy">${IC.copy}Copy link</button></div><a class="btn solid tab" href="${EDAPP}" data-act="edGo" style="display:flex;width:100%;min-height:56px;font-size:13px;margin:0 0 14px">${IC.ext}Buka app Editor</a>`+searchBox('ed','Cari video, gaya atau status')+edPwaBox()+
-  `<div class="list">${list.map(e=>`<div class="card glass"><div class="rowh"><div><h3>${esc(e.name||'Video')}</h3><div class="meta">${esc(e.style||'')}${e.folder&&brLib(e.folder)?`${e.style?' · ':''}B-roll: ${brLib(e.folder)} klip dari library`:''}</div></div><span class="pill" style="--pc:${/siap/i.test(e.status||'')?'var(--ok)':'var(--warn)'}">${esc(edMulti(e)?`${edFinN(e)}/${edTot(e)} siap · ${edPub(e)} published`:(e.status||'Draf'))}</span></div>${edPartsList(e)}
-    <div class="btns" style="margin-top:12px">${isUrl(e.chat)?`<a class="btn sm solid tab" href="${esc(e.chat)}" target="_blank" rel="noopener">${IC.ext}Chat Claude</a>`:''}${edPwaFor(e)?'':isUrl(e.url)&&!/claude\.ai/.test(e.url)?`<a class="btn sm solid tab" href="${esc(e.url)}" target="_blank" rel="noopener">${IC.ext}Buka</a>`:'<span class="meta" style="align-self:center">Belum ada dalam Editor PWA</span>'}<button class="btn sm" data-act="edEdit" data-id="${e.id}">${IC.edit}Edit</button><button class="btn icon sm bad" data-act="edDel" data-id="${e.id}" aria-label="Padam">${IC.trash}</button></div></div>`).join('')||`<div class="empty">Tiada projek sedang diedit.</div>`}</div>
-  ${done.length?`<details class="col card glass pubgrp" style="margin-top:14px"><summary><div class="rowh" style="align-items:center"><div><p class="eyebrow" style="margin:0">Siap render</p><h3>${done.length} projek</h3></div><span class="ic chev">${IC.chev}</span></div></summary><div class="list" style="margin-top:10px">${done.map(e=>`<div class="rowh pubrow" style="align-items:center;gap:8px"><div style="flex:1;min-width:0"><strong>${esc(e.name||'Video')}</strong><span class="meta" style="display:block">${esc([e.folder||e.style,e.final?String(e.final).split('/').pop():''].filter(Boolean).join(' · '))}</span></div>${isUrl(e.url)?`<a class="btn sm" href="${esc(e.url)}" target="_blank" rel="noopener">${IC.ext}Editor</a>`:''}</div>`).join('')}</div></details>`:''}
-  ${d?`<p class="eyebrow" style="margin-top:26px">Cara edit setiap folder · kemas kini ${fmtD(d.updatedAt)}</p><div class="list">${(d.folders||[]).map(r=>`<details class="col card glass"><summary><div class="rowh" style="align-items:center">${fnoBadge(fno(r.folder))}<div><h3>${esc(String(r.folder).replace(/^\d+\.\s*/,''))}</h3><div class="meta">${esc(r.summary||'')}</div></div><span class="ic chev">${IC.chev}</span></div></summary><div style="margin-top:12px"><span class="pill">Page editor: ${esc(r.pageEditor||'')}</span>${(r.points||[]).length?`<ul style="margin:10px 0 0;padding-left:18px">${r.points.map(p=>`<li>${esc(p)}</li>`).join('')}</ul>`:''}${r.note?`<p class="meta">${esc(r.note)}</p>`:''}</div></details>`).join('')}
-   ${(d.common||[]).length?`<details class="col card glass"><summary><div class="rowh" style="align-items:center"><div><h3>Untuk semua folder</h3></div><span class="ic chev">${IC.chev}</span></div></summary><ul style="margin:12px 0 0;padding-left:18px">${d.common.map(p=>`<li>${esc(p)}</li>`).join('')}</ul></details>`:''}
-   ${d.howto?`<details class="col card glass"><summary><div class="rowh" style="align-items:center"><div><h3>Cara minta edit</h3></div><span class="ic chev">${IC.chev}</span></div></summary><pre class="txt" style="margin-top:12px">${esc(d.howto)}</pre></details>`:''}</div>`:''}`};
-function edForm(e){modal(`<h2>${e.id?'Edit projek':'Projek baru'}</h2><label class="f"><span>Nama video</span><input class="inp" id="edN" value="${esc(e.name||'')}"></label><label class="f"><span>Style edit</span><input class="inp" id="edS" value="${esc(e.style||'')}" placeholder="cth. 01. HARD SELL, editor v3"></label>
-  <label class="f"><span>Status</span><select class="inp" id="edT">${ED_STATUS.map(s=>`<option ${(e.status||'Draf')===s?'selected':''}>${s}</option>`).join('')}</select></label><label class="f"><span>Link artifact / projek</span><input class="inp" id="edU" value="${esc(e.url||'')}" placeholder="https://claude.ai/artifact/..." inputmode="url"></label>
-  <div class="btns" style="justify-content:flex-end"><button class="btn" data-act="closeModal">Batal</button><button class="btn solid tab" data-act="edSave" data-id="${e.id||''}">Simpan</button></div>`)}
-A.edAdd=()=>edForm({});A.edEdit=el=>edForm(get('editor',el.dataset.id));
-A.edSave=el=>{const n=$('#edN').value.trim();if(!n){toast('Isi nama video');return}const u=$('#edU').value.trim();if(u&&!isUrl(u)){toast('Link mesti mula dengan https://');return}
-  save('editor',Object.assign({},get('editor',el.dataset.id)||{},{name:n,style:$('#edS').value.trim(),status:$('#edT').value,url:u}));closeModal();toast('Disimpan')};
-A.edDel=el=>{const e=get('editor',el.dataset.id);confirmBox('Padam "'+(e.name||'projek')+'" dari senarai?',()=>del('editor',e.id))};
-
-/* Editor PWA (2026-11-22): video yang dah dihantar oleh edpwa.py, buka terus dalam editor Studio (layout CapCut) */
-function edPwaBox(){const l=(S.edpwa||[]).slice().sort((a,b)=>(b.updated||0)-(a.updated||0)).filter(e=>hit('ed',e.title,e.id)&&!(e.final==='siap'&&edPublished({name:e.title,folder:String(e.dir||'').split('/CLAUDE EDITS/')[1]||''})));if(!l.length)return'';
-  return `<div class="card glass" style="margin-bottom:14px"><p class="eyebrow" style="margin:0 0 8px">Dalam app Editor · kemas kini sendiri</p>${l.map(e=>`<div class="rowh" style="align-items:center;gap:8px;padding:4px 0"><div style="min-width:0"><h3 style="font-size:12.5px;letter-spacing:.06em;line-height:1.3">${esc(e.title||e.id)}</h3><div class="meta">${e.status==='proses'?'Mac mini sedang sediakan…':e.status==='error'?esc(e.msg||'Ralat'):`${e.n||0} fail · ${fmtD(e.updated)}`}</div></div>${edDraftPill(e)}${e.status==='proses'||e.status==='error'?'':`<button class="btn sm" data-act="edCover" data-id="${esc(e.id)}">Cover</button>`}</div>`).join('')}</div>`}
+/* ---------- EDITOR ----------
+   12 Dis 2026 (Mira: "Buang je semua, dah tak pakai"): tab Editor Studio DIBUANG (senarai projek, Tambah / Edit / Padam manual, Link app Editor,
+   "Dalam app Editor", Siap render, Cara edit setiap folder). #editor = Home (shell.js route). Kotak Editor di Home buka app Editor (edGo).
+   Yang tinggal dalam fail ni: kad Home Editor, edPublished, dan COVER REEL AUTO di bawah. */
 /* Kad Home 'Edit sendiri' (2026-11-22): pilih folder footage, Mac mini sediakan editor tanpa Claude (job ed_new, 0 token). Design ikut kad Home rbox. */
 function edSelfHome(){
   /* 26 Nov (Mira): dulu kad "Edit sendiri". Sekarang senarai SEMUA video dalam app Editor (belum final / published), pautan terus ke
@@ -29,30 +12,61 @@ function edSelfHome(){
     return hpRow(agoFmt(e.updated||e.created||Date.now()),e.title||e.id,e.status==='error'?String(e.msg||'').slice(0,60):e.src==='sendiri'?'Edit sendiri':'Dari Claude',hpPill(pill,col),ok?{href:EDAPP+'&v='+encodeURIComponent(e.id),'data-act':'edGo','data-u':EDAPP+'&v='+encodeURIComponent(e.id)}:null)};
   return hpCard('editor',L.length,'Editor','video sedang diedit · tekan untuk buka',L.slice(0,5).map(row).join('')+(L.length>5?`<p class="meta" style="margin:6px 0 0">+${L.length-5} lagi</p>`:'')||'<p class="meta" style="margin:4px 0 0">Tiada video dalam Editor.</p>','')
     .replace(/<\/div>$/,`<a class="ccmore hpmore" href="${EDAPP}" data-act="edGo" style="text-decoration:none">Semua video dan New Video ${IC.next}</a></div>`)}
-/* Draf dari butang Siap Editor PWA (job ed_draft, render di Mac mini) */
-function edDraftPill(e){const d=e.draft;if(!d)return'';return d.status==='proses'?'<span class="pill" style="--pc:var(--warn)">Render draf…</span>':d.status==='error'?'<span class="pill" style="--pc:var(--bad)">Draf gagal</span>':d.id?'<span class="pill" style="--pc:var(--ok)">Draf siap</span>':''}
 
 /* 2026-11-23 (Mira): projek yang semua videonya dah published (Sheet settled) tak keluar lagi dalam tab Editor */
 function edPublished(e){if((e.parts||[]).some(p=>!/siap/i.test(p.status||'')))return false;const nm=[e.name,String(e.folder||'').split('/')[1],String(e.folder||'').split('/').pop()].filter(x=>x&&nrm(x).length>=4);return nm.some(n=>isPublishedName(n))}
 
-/* 24 Nov (Mira): butang editor sentiasa ke Editor PWA, bukan artifact. Padankan projek tracker dengan doc edpwa (folder / nama). */
-function edPwaFor(e){const L=(S.edpwa||[]).filter(x=>x.status!=='error');const f=String(e.folder||'').toLowerCase(),n=nrm(e.name||'');
-  return L.filter(x=>(f&&String(x.dir||'').toLowerCase().includes(f))||(n.length>=4&&(nrm(x.title||'').includes(n)||n.includes(nrm(x.title||'')))&&nrm(x.title||'').length>=4)).sort((a,b)=>(b.updated||0)-(a.updated||0))[0]||null}
-
-/* Cover reel ikut Kit Gaya (28 Nov 2026): Mac mini pilih frame terbaik dari video projek ni (muka paling jelas),
-   kemudian jana cover 9:16 dengan templat Design (job ed_cover). Hasil masuk tab Design. */
-A.edCover=el=>{const e=(S.edpwa||[]).find(x=>x.id===el.dataset.id);if(!e)return;ui.edCv={id:e.id,kit:(ui.edCv&&ui.edCv.id===e.id&&ui.edCv.kit)||(typeof gsStarId==='function'&&gsStarId()?'set:'+gsStarId():(ui.edCv&&ui.edCv.kit)||'majalah'),title:e.title||'',sub:''};edCoverModal()};
-function edCoverModal(){const c=ui.edCv;
-  modal(`<h2>Cover reel</h2><p class="meta" style="margin-top:-6px">Mac mini ambil frame terbaik dari video, kemudian buat cover 9:16 ikut templat. Tajuk dan muka dalam kawasan tengah 4:5 supaya cantik di grid. ${tok(0)}</p>
-   <div class="crkits" style="margin:10px 0 14px">${crKits().map(k=>`<button class="crkit${c.kit===k.id?' on':''}" data-act="edCvKit" data-id="${esc(k.id)}">${crMini(k.id)}<span>${esc(k.name)}</span></button>`).join('')}${typeof gsCoverSets==='function'?gsCoverSets().map(g=>`<button class="crkit${c.kit==='set:'+g.id?' on':''}" data-act="edCvKit" data-id="set:${esc(g.id)}">${gsPrev(g.lines)}<span>${esc(g.n)}</span></button>`).join(''):''}</div>
-   <label class="f"><span>Tajuk</span><input class="inp" id="edCvT" value="${esc(c.title)}" placeholder="Kosong = tiada tulisan"></label>
-   <label class="f"><span>Subtajuk</span><input class="inp" id="edCvS" value="${esc(c.sub)}" placeholder="Contoh: part 1"></label>
-   <div class="btns" style="justify-content:flex-end"><button class="btn" data-act="closeModal">Batal</button><button class="btn solid tab" data-act="edCvGo"${c.busy?' disabled':''}>${c.busy?'<i class="spin"></i>Hantar':'Buat cover'}</button></div>`,TAB.design.c)}
-A.edCvKit=el=>{const c=ui.edCv;c.title=($('#edCvT')||{}).value??c.title;c.sub=($('#edCvS')||{}).value??c.sub;c.kit=el.dataset.id;edCoverModal()};
-A.edCvGo=async()=>{const c=ui.edCv;c.title=($('#edCvT')||{}).value||'';c.sub=($('#edCvS')||{}).value||'';c.busy=true;edCoverModal();
-  const gs=String(c.kit).startsWith('set:')&&typeof gsCoverSets==='function'?gsCoverSets().find(g=>'set:'+g.id===c.kit):null;   /* 30 Nov: cover ikut Set Gaya (kit 'set', gsets.js) */
-  const opts={format:'cover',kit:gs?'set':c.kit,title:c.title,subtitle:c.sub,texts:'',slides:1,aspect:'9:16',enhance:'natural',strength:100};if(gs)opts.gsetName=gs.n;
-  try{const d=save('design',{title:'Cover: '+(String(c.title).replace(/\*/g,'')||'reel'),photos:[],opts,seed:Math.floor(Math.random()*1e9),lock:[],status:'queued',pct:0,msg:'Mac mini cari frame terbaik',err:'',asked:Date.now(),ed:c.id},true);
-    await studioCall('job_add',{type:'ed_cover',input:{id:d.id,ed:c.id,title:d.title,opts:Object.assign(crOptsOut(opts),gs?{gset:gs.def}:{}),seed:d.seed}});
-    closeModal();crUi().open=d.id;crUi().form=null;go('design');toast('Dihantar. Cover akan siap dalam tab Design')}
-  catch(e){toast('Tak dapat hantar ke Mac mini. Cuba lagi')}finally{c.busy=false}};
+/* ---------- COVER REEL AUTO (12 Dis 2026, Mira lulus lakaran 8HpeSaju82G4zGFYU98G1P) ----------
+   Mac mini buat cover sendiri setiap kali video di-render final (mac-mini/edcover.py dalam final_pwa.py, 0 token; POV dilangkau):
+   gambar = ★ Cover frame dari app Editor (doc edcov/<vid>) atau pilihan Mac mini, tajuk = ayat hook, templat = Set Gaya video / set bintang.
+   Doc design/cv-<nama fail final> {cv:1, final:<nama fail>, photos:[4 calon {id,name,star}], opts, out:{slides:[id]}}.
+   Kad video dalam Post (ready.js tpVid) panggil cvBlock(f): gambar kecil + Save cover + Change. Change = pilih calon lain / templat / tajuk
+   (job design biasa, 0 token). Tajuk: "kecil / BESAR / kecil" (garis condong = baris baru, untuk templat Set Gaya). */
+const cvDoc=name=>name?(S.design||[]).find(d=>d.cv&&d.final===name&&!d.gone)||null:null;
+const cvRaw=id=>encodeURIComponent(String(id||'').split('~')[0]);
+const cvSlide=c=>((c.out||{}).slides||[])[0]||'';
+function cvBlock(f){const c=f&&cvDoc(f.name);if(!c)return '';const id=esc(c.id);
+  if(c.status==='queued'||c.status==='run'){const p=Math.max(3,c.pct||0);
+    return `<div class="tpcv"><div class="stbar tpcvb"><div class="stt"><span><i class="spin"></i> Making cover</span><span>${c.pct||0}%</span></div><div class="stg"><i style="width:${p}%"></i></div></div></div>`}
+  if(c.status==='error'||!cvSlide(c))return `<div class="tpcv"><span class="meta tpcve">Cover could not be made</span><button type="button" class="btn sm" data-act="cvChange" data-id="${id}">Try again</button></div>`;
+  return `<div class="tpcv"><button type="button" class="tpcvi" data-act="cvView" data-id="${id}" aria-label="View cover"><img src="https://lh3.googleusercontent.com/d/${cvRaw(cvSlide(c))}=w240" alt="Cover" loading="lazy" referrerpolicy="no-referrer"></button>
+    <span class="tpcvt">Cover${c.pin?' · your ★ frame':''}</span><button type="button" class="btn sm tpcvs" data-act="cvSave" data-id="${id}">Save cover</button><button type="button" class="btn sm" data-act="cvChange" data-id="${id}">Change</button></div>`}
+A.cvView=el=>{const c=get('design',el.dataset.id);if(!c||!cvSlide(c))return;
+  modal(`<img src="https://lh3.googleusercontent.com/d/${cvRaw(cvSlide(c))}=w1080" alt="Cover" referrerpolicy="no-referrer" style="display:block;width:100%;max-width:340px;margin:0 auto 12px;border-radius:14px">
+   <div class="btns" style="justify-content:flex-end"><button class="btn" data-act="closeModal">Close</button><button class="btn" data-act="cvChange" data-id="${esc(c.id)}">Change</button><button class="btn solid tab" data-act="cvSave" data-id="${esc(c.id)}">Save cover</button></div>`,TAB.ready.c)};
+/* simpan ke Photos (phone: helaian kongsi > Save Image; komputer: buka gambar), sama macam thumbnail YouTube */
+A.cvSave=async el=>{const c=get('design',el.dataset.id);if(!c||!cvSlide(c))return;const u='https://lh3.googleusercontent.com/d/'+cvRaw(cvSlide(c))+'=s0';
+  if(!(typeof rpPhone==='function'&&rpPhone())){window.open(u,'_blank','noopener');return}
+  const t=el.innerHTML;
+  try{el.disabled=true;el.innerHTML='<i class="spin"></i>Getting';const r=await fetch(u,{referrerPolicy:'no-referrer'});if(!r.ok)throw new Error('http');const b=await r.blob();
+    await navigator.share({files:[new File([b],'cover.jpg',{type:'image/jpeg'})]});toast('Pick "Save Image", then choose it as the reel cover')}
+  catch(e){if(!(e&&e.name==='AbortError'))toast('Could not get the cover. Try again')}finally{el.disabled=false;el.innerHTML=t}};
+const cvKitOf=o=>o&&o.kit==='set'?'set:'+(o.gsetId||((typeof gsCoverSets==='function'?gsCoverSets():[]).find(g=>g.n===o.gsetName)||{}).id||''):(o&&o.kit)||'majalah';
+A.cvChange=el=>{const c=get('design',el.dataset.id);if(!c)return;if(!(c.photos||[]).length){toast('This cover has no saved frames. Render the video again to get a new cover');return}
+  const o=c.opts||{};ui.cv={id:c.id,kit:cvKitOf(o),title:o.title||'',sub:o.subtitle||'',star:Math.max(0,c.photos.findIndex(p=>p.star))};cvModal()};
+function cvKeep(){const u=ui.cv;u.title=($('#cvT')||{}).value??u.title;u.sub=($('#cvS')||{}).value??u.sub}
+function cvModal(){const u=ui.cv,c=get('design',u.id);if(!c)return;
+  modal(`<h2>Change cover</h2><p class="meta" style="margin-top:-6px">Pick a frame, a template and the title. Mac mini makes it again. ${tok(0)}</p>
+   <div class="f"><span>Frame</span><div class="cvfr">${c.photos.map((p,i)=>`<button type="button" class="cvf${u.star===i?' on':''}" data-act="cvStar" data-i="${i}" aria-label="Frame ${i+1}" aria-pressed="${u.star===i}"><img src="https://lh3.googleusercontent.com/d/${cvRaw(p.id)}=w240" alt="" loading="lazy" referrerpolicy="no-referrer"></button>`).join('')}</div></div>
+   <div class="f"><span>Template</span><div class="crkits">${(typeof gsCoverSets==='function'?gsCoverSets():[]).map(g=>`<button class="crkit${u.kit==='set:'+g.id?' on':''}" data-act="cvKit" data-id="set:${esc(g.id)}">${gsPrev(g.lines)}<span>${esc(g.n)}</span></button>`).join('')}${crKits().map(k=>`<button class="crkit${u.kit===k.id?' on':''}" data-act="cvKit" data-id="${esc(k.id)}">${crMini(k.id)}<span>${esc(k.name)}</span></button>`).join('')}</div></div>
+   <label class="f"><span>Title</span><input class="inp" id="cvT" value="${esc(u.title)}" placeholder="Empty = no text"></label><p class="meta" style="margin:-6px 0 10px">Use / for a new line: small / BIG / small.</p>
+   <label class="f"><span>Subtitle</span><input class="inp" id="cvS" value="${esc(u.sub)}" placeholder="Example: part 1"></label>
+   <div class="btns" style="justify-content:flex-end"><button class="btn" data-act="closeModal">Cancel</button><button class="btn solid tab" data-act="cvGo"${u.busy?' disabled':''}>${u.busy?'<i class="spin"></i>Sending':'Make cover'}</button></div>`,TAB.ready.c)}
+A.cvStar=el=>{cvKeep();ui.cv.star=+el.dataset.i;cvModal()};
+A.cvKit=el=>{cvKeep();ui.cv.kit=el.dataset.id;cvModal()};
+A.cvGo=async()=>{const u=ui.cv,c=get('design',u.id);if(!c||u.busy)return;cvKeep();u.busy=true;cvModal();
+  const gs=String(u.kit).startsWith('set:')&&typeof gsCoverSets==='function'?gsCoverSets().find(g=>'set:'+g.id===u.kit):null;
+  const opts=Object.assign({},c.opts||{},{format:'cover',kit:gs?'set':(String(u.kit).startsWith('set:')?'majalah':u.kit),title:u.title.trim(),subtitle:u.sub.trim(),slides:1,aspect:'9:16'});
+  delete opts.gsetName;delete opts.gsetId;if(gs){opts.gsetName=gs.n;opts.gsetId=gs.id}
+  const n=save('design',Object.assign({},c,{photos:c.photos.map((p,i)=>Object.assign({},p,{star:i===u.star})),opts,pin:u.star===0?c.pin:0,seed:Math.floor(Math.random()*1e9),lock:[],status:'queued',pct:0,msg:'Waiting for Mac mini',err:'',asked:Date.now()}),true);
+  try{await crSend(n);closeModal();render(true);toast('Sent. The new cover will show on this card')}
+  catch(e){save('design',Object.assign({},n,{status:'error',err:'Could not reach Mac mini'}),true);toast('Could not reach Mac mini. Try again')}finally{u.busy=false}};
+/* templat cover di Mac mini: Studio tulis senarai Set Gaya untuk cover + set bintang ke sync/gscover (Mac mini tak tahu set bina dalam) */
+let CV_SYNC_T=0;
+function cvSyncSoon(){clearTimeout(CV_SYNC_T);CV_SYNC_T=setTimeout(()=>{try{if(typeof DB==='undefined'||!DB||!S.settings||typeof gsCoverSets!=='function')return;
+  const sets={};gsCoverSets().forEach(g=>{sets[g.id]={n:g.n,def:g.def}});const star=gsStarId(),cur=(S.sync||{}).gscover||{};
+  const sd=o=>Array.isArray(o)?o.map(sd):o&&typeof o==='object'?Object.keys(o).sort().reduce((r,k)=>{if(o[k]!==''&&o[k]!=null)r[k]=sd(o[k]);return r},{}):o;   /* susunan kunci / medan kosong tak dikira beza */
+  const sig=JSON.stringify(sd({star,sets}));if(JSON.stringify(sd({star:cur.star||'',sets:cur.sets||{}}))===sig)return;
+  let last={};try{last=JSON.parse(localStorage.getItem('ms:gscover')||'{}')}catch(e){}
+  if(last.sig===sig&&Date.now()-(last.at||0)<36e5)return;   /* sama dengan yang baru dihantar: jangan ulang tulis (paling kerap sejam sekali) */
+  saveDoc('sync/gscover',{star,sets,at:Date.now()});localStorage.setItem('ms:gscover',JSON.stringify({sig,at:Date.now()}))}catch(e){}},5000)}

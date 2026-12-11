@@ -69,7 +69,7 @@ function busyList(){const L=[],now=Date.now();const add=(name,pct,go,sub)=>L.pus
     (g.looks||[]).forEach(l=>{if(l.st==='bina')add('Rupa · '+(l.name||''),l.pct,'inspiration','Bina contoh')});
     if(g.fix&&g.fix.st==='proses'&&now-(g.fix.at||0)<10*60000)add('Copy Style · '+(g.name||''),null,'inspiration','Betulkan')});
   (S.carousel||[]).forEach(c=>{if((c.status==='scan'||c.status==='make')&&now-(c.updated||0)<20*60000)add('Carousel · '+(c.title||''),c.pct,'published',c.status==='make'?'Susun':'Kumpul')});
-  (S.edpwa||[]).forEach(d=>{if(d.finStatus==='proses'&&now-(d.updated||0)<30*60000)add('Render · '+String(d.title||'').replace(/^Edit\s+/,''),d.finPct,'editor','Render')});
+  (S.edpwa||[]).forEach(d=>{if(d.finStatus==='proses'&&now-(d.updated||0)<30*60000)add('Render · '+String(d.title||'').replace(/^Edit\s+/,''),d.finPct,'ready','Render')});
   const fu=S.sync.finalsup||{};if(fu.name&&(fu.pct||0)<100&&now-(fu.at||0)<15*60000)add('Final ke Drive · '+fu.name,fu.pct,'ready','Upload');
   if(typeof DLQ!=='undefined')Object.values(DLQ).forEach(q=>add('Muat turun video',q.pct||0,'ready',''));
   Object.entries(ui.edNow||{}).forEach(([k,v])=>add('Edit · '+String(k).split('/').pop(),null,'to-edit',v));
@@ -101,7 +101,7 @@ V.home=()=>{
   ${typeof todoHome==='function'?todoHome():''}
   <div class="hgrid hgx">
    ${box('links',projCount(),'Projects')}${box('to-shoot')}${tall('vo',voPending().length,'VO')}
-   <button class="hbox big2 edbox glass" style="--c:${ed.c}" data-act="go" data-id="editor"><span class="edn"><b>${n.editor}</b><span class="l">Editor</span></span><span class="edl">${eds.slice(0,6).map(e=>`<span class="edr"><span>${esc(shortName(e.name))}</span><i style="--pc:${/draf|sedia|semak/i.test(e.status||'')?'var(--warn)':'var(--c)'}">${esc(edMulti(e)?edFinN(e)+'/'+edTot(e):edShort(e.status))}</i></span>`).join('')||'<span>Tiada projek berjalan</span>'}${eds.length>6?`<span class="edmore">+${eds.length-6} lagi</span>`:''}</span></button>
+   <button class="hbox big2 edbox glass" style="--c:${ed.c}" data-act="edGo"><span class="edn"><b>${n.editor}</b><span class="l">Editor</span></span><span class="edl">${eds.slice(0,6).map(e=>`<span class="edr"><span>${esc(shortName(e.name))}</span><i style="--pc:${/draf|sedia|semak/i.test(e.status||'')?'var(--warn)':'var(--c)'}">${esc(edMulti(e)?edFinN(e)+'/'+edTot(e):edShort(e.status))}</i></span>`).join('')||'<span>Tiada projek berjalan</span>'}${eds.length>6?`<span class="edmore">+${eds.length-6} lagi</span>`:''}</span></button>
    ${box('to-edit',n.shot+n['to-edit'])}${box('ready')}${box('published')}
   </div>
   ${peHome()}
