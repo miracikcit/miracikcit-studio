@@ -2468,3 +2468,6 @@ body:has(.pd) .nav{display:none}
 
 /* TAB EDIT lakaran 4 K: baris tak selari */
 .temis{display:flex;align-items:center;gap:10px;margin:0 0 8px;padding:8px 10px;border-radius:12px;background:#FBE9E7;border:1px solid #F0C4C0;color:#8E2F2B;font-size:12.5px;line-height:1.35}.temis span{flex:1;min-width:0}.temis .btn{flex:none;min-height:30px;height:30px;padding:0 12px;border-radius:9px;background:#C2534F;border-color:#C2534F;color:#fff;font-size:10px}
+
+/* nama VID n + projek + batch; nama lama baris kecil */
+.tev .nm small{display:block;font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tev .nm{font-weight:500}
