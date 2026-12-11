@@ -15,7 +15,7 @@ function render(force){dataBump();
   if(!force&&ae&&ae.closest&&ae.closest('#main')&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)&&ae.type!=='checkbox'){renderPending=true;return}
   renderPending=false;const t=TAB[ui.view];
   const nv=NAV.includes(ui.view)?ui.view:ui.view==='shot'?'to-edit':'';   /* 11 Dis: tab luar menu (More dan isinya) = tiada butang menu menyala */
-  $('#nav').innerHTML=NAV.map(k=>TAB[k]).map(v=>`<a href="${v.k==='editor'?EDAPP:'#'+v.k}"${v.k==='editor'?' data-act="edGo"':''} class="${nv===v.k?'on':''}" style="--c:${v.c}"${nv===v.k&&(NAV.includes(ui.view)||ui.view==='shot')?' aria-current="page"':''}>${v.ic}<span>${NAVL[v.k]||navLabel(v.l)}</span></a>`).join('');
+  $('#nav').innerHTML=NAV.map(k=>TAB[k]).map(v=>`<a href="${v.k==='editor'?EDAPP:'#'+v.k}"${v.k==='editor'?' data-act="edGo"':''} class="${nv===v.k?'on':''}" style="--c:${v.c}"${nv===v.k&&(NAV.includes(ui.view)||ui.view==='shot')?' aria-current="page"':''}>${v.ic}<span>${NAVL[v.k]||navLabel(v.l)}</span>${v.k==='to-edit'&&typeof teMeN==='function'&&teMeN()?`<b class="navb" aria-label="${teMeN()} waiting for you">${teMeN()}</b>`:''}</a>`).join('');
   const on=$('#nav a.on');if(on&&force)on.scrollIntoView({inline:'center',block:'nearest'});
   const d=new Date();$('#today').textContent=HARI[d.getDay()]+', '+d.getDate()+' '+BULAN[d.getMonth()];
   const m=$('#main');m.style.setProperty('--c',t.c);

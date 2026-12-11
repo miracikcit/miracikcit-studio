@@ -2445,3 +2445,17 @@ body:has(.pd) .nav{display:none}
 .temore>summary{min-width:36px;height:32px;border-radius:999px}.tebd .micb{width:32px;height:32px}
 .tefold{margin-top:10px;font-size:12px}.tefold>summary{list-style:none;cursor:pointer;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);padding:4px 0}.tefold>summary::-webkit-details-marker{display:none}.tefold>summary::after{content:" ▾"}.tefold[open]>summary::after{content:" ▴"}
 .tebd .osbox,.tebd .enbox{margin-top:10px;border-top:1px dashed var(--line)}
+
+/* TAB EDIT lakaran 2 (11 Dis malam, Mira A-E): pil jadi tulisan, butang kecil padat, VO merah, petak langkah butang, lencana menu */
+.tevp,.tevp.ok,.tevp.me,.tevp.run{background:none;padding:0;border-radius:0;font-size:10.5px;max-width:96px}.tevp{color:#8C7B70}.tevp.ok{color:#3C6A45}.tevp.me{color:#C2534F}.tevp.run{color:#9A7214}
+.tev{min-height:34px;padding:2px 0}
+.tebd .tev .btn,.tebd .tesm>.btn,.tebd .tesm>a.btn,.tebd .temore .btn{height:28px;min-height:28px;padding:0 9px;border-radius:9px;letter-spacing:.05em}
+.tebd .tev .btn{min-width:50px}.temore>summary{height:28px;min-width:34px;border-radius:9px}.tebd .tesm{margin-top:8px;gap:5px;row-gap:5px}
+.tebd .tesm>.btn.tevo{background:#C2534F!important;border-color:#C2534F!important;color:#fff!important}.tebd .tesm>.btn.tevo svg{stroke:#fff}
+.tpm-pd button{font:inherit;font-size:8px;font-weight:700;letter-spacing:.02em;min-width:19px;text-align:center;border-radius:4px;padding:1px 0;border:1px solid #DDD2C8;color:var(--muted);background:#fff;cursor:pointer;position:relative;-webkit-appearance:none;appearance:none;line-height:inherit}
+.tpm-pd button::after{content:"";position:absolute;inset:-9px -2px}
+.tpm-pd button.d{background:#3F7F52;border-color:#3F7F52;color:#fff}.ter .tpm-pd button.n{border-color:#C2534F;color:#C2534F;box-shadow:0 0 0 1.5px rgba(194,83,79,.22)}
+.ter .tpm-pd{align-items:center}.ter .tpm-pd.me .n{font-size:10.5px;min-width:26px;padding:3px 0;border-radius:6px;background:#C2534F;border-color:#C2534F;color:#fff;box-shadow:none}
+.teflow.ten{margin-top:6px}
+.nav a{position:relative}.navb{position:absolute;top:2px;left:50%;margin-left:6px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:#C2534F;color:#fff;font-size:9.5px;font-weight:700;line-height:16px;letter-spacing:0;text-align:center;font-style:normal}
+.tebd .enbox>.pill{background:none;border:0;padding:0;font-size:10.5px;color:#3C6A45}.tebd .enbox>.pill+.meta{display:none}
