@@ -882,6 +882,38 @@ def _ed_parts_sync(d, files, nk):
     return nd
 
 
+def _ed_pw_of(url):
+    """11 Dis 2026 (Mira: tab Video tak sama dengan app Editor): doc edpwa yang dipaut oleh link Editor (?v=<id>), atau None."""
+    m = re.search(r"/editor/\?(?:[^#]*&)?v=([^&#]+)", str(url or ""))
+    if not m:
+        return None
+    import urllib.parse
+    return _edsync["docs"].get("edpwa/" + urllib.parse.unquote(m.group(1)))
+
+
+def _ed_pw_name(pw):
+    ok = [r.get("name") for r in (pw.get("finRes") or []) if isinstance(r, dict) and r.get("ok") and r.get("name")]
+    return ok[0] if len(ok) == 1 else "siap"
+
+
+def _ed_pw_sync(d):
+    """Bahagian tracker yang link Editornya dah final = tulis Siap + nama fail (dulu kekal 'Draf' selama-lamanya)."""
+    parts = [dict(p) for p in _ed_parts(d)]
+    changed = False
+    for p in parts:
+        pw = None if p.get("final") else _ed_pw_of(p.get("url"))
+        if pw and pw.get("final") == "siap":
+            p.update(final=_ed_pw_name(pw), status="Siap"); changed = True
+    if not changed:
+        return None
+    nd = dict(d, parts=parts, updated=int(time.time() * 1000))
+    tot, n = _ed_total(nd), _ed_done_n(nd)
+    if tot and n >= tot:
+        last = [p["final"] for p in parts if p.get("final") and p["final"] != "siap"]
+        nd.update(status="Siap", final=(last[-1] if last else nd.get("final") or "siap"))
+    return nd
+
+
 def editor_autosync(sheet, files):
     """Tab Editor sync sendiri (2026-11-23, Mira): projek yang video finalnya dah ada dalam 00. SIAP POST ditanda Siap
     (editor/<id> status + final, edpwa/<id> final). Baca doc berubah sahaja (pull since), setiap 5 minit bersama scan."""
@@ -904,7 +936,16 @@ def editor_autosync(sheet, files):
             if len(t) >= 4 and (k.startswith(t) or t.startswith(k[:max(4, len(t))])) and f["mtime"] >= after:
                 return f["name"]
         return None
+    try:
+        pwaf_all = set(json.load(open(os.path.join(HOME, "cache", "pwa_finals.json"))))
+    except Exception:
+        pwaf_all = set()
     for pth, d in list(_edsync["docs"].items()):
+        if pth.startswith("editor/") and _ed_parts(d):
+            nd = _ed_pw_sync(d)
+            if nd:
+                sheet.call("dset", path=pth, data=nd); _edsync["docs"][pth] = d = nd
+                log.info("Tab Editor: %s ikut app Editor, %s/%s video siap", pth, _ed_done_n(nd), _ed_total(nd))
         if pth.startswith("editor/") and d.get("folder") and _ed_multi(d):
             nd = _ed_parts_sync(d, files, nk)          # projek banyak video: isi final setiap bahagian, jangan tanda Siap awal
             if nd:
@@ -918,7 +959,16 @@ def editor_autosync(sheet, files):
                     t0 = int(datetime.datetime.strptime(t0[:10], "%Y-%m-%d").timestamp() * 1000)
                 except Exception:
                     t0 = 0
-            fn = hit(str(d["folder"]).split("/")[-1], t0 - 3600000)
+            # 11 Dis 2026 (Mira): final DDPAI batch 1 dulu tanda projek Batch 2 Siap juga (padanan awalan nama). Projek yang ada link Editor
+            # ikut doc edpwa SENDIRI sahaja; projek tanpa link Editor tak lagi guna fail final yang datang dari butang Editor projek lain.
+            links = [d.get("url")] + [p.get("url") for p in _ed_parts(d)]
+            pws = [x for x in (_ed_pw_of(u) for u in links) if x]
+            if any(re.search(r"/editor/\?", str(u or "")) for u in links):
+                fn = _ed_pw_name(pws[0]) if pws and all(x.get("final") == "siap" for x in pws) else None
+            else:
+                files_k, files = files, [f for f in files if f["name"] not in pwaf_all]
+                fn = hit(str(d["folder"]).split("/")[-1], t0 - 3600000)
+                files = files_k
             if fn:
                 d = dict(d, status="Siap", final=fn, updated=int(time.time() * 1000))
                 sheet.call("dset", path=pth, data=d); _edsync["docs"][pth] = d

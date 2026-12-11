@@ -15,7 +15,7 @@ function teRowsAll0(){const folders=toEditFolders();
   const {own,loose}=edSplit(folders);   /* 3 Dis: kad + folder = satu kad */
   return folders.map(x=>{const it=own.get(x.key),alt=it&&nrm(it.title)!==nrm(x.name);return {kind:'f',key:x.key,stage:x.stage,no:fno(x.stage),name:x.name,title:alt?it.title:'',sub:[x.stage.replace(/^\d+\.\s*/,''),(x.clips||0)+' klip'+(x.images?' + '+x.images+' gambar':''),alt?'folder '+x.name:''].filter(Boolean).join(' · '),start:x.mtime}})
    .concat(loose.map(it=>({kind:'i',key:it.id,pid:it.productId,stage:it.folder||'',no:fno(it.folder),name:it.title,sub:[(it.folder||'Belum pilih folder').replace(/^\d+\.\s*/,''),it.account,'folder belum ada footage'].filter(Boolean).join(' · '),start:(it.stageAt&&it.stageAt.toedit)||it.created})))
-   .filter(r=>(!isPublishedName(r.name)||(r.kind==='f'&&multiKey(r.key)))&&!HELPER_DIR.test(r.name))   /* 27 Nov: folder Kongsi batch tak jadi kad sendiri */.filter((sh=>r=>!(r.kind==='f'&&sh.has(r.key)))(sbtShares()))   /* 26 Nov (Mira): projek banyak video (GENTING 7 video) kekal walaupun satu video (versi bajet) dah published */.concat(redoRows()).map(r=>Object.assign(r,edDeadline(r.name,r.start),{ed:edFor(r.key,r.name)})).filter(r=>!edAllDone(r.ed)||osAct(r))   /* 9 Dis (Mira): kad hilang sebaik semua video final / dibuang, tak tunggu post */.sort((a,b)=>(a.d?a.d.left:99)-(b.d?b.d.left:99))}
+   .filter(r=>(!isPublishedName(r.name)||(r.kind==='f'&&(multiKey(r.key)||tePwOpen(r.key).length)))&&!HELPER_DIR.test(r.name))   /* 27 Nov: folder Kongsi batch tak jadi kad sendiri */.filter((sh=>r=>!(r.kind==='f'&&sh.has(r.key)))(sbtShares()))   /* 26 Nov (Mira): projek banyak video (GENTING 7 video) kekal walaupun satu video (versi bajet) dah published */.concat(redoRows()).map(r=>Object.assign(r,edDeadline(r.name,r.start),{ed:edFor(r.key,r.name)})).filter(r=>!edAllDone(r.ed)||osAct(r)||(r.kind==='f'&&tePwOpen(r.key).length>0))   /* 9 Dis (Mira): kad hilang sebaik semua video final / dibuang, tak tunggu post */.sort((a,b)=>(a.d?a.d.left:99)-(b.d?b.d.left:99))}
 /* D: nombor merah menu VIDEO = jumlah Your turn semua segmen (dikira sekali seminit / bila data berubah) */
 function teMeN(){try{const m=rmScope();if(m.teMe==null)m.teMe=teRowsAll().filter(r=>teTurn(r,r.ed).k==='me').length;return m.teMe}catch(x){return 0}}
 V['to-edit']=()=>{const te=S.sync.toedit;let rows=teRowsAll();
@@ -57,7 +57,7 @@ function teTurn(r,e){const id=sbIdOf(r.key),me=t=>({k:'me',t}),run=t=>({k:'run',
   if((ui.edNow&&ui.edNow[r.key])||esScan(r.key))return run('Opening session');
   const n=e&&edMulti(e)?' · '+edFinN(e)+'/'+edTot(e)+' final':'';
   if(e&&teF1(r,e))return me('Filter footage first');
-  if(e){if(edDead(e)){const nd=teDraftN(e);return me((nd?nd+' draft'+(nd>1?'s':'')+' to check':'Session closed · continue')+n)}
+  if(e){if(edDead(e)){const nd=teDraftN(e,r);return me((nd?nd+' draft'+(nd>1?'s':'')+' to check':'Session closed · continue')+n)}
     if(/perlu|tiada link|persediaan|trust|log masuk/i.test(st))return me(st);
     if(edInEditor(e))return me('Check draft in Editor'+n);
     if(/storyboard|lulus/i.test(st)||edParts(e).some(p=>!p.final&&/storyboard|lulus/i.test(p.status||'')))return me('Check storyboard'+n)}
@@ -127,9 +127,10 @@ function teVids(r,e,osRun){
   if(osRun)return teOsParts(get('oneshoot',sbIdOf(r.key)),r,e).map(x=>teV(OS_T[x.p.t][1],x.p.name,x.done?'ok':x.spin?'run':x.btn?'me':'idle',x.done?'Done':x.st||'',x.done?'':x.btn,x.spin&&!x.done)).join('');
   const P=e?edParts(e):[],row=p=>{const a=teAct(e,r,p),sb=/storyboard|lulus/i.test(p.status||'');
     return teV('var(--kc,#B9AAA0)',p.name||p.id||'Video',p.final?'ok':a&&(sb||isEdUrl(p.url))?'me':p.status?'run':'idle',p.final?'Done':teStL(p.status||'Belum mula'),a)};
-  const todo=P.filter(p=>!p.final),done=P.filter(p=>p.final),nd=teDraftN(e);
-  return (nd?`<p class="tevh">${nd} draft${nd>1?'s':''} wait${nd>1?'':'s'} for you</p>`:'')+todo.map(row).join('')+(done.length?(todo.length?`<details class="tedone"><summary>${done.length} Done</summary>${done.map(row).join('')}</details>`:done.map(row).join('')):'')}
-const teDraftN=e=>e?edParts(e).filter(p=>!p.final&&isEdUrl(p.url)).length:0;
+  const X=tePwExtra(r,e),dup=p=>!isUrl(p.url)&&X.some(x=>{const w=String(p.name||'').split(/\s+/)[0];return w.length>1&&new RegExp('(^|\\s)'+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(\\s|$)','i').test(String(x.title||''))});
+  const todo=P.filter(p=>!p.final&&!dup(p)),done=P.filter(p=>p.final),nd=teDraftN(e,r),xt=X.map(p=>teV('var(--kc,#B9AAA0)',String(p.title||p.id).replace(/^Edit\s+/i,''),'me','Draft',`<button type="button" class="btn sm" data-act="edGo" data-u="${esc(EDAPP+'&v='+encodeURIComponent(p.id))}">Open</button>`)).join('');
+  return (nd?`<p class="tevh">${nd} draft${nd>1?'s':''} wait${nd>1?'':'s'} for you</p>`:'')+todo.map(row).join('')+xt+(done.length?(todo.length?`<details class="tedone"><summary>${done.length} Done</summary>${done.map(row).join('')}</details>`:done.map(row).join('')):'')}
+const teDraftN=(e,r)=>(e?edParts(e).filter(p=>!p.final&&isEdUrl(p.url)).length:0)+tePwExtra(r,e).length;
 /* satu butang besar = langkah seterusnya (butang solid pertama, kalau tiada = butang pertama yang boleh ditekan); lain = kecil sama saiz */
 function teSplit(h,nobig){const t=document.createElement('template');t.innerHTML=edOneBig(h);
   const p=nobig?null:[...t.content.querySelectorAll('.btn.edgd')].find(b=>!b.disabled)||t.content.querySelector('.btn.edbig')||[...t.content.querySelectorAll('.btn:not(.icon)')].find(b=>!b.disabled);let big='';
@@ -152,7 +153,7 @@ function teRow(r,off){const e=r.ed,busy=ui.edNow&&ui.edNow[r.key],tu=r.tu,sid=sb
   else raw=f1?ftBtn(r,1)+lockB(edBtns(r,e,busy,off)):edBtns(r,e,busy,off)+sbBtn(r)+(stt?lockB(ftBtn(r)):ftBtn(r));
   if(/data-act="enOpen"/.test(en)){raw=`<button class="btn sm solid tab" data-act="enOpen" ${enAt(r)}${off2()?' disabled':''}>Enhance</button>`+raw.replace(/ solid tab/g,'');en=''}
   if(os&&!box){const er=jbErr(jk);if(er)box=`<div class="kalwarn jbf"><b>Did not work</b><span>${esc(er.m)}</span></div>`}
-  const dd=!!e&&edDead(e)&&teDraftN(e)>0;if(dd)raw=raw.replace('▶ Sambung kerja','▶ Ask Claude to continue');
+  const dd=!!e&&edDead(e)&&teDraftN(e,r)>0;if(dd)raw=raw.replace('▶ Sambung kerja','▶ Ask Claude to continue');
   /* jalur langkah kata VO = langkah sekarang: Record VO jadi butang besar */
   const voBig=!!vo&&!vo.ok&&!vo.cur&&!(os&&!e)&&!act&&!dd&&!f1&&(o=>{const c=o.L.find(x=>!x[1]);return !!c&&c[0]==='VO'})(teStepL(r,e));if(voBig)raw=raw.replace(/ solid tab/g,'');
   const sp=teSplit((voBig?`<button class="btn sm solid tab" data-act="voGo" data-id="${esc(vo.id)}" data-x="${esc(r.stage||'')}" data-n="${esc(r.name)}">${IC.mic}Record VO</button>`:'')+raw+(vo&&!vo.ok&&!voBig?`<button class="btn sm${vo.cur?'':' tevo'}" data-act="voGo" data-id="${esc(vo.id)}" data-x="${esc(r.stage||'')}" data-n="${esc(r.name)}">${vo.cur?'VO · '+esc(teEn(vo.lab)):IC.mic+'Record VO'}</button>`:''),osRun||dd),vids=teVids(r,e,osRun),air=r.kind==='f'?airRowStatus(r):'';
@@ -167,7 +168,8 @@ function teView(rows,segL,te,off){rows.forEach(r=>{r.tu=teTurn(r,r.ed)});const q
   const mac=`<p class="temac ${off?'off':bz?'busy':'on'}"><i></i>${off?'Mac mini off':bz?'Mac mini busy · '+esc(macqL(q.busy))+(q.left?' · '+q.left+' more':''):'Mac mini on'}</p>`;
   const warn=off?`<div class="banner glass">Mac mini has not answered since ${esc(off)}. EDIT NOW needs the Mac mini on and the Claude app open.</div>`:'';
   if(!rows.length)return mac+warn+`<div class="empty">${te?'No '+segL+' video waiting for edit.':'Not synced yet. Press Sync folder on Home.'}</div>`;
-  return `<div class="tesum">${TE_G.map(([k,l])=>`<span class="${k}"><b>${rows.filter(r=>r.tu.k===k).length}</b>${l}</span>`).join('')}</div>${mac}${warn}`
+  const mis=teMis().map(m=>`<div class="temis"><span>${esc(m.t)}</span><button type="button" class="btn sm" data-act="teFix" data-k="${m.k}" data-id="${esc(m.key)}">Fix</button></div>`).join('');
+  return mis+`<div class="tesum">${TE_G.map(([k,l])=>`<span class="${k}"><b>${rows.filter(r=>r.tu.k===k).length}</b>${l}</span>`).join('')}</div>${mac}${warn}`
     +TE_G.map(([k,l])=>{const L=rows.filter(r=>r.tu.k===k);return L.length?`<section class="tpdg"><p class="tpday">${l} · ${L.length}</p><div class="tpmbox">${L.map(r=>teRow(r,off)).join('')}</div></section>`:''}).join('')
     +`<p class="teleg">${['no','lo','md','hi'].map(l=>`<span>${teDot(l)}${TE_LV[l]}</span>`).join('')}</p>`}
 /* 9 Dis 2026 (Mira: "serabut sangat"): kad dipecah empat segmen (POV ditambah petang 9 Dis) ikut folder utama. Hard Sell = 01; Creative = 02, 03, 04, 05; AI = 06.
@@ -242,6 +244,17 @@ function edBtns(r,e,busy,off){if(r.kind==='r'&&!r.clips)return rawBackBtn(String
 const isEdUrl=u=>isUrl(u)&&/\/editor\/\?/.test(String(u));
 const edInEditor=e=>!!e&&((isEdUrl(e.url)&&!edPwFin(e.url))||edParts(e).some(p=>!p.final&&isEdUrl(p.url)));
 /* edit dah betul-betul bermula (ada storyboard / draf / bahagian)? Belum = Filter footage masih langkah pertama walaupun sesi dah dibuka */
+/* 11 Dis 2026 malam (lakaran 4 NdWw5Qn891WGmPTj2SrV3z, Mira "ikut semua cadangan kau"). M: draf app Editor (edpwa) dalam folder projek yang tiada dalam `parts` tracker
+   tetap masuk senarai video (Tjean HS1), dan projek yang masih ada draf terbuka tak boleh hilang dari tab ni (DDPAI Batch 2).
+   K: teMis = baris merah bila rekod projek tak sama dengan app Editor / kad VO, dengan butang Fix (dikira masa lukis, 0 token). */
+const tePwOpen=key=>(Array.isArray(S.edpwa)?S.edpwa:[]).filter(p=>p&&p.id&&!p.hidden&&p.final!=='siap'&&p.status!=='error'&&String(p.dir||'').includes('CLAUDE EDITS/'+key+'/'));
+const tePwExtra=(r,e)=>r&&r.kind==='f'?tePwOpen(r.key).filter(p=>![e&&e.url].concat(edParts(e).map(x=>x.url)).some(u=>new RegExp('[?&]v='+p.id.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(&|#|$)').test(String(u||'')))):[];
+function teMis(){const L=[];teRowsAll().forEach(r=>{const e=r.ed,nm=r.title||r.name;if(!e||r.kind!=='f')return;
+  if(/siap/i.test(e.status||'')&&tePwOpen(r.key).length)L.push({k:'st',key:r.key,t:nm+': marked Done here, still a draft in the Editor app.'});
+  const v=get('vo',voId(r.name));if(/perlu vo/i.test(e.status||'')&&v&&v.status==='buang'&&!v.novo)L.push({k:'vo',key:r.key,t:nm+': needs a VO, but its VO card was discarded.'})});return L}
+A.teFix=el=>{const r=teRowsAll().find(x=>x.key===el.dataset.id);if(!r||!r.ed)return;
+  if(el.dataset.k==='st'){save('editor',Object.assign({},r.ed,{status:'Draf',final:''}));toast('Fixed: back to Draft')}
+  else{const v=get('vo',voId(r.name));if(v)save('vo',Object.assign({},v,{status:'perlu'}));toast('Fixed: VO card is back')}};
 /* Mira 11 Dis: Filter footage SENTIASA langkah pertama selagi edit belum bermula (tiada pengecualian B-roll lama) */
 const teF1=(r,e)=>r.kind==='f'&&FT_ON(r.stage,r.name)&&typeof ftState==='function'&&!teStarted(r,e)&&!ftState(r.key).ok;
 const teStarted=(r,e)=>!!e&&(edParts(e).length>0||edInEditor(e)||/storyboard|lulus|draf|render|siap/i.test(e.status||''));
