@@ -80,7 +80,9 @@ function busyHome(){const L=busyList();if(!L.length)return '';
   return `<div class="busy glass" role="status" aria-label="${L.length} kerja sedang berjalan"><p class="bh"><i class="spin"></i>Sedang berjalan · ${L.length}</p>
    ${L.slice(0,5).map(x=>`<button type="button" class="bi" data-act="go" data-id="${esc(x.go)}">${bRing(x.pct)}<span class="bn">${esc(x.name)}</span>${x.sub?`<span class="bs">${esc(x.sub)}</span>`:''}</button>`).join('')}
    ${L.length>5?`<p class="bs" style="margin:4px 0 0">+${L.length-5} lagi</p>`:''}</div>`}
-const appReady=sv=>byStage('ready').filter(it=>!(it.auto&&sv&&(it.files||[]).some(f=>matchFile(f,sv.groups))));
+/* 11 Dis 2026 (Mira "kad sesat"): item app yang namanya dah ada dalam Sheet (cth Pasang Almari → PASANG ALMARI 2) tak ditunjuk lagi */
+const arNm=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+const appReady=sv=>byStage('ready').filter(it=>!(it.auto&&sv&&(it.files||[]).some(f=>matchFile(f,sv.groups)))&&!(sv&&arNm(it.title)&&sv.groups.some(g=>arNm(g.name).startsWith(arNm(it.title)))));
 V.home=()=>{
   const sv=sheetView();const te=toEditFolders();const hr=new Date().getHours();const eds=S.editor.filter(e=>!edDone(e));
   const n={ideas:byStage('ideas').length,'to-shoot':byStage('toshoot').length,shot:byStage('shot').length,'to-edit':te.length+edSplit(te).loose.length,
