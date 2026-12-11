@@ -2387,3 +2387,23 @@ body:has(.pd) .nav{display:none}
 .vrwave{touch-action:none;cursor:pointer}
 .vrb.rec.ov{background:#fff4e8;border-color:#d08a55}.vrb.rec.ov b{color:#d08a55}
 .sgall{width:100%;justify-content:center;margin:0 0 10px}
+/* This weekend (Shoot gabung Fasa 4, 11 Dis) */
+.wkbox{background:var(--card,#fbf9f6);border:1px solid var(--line);border-radius:18px;padding:12px;margin:0 0 12px;display:flex;flex-direction:column;gap:8px}
+.wkbox>summary{list-style:none;display:flex;justify-content:space-between;align-items:flex-end;gap:8px;cursor:pointer}
+.wkbox>summary::-webkit-details-marker{display:none}
+.wkbox>summary span:first-child{display:flex;flex-direction:column}.wkbox>summary b{font-weight:400;font-size:18px;letter-spacing:.14em;text-transform:uppercase}
+.wkn2{font-size:13px;color:var(--muted)}
+.wkday{margin:8px 0 2px}
+.wkg{margin-top:8px}.wkh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 2px 4px}
+.wkh span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wkh span:last-child{display:flex;align-items:center;gap:6px;flex:none}
+.wkup{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:#fff;display:inline-flex;align-items:center;justify-content:center;padding:0;color:inherit}.wkup svg{width:15px;height:15px}
+.wkt{display:flex;align-items:center;gap:10px;padding:9px 12px;border-top:1px solid var(--line);font-size:14px;min-height:42px}
+.wkt:first-child{border-top:0}.wkt input{width:20px;height:20px;flex:none;accent-color:#6f9a78}.wkt span{flex:1;min-width:0;overflow-wrap:anywhere}
+.wkt.on span{color:var(--muted);text-decoration:line-through}.wkt small{color:var(--muted);font-size:12px;white-space:nowrap}
+.wkx{border:0;background:none;color:var(--muted);font-size:13px;padding:4px 6px}
+.wkn{margin:8px 12px}
+.wkadd{display:flex;gap:6px;padding:8px 10px;border-top:1px solid var(--line)}
+.wkadd input{flex:1;min-width:0;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:7px 10px;background:#fff;color:inherit}
+.wkgo{width:100%;justify-content:center;margin-top:6px}
+.wkg>summary{list-style:none;cursor:pointer}.wkg>summary::-webkit-details-marker{display:none}
+.wkg:not([open])>summary{padding-bottom:6px;border-bottom:1px solid var(--line)}
