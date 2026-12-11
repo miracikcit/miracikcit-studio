@@ -74,7 +74,7 @@ function teSteps(r,e){const st=String((e&&e.status)||''),id=sbIdOf(r.key);
   const cur=L.findIndex(x=>!x[1]),me=r.tu&&r.tu.k==='me';return `<span class="tpm-pd${me?' me':''}">${L.map((x,i)=>{const c=x[1]?'d':i===cur?'n':'',a=teSq(x[0],r,e,vo);return a?`<button type="button" class="${c}" ${a} aria-label="Open ${TE_SQ[x[0]]}">${x[0]}</button>`:`<i class="${c}">${x[0]}</i>`}).join('')}</span>`}
 const TE_SQ={FT:'Filter footage',VO:'VO',SB:'storyboard',DR:'draft in Editor',OS:'One Shoot',FN:'final'};
 function teSq(k,r,e,vo){const id=sbIdOf(r.key);
-  if(k==='FT')return r.kind==='f'&&FT_ON(r.stage,r.name)?`data-act="edGo" data-u="${esc(EDAPP+'&ft='+id)}"`:'';
+  if(k==='FT')return !e&&r.kind==='f'&&FT_ON(r.stage,r.name)?`data-act="edGo" data-u="${esc(EDAPP+'&ft='+id)}"`:'';
   if(k==='VO')return vo?`data-act="voGo" data-id="${esc(vo.id)}" data-x="${esc(r.stage||'')}" data-n="${esc(r.name)}"`:'';
   if(k==='OS')return typeof ftState!=='function'||ftState(r.key).ok?`data-act="osOpen" ${osAt(r)}`:'';
   if(k==='SB'){const d0=get('sb',id),d=d0&&!d0.hidden?d0:null;if(d&&d.status==='sedia')return `data-act="edGo" data-u="${esc(EDAPP+'&sb='+d.id)}"`;
@@ -119,7 +119,7 @@ function teVids(r,e,osRun){
     return teV('var(--kc,#B9AAA0)',p.name||p.id||'Video',p.final?'ok':a&&(sb||isEdUrl(p.url))?'me':p.status?'run':'idle',p.final?'Done':teStL(p.status||'Belum mula'),a)}).join('')}
 /* satu butang besar = langkah seterusnya (butang solid pertama, kalau tiada = butang pertama yang boleh ditekan); lain = kecil sama saiz */
 function teSplit(h,nobig){const t=document.createElement('template');t.innerHTML=edOneBig(h);
-  const p=nobig?null:t.content.querySelector('.btn.edbig')||[...t.content.querySelectorAll('.btn:not(.icon)')].find(b=>!b.disabled);let big='';
+  const p=nobig?null:[...t.content.querySelectorAll('.btn.edgd')].find(b=>!b.disabled)||t.content.querySelector('.btn.edbig')||[...t.content.querySelectorAll('.btn:not(.icon)')].find(b=>!b.disabled);let big='';
   if(p){const n=p.nextElementSibling,dot=n&&(n.classList.contains('tokn')||n.classList.contains('pvlv'))?n:null;
     p.classList.remove('sm','edsm','edbig');p.classList.add('solid','tab');big=p.outerHTML.replace(/\d · /,'')+(dot?dot.outerHTML:teDot('no'));p.remove();if(dot)dot.remove()}
   t.content.querySelectorAll('.btn').forEach(b=>{b.classList.remove('solid','tab','edbig');b.classList.add('edsm')});
@@ -129,12 +129,14 @@ function teRow(r,off){const e=r.ed,busy=ui.edNow&&ui.edNow[r.key],tu=r.tu,sid=sb
   const b=r.kind==='f'?sbtInfo(r.key):null;
   const sub=[r.kind==='r'?'New video #'+r.round:'',b?'Batch '+b.n+'/'+b.total:'',tu.t||String(r.sub||'').split(' · ').slice(1).join(' · ')].filter(Boolean).map(x=>teRx(x,TE_SUB)).join(' · ');
   const vo=voStepOn(r)&&typeof voState==='function'?voState(r):null,od=os?get('oneshoot',sid):null,osRun=act&&od.st==='run',jk='os:'+sid;
+  /* 11 Dis malam (Mira): Filter footage = langkah pertama. Belum siap = butang edit berkunci (kelabu). Dah ada sesi (Filter dilangkau sebab chat terus) = butang Filter kelabu. Filter = 0 token. */
+  const lockB=h=>String(h).replace(/<button class="btn sm([^"]*)"(?![^>]*disabled)/g,(m,c)=>`<button class="btn sm${c.replace(/ solid| tab/g,'')}" disabled aria-disabled="true" title="${e?'Not needed, edit already started':'Filter footage first'}"`);
   let raw,box='',en=typeof enRows==='function'?enRows(r,e):'';
   if(osRun)raw=`<button class="btn sm" data-act="osOpen" data-add="1" ${osAt(r)}>+ Add video</button>${osLv('Low')}`+(jbOf(jk)?jbBtn(jk,'Opening session')+jbWait(jk):'');
   else if(act){raw='';box=osRows(r,e)}
   else if(os&&!e){const lock=typeof ftState==='function'&&!ftState(r.key).ok;
-    raw=(lock?ftBtn(r,1)+`<button class="btn sm" disabled aria-disabled="true">One Shoot</button>`:`<button class="btn sm solid tab" data-act="osOpen" ${osAt(r)}>One Shoot</button>`)+edBtns(r,e,busy,off)+(lock?'':ftBtn(r))}
-  else raw=f1?ftBtn(r,1)+edBtns(r,e,busy,off):edBtns(r,e,busy,off)+sbBtn(r)+ftBtn(r);
+    raw=(lock?ftBtn(r,1)+`<button class="btn sm" disabled aria-disabled="true">One Shoot</button>`+lockB(edBtns(r,e,busy,off)):`<button class="btn sm solid tab" data-act="osOpen" ${osAt(r)}>One Shoot</button>`+edBtns(r,e,busy,off)+ftBtn(r))}
+  else raw=f1?ftBtn(r,1)+lockB(edBtns(r,e,busy,off)):edBtns(r,e,busy,off)+sbBtn(r)+(e?lockB(ftBtn(r)):ftBtn(r));
   if(/data-act="enOpen"/.test(en)){raw=`<button class="btn sm solid tab" data-act="enOpen" ${enAt(r)}${off2()?' disabled':''}>Enhance</button>`+raw.replace(/ solid tab/g,'');en=''}
   if(os&&!box){const er=jbErr(jk);if(er)box=`<div class="kalwarn jbf"><b>Did not work</b><span>${esc(er.m)}</span></div>`}
   const sp=teSplit(raw+(vo&&!vo.ok?`<button class="btn sm${vo.cur?'':' tevo'}" data-act="voGo" data-id="${esc(vo.id)}" data-x="${esc(r.stage||'')}" data-n="${esc(r.name)}">${vo.cur?'VO · '+esc(teEn(vo.lab)):IC.mic+'Record VO'}</button>`:''),osRun),vids=teVids(r,e,osRun),air=r.kind==='f'?airRowStatus(r):'';
