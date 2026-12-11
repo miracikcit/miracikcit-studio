@@ -56,7 +56,7 @@ function teTurn(r,e){const id=sbIdOf(r.key),me=t=>({k:'me',t}),run=t=>({k:'run',
     if(s==='close')return me('Close CapCut on the Mac mini');if(s==='export')return me('Export in CapCut');if(s==='error')return me('Enhance did not work')}
   if((ui.edNow&&ui.edNow[r.key])||esScan(r.key))return run('Opening session');
   const n=e&&edMulti(e)?' · '+edFinN(e)+'/'+edTot(e)+' final':'';
-  if(e){if(edDead(e))return me('Session closed · continue'+n);
+  if(e){if(edDead(e)){const nd=teDraftN(e);return me((nd?nd+' draft'+(nd>1?'s':'')+' to check':'Session closed · continue')+n)}
     if(/perlu|tiada link|persediaan|trust|log masuk/i.test(st))return me(st);
     if(edInEditor(e))return me('Check draft in Editor'+n);
     if(/storyboard|lulus/i.test(st)||edParts(e).some(p=>!p.final&&/storyboard|lulus/i.test(p.status||'')))return me('Check storyboard'+n)}
@@ -65,13 +65,22 @@ function teTurn(r,e){const id=sbIdOf(r.key),me=t=>({k:'me',t}),run=t=>({k:'run',
     if(s.status==='sedia')return me('Check storyboard');if(s.status==='proses'||s.status==='error')return me('Storyboard did not finish')}
   if(e)return run((st||'Session open')+n);
   return {k:'new',t:ftFirst(r,e)?'Filter footage first':''}}
-function teSteps(r,e){const st=String((e&&e.status)||''),id=sbIdOf(r.key);
-  if(osAct(r)){const R=teOsParts(get('oneshoot',id),r,e);if(R.length)return `<span class="tebar">${R.map(x=>`<i class="${x.done?'d':''}" style="--t:${OS_T[x.p.t][1]}"></i>`).join('')}</span>`}
+/* 11 Dis malam (lakaran 3 ACrEVs1nwQ3UTtuXYTkYAk, Mira "buat ikut cadangan kau"): F draf menunggu di atas + video siap dilipat + Claude jadi butang kecil;
+   G di iPhone (app Home Screen) butang besar ke Editor diganti satu baris arahan (iOS tak benarkan buka app lain); H Filter dilangkau = petak garis putus;
+   I jalur langkah penuh (teFlowAll) untuk semua projek yang bukan One Shoot / Enhance. */
+const TE_FL={FT:'Filter',VO:'VO',SB:'Storyboard',DR:'Draft',FN:'Final',OS:'One Shoot'};
+function teStepL(r,e){const st=String((e&&e.status)||'');
   const useFt=r.kind==='f'&&typeof ftState==='function'&&(BR_VO.test(r.stage||'')||FT_ON(r.stage,r.name));
   const fin=!!e&&(edMulti(e)?edFinN(e)>=edTot(e):!!(e.final||/siap/i.test(st))),dr=fin||/render/i.test(st),sb=dr||edInEditor(e)||/draf|semak/i.test(st);
   const ft=useFt?(!!e||ftState(r.key).ok):r.kind==='f'||(r.kind==='r'&&r.clips>0),vo=voStepOn(r)&&typeof voState==='function'?voState(r):null;
-  const L=[['FT',ft]].concat(vo?[['VO',vo.ok||fin]]:[],!e&&typeof osOn==='function'&&osOn(r)?[['OS',false],['FN',false]]:[['SB',sb],['DR',dr],['FN',fin]]);
-  const cur=L.findIndex(x=>!x[1]),me=r.tu&&r.tu.k==='me';return `<span class="tpm-pd${me?' me':''}">${L.map((x,i)=>{const c=x[1]?'d':i===cur?'n':'',a=teSq(x[0],r,e,vo);return a?`<button type="button" class="${c}" ${a} aria-label="Open ${TE_SQ[x[0]]}">${x[0]}</button>`:`<i class="${c}">${x[0]}</i>`}).join('')}</span>`}
+  const skip=useFt&&!!e&&!ftState(r.key).ok;const L=[['FT',ft,skip]].concat(vo?[['VO',vo.ok||fin]]:[],!e&&typeof osOn==='function'&&osOn(r)?[['OS',false],['FN',false]]:[['SB',sb],['DR',dr],['FN',fin]]);
+  return {L,vo}}
+function teFlowAll(r,e){const o=teStepL(r,e),L=o.L,cur=L.findIndex(x=>!x[1]);
+  return `<div class="teflow">${L.map((x,i)=>`<div class="${x[2]?'sk':x[1]?'d':i===cur?'n':''}"${i===cur?' aria-current="step"':''}><b>${x[2]?'–':x[1]?'✓':i+1}</b>${x[0]==='FT'&&!FT_ON(r.stage,r.name)?'Footage':TE_FL[x[0]]}</div>`).join('')}</div>`}
+function teSteps(r,e){const id=sbIdOf(r.key);
+  if(osAct(r)){const R=teOsParts(get('oneshoot',id),r,e);if(R.length)return `<span class="tebar">${R.map(x=>`<i class="${x.done?'d':''}" style="--t:${OS_T[x.p.t][1]}"></i>`).join('')}</span>`}
+  const o=teStepL(r,e),L=o.L,vo=o.vo;
+  const cur=L.findIndex(x=>!x[1]),me=r.tu&&r.tu.k==='me';return `<span class="tpm-pd${me?' me':''}">${L.map((x,i)=>{const c=x[2]?'sk':x[1]?'d':i===cur?'n':'',a=teSq(x[0],r,e,vo);return a?`<button type="button" class="${c}" ${a} aria-label="Open ${TE_SQ[x[0]]}">${x[0]}</button>`:`<i class="${c}"${x[2]?' title="Skipped" aria-label="'+x[0]+' skipped"':''}>${x[2]?'–':x[0]}</i>`}).join('')}</span>`}
 const TE_SQ={FT:'Filter footage',VO:'VO',SB:'storyboard',DR:'draft in Editor',OS:'One Shoot',FN:'final'};
 function teSq(k,r,e,vo){const id=sbIdOf(r.key);
   if(k==='FT')return !e&&r.kind==='f'&&FT_ON(r.stage,r.name)?`data-act="edGo" data-u="${esc(EDAPP+'&ft='+id)}"`:'';
@@ -115,8 +124,11 @@ function teAct(e,r,p){if(p.final)return '';
 const teV=(col,name,cls,st,btn,spin)=>`<div class="tev"><i class="sq" style="--t:${col}"></i><span class="nm">${esc(name)}</span><span class="tevp ${cls}" title="${esc(st)}">${spin?'<i class="spin"></i>':''}${esc(st)}</span><span class="ac">${String(btn||'').replace(/ solid( tab)?/g,'').replace(/<svg[\s\S]*?<\/svg>/g,'')}</span></div>`;
 function teVids(r,e,osRun){
   if(osRun)return teOsParts(get('oneshoot',sbIdOf(r.key)),r,e).map(x=>teV(OS_T[x.p.t][1],x.p.name,x.done?'ok':x.spin?'run':x.btn?'me':'idle',x.done?'Done':x.st||'',x.done?'':x.btn,x.spin&&!x.done)).join('');
-  return (e?edParts(e):[]).map(p=>{const a=teAct(e,r,p),sb=/storyboard|lulus/i.test(p.status||'');
-    return teV('var(--kc,#B9AAA0)',p.name||p.id||'Video',p.final?'ok':a&&(sb||isEdUrl(p.url))?'me':p.status?'run':'idle',p.final?'Done':teStL(p.status||'Belum mula'),a)}).join('')}
+  const P=e?edParts(e):[],row=p=>{const a=teAct(e,r,p),sb=/storyboard|lulus/i.test(p.status||'');
+    return teV('var(--kc,#B9AAA0)',p.name||p.id||'Video',p.final?'ok':a&&(sb||isEdUrl(p.url))?'me':p.status?'run':'idle',p.final?'Done':teStL(p.status||'Belum mula'),a)};
+  const todo=P.filter(p=>!p.final),done=P.filter(p=>p.final),nd=teDraftN(e);
+  return (nd?`<p class="tevh">${nd} draft${nd>1?'s':''} wait${nd>1?'':'s'} for you</p>`:'')+todo.map(row).join('')+(done.length?(todo.length?`<details class="tedone"><summary>${done.length} Done</summary>${done.map(row).join('')}</details>`:done.map(row).join('')):'')}
+const teDraftN=e=>e?edParts(e).filter(p=>!p.final&&isEdUrl(p.url)).length:0;
 /* satu butang besar = langkah seterusnya (butang solid pertama, kalau tiada = butang pertama yang boleh ditekan); lain = kecil sama saiz */
 function teSplit(h,nobig){const t=document.createElement('template');t.innerHTML=edOneBig(h);
   const p=nobig?null:[...t.content.querySelectorAll('.btn.edgd')].find(b=>!b.disabled)||t.content.querySelector('.btn.edbig')||[...t.content.querySelectorAll('.btn:not(.icon)')].find(b=>!b.disabled);let big='';
@@ -139,9 +151,15 @@ function teRow(r,off){const e=r.ed,busy=ui.edNow&&ui.edNow[r.key],tu=r.tu,sid=sb
   else raw=f1?ftBtn(r,1)+lockB(edBtns(r,e,busy,off)):edBtns(r,e,busy,off)+sbBtn(r)+(e?lockB(ftBtn(r)):ftBtn(r));
   if(/data-act="enOpen"/.test(en)){raw=`<button class="btn sm solid tab" data-act="enOpen" ${enAt(r)}${off2()?' disabled':''}>Enhance</button>`+raw.replace(/ solid tab/g,'');en=''}
   if(os&&!box){const er=jbErr(jk);if(er)box=`<div class="kalwarn jbf"><b>Did not work</b><span>${esc(er.m)}</span></div>`}
-  const sp=teSplit(raw+(vo&&!vo.ok?`<button class="btn sm${vo.cur?'':' tevo'}" data-act="voGo" data-id="${esc(vo.id)}" data-x="${esc(r.stage||'')}" data-n="${esc(r.name)}">${vo.cur?'VO · '+esc(teEn(vo.lab)):IC.mic+'Record VO'}</button>`:''),osRun),vids=teVids(r,e,osRun),air=r.kind==='f'?airRowStatus(r):'';
+  const dd=!!e&&edDead(e)&&teDraftN(e)>0;if(dd)raw=raw.replace('▶ Sambung kerja','▶ Ask Claude to continue');
+  /* jalur langkah kata VO = langkah sekarang: Record VO jadi butang besar */
+  const voBig=!!vo&&!vo.ok&&!vo.cur&&!(os&&!e)&&!act&&!dd&&!f1&&(o=>{const c=o.L.find(x=>!x[1]);return !!c&&c[0]==='VO'})(teStepL(r,e));if(voBig)raw=raw.replace(/ solid tab/g,'');
+  const sp=teSplit((voBig?`<button class="btn sm solid tab" data-act="voGo" data-id="${esc(vo.id)}" data-x="${esc(r.stage||'')}" data-n="${esc(r.name)}">${IC.mic}Record VO</button>`:'')+raw+(vo&&!vo.ok&&!voBig?`<button class="btn sm${vo.cur?'':' tevo'}" data-act="voGo" data-id="${esc(vo.id)}" data-x="${esc(r.stage||'')}" data-n="${esc(r.name)}">${vo.cur?'VO · '+esc(teEn(vo.lab)):IC.mic+'Record VO'}</button>`:''),osRun||dd),vids=teVids(r,e,osRun),air=r.kind==='f'?airRowStatus(r):'';
   const more=`<details class="temore"><summary aria-label="More actions" title="More">⋯</summary><div class="btns">${osRun?`<button class="btn sm" data-act="osClose" data-id="${esc(r.key)}">Close One Shoot</button>`:''}${r.kind==='f'?`<button class="btn sm" data-act="airMore" data-x="${esc(r.stage)}" data-n="${esc(r.name)}">${IC.up}Add footage</button>`:''}<button class="btn sm bad" data-act="${r.kind==='f'?'fHide':r.kind==='r'?'redoDel':'delItem'}" data-id="${esc(r.kind==='r'?r.rid:r.key)}">${IC.trash}Remove</button></div></details>`;
-  const body=teOsFlow(r,e)+(sp.big?`<div class="tebig">${sp.big}</div>`:'')+(vids?`<div class="tevs">${vids}</div>`:'')+box+en
+  if(sp.big&&typeof edStandalone==='function'&&edStandalone()&&/data-act="edGo"/.test(sp.big)){const nm=esc(r.title||r.name),u=(sp.big.match(/data-u="([^"]*)"/)||[])[1]||'';
+    sp.big=`<p class="tenote">${/[?&;]ft=/.test(u)?`<b>Filter first.</b> Open the <b>Editor</b> app icon on your Home Screen, then Footage › <b>${nm}</b>.`:/[?&;]sb=/.test(u)?`<b>Storyboard ready.</b> Open the <b>Editor</b> app icon on your Home Screen › <b>${nm}</b>.`:`<b>Draft ready.</b> Open the <b>Editor</b> app icon on your Home Screen. <b>${nm}</b> is in the list, newest on top.`}</p>`}
+  const flow=teOsFlow(r,e)||(/ensteps|data-act="enOpen"/.test(en)||osRun||act?'':teFlowAll(r,e));
+  const body=flow+(sp.big?`<div class="tebig">${sp.big}</div>`:'')+(vids?`<div class="tevs">${vids}</div>`:'')+box+en
     +`<div class="btns tem tesm">${sp.small}${voMic(r)}${more}</div>`+(air?`<details class="tefold"${/class="spin"|baki \d/.test(air)?' open':''}><summary>Footage</summary>${air}</details>`:'')+edErrBox(r)+(e&&edDead(e)?'':edNote(r,e))+tipRep(e);
   return `<details class="tyr tpm ter k-${TE_K[r.seg]||'c'}" data-td="${esc(id)}"${(ui.tdO||{})[id]?' open':''}><summary>${dl}<span class="tym"><b>${esc(r.title||r.name)}</b><span>${esc(sub)}</span></span><span class="tpm-r"><span class="tyst ${tu.k==='me'?'todo':tu.k==='run'?'sch':'any'}">${tu.k==='me'?'Your turn':tu.k==='run'?'Working':'Start'}</span>${teSteps(r,e)}</span></summary><div class="tebd">${teDots(body)}</div></details>`}
 function teView(rows,segL,te,off){rows.forEach(r=>{r.tu=teTurn(r,r.ed)});const q=S.sync.macq,bz=!off&&q&&q.busy&&Date.now()-(q.at||0)<20*60000;
