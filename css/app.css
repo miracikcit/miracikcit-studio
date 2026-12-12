@@ -2624,19 +2624,11 @@ button.tyst.trgo{border:0;font:inherit;font-size:11px;font-weight:700;padding:6p
 .tpcv .btn.sm.tpcvs{background:#8A6A52;border-color:#8A6A52;color:#fff}
 
 .pp2r .pp2ed{flex:none;align-self:center;margin-left:6px;white-space:nowrap}   /* 12 Dis: butang Edit pada baris Story Approved */
-/* ---------- Reference (12 Dis 2026) ---------- */
-.rfchips{margin-bottom:14px}
-.rfgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:12px;align-items:start}
-.rfcard{padding:16px;min-width:0;overflow-wrap:anywhere}.rfcard h3{margin:0;font-size:17px;font-weight:600}
-.rfhd{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 10px}
-.rfhd a{display:inline-flex;align-items:center;gap:5px;min-height:32px;color:var(--c);font-size:13px;font-weight:500}
-.rfhd a svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.6}
-.rfcard dl{margin:8px 0 0;display:grid;gap:6px}.rfcard dl div{display:grid;grid-template-columns:92px minmax(0,1fr);gap:10px}
-.rfcard dt{color:var(--muted);font-size:12px;line-height:1.6}.rfcard dd{margin:0;font-size:13.5px;line-height:1.45}
-.rfcopy{margin-top:12px;padding:11px 13px;border-radius:14px;background:color-mix(in srgb,var(--c) 16%,#fff)}
-.rfcopy b{font-size:12px;font-weight:600;color:var(--c)}.rfcopy p{margin:2px 0 0;font-size:14px;line-height:1.45}
-.rffold{border-top:1px solid var(--line);margin-top:10px}.rffold+.rffold{margin-top:0}
-.rffold button{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:44px;border:0;background:none;padding:0;font:500 13px var(--font);color:var(--ink);text-align:left;cursor:pointer}
-.rffold svg{width:16px;height:16px;fill:none;stroke:var(--muted);stroke-width:1.6}.rffold button[aria-expanded=true] svg{transform:rotate(180deg)}
-.rffold p,.rftip p{margin:0;font-size:13.5px;line-height:1.5}.rffold p{padding-bottom:12px}.rftip p{margin-top:5px}
-.rfsrc{margin:0;padding:0 0 0 16px;color:var(--muted);font-size:12px;line-height:1.5;overflow-wrap:anywhere}.rfsrc li{margin-bottom:8px}
+/* ---------- Reference = Library (12 Dis 2026) ---------- */
+.lblist{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}.lblist li{border-bottom:1px solid var(--line)}
+.lblist button{display:flex;align-items:center;gap:14px;width:100%;min-height:64px;padding:14px 2px;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.lbic{flex:none;width:40px;height:50px;display:grid;place-items:center;border-radius:6px;background:var(--c);color:#fff}.lbic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.4}
+.lbtx{flex:1;min-width:0;display:grid;gap:2px;overflow-wrap:anywhere}.lbtx b{font-size:16px;font-weight:600;line-height:1.3}.lbtx span{font-size:13.5px;line-height:1.4}.lbtx em{font-style:normal;font-size:12px;color:var(--muted)}
+.lbgo svg{width:18px;height:18px;fill:none;stroke:var(--muted);stroke-width:1.6}
+#lbview .gdbar b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#lbview .gdbar .btn{flex:none;min-height:44px;padding:0 16px}
+.lbload{flex:1;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;padding:24px;text-align:center;color:var(--muted)}
