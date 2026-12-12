@@ -153,7 +153,7 @@ function tpBoard(date,C){const c=C[date]||{},sl=schedSlots(date),nm=sl.filter(s=
   const sv=cell('ssv','sv','Shopee Video');const t=tpTot(c);
   return `<div class="tpb glass" id="tpboard"><div class="tpbh"><span class="eyebrow">${esc(tpDayLbl(date))}</span><b>${t[0]} / ${t[1]} posts${miss?` <small>· ${miss} empty</small>`:''}</b></div>
    <div class="tpbg"><span></span>${ps.map(p=>`<span class="hd" style="--pc:var(--${TP_COL[p]})">${TP_SH[p]}</span>`).join('')}${rows}</div>
-   <div class="tpbsv"><span><b>Shopee Video</b> · one account, hard sell only</span>${sv}</div>
+   <div class="tpbsv"><span><b>Shopee Video</b> · one account</span>${sv}</div>
    <button type="button" class="tpbgo" data-act="tpDayGo" data-id="${date}">Slots for this day ↓</button></div>`}
 const tpDayLbl=d=>{const x=new Date(d+'T00:00:00');const t=ymd(new Date());return (d===t?'Today · ':d===addDays(t,1)?'Tomorrow · ':'')+TP_DOW[x.getDay()]+' '+x.getDate()+' '+TP_MON[x.getMonth()]};
 const TP_SV=['SV',3,'sv'];

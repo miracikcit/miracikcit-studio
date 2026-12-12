@@ -243,7 +243,7 @@ function prodPlanC(){if(!prodCache||Date.now()-prodAt>5000){try{prodCache=prodPl
 /* ---------- 8 Dis 2026 (Mira): laluan platform + tarikh IG / FB @miracikcitjuga untuk hard sell slot @miracikcit ----------
    Creative @miracikcit: TT + IG + FB @miracikcit (YT dari ytplan). Hard sell slot @miracikcit: TT @miracikcit; IG + FB dipost di @miracikcitjuga
    pada slot @miracikcitjuga yang KOSONG (hari tu atau hari lain, cari 14 hari), tarikh tu ditunjuk dalam kad yang sama. Hard sell / AI @miracikcitjuga: semua hari sama.
-   Shopee Video: hard sell sahaja. Tarikh IG / FB dibekukan (readymeta xd / xt) sebaik IG atau FB ditanda; sebelum tu ia ikut slot kosong semasa. 0 token. */
+   Shopee Video: semua video jualan, soft sell, creative dan POV (12 Dis, Mira; dulu hard sell sahaja). Tarikh IG / FB dibekukan (readymeta xd / xt) sebaik IG atau FB ditanda; sebelum tu ia ikut slot kosong semasa. 0 token. */
 const schedXNeed=(r,v)=>r.tab!=='NON'&&!isAiRow(r)&&v&&v.acc==='miracikcit'&&v.status!=='Excluded';
 function schedX(groups,plan,now){const M=rmScope();if(M&&!now&&groups===M.ps){if(!M.sx)M.sx=schedX0(groups,plan);return M.sx}return schedX0(groups,plan,now)}
 function schedX0(groups,plan,now){now=now||new Date();const today=ymd(now),nowT=pad(now.getHours())+':'+pad(now.getMinutes());const out=new Map(),used=new Set(),L=[];
@@ -261,10 +261,13 @@ function schedX0(groups,plan,now){now=now||new Date();const today=ymd(now),nowT=
     out.set(k,{none:1})});
   return out}
 /* senarai platform satu video: pl kod, i indeks tick Sheet, l label, a akaun ('shopee' = Shopee Video), d tarikh post, x = IG / FB di @miracikcitjuga, none = tiada slot */
+/* 12 Dis 2026 (Mira): kad creative / POV dan soft sell ada butang YouTube juga. Soft sell = baris PRODUCTS yang kad kerjanya Soft sell (cat soft) atau Soft VO. Video AI tidak. */
+const isSoftRow=r=>!!r&&r.tab==='PRODUCTS'&&!isAiRow(r)&&(S.items||[]).some(it=>(it.cat==='soft'||it.mode==='vo')&&itMatch(it,(r.group||{}).name||''));
+const hasYT=r=>!isAiRow(r)&&(r.tab==='NON'||isSoftRow(r));
 function plRoute(r,v,X){v=v||{};const hs=r.tab!=='NON',a=v.acc||'',L=[];
   if(schedXNeed(r,v)){const x=(X&&X.get(schKey(r)))||{none:1};L.push({pl:'tt',i:0,l:'TikTok',a,d:v.date||''});
     [['ig',1,'IG'],['fb',2,'FB']].forEach(([pl,i,l])=>L.push({pl,i,l,a:'miracikcitjuga',d:x.date||'',t:x.time||'',x:1,none:!x.date&&!r.sched[i]}))}
   else [['tt',0,'TikTok'],['ig',1,'IG'],['fb',2,'FB']].forEach(([pl,i,l])=>L.push({pl,i,l,a,d:v.date||''}));
-  if(hs||r.sched[3])L.push({pl:'sv',i:3,l:'Shopee Video',a:'shopee',d:v.date||''});
+  if(hs||!isAiRow(r)||r.sched[3])L.push({pl:'sv',i:3,l:'Shopee Video',a:'shopee',d:v.date||''});
   return L}
 const rowRoute=r=>{const g=parseSheet()||[],plan=schedPlan(g);return plRoute(r,plan.get(schKey(r))||{acc:r.sch.acc,date:r.sch.date},schedX(g,plan))};

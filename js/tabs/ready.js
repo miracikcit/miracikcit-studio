@@ -85,7 +85,7 @@ A.dlSave=async el=>{const id=el.dataset.id;const q=DLQ[id];if(!q||!q.file)return
     dlMark(el);delete DLQ[id];render();toast('Video disimpan')}
   catch(e){if(e&&e.name==='AbortError')toast('Dibatalkan. Tekan Simpan video sekali lagi');else toast('Tak dapat buka menu simpan')}};
 A.tick=el=>{const [tab,row,kind,idx]=el.dataset.x.split('|');sheetTick(tab,+row,kind,+idx)};
-A.cap=el=>{const [tab,row,v]=el.dataset.x.split('|');const h=rpFind(tab,+row);if(!h)return;const nolink=v==='fb'&&h.g.tab==='PRODUCTS'&&!h.g.shopee;return copyText(rpCap(h,v),nolink?'Copied without link: no Shopee link yet':v==='sv'?'Shopee hashtags copied':({fb:'FB',ig:'IG',tt:'TikTok',yt:'YT Shorts'}[v])+' caption copied')};
+A.cap=el=>{const [tab,row,v]=el.dataset.x.split('|');const h=rpFind(tab,+row);if(!h)return;const nolink=v==='fb'&&h.g.tab==='PRODUCTS'&&!h.g.shopee;return copyText(rpCap(h,v),nolink?'Copied without link: no Shopee link yet':v==='sv'?'Shopee hashtags copied':({fb:'FB',ig:'IG',tt:'TikTok',yt:'YouTube title'}[v])+(v==='yt'?' copied':' caption copied'))};
 A.lkSave=el=>saveLinks(+el.dataset.id);
 A.dl=el=>{const id=el.dataset.id;const rm=get('readymeta',id)||{id};save('readymeta',Object.assign({},rm,{downloaded:!rm.downloaded}))};
 A.settle=(el,ok)=>{const id=el.dataset.id;const rm0=get('readymeta',id)||{};const r0=!rm0.settled&&!ok&&(parseSheet()||[]).flatMap(g=>g.rows).find(x=>rmKey(x)===id);
@@ -238,19 +238,23 @@ function rpMain(r,v,f,pl,i,lbl,x){const ph=rpPhone();
   if(q.err)return `<button type="button" class="rpb wait" ${gd} title="Video failed. Tap to try again">↻ Retry</button>`;
   const today=ymd(new Date());if(v.date&&v.date<=today&&v.status!=='Excluded'){rpWant(key,f,v.date===today?0:1);setTimeout(rpQueue,0);return rpWaitBtn(key,f)}
   return `<button type="button" class="rpb wait" ${gd} title="Get video for ${lbl}">↓ ${lbl}</button>`}
+/* YouTube: Short yang dah dirancang tapi belum Mira lulus = "Check first" (peraturan lulus dulu, 5 Dis). Ada salinan English = fail tu, diambil bila ditekan sahaja. */
+function rpYt(r,v,f,y,x){if(y&&!y.skip&&!ytOk(y))return `<button type="button" class="rpb yt" data-act="ytCheck" title="Watch and approve this Short first">Check first</button>`;
+  const g=y&&!y.skip?ytFile(y,f):f;return rpMain(r,g===f?v:{},g,'yt',YT_I,'YouTube',x)}
 function rpBlock(r,v,f){
-  /* 8 Dis 2026 (Mira): butang ikut laluan (plRoute, sched.js). Hard sell slot @miracikcit: IG / FB = @miracikcitjuga pada tarikh lain, ditulis DALAM kad yang sama. Creative tiada Shopee Video.
+  /* 8 Dis 2026 (Mira): butang ikut laluan (plRoute, sched.js). Hard sell slot @miracikcit: IG / FB = @miracikcitjuga pada tarikh lain, ditulis DALAM kad yang sama. 12 Dis (Mira): creative + soft sell ada Shopee Video dan YouTube (hasYT; tick dalam ytplan, bukan lajur Sheet, jadi tak masuk plRoute).
      8 Dis malam (lakaran v7): platform disusun 2 x 2 (TikTok, IG, FB, Shopee terakhir), setiap satu Post · Copy · ✓ sama saiz. */
   const G=parseSheet()||[];const pls=plRoute(r,v,schedX(G,schedPlan(G)));const xp=pls.find(p=>p.x);
+  const y=hasYT(r)?ytDoc(f):null;if(hasYT(r)){const n=pls.findIndex(p=>p.pl==='sv');pls.splice(n<0?pls.length:n,0,{pl:'yt',i:YT_I,l:'YouTube',a:v.acc||''})}
   const xn=!xp?'':xp.none?`<div class="rpx">IG + FB: no empty miracikcitjuga slot in 14 days. TikTok + Shopee only for now.</div>`
     :`<div class="rpx">IG + FB go on <b>miracikcitjuga</b>. Schedule for <b>${esc(tpDayLbl(xp.d))}${xp.t?' · '+timeLbl(xp.t):''}</b></div>`;
   let ask='';
-  const cells=pls.map(p=>{const pl=p.pl,i=p.i,lbl=p.x?p.l+' juga':pl==='sv'?'Shopee':p.l;const x=r.tab+'|'+r.row+'|'+i;const on=!!r.sched[i];
-    const cap=`<button type="button" class="rps" data-act="cap" data-x="${r.tab}|${r.row}|${pl}" aria-label="Copy ${pl==='sv'?'hashtags':'caption'} for ${lbl}">Copy</button>`;
+  const cells=pls.map(p=>{const pl=p.pl,i=p.i,lbl=p.x?p.l+' juga':pl==='sv'?'Shopee':p.l;const x=r.tab+'|'+r.row+'|'+i;const on=pl==='yt'?!!(y&&y.done):!!r.sched[i];
+    const cap=`<button type="button" class="rps" data-act="cap" data-x="${r.tab}|${r.row}|${pl}" aria-label="Copy ${pl==='sv'?'hashtags':pl==='yt'?'title':'caption'} for ${lbl}">Copy</button>`;
     if(!on&&rpAskFor(x,r))ask=`<div class="rpask" role="group" aria-label="Posted to ${lbl}?"><b>Posted to ${lbl}?</b><button type="button" class="rps y" data-act="rpYes" data-x="${esc(x)}">✓ Yes</button><button type="button" class="rps" data-act="rpNo">Not yet</button><button type="button" class="rpl" data-act="cap" data-x="${r.tab}|${r.row}|${pl}">Copy caption again</button></div>`;
     /* 10 Dis 2026 (Mira): tanda posted = bulatan berwarna di KIRI butang platform (dulu kotak putih ✓ sebelah Copy: tak nampak, senang tertekan). Copy kekal di kanan. */
     if(on)return `<div class="rpc"><button type="button" class="rpk on" data-act="rpUndo" data-x="${esc(x)}" aria-pressed="true" aria-label="${lbl} posted. Tap to undo">✓</button><button type="button" class="rpb ${pl} on" data-act="rpUndo" data-x="${esc(x)}" aria-pressed="true" aria-label="${lbl} posted. Tap to undo">${lbl}</button>${cap}</div>`;
-    return `<div class="rpc"><button type="button" class="rpk" data-act="rpYes" data-x="${esc(x)}" aria-pressed="false" aria-label="Mark ${lbl} as posted"></button>${rpMain(r,v,f,pl,i,lbl,x)}${cap}</div>`}).join('');
+    return `<div class="rpc"><button type="button" class="rpk" data-act="rpYes" data-x="${esc(x)}" aria-pressed="false" aria-label="Mark ${lbl} as posted"></button>${pl==='yt'?rpYt(r,v,f,y,x):rpMain(r,v,f,pl,i,lbl,x)}${cap}</div>`}).join('');
   return `<div class="rpg rp2">${ask}${cells}${xn}</div>`}
 /* tekan = salin caption + helaian kongsi DALAM ketikan yang sama (tiada await sebelum share, macam A.trIg) */
 A.rpPost=async el=>{const x=el.dataset.x,q=RPV[el.dataset.k];if(!q||!q.file){render(true);return}
@@ -276,7 +280,10 @@ function rpWarm(){if(!rpPhone()||!rpLive()||!freshData()||document.hidden||Date.
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return;let e=0;[RPV,typeof TRV==='object'?TRV:{}].forEach(S0=>Object.keys(S0).forEach(k=>{if(S0[k].err&&!S0[k].busy){delete S0[k];e=1}}));
   if(e){rpWarmAt=0;trvShow()}setTimeout(rpWarm,1500)});
 const rpTick=(tab,row,i)=>A.tick({dataset:{x:tab+'|'+row+'|sched|'+i}});
-const ytSet=(r,on)=>{const sv=sheetView();const f=sv&&rowFile(r,sv);const y=ytDoc(f);if(!y)return;save('ytplan',Object.assign({},y,{done:on,doneAt:on?Date.now():0}))};
+const ytSet=(r,on)=>{const sv=sheetView();const f=sv&&rowFile(r,sv);if(!f){toast('Video file not found yet. Try again later');render(true);return}const y=ytDoc(f);
+  /* tiada pelan Short: rekod dibuat masa ditanda (card:1); dibatalkan = skip, supaya tak masuk giliran Shorts */
+  const b=y||{id:f.name,date:ymd(new Date()),time:'20:00',card:1};
+  save('ytplan',Object.assign({},b,on?{done:true,doneAt:Date.now(),skip:false}:{done:false,doneAt:0,skip:!!b.card}))};
 A.rpYes=el=>{const [tab,row,i]=el.dataset.x.split('|');rpAskSet('');const h=rpFind(tab,+row);if(+i===YT_I){if(h)ytSet(h.r,true);return}if(h&&!h.r.sched[+i])rpTick(tab,row,i);else render(true)};
 A.rpNo=()=>{rpAskSet('');render(true)};
 A.rpUndo=el=>{const [tab,row,i]=el.dataset.x.split('|');const p=rpPlOf(i)||[];
