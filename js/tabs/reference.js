@@ -11,7 +11,8 @@ V.reference=()=>{const all=lbAll(),L=all.filter(d=>hit('reference',d.t,d.d,d.k,d
 
 /* Dalam iframe sandbox (srcdoc) history.replaceState boleh gagal dan "#x" merujuk page Studio; betulkan supaya tab dalam dokumen jalan */
 const LB_SHIM=`<script>(()=>{const r=history.replaceState.bind(history),p=history.pushState.bind(history);history.replaceState=(...a)=>{try{r(...a)}catch(e){}};history.pushState=(...a)=>{try{p(...a)}catch(e){}};
-addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href]');if(!a)return;const h=a.getAttribute('href');if(h[0]==='#'){e.preventDefault();location.hash=h;const t=document.getElementById(h.slice(1));if(t)t.scrollIntoView()}else{a.target='_blank';a.rel='noopener'}},true)})()<\/script>`;
+addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href]');if(!a)return;const h=a.getAttribute('href');if(h[0]==='#'){e.preventDefault();location.hash=h;const t=document.getElementById(h.slice(1));if(t)t.scrollIntoView()}else{a.target='_blank';a.rel='noopener'}},true);
+addEventListener('DOMContentLoaded',()=>{let d=0;const k=()=>{if(!d){d=1;parent.postMessage('lb-ready','*')}};requestAnimationFrame(()=>requestAnimationFrame(k));setTimeout(k,700)})})()<\/script>`;
 /* nama cache mesti bermula 'ed-': sw.js buang cache lain setiap versi baru Studio */
 async function lbLoad(d,pct){const key='/library/'+encodeURIComponent(d.fid);
   try{const r=await (await caches.open('ed-library')).match(key);if(r)return await r.text()}catch(e){}
@@ -29,7 +30,12 @@ A.lbOpen=async el=>{const d=lbAll().find(x=>x.id===el.dataset.id);if(!d)return;l
   document.body.appendChild(v);document.body.style.overflow='hidden';v.querySelector('button').focus();const box=v.querySelector('.lbload');
   try{const h=await lbLoad(d,p=>{box.textContent='Opening document '+p+'%'});if(!v.isConnected)return;
     const f=document.createElement('iframe');f.className='gdframe';f.title=d.t;f.setAttribute('sandbox','allow-scripts allow-popups allow-popups-to-escape-sandbox');
-    f.srcdoc=/<head[^>]*>/i.test(h)?h.replace(/<head[^>]*>/i,m=>m+LB_SHIM):LB_SHIM+h;f.style.display='none';const show=()=>{if(box.isConnected){box.remove();f.style.display=''}};f.onload=show;setTimeout(show,3000);v.appendChild(f)}
+    /* font luar tak boleh tahan paparan: tulisan keluar dulu */
+    const n=h.replace(/<link\b(?=[^>]*\brel=["']?stylesheet)(?=[^>]*\bhref=["']?https:)/gi,m=>m+` media="print" onload="this.media='all'"`);
+    f.srcdoc=/<head[^>]*>/i.test(n)?n.replace(/<head[^>]*>/i,m=>m+LB_SHIM):LB_SHIM+n;
+    /* box kekal di atas sampai dokumen kata isinya dah dilukis (LB_SHIM 'lb-ready'); dokumen pertama ambil ~1 s untuk mula */
+    box.classList.add('over');const show=()=>{box.remove();removeEventListener('message',on)},on=e=>{if(e.source===f.contentWindow&&e.data==='lb-ready')show()};
+    addEventListener('message',on);setTimeout(show,4000);v.appendChild(f)}
   catch(e){if(v.isConnected)box.innerHTML=`<p>The document could not be opened. Check your internet and try again.</p><button type="button" class="btn sm" data-act="lbOpen" data-id="${esc(d.id)}">Try again</button>`}};
 A.lbClose=lbClose;
 window.addEventListener('hashchange',lbClose);

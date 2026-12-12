@@ -2632,3 +2632,4 @@ button.tyst.trgo{border:0;font:inherit;font-size:11px;font-weight:700;padding:6p
 .lbgo svg{width:18px;height:18px;fill:none;stroke:var(--muted);stroke-width:1.6}
 #lbview .gdbar b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#lbview .gdbar .btn{flex:none;min-height:44px;padding:0 16px}
 .lbload{flex:1;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;padding:24px;text-align:center;color:var(--muted)}
+.lbload.over{position:absolute;left:0;right:0;bottom:0;top:calc(env(safe-area-inset-top,0px) + 61px);z-index:1;background:var(--bg)}
