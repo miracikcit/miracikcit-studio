@@ -70,10 +70,10 @@ def jadual(R, hari):
             pov.setdefault(r["date"], []).append(r)
     for (d, t, a), l in sorted(slot.items()):
         if len(l) > 1:
-            out.append({"k": "jadual", "n": len(l), "t": "%s %s @%s: %s" % (d, t, a, " + ".join(map(lbl, l)))})
+            out.append({"k": "jadual", "n": len(l), "t": "%s %s @%s: %s" % (d, t, a, " + ".join(map(lbl, l))), "d": d, "h": t, "a": a, "v": [lbl(r) for r in l], "rows": [[r["tab"], r["row"]] for r in l]})
     for d, l in sorted(pov.items()):
         if len(l) > 1:
-            out.append({"k": "pov", "n": len(l), "t": "%s: %s" % (d, " + ".join(map(lbl, l)))})
+            out.append({"k": "pov", "n": len(l), "t": "%s: %s" % (d, " + ".join(map(lbl, l))), "d": d, "v": [lbl(r) for r in l], "rows": [[r["tab"], r["row"]] for r in l]})
     return out
 
 
@@ -90,7 +90,7 @@ def kongsi(R, rows, files):
     for r in R:
         if r["status"] != "posted":
             sama.setdefault((r["tab"], r["name"].lower(), r["vid"]), []).append(r)
-    out += [{"k": "kad", "n": len(l), "t": "%s ada %d baris dalam Sheet (%s)" % (lbl(l[0]), len(l), ", ".join(str(r["row"]) for r in l))}
+    out += [{"k": "kad", "n": len(l), "t": "%s is in the Sheet %d times (rows %s)" % (lbl(l[0]), len(l), ", ".join(str(r["row"]) for r in l)), "rows": [[r["tab"], r["row"]] for r in l]}
             for l in sama.values() if len(l) > 1]
     return out
 
@@ -101,19 +101,19 @@ def gantung(docs, yatim, now):
     out, lama = [], 3 * 3600e3
     for j in yatim:
         if now - float(j.get("created") or now) > lama:
-            out.append({"k": "gantung", "n": 1, "t": "Kerja %s" % j.get("type")})
+            out.append({"k": "gantung", "n": 1, "t": "Mac mini job: %s" % j.get("type")})
     for x in docs:
         p, d = x["p"], x["d"]
         last = max([float(v) for v in (d.get("updated"), d.get("at"), d.get("asked"), d.get("finAt"), (d.get("draft") or {}).get("at") if isinstance(d.get("draft"), dict) else 0)
                     if isinstance(v, (int, float))] or [0])
         if now - last > lama and pulih.betul(p, d, lambda *a, **k: False):
-            out.append({"k": "gantung", "n": 1, "t": _t(d.get("title") or d.get("name") or p)[:60]})
+            out.append({"k": "gantung", "n": 1, "t": _t(d.get("title") or d.get("name") or p)[:60], "p": p})
     return out
 
 
 def had(docs):
     """Rekod yang hampir tak muat dalam satu kotak Sheet (bila penuh, simpanan seterusnya ditolak)."""
-    return [{"k": "had", "n": round(n / HAD * 100), "t": "%s %d%%" % (_t(x["d"].get("title") or x["d"].get("name") or x["p"])[:50], round(n / HAD * 100))}
+    return [{"k": "had", "n": round(n / HAD * 100), "t": "%s %d%%" % (_t(x["d"].get("title") or x["d"].get("name") or x["p"])[:50], round(n / HAD * 100)), "p": x["p"]}
             for x in docs for n in [len(json.dumps(x["d"], ensure_ascii=False, separators=(",", ":")))] if n > 0.9 * HAD]
 
 

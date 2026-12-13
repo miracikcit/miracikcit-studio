@@ -262,6 +262,9 @@
   }
   const callJ = async (a, b) => { if (a === 'job_add') await sent(); return call(a, b); };
   window.studioSent = sent;
+  window.studioStorage = storage;
+  /* 13 Dis: buang salinan edit video lama dalam phone (kotak ed:). Edit yang belum sampai duduk dalam outbox, tak disentuh; video yang sedang dibuka kekal */
+  window.studioFree = () => { const keep = scope ? LS('ed:' + scope) : ''; try { Object.keys(localStorage).filter(k => k.startsWith(LS('ed:')) && k !== keep).forEach(k => localStorage.removeItem(k)); } catch (e) {} lsSet('edlru', scope ? ['ed:' + scope] : []); return storage(); };
   window.studioJob = async (type, input, maxMs) => { const id = (await callJ('job_add', { type, input })).id; return waitJob(id, maxMs || 10 * 60000); };
   window.studioCall = callJ;
   window.studioWait = waitJob;

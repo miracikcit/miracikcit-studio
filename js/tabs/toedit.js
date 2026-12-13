@@ -21,7 +21,7 @@ function teMeN(){try{const m=rmScope();if(m.teMe==null)m.teMe=teRowsAll().filter
 V['to-edit']=()=>{const te=S.sync.toedit;let rows=teRowsAll();
   const off=macOff();const cnt={};rows.forEach(r=>{r.seg=edSegOf(r);cnt[r.seg]=(cnt[r.seg]||0)+1});const seg=edSegGet(cnt),all=rows.length,segL=ED_SEGS.find(x=>x[0]===seg)[1];rows=rows.filter(r=>r.seg===seg);
   if(ui.teSeg==='best')return head('Best clips after final')+teSegs()+ftBestView();
-  return head(te?'Folders synced '+fmtD(te.syncedAt):'Not synced yet',`<button class="btn sm" data-act="addEdit">${IC.plus}Add</button>`)+teSegs()+airHome()+shotList()+edSegBar(seg,cnt)+teView(rows,segL,te,off)};
+  return head(te?'Folders synced '+fmtD(te.syncedAt):'Not synced yet',`<button class="btn sm" data-act="addEdit">${IC.plus}Add</button>`)+teSegs()+mkfCards()+bfCards()+airHome()+shotList()+edSegBar(seg,cnt)+teView(rows,segL,te,off)};
 /* 11 Dis 2026 (Mira: "serabut, tak ada indicator betul"; lakaran 1 artifact Jyu11yGk5KPY7i4AQh94ZM, perkara 1-8): kad besar diganti baris lipat gaya To Post
    (tyr / tpm), dikumpul ikut giliran: Your turn · Claude working · Not started. Tarikh akhir = nombor di kiri, petak langkah FT · SB · DR · FN,
    guna Claude = bulat warna sahaja (teDots tukar tok() / pvLv dalam tab ni), One Shoot = 5 langkah + bar petak ikut jenis video, Mac mini = titik kecil. */
@@ -326,10 +326,10 @@ A.addEditSave=()=>{const t=$('#aeT').value.trim();if(!t){toast('Isi nama video')
 const mkfAll=()=>{try{return JSON.parse(localStorage.getItem('mkfWait')||'{}')||{}}catch(e){return {}}};
 const mkfPut=(k,v)=>{const m=mkfAll();if(v)m[k]=v;else delete m[k];try{localStorage.setItem('mkfWait',JSON.stringify(m))}catch(e){}};
 function mkEditFolder(stage,name,re){if(!window.studioCall||!stage||!name)return;const k=stage+'/'+name;if(!re)mkfPut(k,{stage,name,at:Date.now(),n:0});
-  return jobGo('mkf:'+k,'mkfolder',{stage,name},{est:20,lab:'Mac mini buat folder'}).catch(()=>toast('Folder belum dibuat. Studio hantar semula bila dibuka'))}
+  return jobGo('mkf:'+k,'mkfolder',{stage,name},{est:20,lab:'Mac mini buat folder'}).catch(()=>{const w=mkfAll()[k];if(w){w.err='Studio could not send it';mkfPut(k,w)}toast('Folder belum dibuat. Studio hantar semula bila dibuka');render(true)})}
 JB_DONE.mkfolder=(key,r)=>{const k=key.slice(4),w=mkfAll()[k];mkfPut(k);toast('Folder dibuat: '+k.split('/')[0].replace(/^\d+\.\s*/,'')+' / '+((r&&r.name)||(w&&w.name)||k.split('/').pop())+'. Masukkan footage')};
-JB_FAIL.mkfolder=(key,m)=>{const k=key.slice(4),w=mkfAll()[k];if(!w)return;w.n=(w.n||0)+1;const re=w.n<4;mkfPut(k,re?w:null);toast('Folder '+w.name+' belum dibuat: '+m.slice(0,60)+(re?'. Studio cuba lagi bila dibuka':''))};
-function mkfResume(){Object.entries(mkfAll()).forEach(([k,w])=>{if(Date.now()-(w.at||0)>7*864e5)mkfPut(k);else if(!jbOf('mkf:'+k))mkEditFolder(w.stage,w.name,1)})}
+JB_FAIL.mkfolder=(key,m)=>{const k=key.slice(4),w=mkfAll()[k];if(!w)return;w.n=(w.n||0)+1;w.err=m.slice(0,120);const re=w.n<4;mkfPut(k,w);toast('Folder '+w.name+' belum dibuat: '+m.slice(0,60)+(re?'. Studio cuba lagi bila dibuka':''))};
+function mkfResume(){Object.entries(mkfAll()).forEach(([k,w])=>{if(Date.now()-(w.at||0)>7*864e5)mkfPut(k);else if((w.n||0)<4&&!jbOf('mkf:'+k))mkEditFolder(w.stage,w.name,1)})}
 
 /* 2026-11-23 (Mira): video yang dah published (semua baris Sheet dah settled) terus keluar dari senarai edit */
 const HELPER_DIR=/^(videos|build|editor|page|render|renders|draft|tmp)$|-(edit|build|draft)$/i;   /* folder kerja Claude, bukan projek */

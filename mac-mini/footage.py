@@ -382,34 +382,67 @@ def _aroll_step(r):
 def _scan_best(sheet, up, st):
     if not os.path.isdir(THD):
         return
+    err = st.setdefault("bestErr", {})
     for name in sorted(os.listdir(THD)):
         full = os.path.join(THD, name)
-        if not os.path.isdir(full) or name.startswith(".") or name in st["best"]:
-            continue
-        files = sorted(f for f in os.listdir(full) if f.lower().endswith(VID + IMG) and not f.startswith("."))
-        if not files or time.time() - os.path.getmtime(full) < 120:   # tunggu Claude habis salin
-            continue
-        s = slug(name)
-        pid = sheet.call("dpath", base="studio", path=["FOOTAGE", "PREVIEW", name], share=True)["id"]
-        out = []
-        with tempfile.TemporaryDirectory(prefix="ft-") as tmp:
-            for f in files:
-                src = os.path.join(full, f)
-                th, pv = _thumb_prev(src, tmp, image=f.lower().endswith(IMG))
-                out.append({"name": f, "thumb": _upload(sheet, up, th, pid) if os.path.exists(th) else None,
-                            "prev": _upload(sheet, up, pv, pid) if pv else None, "size": os.path.getsize(src),
-                            "kind": (f.split("_")[1] if f.count("_") >= 2 else "")})
-        prev = sheet.call("dget", path="footage/" + s).get("doc") or {}
-        _merge(sheet, "footage/" + s, {"name": prev.get("name") or name.replace("_", " "), "product": prev.get("product") or name.split("_")[0],
-                                       "folder": "TO HARD DRIVE/" + name, "files": out, "clips": str(len(out)), "status": "semak",
-                                       "source": "best", "tags": prev.get("tags") or [], "moved": prev.get("moved", False),
-                                       "size": sum(x["size"] for x in out)})
-        # 13 Dis: ditanda SELEPAS kad betul-betul ada. Gagal di tengah = imbasan seterusnya cuba lagi (dulu hilang terus dari senarai semakan)
-        st["best"][name] = {"slug": s, "status": "semak"}
-        log.info("Klip terbaik untuk disemak: %s (%d fail)", name, len(out))
+        if not os.path.isdir(full) or name.startswith(".") or name in st["best"] or (err.get(name) or {}).get("n", 0) >= 4:
+            continue          # 13 Dis: gagal 4 kali = tunggu Mira tekan Try again dalam Studio (job ft_best)
+        try:
+            _one_best(sheet, up, st, name, full)
+            err.pop(name, None)
+        except Exception as e:
+            log.warning("Klip terbaik %s gagal: %s", name, str(e)[:160])
+            err[name] = {"n": (err.get(name) or {}).get("n", 0) + 1, "msg": str(e)[:140], "at": int(time.time() * 1000)}
+    for name in [x for x in err if not os.path.isdir(os.path.join(THD, x))]:
+        err.pop(name)
+    if err != (st.get("bestSent") or {}):        # bestSent = yang dah sampai ke Studio; Sheet gagal = cuba hantar lagi imbasan seterusnya
+        sheet.call("dset", path="sync/bestfail", data={"items": [dict(v, name=k) for k, v in sorted(err.items())], "updated": int(time.time() * 1000)})
+        st["bestSent"] = json.loads(json.dumps(err))
+
+
+def _one_best(sheet, up, st, name, full):
+    files = sorted(f for f in os.listdir(full) if f.lower().endswith(VID + IMG) and not f.startswith("."))
+    if not files or time.time() - os.path.getmtime(full) < 120:   # tunggu Claude habis salin
+        return
+    s = slug(name)
+    pid = sheet.call("dpath", base="studio", path=["FOOTAGE", "PREVIEW", name], share=True)["id"]
+    out = []
+    with tempfile.TemporaryDirectory(prefix="ft-") as tmp:
+        for f in files:
+            src = os.path.join(full, f)
+            th, pv = _thumb_prev(src, tmp, image=f.lower().endswith(IMG))
+            out.append({"name": f, "thumb": _upload(sheet, up, th, pid) if os.path.exists(th) else None,
+                        "prev": _upload(sheet, up, pv, pid) if pv else None, "size": os.path.getsize(src),
+                        "kind": (f.split("_")[1] if f.count("_") >= 2 else "")})
+            if os.path.exists(th) and not out[-1]["thumb"] or pv and not out[-1]["prev"]:
+                raise RuntimeError("Pictures did not upload")
+    prev = sheet.call("dget", path="footage/" + s).get("doc") or {}
+    _merge(sheet, "footage/" + s, {"name": prev.get("name") or name.replace("_", " "), "product": prev.get("product") or name.split("_")[0],
+                                   "folder": "TO HARD DRIVE/" + name, "files": out, "clips": str(len(out)), "status": "semak",
+                                   "source": "best", "tags": prev.get("tags") or [], "moved": prev.get("moved", False),
+                                   "size": sum(x["size"] for x in out)})
+    # 13 Dis: ditanda SELEPAS kad betul-betul ada. Gagal di tengah = imbasan seterusnya cuba lagi (dulu hilang terus dari senarai semakan)
+    st["best"][name] = {"slug": s, "status": "semak"}
+    log.info("Klip terbaik untuk disemak: %s (%d fail)", name, len(out))
 
 
 # ---------------------------------------------------------------- job dari Studio
+def job_ft_best(inp, sheet, up):
+    """Butang Try again pada kad "Best clips" yang gagal (13 Dis 2026)."""
+    name = str(inp.get("name") or "")
+    with _lock:
+        st = _st()
+        st.setdefault("bestErr", {}).pop(name, None)
+        try:
+            _scan_best(sheet, up, st)
+        finally:
+            _save_st(st)
+        e = st["bestErr"].get(name)
+    if e:
+        raise RuntimeError(e["msg"])
+    return {"name": name}
+
+
 def job_broll_start(inp, sheet, up):
     """Butang Pre-cut dalam Studio (folder lama, atau buat semula)."""
     key = str(inp.get("key") or "")

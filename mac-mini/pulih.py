@@ -11,7 +11,7 @@ import json, logging, re, time
 
 log = logging.getLogger("transcribe")
 SAMBUNG = {"scan", "mkfolder", "ft_save", "ft_scan", "final_posted", "final_undo", "vo_final", "vo_del", "story_ov", "design", "ed_cover",
-           "folder_peek", "ed_still", "raw_now", "raw_back", "pov_ok", "ph_auto", "kit_fonts", "disk_now", "trial_clear", "trial_skip"}
+           "folder_peek", "ed_still", "raw_now", "raw_back", "pov_ok", "ph_auto", "kit_fonts", "disk_now", "trial_clear", "trial_skip", "ft_best"}
 SEBAB = "Mac mini restart masa kerja ni sedang jalan. Cuba lagi"
 
 

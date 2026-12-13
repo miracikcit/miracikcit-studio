@@ -38,8 +38,8 @@ async function stPoster(it){try{const r=await fetch('https://drive.google.com/th
 function stOvGo(id){jobGo('story:ov:'+id,'story_ov',{id},{est:60,lab:'Mac mini is putting the text on the clip'}).then(()=>{toast('Mac mini is putting your text on the clip (about a minute)');render(true)})
   .catch(e=>{const d=get('stories',id);if(d&&d.ovBusy)save('stories',Object.assign({},d,{ovBusy:0}));toast('Mac mini could not finish the clip: '+String(e&&e.message||e).slice(0,80)+'. Open it and approve again');render(true)})}
 JB_FAIL.story_ov=(key,m)=>{const d=get('stories',key.slice(9));if(d&&d.ovBusy)save('stories',Object.assign({},d,{ovBusy:0,ovErr:d.ovErr||m.slice(0,160)}))};
-JB_DONE.story_auto=()=>toast('Story ready in Drafts. Open it to change and approve');
-JB_FAIL.story_auto=(key,m)=>toast('Mac mini could not make the Story: '+m.slice(0,90));
+JB_DONE.story_auto=key=>{stfPut(key.slice(11));toast('Story ready in Drafts. Open it to change and approve')};
+JB_FAIL.story_auto=(key,m)=>{stfPut(key.slice(11),{m:m.slice(0,140),at:Date.now()});toast('Mac mini could not make the Story: '+m.slice(0,90))};
 A.stEdDiscard=()=>{const t=thUi(),d=get('stories',t.stId);if(!d||t.stBusy)return;confirmBox('Discard this Story set? Mac mini will not make a new one by itself.',()=>{save('stories',Object.assign({},d,{st:'buang',delAt:Date.now()}));const n=peClear();n.seg='draft';n.pe2=0;if(typeof pp2Sig==='function')n.lst=pp2Sig(n);render(true);window.scrollTo(0,0)},'Yes, discard')};
 A.stApprove=async()=>{const t=thUi(),d=get('stories',t.stId);if(!d||t.stBusy)return;
   if(!t.imgs.length){toast('Keep at least one slide');return}
@@ -77,7 +77,7 @@ V.threads=()=>{let h=stV0();const t=thUi(),B=ui.stEdBusy;
     h=h.replace('<button type="button" class="pd-done" data-act="pdDone">DONE</button>','<button type="button" class="pd-done pd-ap" data-act="stApprove">APPROVE</button>')
       .replace('<div class="pd-strip">',`<div class="pd-stb"><span><b>Story</b> · ${esc(stTitle(d))} · ${esc(stAccOf(d))}${d.kind==='hardsell'?(d.link?' · link ✓':' · no link yet'):''}${(t.imgs[t.sel]||{}).stClip?` · <b>▶ clip${t.imgs[t.sel].stDur?' '+Math.round(t.imgs[t.sel].stDur)+' s':''}</b>: text and stickers go on the video when you approve`:''}</span><button type="button" data-act="stEdDiscard">Discard</button></div><div class="pd-strip">`)}
   else if(!t.stId&&h.includes('<div class="pp2new">'))
-    h=h.replace(/(<div class="pp2new">[\s\S]*?<\/div>)/,(m)=>m+`<button type="button" class="stmk" data-act="stMakeAsk">${IC.plus}Make Story from a project<small>Mac mini picks the photos · no Claude</small></button>`);
+    h=h.replace(/(<div class="pp2new">[\s\S]*?<\/div>)/,(m)=>m+`<button type="button" class="stmk" data-act="stMakeAsk">${IC.plus}Make Story from a project<small>Mac mini picks the photos · no Claude</small></button>`+stfCards());
   return h};
 
 /* Y: Make Story from a project (0 token). Senarai = projek dalam tab Video (01 hard sell → miracikcitjuga, lain → miracikcit) */
@@ -89,7 +89,7 @@ A.stMakeAsk=()=>{const L=stProjList();
     <div class="stpl2">${L.map(x=>`<button type="button" class="pd-row" data-act="stMakeGo" data-x="${esc(x.key)}"${x.has?' disabled':''}><span>${esc(x.name)}<small>${x.hs?'Hard sell · miracikcitjuga':'Creative · miracikcit · no text'}${x.has?' · already has a Story waiting':''}</small></span>${IC.next}</button>`).join('')||'<p class="meta">No project found in the Video tab.</p>'}</div>
     <div class="btns" style="margin-top:12px"><button class="btn" data-act="closeModal">Close</button></div>`)};
 A.stMakeGo=el=>{const key=el.dataset.x;if(typeof A.closeModal==='function')A.closeModal();
-  jobGo('story:auto:'+key,'story_auto',{key,manual:1},{est:70,lab:'Mac mini is picking photos'}).then(()=>toast('Mac mini is picking photos (about a minute)')).catch(e=>toast('Mac mini could not make it: '+String(e&&e.message||e).slice(0,90)))};
+  jobGo('story:auto:'+key,'story_auto',{key,manual:1},{est:70,lab:'Mac mini is picking photos'}).then(()=>toast('Mac mini is picking photos (about a minute)')).catch(e=>{const m=String(e&&e.message||e).slice(0,140);stfPut(key,{m,at:Date.now()});toast('Mac mini could not make it: '+m.slice(0,90));render(true)})};
 
 /* F: kad Home */
 function stHomeCard(){try{const L=stBy('semak').filter(stIsPh),n=L.length;if(!n)return '';const one=n===1&&stEditable(L[0])?L[0]:null;

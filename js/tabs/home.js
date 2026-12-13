@@ -98,6 +98,7 @@ V.home=()=>{
      Susunan kad: To Publish, Posting Schedule, VO, Projects, Editor, Perlu shoot, kemudian yang lain. Semua kad guna rupa Posting Schedule (hpCard). */
   return `<div class="head"><div><p class="eyebrow">${hr<12?'Selamat pagi':hr<18?'Selamat petang':'Selamat malam'}, Mira</p><h1>Home</h1></div><div class="btns"><button type="button" class="btn sm hmore" data-act="go" data-id="lagi" aria-label="More: all tools and records">More ☰</button></div></div>
   ${sheetNote()}
+  ${pgHome()}${stoHome()}
   ${typeof todoHome==='function'?todoHome():''}
   <div class="hgrid hgx">
    ${box('links',projCount(),'Projects')}${box('to-shoot')}${tall('vo',voPending().length,'VO')}

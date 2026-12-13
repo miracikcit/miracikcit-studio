@@ -2813,6 +2813,9 @@ def studio_jobs(sheet, cfg):
             elif j["type"] == "best_done":   # klip terbaik TO HARD DRIVE (bukan Picker), kekal
                 import footage
                 outp = footage.job_best_done(inp, sheet, drive_upload)
+            elif j["type"] == "ft_best":   # 13 Dis: Try again klip terbaik (0 token)
+                import footage
+                outp = footage.job_ft_best(inp, sheet, drive_upload)
             elif j["type"] in ("broll_done", "broll_start", "brtag"):
                 raise RuntimeError("B-Roll Picker dah dibuang (3 Dis 2026). Guna Tapis footage dalam app Editor.")
             elif j["type"] == "disk_now":
