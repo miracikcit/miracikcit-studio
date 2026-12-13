@@ -37,11 +37,28 @@ function doPost(e) {
       props.setProperty('APP_CODE', String(b.code));
       return out({ ok: true });
     }
-    if (!code || b.code !== code) return out({ ok: false, error: 'kod salah', auth: true });
-    return out(app(b));
+    const au = authApp(b, code, props);
+    if (!au.ok) return out(au);
+    const r = app(b, true);
+    if (au.tok && r && r.ok) r.tok = au.tok;   // peranti tukar kod kepada token sendiri
+    return out(r);
   } catch (err) {
     return out({ ok: false, error: String(err && err.message || err) });
   }
+}
+
+/* 13 Dis 2026: kod masuk. App simpan TOKEN (dijana dari kod), bukan kod. Kod salah 20 kali dalam 15 minit = cubaan kod ditutup
+   sementara; peranti yang dah ada token tak terkesan, jadi Mira tak terkunci di luar. */
+function authApp(b, code, props) {
+  if (!code) return { ok: false, error: 'kod salah', auth: true };
+  let salt = props.getProperty('TOK_SALT');
+  if (!salt) { salt = Utilities.getUuid() + Utilities.getUuid(); props.setProperty('TOK_SALT', salt); }
+  const tok = 'T.' + Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(code, salt)).replace(/=+$/, '');
+  if (b.code === tok) return { ok: true };
+  const c = CacheService.getScriptCache(), n = Number(c.get('kodsalah')) || 0;
+  if (n >= 20) return { ok: false, error: 'Terlalu banyak cubaan kod. Tunggu 15 minit' };
+  if (b.code !== code) { c.put('kodsalah', String(n + 1), 900); return { ok: false, error: 'kod salah', auth: true }; }
+  return { ok: true, tok: tok };
 }
 
 /* ================= worker ================= */
@@ -78,7 +95,12 @@ function worker(b) {
   if (b.action === 'jpoll') { seen(); return { ok: true, jobs: jobList('queued').map(j => ({ id: j.id, type: j.type, input: j.input })) }; }
   if (b.action === 'jstart') return withLock(() => jobSet(b.id, { status: 'running' }));
   if (b.action === 'jdone') return withLock(() => jobSet(b.id, { status: b.error ? 'error' : 'done', output: b.output || { error: b.error }, done: Date.now() }));
+  /* 13 Dis 2026: kerja yang masih 'running' masa worker baru mula = tergantung (Mac mini restart). Worker pilih: sambung sekali, atau tutup dengan ralat */
+  if (b.action === 'jorphan') return { ok: true, jobs: jobList('running').map(j => ({ id: j.id, type: j.type, input: j.input, created: j.created })) };
+  if (b.action === 'jrequeue') return withLock(() => jobSet(b.id, { status: 'queued', input: b.input }));
   if (b.action === 'dget') return { ok: true, doc: dataGet(b.path) };
+  /* gabung medan atas sahaja, dalam satu kunci: perubahan phone pada medan lain tak tertimpa */
+  if (b.action === 'dmerge') return withLock(() => { const d = dataGet(b.path) || {}; Object.keys(b.patch || {}).forEach(k => { if (k !== '__proto__') d[k] = b.patch[k]; }); (b.del || []).forEach(k => delete d[k]); return { ok: true, u: dataPut(b.path, d), doc: d }; });
   if (b.action === 'dset') return withLock(() => ({ ok: true, u: dataPut(b.path, b.data) }));
   if (b.action === 'upload') return app(b);
   // Drive untuk Mac mini: video final (00. TO POST FINAL) dan arkib product listing. Token kekal dalam Google;
@@ -121,24 +143,41 @@ function seen() {
 }
 
 /* ================= app ================= */
-function app(b) {
+/* lim = panggilan dari app (kod Studio): hanya Sheet ni, folder Studio dan acara Studio. Mac mini (kunci sendiri) tak dihadkan */
+function app(b, lim) {
   switch (b.action) {
-    case 'check': return { ok: true };
+    case 'check': return { ok: true, v: 2 };
     case 'pull': {
-      const since = Number(b.since) || 0, rows = dataRows(), docs = [];
-      rows.forEach(r => { if (r.u > since) docs.push({ p: r.p, d: r.del ? null : JSON.parse(r.j || 'null'), u: r.u }); });
-      return { ok: true, docs, now: Date.now() };
+      /* skip: awalan rekod yang app tak perlukan (Studio: edx/ = edit video). only: awalan rekod yang dibuka sahaja (app Editor) */
+      const since = Number(b.since) || 0, rows = dataRows(), docs = [], skip = (b.skip || []).map(String).filter(Boolean), only = String(b.only || '');
+      if (b.only !== undefined && only.length < 5) return { ok: false, error: 'awalan terlalu pendek' };
+      rows.forEach(r => { if (r.u > since && (!only || r.p.indexOf(only) === 0) && !skip.some(x => r.p.indexOf(x) === 0)) docs.push({ p: r.p, d: r.del ? null : JSON.parse(r.j || 'null'), u: r.u }); });
+      return { ok: true, docs, now: Date.now(), v: 2 };
     }
     case 'put': return withLock(() => {
-      const res = (b.writes || [{ p: b.p, d: b.d }]).map(w => dataPut(w.p, w.d));
-      return { ok: true, u: res[res.length - 1] };
+      const ws = b.writes || [{ p: b.p, d: b.d }];
+      const res = ws.map(w => dataPut(w.p, w.d)); return { ok: true, u: res[res.length - 1] };
     });
+    case 'put2': return withLock(() => {   // nama berasingan: app baru + skrip lama = ralat biasa, bukan rekod terpadam
+      const ws = b.writes || [];
+      /* 13 Dis 2026: setiap rekod berasingan. Satu yang ditolak tak menyekat yang lain. w.ops = [[laluan, nilai] | [laluan]] = medan yang berubah sahaja */
+      const rows = dataRows(), res = ws.map(w => {
+        try {
+          let d = w.d;
+          if (w.ops) { const r = rows.find(x => x.p === w.p); if (!r || r.del) return { p: w.p, miss: 1 }; d = applyOps(JSON.parse(r.j), w.ops); if (!d) return { p: w.p, miss: 1 }; }
+          return { p: w.p, u: dataPut(w.p, d, rows) };
+        } catch (err) { return { p: w.p, e: String(err && err.message || err) }; }
+      });
+      return { ok: true, res: res };
+    });
+    case 'row_write': return withLock(() => rowWrite(b));
+    case 'row_new': return withLock(() => rowNew(b));
     case 'get_values': {
-      const rng = openSs(b.spreadsheetId).getRange(b.range);
+      const rng = openSs(b.spreadsheetId, lim).getRange(b.range);
       return { ok: true, payload: { values: trimValues(rng.getDisplayValues()) } };
     }
     case 'update_values': return withLock(() => {
-      const ss = openSs(b.spreadsheetId);
+      const ss = openSs(b.spreadsheetId, lim);
       const vals = b.values || [[]], w = Math.max.apply(null, vals.map(r => r.length).concat([1]));
       const pad = vals.map(r => { const a = r.slice(); while (a.length < w) a.push(''); return a; });
       ss.getRange(b.range).offset(0, 0, pad.length, w).setValues(pad);
@@ -146,8 +185,8 @@ function app(b) {
     });
     case 'cal_list': return { ok: true, payload: { events: calList(b) } };
     case 'cal_create': return { ok: true, payload: calSave(null, b) };
-    case 'cal_update': return { ok: true, payload: calSave(b.eventId, b) };
-    case 'cal_delete': { const ev = CalendarApp.getDefaultCalendar().getEventById(b.eventId); if (ev) ev.deleteEvent(); return { ok: true, payload: {} }; }
+    case 'cal_update': if (lim && !calMine(b.eventId)) return { ok: false, error: 'acara ni bukan dari Studio' }; return { ok: true, payload: calSave(b.eventId, b) };
+    case 'cal_delete': { const ev = CalendarApp.getDefaultCalendar().getEventById(b.eventId); if (ev && lim && !calMine(b.eventId)) return { ok: false, error: 'acara ni bukan dari Studio' }; if (ev) ev.deleteEvent(); return { ok: true, payload: {} }; }
     case 'upload': {
       const blob = Utilities.newBlob(Utilities.base64Decode(b.b64), b.mime || 'application/octet-stream', b.name || 'fail');
       /* b.dir (27 Nov): subfolder dalam folder aset Studio, cth 'PHOTO POSTS/P-014' (posting gambar Photo Editor) */
@@ -206,59 +245,151 @@ function app(b) {
       return { ok: false, error: 'Drive ' + code + ': ' + r.getContentText().slice(0, 150) };
     }
     case 'product_add': return withLock(() => productAdd(b));   // Caption: simpan produk / VID baru ke tab PRODUCTS
-    case 'file_delete': { try { DriveApp.getFileById(String(b.id).split('~')[0]).setTrashed(true); } catch (e) {} return { ok: true }; }
+    case 'file_delete': { let f = null; try { f = DriveApp.getFileById(String(b.id).split('~')[0]); } catch (e) {} if (f && lim && !inStudio(f)) return { ok: false, error: 'fail ni bukan dalam folder Studio' }; if (f) f.setTrashed(true); return { ok: true }; }
     case 'job_add': return withLock(() => {
-      const sh = sheet(JOB_TAB, ['id', 'type', 'status', 'input', 'output', 'created', 'done']);
+      const sh = jobSheet();
       const id = 'j' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
       sh.appendRow([id, b.type, 'queued', JSON.stringify(b.input || {}), '', Date.now(), '']);
       return { ok: true, id };
     });
-    case 'job_get': { const j = jobList().find(x => x.id === b.id); return j ? { ok: true, job: j } : { ok: false, error: 'kerja tiada' }; }
+    case 'job_get': { const j = jobOne(b.id); return j ? { ok: true, job: j } : { ok: false, error: 'kerja tiada' }; }
     case 'status': {
       const sh = SpreadsheetApp.getActive().getSheetByName(TR_TAB);
-      return { ok: true, macSeen: sh ? sh.getRange('P1').getDisplayValue() : '', queued: jobList('queued').length };
+      const q = jobList('queued'), k = b.id ? q.findIndex(x => x.id === b.id) : -1;
+      return { ok: true, macSeen: sh ? sh.getRange('P1').getDisplayValue() : '', queued: q.length, pos: k < 0 ? 0 : k + 1 };
     }
   }
   return { ok: false, error: 'tindakan tak dikenali' };
 }
 
 /* ================= data store ================= */
+/* 13 Dis 2026: rekod lebih besar dari satu sel (had Sheet 50,000) disambung ke sel json2..json5 dalam baris yang sama. Setiap sambungan
+   bermula '~' supaya Sheet tak baca sebagai formula / nombor. Had baru ~240,000 aksara satu rekod; semua pembaca dapat rekod penuh macam biasa. */
+const CELL = 49000, DATA_HEAD = ['path', 'json', 'updated', 'deleted', 'json2', 'json3', 'json4', 'json5'], MORE = 4;
+function wide(sh, n) { const m = sh.getMaxColumns(); if (m < n) sh.insertColumnsAfter(m, n - m); return sh; }
+function cut(t) {   // teks -> [sel pertama, '~sambungan', ...]; tak potong di tengah emoji
+  const o = []; let i = 0;
+  while (i < t.length || !o.length) { let e = Math.min(t.length, i + CELL); const c = t.charCodeAt(e - 1); if (e < t.length && c >= 0xD800 && c <= 0xDBFF) e--; o.push((o.length ? '~' : '') + t.slice(i, e)); i = e; }
+  return o;
+}
+const joinCells = a => a.map(x => String(x === null || x === undefined ? '' : x)).map(x => x.charAt(0) === '~' ? x.slice(1) : x).join('');
 function dataRows() {
-  const sh = sheet(DATA_TAB, ['path', 'json', 'updated', 'deleted']);
+  const sh = wide(sheet(DATA_TAB, DATA_HEAD), DATA_HEAD.length);
   const last = sh.getLastRow();
   if (last < 2) return [];
-  return sh.getRange(2, 1, last - 1, 4).getValues().map((r, i) => ({ row: i + 2, p: String(r[0]), j: String(r[1]), u: Number(r[2]) || 0, del: r[3] === true || r[3] === 'TRUE' }));
+  return sh.getRange(2, 1, last - 1, DATA_HEAD.length).getValues().map((r, i) => ({ row: i + 2, p: String(r[0]), j: r[4] ? String(r[1]) + joinCells(r.slice(4)) : String(r[1]), u: Number(r[2]) || 0, del: r[3] === true || r[3] === 'TRUE' }));
 }
 function dataGet(path) { const r = dataRows().find(x => x.p === path && !x.del); return r ? JSON.parse(r.j) : null; }
-function dataPut(path, data) {
+function dataPut(path, data, rows) {
   if (!/^[A-Za-z0-9_\-.~:@+]+(\/[A-Za-z0-9_\-.~:@+]+)+$/.test(String(path))) throw new Error('path salah');
-  const sh = sheet(DATA_TAB, ['path', 'json', 'updated', 'deleted']);
+  const sh = wide(sheet(DATA_TAB, DATA_HEAD), DATA_HEAD.length);
   const json = data === null || data === undefined ? '' : JSON.stringify(data);
-  if (json.length > 49000) throw new Error('dokumen terlalu besar');
+  const parts = cut(json);
+  if (parts.length > MORE + 1) throw new Error('dokumen terlalu besar');
   let u = Date.now();
-  const rows = dataRows(), r = rows.find(x => x.p === path);
+  rows = rows || dataRows(); let r = rows.find(x => x.p === path);
   const maxU = rows.reduce((m, x) => Math.max(m, x.u), 0);
   if (u <= maxU) u = maxU + 1;             // masa sentiasa naik, supaya pull tak terlepas
-  const vals = [[path, json, u, json === '']];
-  if (r) sh.getRange(r.row, 1, 1, 4).setValues(vals); else sh.getRange(sh.getLastRow() + 1, 1, 1, 4).setValues(vals);
+  const ext = parts.slice(1); while (ext.length < MORE) ext.push('');
+  const vals = [[path, parts[0], u, json === ''].concat(ext)];
+  if (!r) { r = { row: rows.reduce((m, x) => Math.max(m, x.row), 1) + 1, p: path }; rows.push(r); }
+  if (r.row > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), 50);
+  sh.getRange(r.row, 1, 1, DATA_HEAD.length).setValues(vals);
+  r.j = json; r.u = u; r.del = json === '';
   return u;
+}
+/* medan yang berubah sahaja: [[['a','b'], nilai]] = tetapkan, [[['a','b']]] = buang. Senarai (array) dianggap satu nilai */
+function applyOps(d, ops) {
+  const ob = x => x !== null && typeof x === 'object' && !Array.isArray(x);
+  if (!ob(d)) return null;
+  ops.forEach(o => {
+    const path = o[0].map(String); if (!path.length || path.indexOf('__proto__') >= 0) return;
+    let t = d;
+    for (let i = 0; i < path.length - 1; i++) { if (!ob(t[path[i]])) { if (o.length < 2) return; t[path[i]] = {}; } t = t[path[i]]; }
+    if (o.length < 2) delete t[path[path.length - 1]]; else t[path[path.length - 1]] = o[1];
+  });
+  return d;
+}
+
+/* ================= baris Sheet (13 Dis 2026) =================
+   row_write: tulis ke baris video yang BETUL. Setiap item: {row, id: {lajur: teks yang app nampak}, was: {lajur: teks}, sets: [[lajur mula, [nilai..]]]}.
+   Baris tu bukan lagi video yang sama = cari satu-satunya baris yang padan; tiada / lebih dari satu = tak ditulis ('moved').
+   was = nilai lama sel yang akan ditulis; dah berubah = tak ditulis ('changed'). */
+const ROW_TABS = ['PRODUCTS', 'NON PRODUCT', 'JOBS'];
+function rowTab(b) {
+  if (ROW_TABS.indexOf(b.tab) < 0) throw new Error('tab tak dibenarkan');
+  return SpreadsheetApp.getActive().getSheetByName(b.tab);
+}
+function rowWrite(b) {
+  const sh = rowTab(b), all = sh.getDataRange().getDisplayValues(), n = x => String(x === null || x === undefined ? '' : x).replace(/\r\n/g, '\n').trim();
+  const same = (row, id) => { const r = all[row - 1]; return !!r && Object.keys(id).every(c => n(r[c - 1]) === n(id[c])); };
+  const res = (b.list || []).map(it => {
+    const id = it.id || {}; let row = Number(it.row);
+    if (!Object.keys(id).some(c => n(id[c]))) return { row: row, e: 'moved' };
+    if (!same(row, id)) {
+      const hit = []; for (let i = 1; i <= all.length; i++) if (same(i, id)) hit.push(i);
+      if (hit.length !== 1) return { row: row, e: 'moved' };
+      row = hit[0];
+    }
+    if (it.was && !Object.keys(it.was).every(c => n((all[row - 1] || [])[c - 1]) === n(it.was[c]))) return { row: row, e: 'changed' };
+    (it.sets || []).forEach(x => sh.getRange(row, x[0], 1, x[1].length).setValues([x[1]]));
+    return { row: row, ok: 1 };
+  });
+  return { ok: true, res: res };
+}
+/* row_new: Sheet sendiri pilih baris kosong selepas baris terakhir yang berisi (kotak tick kosong dikira kosong), dalam satu kunci.
+   no = lajur nombor berturutan diisi sendiri (lajur 1). uniq {lajur: teks} = baris yang dah ada dipulangkan, tiada baris kedua. */
+function rowNew(b) {
+  const sh = rowTab(b), all = sh.getDataRange().getDisplayValues(), full = r => r.some(x => String(x).trim() !== '' && String(x).toUpperCase() !== 'FALSE');
+  const first = b.tab === 'JOBS' ? 2 : 5, uq = b.uniq || null;
+  let last = first - 1, no = 0;
+  for (let i = first; i <= all.length; i++) {
+    const r = all[i - 1];
+    if (uq && Object.keys(uq).every(c => String(r[c - 1] || '').trim() === String(uq[c]).trim())) return { ok: true, row: i, no: r[0], dup: 1 };
+    if (full(r)) { last = i; if (/^\d+$/.test(String(r[0]).trim()) && (b.tab !== 'PRODUCTS' || String(r[3]).trim() !== '')) no = Math.max(no, Number(r[0])); }
+  }
+  const out_ = [], list = b.list || [];
+  let row = last + 1;
+  if (b.gap && last >= first) row += Number(b.gap) || 0;
+  if (row + list.length > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), row + list.length - sh.getMaxRows() + 20);
+  list.forEach((sets, k) => {
+    if (b.no) { no++; sh.getRange(row + k, 1).setValue(String(no)); }
+    sets.forEach(x => sh.getRange(row + k, x[0], 1, x[1].length).setValues([x[1]]));
+    out_.push({ row: row + k, no: b.no ? String(no) : '' });
+  });
+  return { ok: true, row: row, no: out_.length ? out_[0].no : '', rows: out_ };
 }
 
 /* ================= jobs ================= */
+const JOB_HEAD = ['id', 'type', 'status', 'input', 'output', 'created', 'done', 'out2', 'out3', 'out4', 'out5'];
+const jobObj = (r, row) => ({ row: row, id: String(r[0]), type: String(r[1]), status: String(r[2]), input: safe(r[3]), output: safe(r[7] ? String(r[4]) + joinCells(r.slice(7)) : r[4]), created: Number(r[5]) || 0, done: Number(r[6]) || 0 });
+function jobSheet() { return wide(sheet(JOB_TAB, JOB_HEAD), JOB_HEAD.length); }
 function jobList(status) {
-  const sh = sheet(JOB_TAB, ['id', 'type', 'status', 'input', 'output', 'created', 'done']);
-  const last = sh.getLastRow();
+  const sh = jobSheet(), last = sh.getLastRow();
   if (last < 2) return [];
-  return sh.getRange(2, 1, last - 1, 7).getValues()
-    .map((r, i) => ({ row: i + 2, id: String(r[0]), type: String(r[1]), status: String(r[2]), input: safe(r[3]), output: safe(r[4]), created: Number(r[5]) || 0, done: Number(r[6]) || 0 }))
-    .filter(j => !status || j.status === status);
+  const st = sh.getRange(2, 3, last - 1, 1).getValues(), L = [];
+  if (!status) return sh.getRange(2, 1, last - 1, JOB_HEAD.length).getValues().map((r, i) => jobObj(r, i + 2));
+  st.forEach((r, i) => { if (String(r[0]) === status) L.push(i + 2); });   // baca status dulu, kemudian baris yang padan sahaja
+  return L.map(row => jobObj(sh.getRange(row, 1, 1, JOB_HEAD.length).getValues()[0], row));
+}
+function jobOne(id) {
+  const sh = jobSheet(), last = sh.getLastRow(); if (last < 2 || !id) return null;
+  const ids = sh.getRange(2, 1, last - 1, 1).getValues(); let k = -1;
+  for (let i = ids.length - 1; i >= 0; i--) if (String(ids[i][0]) === String(id)) { k = i; break; }
+  return k < 0 ? null : jobObj(sh.getRange(k + 2, 1, 1, JOB_HEAD.length).getValues()[0], k + 2);
 }
 function jobSet(id, patch) {
-  const j = jobList().find(x => x.id === id);
+  const j = jobOne(id);
   if (!j) return { ok: false, error: 'kerja tiada' };
-  const sh = SpreadsheetApp.getActive().getSheetByName(JOB_TAB);
-  if (patch.status) sh.getRange(j.row, 3).setValue(patch.status);
-  if (patch.output !== undefined) sh.getRange(j.row, 5).setValue(JSON.stringify(patch.output).slice(0, 49000));
+  const sh = jobSheet();
+  if (patch.input !== undefined && patch.input !== null) sh.getRange(j.row, 4).setValue(JSON.stringify(patch.input));
+  if (patch.output !== undefined) {   // hasil panjang disambung ke sel sebelah, tak lagi dipotong di tengah
+    let parts = cut(JSON.stringify(patch.output));
+    if (parts.length > MORE + 1) { parts = [JSON.stringify({ error: 'Hasil terlalu panjang untuk disimpan' })]; patch.status = 'error'; }
+    const ext = parts.slice(1); while (ext.length < MORE) ext.push('');
+    sh.getRange(j.row, 5).setValue(parts[0]); sh.getRange(j.row, 8, 1, MORE).setValues([ext]);
+  }
+  if (patch.status) sh.getRange(j.row, 3).setValue(patch.status);   // status paling akhir: 'done' hanya selepas hasil tersimpan
   if (patch.done) sh.getRange(j.row, 7).setValue(patch.done);
   return { ok: true };
 }
@@ -294,7 +425,13 @@ function calSave(id, b) {
 function out(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function withLock(fn) { const l = LockService.getScriptLock(); l.waitLock(25000); try { return fn(); } finally { l.releaseLock(); } }
 function safe(v) { try { return v === '' ? null : JSON.parse(v); } catch (e) { return v; } }
-function openSs(id) { const a = SpreadsheetApp.getActive(); return !id || id === a.getId() ? a : SpreadsheetApp.openById(id); }
+function openSs(id, lim) { const a = SpreadsheetApp.getActive(); if (!id || id === a.getId()) return a; if (lim) throw new Error('Sheet ni bukan Sheet Studio'); return SpreadsheetApp.openById(id); }
+function calMine(id) { const ev = CalendarApp.getDefaultCalendar().getEventById(id); return !ev || String(ev.getDescription() || '').indexOf(CAL_MARK) >= 0; }
+function inStudio(f) {   // fail duduk dalam folder aset Studio / arkib listing (sampai 5 tingkat)
+  let lv = [f.getParents()];
+  for (let d = 0; d < 5 && lv.length; d++) { const nx = []; for (const ps of lv) while (ps.hasNext()) { const x = ps.next(); if (x.getName() === DRIVE_FOLDER || x.getName() === 'ARCHIVE PRODUCT LISTING') return true; nx.push(x.getParents()); } lv = nx; }
+  return false;
+}
 function sheet(name, header) {
   const ss = SpreadsheetApp.getActive();
   let sh = ss.getSheetByName(name);

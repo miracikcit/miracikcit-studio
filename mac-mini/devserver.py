@@ -7,7 +7,7 @@ APP = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 CFG = json.load(open(os.path.expanduser("~/MiracikcitTranscribe/config.json")))
 
 
-WRITES = {"put", "update_values", "cal_create", "cal_update", "cal_delete", "job_add", "upload", "product_add", "file_delete", "setup"}
+WRITES = {"put", "put2", "update_values", "cal_create", "cal_update", "cal_delete", "job_add", "upload", "product_add", "file_delete", "setup", "row_write", "row_new", "dset", "dmerge", "jstart", "jdone", "jrequeue", "dtrash", "rstart", "ustart", "uchunk", "update"}
 
 
 class H(http.server.SimpleHTTPRequestHandler):
