@@ -62,30 +62,30 @@ function ldr(txt,pct){return `<span class="pill" style="--pc:var(--c)"><i class=
    ikut masa biasa kerja tu (JOB_EST saat) sejak Mac mini MULA buat, maks 95. Siap = JB_DONE[type](key,output). Gagal / senyap 40 min = ui.jbErr[key]
    (kotak merah + Cuba lagi, jbFail). Paparan: jbBtn (butang kecil dengan %), jbWait (baris status), jbPct / jbTxt. */
 const JOB_EST={nota:160,skrip:160,skripvo:60,rasa:45,skfix:35,plan_make:240,plan_fix:40};
-const JB_DONE={};
+const JB_DONE={},JB_FAIL={};   /* JB_FAIL[type](key,ralat,kerja): 13 Dis, pulangkan kad ke keadaan sebelum hantar bila kerja gagal */
 let JBS=null;
 /* 13 Dis 2026: `p` (sedang disemak) hanya dalam memori. Dulu ia ikut tersimpan, jadi lepas app dibuka semula tiada siapa bertanya dan loader sangkut 95% */
 function jbAll(){if(!JBS){try{JBS=JSON.parse(localStorage.getItem('jbRun')||'{}')||{}}catch(e){JBS={}}Object.values(JBS).forEach(j=>{if(j)delete j.p})}return JBS}
 function jbSave(){try{localStorage.setItem('jbRun',JSON.stringify(JBS||{},(k,v)=>k==='p'?undefined:v))}catch(e){}}
 const jbOf=key=>jbAll()[key]||null;
 function jbPct(j){if(!j)return 0;if(!j.rs)return Math.min(8,2+Math.floor((Date.now()-j.t0)/30000));return Math.max(9,Math.min(95,9+Math.round((Date.now()-j.rs)/1000/(j.est||90)*86)))}
-function jbTxt(j){return !j?'':!j.rs?'Menunggu giliran Mac mini'+(j.q>1?' · '+j.q+' kerja beratur':''):(j.lab||'Mac mini sedang buat')}
+function jbTxt(j){return !j?'':!j.rs?'Menunggu giliran Mac mini'+(j.q>1?' · nombor '+j.q:''):(j.lab||'Mac mini sedang buat')}
 function jbErr(key){return (ui.jbErr||{})[key]||null}
 async function jbPoll(key){const j=jbOf(key);if(!j||j.p)return;j.p=1;let miss=0;
-  const fin=(err)=>{delete JBS[key];jbSave();if(err){ui.jbErr=ui.jbErr||{};ui.jbErr[key]={m:String(err).slice(0,160),type:j.type}}render(true)};
+  const fin=(err)=>{delete JBS[key];jbSave();if(err){ui.jbErr=ui.jbErr||{};ui.jbErr[key]={m:String(err).slice(0,160),type:j.type};try{(JB_FAIL[j.type]||(()=>{}))(key,String(err),j)}catch(e){}}render(true)};
   try{while(jbOf(key)===j){await new Promise(r=>setTimeout(r,4000));let x=null;
       try{x=(await studioCall('job_get',{id:j.id})).job}catch(e){if(++miss>8&&/tiada/i.test(String(e&&e.message)))return fin('Kerja hilang dari giliran. Cuba lagi');continue}
       miss=0;if(!x)continue;
       if(x.status==='running'&&!j.rs){j.rs=Date.now();jbSave()}
-      if(x.status==='queued'&&(!j.qt||Date.now()-j.qt>20000)){j.qt=Date.now();try{j.q=(await studioCall('status',{})).queued||0}catch(e){}}
+      if(x.status==='queued'&&(!j.qt||Date.now()-j.qt>20000)){j.qt=Date.now();try{{const s=await studioCall('status',{id:j.id});j.q=s.pos!=null?s.pos:s.queued||0}}catch(e){}}
       if(x.status==='done'){fin('');try{(JB_DONE[j.type]||(()=>{}))(key,x.output||{})}catch(e){}return}
       if(x.status==='error')return fin((x.output&&x.output.error)||'gagal');
       if(Date.now()-(j.rs||j.t0)>40*60000)return fin('Mac mini senyap lebih 40 minit (mungkin direstart). Cuba lagi');
       if(document.visibilityState==='visible')render()}}
   finally{j.p=0}}
 async function jobGo(key,type,input,opt){opt=opt||{};if(ui.jbErr)delete ui.jbErr[key];
-  const r=await studioCall('job_add',{type,input});JBS=jbAll();JBS[key]={id:r.id,type,t0:Date.now(),est:opt.est||JOB_EST[type]||90,lab:opt.lab||''};jbSave();render(true);jbPoll(key);return r.id}
-function jbResume(){Object.keys(jbAll()).forEach(k=>jbPoll(k))}
+  const r=await studioCall('job_add',{type,input});JBS=jbAll();JBS[key]={id:r.id,type,t0:Date.now(),est:opt.est||JOB_EST[type]||90,lab:opt.lab||'',x:opt.x};jbSave();render(true);jbPoll(key);return r.id}
+function jbResume(){Object.keys(jbAll()).forEach(k=>jbPoll(k));if(typeof mkfResume==='function')mkfResume()}
 function jbBtn(key,lab){const j=jbOf(key);if(!j)return '';return `<button class="btn sm st-run" disabled title="${esc(jbTxt(j))}"><i class="spin"></i>${esc(lab)} ${jbPct(j)}%</button>`}
 function jbWait(key){const j=jbOf(key);return j?`<span class="meta jbw">${esc(jbTxt(j))}</span>`:''}
 function jbFail(key,title,act,id,x){const e=jbErr(key);return e?`<div class="kalwarn jbf"><b>${esc(title)}</b><span>${esc(e.m)}</span><button class="btn sm" data-act="${act}" data-id="${esc(id)}"${x?` data-x="${esc(x)}"`:''} data-r="1">Cuba lagi</button></div>`:''}

@@ -250,8 +250,20 @@
   };
   window.studioProductAdd = b => call('product_add', b);
   window.studioChunk = (id, start, len) => call('file_chunk', { id, start, len });
-  window.studioJob = async (type, input, maxMs) => { const id = (await call('job_add', { type, input })).id; return waitJob(id, maxMs || 10 * 60000); };
-  window.studioCall = call;
+  /* 13 Dis 2026: Mac mini baca rekod dari Sheet, jadi simpanan yang dah dibuat mesti sampai dulu, baru kerja dihantar */
+  async function sent(ms = 30000) {
+    await null;
+    const P = new Set(outbox.map(w => w.p)), t0 = Date.now();
+    while (outbox.some(w => P.has(w.p))) {
+      if (Date.now() - t0 > ms) throw err('unavailable', 'belum sampai ke Sheet. Semak internet, cuba lagi');
+      await flush().catch(() => {});
+      if (outbox.some(w => P.has(w.p))) await new Promise(r => setTimeout(r, 400));
+    }
+  }
+  const callJ = async (a, b) => { if (a === 'job_add') await sent(); return call(a, b); };
+  window.studioSent = sent;
+  window.studioJob = async (type, input, maxMs) => { const id = (await callJ('job_add', { type, input })).id; return waitJob(id, maxMs || 10 * 60000); };
+  window.studioCall = callJ;
   window.studioWait = waitJob;
 
   /* ---------------- dictation (pengecaman suara browser) ---------------- */

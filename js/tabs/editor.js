@@ -30,9 +30,10 @@ const cvDoc=name=>name?(S.design||[]).find(d=>d.cv&&d.final===name&&!d.gone)||nu
 const cvRaw=id=>encodeURIComponent(String(id||'').split('~')[0]);
 const cvSlide=c=>((c.out||{}).slides||[])[0]||'';
 function cvBlock(f){const c=f&&cvDoc(f.name);if(!c)return '';const id=esc(c.id);
-  if(c.status==='queued'||c.status==='run'){const p=Math.max(3,c.pct||0);
+  const stuck=(c.status==='queued'||c.status==='run')&&Date.now()-Math.max(+c.updated||0,+c.asked||0)>15*60000;   /* 13 Dis: senyap 15 minit = Mac mini direstart masa buat cover */
+  if(!stuck&&(c.status==='queued'||c.status==='run')){const p=Math.max(3,c.pct||0);
     return `<div class="tpcv"><div class="stbar tpcvb"><div class="stt"><span><i class="spin"></i> Making cover</span><span>${c.pct||0}%</span></div><div class="stg"><i style="width:${p}%"></i></div></div></div>`}
-  if(c.status==='error'||!cvSlide(c))return `<div class="tpcv"><span class="meta tpcve">Cover could not be made</span><button type="button" class="btn sm" data-act="cvChange" data-id="${id}">Try again</button></div>`;
+  if(stuck||c.status==='error'||!cvSlide(c))return `<div class="tpcv"><span class="meta tpcve">Cover could not be made</span><button type="button" class="btn sm" data-act="cvChange" data-id="${id}">Try again</button></div>`;
   return `<div class="tpcv"><button type="button" class="tpcvi" data-act="cvView" data-id="${id}" aria-label="View cover"><img src="https://lh3.googleusercontent.com/d/${cvRaw(cvSlide(c))}=w240" alt="Cover" loading="lazy" referrerpolicy="no-referrer"></button>
     <span class="tpcvt">Cover${c.pin?' · your ★ frame':''}</span><button type="button" class="btn sm tpcvs" data-act="cvSave" data-id="${id}">Save cover</button><button type="button" class="btn sm" data-act="cvChange" data-id="${id}">Change</button></div>`}
 A.cvView=el=>{const c=get('design',el.dataset.id);if(!c||!cvSlide(c))return;

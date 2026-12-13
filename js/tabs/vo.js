@@ -20,6 +20,9 @@ const voPending=()=>voList().filter(d=>d.status!=='siap');
 function voEnsure(d){if(!d._new)return get('vo',d.id);const o=Object.assign({},d);delete o._new;return save('vo',o,true)}
 /* 5 Dis 2026 (Mira: "VO dalam folder tapi kad tak tahu"): fail audio yang Mira letak terus dalam folder projek (worker: sync/toedit item.aud) */
 const voFolderAud=d=>((typeof folderInfo==='function'&&folderInfo((d.folder||'')+'/'+(d.sub||'')))||{}).aud||[];
+/* 13 Dis 2026: rakaman BARU ditulis dalam d.vnew[fail] dan Mac mini yang beri nombor VO, jadi dua peranti merakam serentak tak bertindih. voV = VO siap + yang masih dihantar */
+const voV=d=>{const V=(d&&d.vos)||[],A=new Set(V.map(v=>v.asset));return V.concat(Object.entries((d&&d.vnew)||{}).filter(([a,x])=>x&&!A.has(a)).map(([a,x])=>({n:x.n,asset:a,at:x.at,status:x.err?'error':'proses',err:x.err||'',vn:1})))};
+const voNext=d=>voV(d).reduce((m,v)=>Math.max(m,v.n),0)+1;
 const voPill=d=>{const [l,c]=(d.status||'perlu')==='perlu'&&!(d.vos||[]).length&&voFolderAud(d).length?['VO dalam folder','#3F7FB8']:VO_ST[d.status]||VO_ST.perlu;return `<span class="pill" style="--pc:${c}">${l}</span>`};
 const voKeptDur=d=>((d.take||{}).segs||[]).filter(x=>x.keep).reduce((a,x)=>a+(x.e-x.s),0);
 V.vo=()=>{const d=ui.voOpen&&voList().find(x=>x.id===ui.voOpen);if(d)return voDetail(d);const list=voList(),n=voPending().length;
@@ -85,15 +88,15 @@ function vrSegs(){const d=vrDur(),b=[0,...VR.cuts.filter(c=>c>0.05&&c<d-0.05).so
 function voDetail(d){
   if(VR.on&&VR.id===d.id)return vrView(d);
   const back=`<button class="btn sm" data-act="voBack">${IC.back}Senarai</button>`;
-  const pts=(d.points||[]).filter(Boolean),ban=(d.banned||[]).filter(Boolean),vos=(d.vos||[]).slice().sort((a,b)=>a.n-b.n);
+  const pts=(d.points||[]).filter(Boolean),ban=(d.banned||[]).filter(Boolean),vos=voV(d).slice().sort((a,b)=>a.n-b.n);
   const top=`<div class="card glass"><div class="rowh" style="align-items:center"><div><h2 style="margin:0">${esc(d.kind==='faceless'&&d.title?d.title:d.sub||d.id)}</h2><div class="meta">${esc(d.folder||'')}${d.target?' · sasaran ±'+d.target+' s':''}</div></div>${voPill(d)}</div>
     ${pts.length?`<ol style="margin:12px 0 0;padding-left:22px;font-size:17px;line-height:1.5">${pts.map(p=>`<li>${esc(p)}</li>`).join('')}</ol>`:`<p class="meta" style="margin:10px 0 0">Point belum ada. Tekan Edit point kalau perlu.</p>`}
     ${ban.length?`<p style="margin:10px 0 0;color:var(--bad)">Jangan sebut: ${ban.map(esc).join(', ')}</p>`:''}
     <div class="btns" style="margin-top:10px"><button class="btn sm" data-act="voEditPts" data-id="${esc(d.id)}">${IC.edit}Edit point</button></div></div>`;
   const list=`<p class="eyebrow" style="margin-top:16px">VO dalam kad ni · ${vos.length}${vos.length?' · '+voTot(d)+' s'+(d.target?' / sasaran '+d.target+' s setiap video':''):''} <span class="meta" style="text-transform:none;letter-spacing:0">(setiap VO = satu video, ayat pertama = tajuk)</span></p>
     <div class="clist">${vos.map(v=>`<div class="crow glass"><div class="crt"><b>VO ${v.n}${v.title?': '+esc(v.title):''}</b><small>${v.status==='proses'?'<i class="spin"></i> Mac mini sedang bersihkan & simpan…':v.status==='error'?'Ralat: '+esc(v.err||''):esc((v.dur?v.dur+' s · ':'')+String(v.file||'').split('/').pop())}</small></div>
-      <div class="crb">${v.asset&&v.status!=='proses'?`<button class="btn sm" data-act="voPlayV" data-x="${esc(v.asset)}" aria-label="Dengar">▶</button>`:''}${v.status==='siap'&&(+v.dur||0)>VS_MAX&&!vsBusy(vsDoc(d.id))?`<button class="btn sm" data-act="vsFromV" data-id="${esc(d.id)}" data-x="${v.n}" aria-label="Pecah VO ni">✂ Pecah</button>`:''}<button class="btn sm" data-act="vrOpen" data-id="${esc(d.id)}" data-x="${v.n}" aria-label="Rakam semula">${IC.mic}</button><button class="btn icon sm bad" data-act="voDelV" data-id="${esc(d.id)}" data-x="${v.n}" aria-label="Buang">${IC.trash}</button></div></div>`).join('')||'<div class="empty">Belum ada VO.</div>'}</div>
-    <div class="vsgo"><button class="btn solid rose" data-act="vrOpen" data-id="${esc(d.id)}" data-x="${(vos.reduce((m,v)=>Math.max(m,v.n),0))+1}">${IC.mic}Rakam VO ${(vos.reduce((m,v)=>Math.max(m,v.n),0))+1}</button><button class="btn solid tab" data-act="vsUpOpen" data-id="${esc(d.id)}" ${VS.up[d.id]||vsAirWait(vsDoc(d.id))?'disabled':''}>${IC.up}Upload Voice Memo</button><button class="btn solid tab" data-act="vsAirOpen" data-id="${esc(d.id)}" ${VS.up[d.id]||vsAirWait(vsDoc(d.id))?'disabled':''}>${IC.next}AirDrop ke Mac mini</button></div>
+      <div class="crb">${v.asset&&v.status!=='proses'?`<button class="btn sm" data-act="voPlayV" data-x="${esc(v.asset)}" aria-label="Dengar">▶</button>`:''}${v.status==='siap'&&(+v.dur||0)>VS_MAX&&!vsBusy(vsDoc(d.id))?`<button class="btn sm" data-act="vsFromV" data-id="${esc(d.id)}" data-x="${v.n}" aria-label="Pecah VO ni">✂ Pecah</button>`:''}<button class="btn sm" data-act="vrOpen" data-id="${esc(d.id)}" data-x="${v.n}"${v.vn?' disabled':''} aria-label="Rakam semula">${IC.mic}</button><button class="btn icon sm bad" data-act="voDelV" data-id="${esc(d.id)}" data-x="${v.n}"${v.vn?` data-a="${esc(v.asset)}"`:''} aria-label="Buang">${IC.trash}</button></div></div>`).join('')||'<div class="empty">Belum ada VO.</div>'}</div>
+    <div class="vsgo"><button class="btn solid rose" data-act="vrOpen" data-id="${esc(d.id)}" data-x="${voNext(d)}">${IC.mic}Rakam VO ${voNext(d)}</button><button class="btn solid tab" data-act="vsUpOpen" data-id="${esc(d.id)}" ${VS.up[d.id]||vsAirWait(vsDoc(d.id))?'disabled':''}>${IC.up}Upload Voice Memo</button><button class="btn solid tab" data-act="vsAirOpen" data-id="${esc(d.id)}" ${VS.up[d.id]||vsAirWait(vsDoc(d.id))?'disabled':''}>${IC.next}AirDrop ke Mac mini</button></div>
     <p class="meta" style="text-align:center;margin:-8px 0 14px">Di rumah: AirDrop ke Mac mini (paling laju). Di luar: Voice Memos › ⋯ › Share › Save to Files, kemudian Upload</p>`;
   const legacy=d.status==='semak'&&d.take?voReview(d):'';
   return head(d.folder||'VO',back)+top+voFolderBox(d)+vsBlock(d)+list+legacy}
@@ -145,7 +148,7 @@ async function vrEnsure(){if(!VR.ctx){const AC=window.AudioContext||window.webki
 A.vrOpen=async el=>{if(!navigator.mediaDevices||!window.MediaRecorder){toast('Phone ni tak boleh rakam di sini');return}
   try{await vrEnsure()}catch(e){toast('Benarkan mikrofon untuk Studio');return}
   const d=voList().find(x=>x.id===el.dataset.id);if(d)voEnsure(d);
-  wakeOn();Object.assign(VR,{q:null,ov:null,pt:0,on:true,id:el.dataset.id,n:+el.dataset.x||1,pcm:new Float32Array(0),sr:VR.ctx.sampleRate,cuts:[],pos:0,rec:false,play:false,busy:false});render(true);window.scrollTo(0,0)};
+  wakeOn();Object.assign(VR,{q:null,ov:null,pt:0,on:true,id:el.dataset.id,n:+el.dataset.x||1,re:!!d&&(d.vos||[]).some(v=>v.n===+el.dataset.x),pcm:new Float32Array(0),sr:VR.ctx.sampleRate,cuts:[],pos:0,rec:false,play:false,busy:false});render(true);window.scrollTo(0,0)};
 A.vrRec=()=>{if(VR.rec){A.vrStop();return}if(!VR.on||!VR.stream||VR.busy)return;vrStopPlay();const ov=vrDur()&&!vrAtEnd()?{s:+VR.pos.toFixed(3),e:vrSegEnd(VR.pos)}:null;VR.ov=ov;const mime=['audio/mp4','audio/webm;codecs=opus','audio/webm'].find(m=>MediaRecorder.isTypeSupported(m))||'';
   const ch=[];const mr=new MediaRecorder(VR.stream,mime?{mimeType:mime}:{});VR.mr=mr;
   mr.ondataavailable=e=>{if(e.data&&e.data.size)ch.push(e.data)};
@@ -172,27 +175,29 @@ A.vrDel=()=>{const segs=vrSegs(),k=segs.findIndex(x=>VR.pos>=x.s&&VR.pos<=x.e);i
   if(segs.length===1)confirmBox('Buang semua rakaman ni?',go,'Ya, buang');else go()};
 A.vrRestart=()=>confirmBox('Buang semua rakaman video ni dan mula semula?',()=>{vrStopPlay();Object.assign(VR,{pcm:new Float32Array(0),cuts:[],pos:0,pt:0});render(true)},'Yes, start again');
 function vrNext(){const q=VR.q||[],i=q.indexOf(VR.id),nx=q[i+1];if(!nx)return false;const d=get('vo',nx)||voList().find(x=>x.id===nx);if(!d)return false;voEnsure(d);
-  vrStopPlay();Object.assign(VR,{id:nx,n:((d.vos||[]).reduce((m,v)=>Math.max(m,v.n),0))+1,pcm:new Float32Array(0),cuts:[],pos:0,pt:0,rec:false,play:false,busy:false,ov:null});
+  vrStopPlay();Object.assign(VR,{id:nx,re:false,n:voNext(d),pcm:new Float32Array(0),cuts:[],pos:0,pt:0,rec:false,play:false,busy:false,ov:null});
   ui.voOpen=nx;render(true);window.scrollTo(0,0);return true}
 A.vrSkip=()=>{if(VR.busy)return;const go=()=>{if(!vrNext()){vrClose();render(true);toast('Record all selesai')}};vrDur()?confirmBox('Langkau video ni? Rakaman yang belum disimpan dibuang.',go,'Yes, skip'):go()};
 A.vrAll=async()=>{if(!navigator.mediaDevices||!window.MediaRecorder){toast('Phone ni tak boleh rakam di sini');return}const L=voPending();if(!L.length){toast('Tiada VO menunggu');return}
   try{await vrEnsure()}catch(e){toast('Benarkan mikrofon untuk Studio');return}
   const d=L[0];voEnsure(d);wakeOn();ui.voOpen=d.id;
-  Object.assign(VR,{q:L.map(x=>x.id),pt:0,on:true,id:d.id,n:((d.vos||[]).reduce((m,v)=>Math.max(m,v.n),0))+1,pcm:new Float32Array(0),sr:VR.ctx.sampleRate,cuts:[],pos:0,rec:false,play:false,busy:false,ov:null});render(true);window.scrollTo(0,0)};
+  Object.assign(VR,{q:L.map(x=>x.id),pt:0,on:true,id:d.id,re:false,n:voNext(d),pcm:new Float32Array(0),sr:VR.ctx.sampleRate,cuts:[],pos:0,rec:false,play:false,busy:false,ov:null});render(true);window.scrollTo(0,0)};
 A.vrQuit=()=>confirmBox('Keluar dan buang rakaman yang belum FINAL?',()=>{vrClose();render(true)},'Ya, keluar');
 function vrClose(){wakeOff();vrStopPlay();clearInterval(VR.tick);if(VR.mr&&VR.rec){try{VR.mr.stop()}catch(e){}}if(VR.stream){VR.stream.getTracks().forEach(t=>t.stop());VR.stream=null}Object.assign(VR,{on:false,rec:false,pcm:new Float32Array(0),cuts:[],q:null,ov:null})}
 function vrWav(){const src=VR.pcm,sr0=VR.sr,sr=24000,n=Math.floor(src.length*sr/sr0),buf=new ArrayBuffer(44+n*2),v=new DataView(buf);
   const w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
   for(let i=0;i<n;i++){const x=src[Math.min(src.length-1,Math.floor(i*sr0/sr))];v.setInt16(44+i*2,Math.max(-1,Math.min(1,x))*0x7fff,true)}return new Blob([buf],{type:'audio/wav'})}
 A.vrFinal=async()=>{if(!ASSETS){toast('Upload tak tersedia');return}if(!vrDur())return;vrStopPlay();VR.busy=true;render(true);
-  const id=VR.id,n=VR.n,f=new File([vrWav()],id+'-vo'+n+'-'+Date.now()+'.wav',{type:'audio/wav'});toast('Sedang simpan VO '+n);
+  const id=VR.id,n=VR.n,re=!!VR.re,f=new File([vrWav()],id+'-vo'+n+'-'+Date.now()+'.wav',{type:'audio/wav'});toast('Sedang simpan VO '+n);
   let r;try{r=await ASSETS.upload(f)}catch(e){VR.busy=false;render(true);toast('Upload gagal. Rakaman masih ada, tekan FINAL sekali lagi');return}
   if(VR.on&&VR.id===id&&VR.n===n&&!vrNext())vrClose();   /* sesi dah bertukar masa upload = jangan tutup sesi baru */
-  const d=get('vo',id)||{id};const vos=(d.vos||[]).filter(v=>v.n!==n).concat([{n,asset:r.id,status:'proses',at:Date.now()}]).sort((a,b)=>a.n-b.n);
-  save('vo',Object.assign({},d,{vos}));render(true);
-  try{await studioJob('vo_final',{id,asset:r.id,n},15*60000);toast('VO '+n+' disimpan')}catch(e){toast('Mac mini tak dapat simpan: '+String((e&&e.message)||'').slice(0,80))}};
+  const d=get('vo',id)||{id};
+  if(re)save('vo',Object.assign({},d,{vos:(d.vos||[]).filter(v=>v.n!==n).concat([{n,asset:r.id,status:'proses',at:Date.now()}]).sort((a,b)=>a.n-b.n)}));
+  else save('vo',Object.assign({},d,{vnew:Object.assign({},d.vnew,{[r.id]:{n,at:Date.now()}})}));render(true);
+  try{const o=await studioJob('vo_final',{id,asset:r.id,n,re:re?1:0},15*60000);toast('VO '+((o&&o.n)||n)+' disimpan')}
+  catch(e){const m=String((e&&e.message)||'').slice(0,80),c=get('vo',id);if(!re&&c&&c.vnew&&c.vnew[r.id]&&!(e&&e.code==='timeout'))save('vo',Object.assign({},c,{vnew:Object.assign({},c.vnew,{[r.id]:{n,at:Date.now(),err:m||'cuba rakam semula'}})}));toast('Mac mini tak dapat simpan: '+m)}};
 A.voPlayV=el=>{if(!voAud)voAud=new Audio();voQ=[];voAud.src=blobUrl(el.dataset.x);voAud.play().catch(()=>toast('Tak dapat main audio'))};
-A.voDelV=el=>{const id=el.dataset.id,n=+el.dataset.x;confirmBox('Buang VO '+n+'? Fail masuk Trash Mac.',async()=>{const d=get('vo',id);save('vo',Object.assign({},d,{vos:(d.vos||[]).filter(v=>v.n!==n)}));try{await studioJob('vo_del',{id,n},3*60000)}catch(e){}},'Ya, buang')};
+A.voDelV=el=>{const id=el.dataset.id,n=+el.dataset.x,as=el.dataset.a;if(as){confirmBox('Buang rakaman VO '+n+' ni?',()=>{const d=get('vo',id),w=Object.assign({},d.vnew);delete w[as];save('vo',Object.assign({},d,{vnew:w}));studioCall('file_delete',{id:as}).catch(()=>{})},'Ya, buang');return}confirmBox('Buang VO '+n+'? Fail masuk Trash Mac.',async()=>{const d=get('vo',id);save('vo',Object.assign({},d,{vos:(d.vos||[]).filter(v=>v.n!==n)}));try{await studioJob('vo_del',{id,n},3*60000)}catch(e){}},'Ya, buang')};
 
 /* Penambahbaikan 23 Nov: teleprompter (point besar, satu-satu), jumlah panjang VO, skrin tak tidur masa rakam / upload */
 const voTot=d=>Math.round((d.vos||[]).filter(v=>v.status==='siap').reduce((a,v)=>a+(+v.dur||0),0));

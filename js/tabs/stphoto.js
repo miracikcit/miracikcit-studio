@@ -8,12 +8,16 @@
    - Make Story from a project (Y): job story_auto {key, manual} = Mac mini pilih gambar dari footage yang masih ada. Hanya bila Mira tekan.
    - Kad Home merah "N Story to approve" (F). */
 const stWmDraw=cv=>{if(PE_WM.naturalWidth){const s=cv.width/1080;cv.getContext('2d').drawImage(PE_WM,283*s,1180*s,514*s,514*s)}return cv};   /* tulisan watermark duduk atas kawasan butang reply IG (bawah 340 px) */
-const stLayer=it=>{let L=null;try{L=it.L?JSON.parse(it.L):null}catch(e){}return L};
+/* 13 Dis 2026: lapisan besar (sticker) disimpan sebagai fail Drive it.Lf. Dulu sticker dibuang dari rekod, jadi buka semula = sticker hilang */
+async function stLayer(it){if(it.L){try{return JSON.parse(it.L)}catch(e){return null}}if(!it.Lf)return null;
+  let a=new Uint8Array(0),tot=1;while(a.length<tot){const r=await studioChunk(it.Lf,a.length,8000000),s=atob(r.b64),b=new Uint8Array(a.length+s.length);b.set(a);for(let i=0;i<s.length;i++)b[a.length+i]=s.charCodeAt(i);if(!s.length)throw new Error('layers');a=b;tot=r.total}
+  return JSON.parse(new TextDecoder().decode(a))}
+async function stKeepL(L,name,up){const js=JSON.stringify(L||{});if(js.length<=9000)return {L:js};return {Lf:await up(new File([js],name+'_layers.json',{type:'application/json'}))}}
 A.stEdit=async el=>{const d=get('stories',el.dataset.id);if(!d||(ui.stEdBusy&&!ui.stEdBusy.err))return;
   const its=(d.items||[]).filter(it=>(it.type==='photo'||it.type==='clip')&&(it.blank||it.drive));if(!its.length){toast('This set has nothing to edit');return}
   const t0=thUi();t0.seg='draft';t0.pe2=0;if(typeof pp2Sig==='function')t0.lst=pp2Sig(t0);ui.stEdBusy={id:d.id,n:its.length,pct:3};if(ui.view!=='threads')go('threads');render(true);window.scrollTo(0,0);
-  const fs=[];
-  try{for(let i=0;i<its.length;i++){const it=its[i];let b=null;
+  const fs=[],Ls=[];
+  try{for(let i=0;i<its.length;i++){const it=its[i];let b=null;Ls[i]=await stLayer(it);
       try{const r=await fetch('https://lh3.googleusercontent.com/d/'+encodeURIComponent(it.blank||it.drive)+'=w1080',{referrerPolicy:'no-referrer'});if(r.ok)b=await r.blob();if(b&&!/^image\//.test(b.type))b=null}catch(e){if(it.type!=='clip')throw e}
       if(!b&&it.type==='clip')b=await stPoster(it);   /* klip: gambar pratonton Drive; tiada = latar gelap bertanda klip */
       if(!b)throw new Error('photo');
@@ -21,7 +25,7 @@ A.stEdit=async el=>{const d=get('stories',el.dataset.id);if(!d||(ui.stEdBusy&&!u
   catch(e){ui.stEdBusy={id:d.id,n:its.length,err:1};render(true);return}
   await peSave();const t=peClear();t.pe2=1;t.seg='buat';t.stId=d.id;thAddImgs(fs);
   t.imgs.forEach((im,i)=>{const it=its[i];im.stK=it.k;if(it.type==='clip'){im.stClip=1;im.stDur=it.dur||0;im.file=null}im.ratio='9:16';im.pre='asli';im.e=Object.assign({},TH_PRE.asli);im.deco.t='';
-    let L=stLayer(it);
+    let L=Ls[i];
     if(!L){L=plDef('free',im,[]);L.lines=it.line&&it.blank?[{t:it.line,f:'s',sz:84,x:.5,y:it.pos==='mid'?.5:it.pos==='low'?.68:.2,al:'c',m:1,c:'#ffffff'}]:[];if(it.line&&it.blank)L.sh=Math.max(L.sh||0,35)}
     L.els=L.els||[];im.deco.L=L});
   t.sel=0;t.step=2;t.plSel=null;t.pcSel=null;t.pdTool='text';ui.stEdBusy=null;render(true);window.scrollTo(0,0)};
@@ -33,6 +37,9 @@ async function stPoster(it){try{const r=await fetch('https://drive.google.com/th
   x.fillStyle='rgba(255,255,255,.75)';x.font="600 64px 'Helvetica Neue',Helvetica,Arial,sans-serif";x.textAlign='center';x.fillText('▶ Clip'+(it.dur?' · '+Math.round(it.dur)+' s':''),540,980);return new Promise(z=>cv.toBlob(z,'image/jpeg',.85))}
 function stOvGo(id){jobGo('story:ov:'+id,'story_ov',{id},{est:60,lab:'Mac mini is putting the text on the clip'}).then(()=>{toast('Mac mini is putting your text on the clip (about a minute)');render(true)})
   .catch(e=>{const d=get('stories',id);if(d&&d.ovBusy)save('stories',Object.assign({},d,{ovBusy:0}));toast('Mac mini could not finish the clip: '+String(e&&e.message||e).slice(0,80)+'. Open it and approve again');render(true)})}
+JB_FAIL.story_ov=(key,m)=>{const d=get('stories',key.slice(9));if(d&&d.ovBusy)save('stories',Object.assign({},d,{ovBusy:0,ovErr:d.ovErr||m.slice(0,160)}))};
+JB_DONE.story_auto=()=>toast('Story ready in Drafts. Open it to change and approve');
+JB_FAIL.story_auto=(key,m)=>toast('Mac mini could not make the Story: '+m.slice(0,90));
 A.stEdDiscard=()=>{const t=thUi(),d=get('stories',t.stId);if(!d||t.stBusy)return;confirmBox('Discard this Story set? Mac mini will not make a new one by itself.',()=>{save('stories',Object.assign({},d,{st:'buang',delAt:Date.now()}));const n=peClear();n.seg='draft';n.pe2=0;if(typeof pp2Sig==='function')n.lst=pp2Sig(n);render(true);window.scrollTo(0,0)},'Yes, discard')};
 A.stApprove=async()=>{const t=thUi(),d=get('stories',t.stId);if(!d||t.stBusy)return;
   if(!t.imgs.length){toast('Keep at least one slide');return}
@@ -46,18 +53,16 @@ A.stApprove=async()=>{const t=thUi(),d=get('stories',t.stId);if(!d||t.stBusy)ret
       if(im.stClip){const cv=document.createElement('canvas');cv.width=1080;cv.height=1920;plDraw(cv,im,{ov:true});stWmDraw(cv);
         const pb=await new Promise(z=>cv.toBlob(z,'image/png'));if(!pb)throw new Error('png');
         const ov=String((await ASSETS.upload(new File([pb],d.id+'_'+k+'_'+stamp+'_text.png',{type:'image/png'}))).id||'').split('~')[0];if(!ov)throw new Error('upload');
-        const L=im.deco.L||{},txt=(L.lines||[]).map(l=>String(l.t||'').trim()).filter(Boolean).join(' · ');let js='';try{js=JSON.stringify(L);if(js.length>9000)js=JSON.stringify(Object.assign({},L,{els:[]}))}catch(e){}
-        const it=Object.assign({},o,{k,type:'clip',blank:o.blank||o.drive,ov,line:txt});delete it.L;if(js&&js.length<=9000)it.L=js;items.push(it);clips++;set(Math.round((i+1)/t.imgs.length*94));continue}
+        const L=im.deco.L||{},txt=(L.lines||[]).map(l=>String(l.t||'').trim()).filter(Boolean).join(' · ');const it=Object.assign({},o,{k,type:'clip',blank:o.blank||o.drive,ov,line:txt});delete it.L;delete it.Lf;Object.assign(it,await stKeepL(L,d.id+'_'+k+'_'+stamp,up));items.push(it);clips++;set(Math.round((i+1)/t.imgs.length*94));continue}
       const b=await new Promise(z=>stWmDraw(thCompose(im,1920,'9:16')).toBlob(z,'image/jpeg',.9));if(!b)throw new Error('jpeg');
       const name=d.id+'_'+k+'_'+stamp+'.jpg',f=new File([b],name,{type:'image/jpeg'}),id=await up(f);
       const blank=o.blank||o.drive||(im.file?await up(new File([im.file],d.id+'_'+k+'_'+stamp+'_blank.'+(/png/.test(im.file.type)?'png':'jpg'),{type:im.file.type||'image/jpeg'})):'');   /* slide yang Mira tambah sendiri: gambar asasnya jadi blank supaya set kekal boleh diedit */
       if(o.drive&&o.drive!==blank)gone.push(o.drive);
-      const L=im.deco.L||{},txt=(L.lines||[]).map(l=>String(l.t||'').trim()).filter(Boolean).join(' · ');let js='';try{js=JSON.stringify(L);if(js.length>9000)js=JSON.stringify(Object.assign({},L,{els:[]}))}catch(e){}
-      items.push(Object.assign({k,type:'photo',name,drive:id,size:b.size,blank,line:txt,pos:o.pos||'top'},js&&js.length<=9000?{L:js}:{}));
-      cache.push([d.id+'|'+k,f]);set(Math.round((i+1)/t.imgs.length*94))}
-    (d.items||[]).forEach(it=>{const kb=it.blank||it.drive;if(!items.some(x=>x.blank&&x.blank===kb)){if(it.blank)gone.push(it.blank);if(it.drive&&it.drive!==it.blank)gone.push(it.drive)}});   /* slide yang Mira buang */
+      const L=im.deco.L||{},txt=(L.lines||[]).map(l=>String(l.t||'').trim()).filter(Boolean).join(' · ');items.push(Object.assign({k,type:'photo',name,drive:id,size:b.size,blank,line:txt,pos:o.pos||'top'},await stKeepL(L,d.id+'_'+k+'_'+stamp,up)));
+      cache.push([d.id+'|'+k,f,id]);set(Math.round((i+1)/t.imgs.length*94))}
+    (d.items||[]).forEach(it=>{if(it.Lf)gone.push(it.Lf);const kb=it.blank||it.drive;if(!items.some(x=>x.blank&&x.blank===kb)){if(it.blank)gone.push(it.blank);if(it.drive&&it.drive!==it.blank)gone.push(it.drive)}});   /* slide yang Mira buang */
     const cur=get('stories',d.id)||d;if(cur.st==='buang')throw new Error('this set was discarded');
-    (cur.items||[]).forEach(it=>delete STV[d.id+'|'+it.k]);cache.forEach(c=>{STV[c[0]]={file:c[1],pct:100}});save('stories',Object.assign({},cur,{items,st:'ok',okAt:cur.st==='ok'&&cur.okAt?cur.okAt:Date.now(),old:[...new Set(gone)],p:cur.p||{},ovBusy:clips?Date.now():0,ovErr:''}));
+    (cur.items||[]).forEach(it=>delete STV[d.id+'|'+it.k]);cache.forEach(c=>{STV[c[0]]={file:c[1],pct:100,drv:c[2]}});save('stories',Object.assign({},cur,{items,st:'ok',okAt:cur.st==='ok'&&cur.okAt?cur.okAt:Date.now(),old:[...new Set(gone)],p:cur.p||{},ovBusy:clips?Date.now():0,ovErr:''}));
     if(clips)stOvGo(d.id);
     const n=peClear();n.seg='ready';n.pe2=0;ui.pp2K='st';if(typeof pp2Sig==='function')n.lst=pp2Sig(n);render(true);window.scrollTo(0,0);
     const o=stPlan().find(x=>x.d.id===d.id);toast('Approved'+(o&&o.date?' · '+(o.date===ymd(nowMY())?'post it today':'planned for '+tpDayLbl(o.date)):'')+' · '+stAccOf(d))}
@@ -84,7 +89,7 @@ A.stMakeAsk=()=>{const L=stProjList();
     <div class="stpl2">${L.map(x=>`<button type="button" class="pd-row" data-act="stMakeGo" data-x="${esc(x.key)}"${x.has?' disabled':''}><span>${esc(x.name)}<small>${x.hs?'Hard sell · miracikcitjuga':'Creative · miracikcit · no text'}${x.has?' · already has a Story waiting':''}</small></span>${IC.next}</button>`).join('')||'<p class="meta">No project found in the Video tab.</p>'}</div>
     <div class="btns" style="margin-top:12px"><button class="btn" data-act="closeModal">Close</button></div>`)};
 A.stMakeGo=el=>{const key=el.dataset.x;if(typeof A.closeModal==='function')A.closeModal();
-  jobGo('story:auto:'+key,'story_auto',{key,manual:1},{est:70,lab:'Mac mini is picking photos'}).then(()=>{toast('Story ready in Drafts. Open it to change and approve');render(true)}).catch(e=>toast('Mac mini could not make it: '+String(e&&e.message||e).slice(0,90)))};
+  jobGo('story:auto:'+key,'story_auto',{key,manual:1},{est:70,lab:'Mac mini is picking photos'}).then(()=>toast('Mac mini is picking photos (about a minute)')).catch(e=>toast('Mac mini could not make it: '+String(e&&e.message||e).slice(0,90)))};
 
 /* F: kad Home */
 function stHomeCard(){try{const L=stBy('semak').filter(stIsPh),n=L.length;if(!n)return '';const one=n===1&&stEditable(L[0])?L[0]:null;

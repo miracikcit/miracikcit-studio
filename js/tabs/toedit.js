@@ -322,7 +322,14 @@ A.fHide=el=>{const k=el.dataset.id;confirmBox('Buang "'+k.split('/').pop()+'" da
 A.addEdit=()=>modal(`<h2>Tambah video untuk edit</h2><label class="f"><span>Nama video</span><input class="inp" id="aeT"></label><label class="f"><span>Folder</span><select class="inp" id="aeF">${FOLDERS.map(f=>`<option>${esc(f)}</option>`).join('')}</select></label><p class="meta">Mac mini buat folder ni dalam folder edit. Masukkan footage ke situ, kemudian tekan EDIT NOW.</p><div class="btns" style="justify-content:flex-end"><button class="btn" data-act="closeModal">Batal</button><button class="btn solid tab" data-act="addEditSave">Simpan</button></div>`);
 A.addEditSave=()=>{const t=$('#aeT').value.trim();if(!t){toast('Isi nama video');return}const f=$('#aeF').value;save('items',{title:t,stage:'toedit',folder:f,stageAt:{toedit:Date.now()}});closeModal();mkEditFolder(f,t)};
 /* Shoot terus ke folder edit: Mac mini buat folder <folder edit>/<produk>, kemudian imbas semula */
-function mkEditFolder(stage,name){if(!window.studioJob)return;studioJob('mkfolder',{stage,name},2*60000).then(r=>toast('Folder dibuat: '+stage.replace(/^\d+\.\s*/,'')+' / '+r.name+'. Masukkan footage')).catch(()=>{})}
+/* 13 Dis 2026: folder yang belum disahkan siap disimpan dalam phone dan dihantar semula bila Studio dibuka (paling banyak 4 kali, 7 hari) */
+const mkfAll=()=>{try{return JSON.parse(localStorage.getItem('mkfWait')||'{}')||{}}catch(e){return {}}};
+const mkfPut=(k,v)=>{const m=mkfAll();if(v)m[k]=v;else delete m[k];try{localStorage.setItem('mkfWait',JSON.stringify(m))}catch(e){}};
+function mkEditFolder(stage,name,re){if(!window.studioCall||!stage||!name)return;const k=stage+'/'+name;if(!re)mkfPut(k,{stage,name,at:Date.now(),n:0});
+  return jobGo('mkf:'+k,'mkfolder',{stage,name},{est:20,lab:'Mac mini buat folder'}).catch(()=>toast('Folder belum dibuat. Studio hantar semula bila dibuka'))}
+JB_DONE.mkfolder=(key,r)=>{const k=key.slice(4),w=mkfAll()[k];mkfPut(k);toast('Folder dibuat: '+k.split('/')[0].replace(/^\d+\.\s*/,'')+' / '+((r&&r.name)||(w&&w.name)||k.split('/').pop())+'. Masukkan footage')};
+JB_FAIL.mkfolder=(key,m)=>{const k=key.slice(4),w=mkfAll()[k];if(!w)return;w.n=(w.n||0)+1;const re=w.n<4;mkfPut(k,re?w:null);toast('Folder '+w.name+' belum dibuat: '+m.slice(0,60)+(re?'. Studio cuba lagi bila dibuka':''))};
+function mkfResume(){Object.entries(mkfAll()).forEach(([k,w])=>{if(Date.now()-(w.at||0)>7*864e5)mkfPut(k);else if(!jbOf('mkf:'+k))mkEditFolder(w.stage,w.name,1)})}
 
 /* 2026-11-23 (Mira): video yang dah published (semua baris Sheet dah settled) terus keluar dari senarai edit */
 const HELPER_DIR=/^(videos|build|editor|page|render|renders|draft|tmp)$|-(edit|build|draft)$/i;   /* folder kerja Claude, bukan projek */

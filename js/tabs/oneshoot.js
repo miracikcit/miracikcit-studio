@@ -19,7 +19,7 @@ const osErr=m=>toast('Could not send: '+String((m&&m.message)||m||'').slice(0,80
 async function osSaved(id){if(typeof DB==='undefined'||!DB)return;const dc=DB.collection('oneshoot').doc(id);if(!dc.pending)return;
   for(let i=0;i<60&&dc.pending();i++)await new Promise(r=>setTimeout(r,500));if(dc.pending())throw new Error('Belum sampai ke Sheet. Semak internet, cuba lagi')}
 const osUnq=(id,ks)=>{const d=get('oneshoot',id);if(d&&ks&&ks.length)save('oneshoot',Object.assign({},d,{parts:(d.parts||[]).map(p=>ks.includes(p.k)&&p.ph==='q'?Object.assign({},p,{ph:''}):p)}))};
-const osJob=(id,jk,type,inp,ks)=>osSaved(id).then(()=>jobGo(jk,type,inp,{est:40,lab:'Opening Claude session'})).catch(e=>{osUnq(id,ks);osErr(e)});
+const osJob=(id,jk,type,inp,ks)=>osSaved(id).then(()=>jobGo(jk,type,inp,{est:40,lab:'Opening Claude session',x:ks})).catch(e=>{osUnq(id,ks);osErr(e)});
 /* Kad projek kekal dalam tab Edit selagi One Shoot belum habis (toEditFolders panggil ini), walaupun video pertama dah final */
 function osLive(key){const d=get('oneshoot',sbIdOf(key));if(!d||!d.st||d.closed)return false;if(d.st!=='run')return true;
   const st=key.split('/')[0],r={kind:'f',key,stage:st,name:key.slice(st.length+1)},e=typeof edFor==='function'?edFor(key,r.name):null;
@@ -125,7 +125,10 @@ A.osAdd=()=>{const o=ui.os,d=o&&get('oneshoot',o.id);if(!d)return;const add=osMk
   const now=add.filter(p=>p.t==='pov'||p.t==='vlog'||(p.t==='vo'&&!p.later)).map(p=>(p.ph='q',p.k));
   save('oneshoot',Object.assign({},d,{parts:(d.parts||[]).concat(add),st:'run'}));closeModal();
   if(now.length)osJob(o.id,'os:'+o.id,'os_go',{id:o.id,ks:now,model:d.model||'m',add:1},now);else toast('Added')};
-JB_DONE.os_start=JB_DONE.os_go=JB_DONE.os_style=()=>toast('Claude session opened on the Mac mini');
+JB_FAIL.os_go=(key,m,j)=>{osUnq(key.split(':')[1],j.x);osErr(m)};
+JB_FAIL.yt_long=(key,m)=>{if(key.startsWith('os:')){osUnq(key.split(':')[1],['long']);osErr(m)}};
+JB_DONE.os_start=JB_DONE.os_style=()=>toast('Claude session opened on the Mac mini');
+JB_DONE.os_go=(key,r)=>{if(r&&r.bad){osUnq(key.split(':')[1],['story']);toast('Stories not made: '+String(r.bad).slice(0,90));return}toast(r&&(r.ks||[]).join()==='story'?'Stories ready to check':'Claude session opened on the Mac mini')};
 
 /* ---- Copy New Style: upload clip atau screenshot, terus buka chat Claude dengan footage projek ---- */
 async function osUp(f,onp){const s=await studioCall('ustart',{origin:location.origin,name:f.name,mime:f.type||'application/octet-stream',size:f.size});let fid=null,pos=0,tries=0;

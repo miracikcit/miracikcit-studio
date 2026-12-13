@@ -66,7 +66,7 @@ async function pvqAirGo(d,el){const busy=airBusy(d.id);if(busy){toast('Another c
   if(/iPhone|iPad|iPod/.test(navigator.userAgent))setTimeout(()=>{location.href='photos-redirect://'},700);return true}
 /* st buat ditulis dulu supaya tulisan phone yang lewat tak pulangkan kad ke Send; gagal = pulang ke keadaan asal */
 const pvqSend=d=>{const back=d.st,n=save('pov',Object.assign({},d,{st:'buat',pct:1,status:d.t?'Opening Claude session':'Claude watches the footage, suggests 3 lines'}));
-  return jobGo('pov:'+d.id,'pov_go',{id:d.id,mode:'quick',doc:pvqDoc(n),t:n.t||''},{est:40,lab:'Open Claude session'}).catch(e=>{const c=get('pov',d.id);if(c&&c.st==='buat')save('pov',Object.assign({},c,{st:back}));toast('Could not send: '+String(e&&e.message||e).slice(0,80))})};
+  return jobGo('pov:'+d.id,'pov_go',{id:d.id,mode:'quick',doc:pvqDoc(n),t:n.t||''},{est:40,lab:'Open Claude session',x:back}).catch(e=>{const c=get('pov',d.id);if(c&&c.st==='buat')save('pov',Object.assign({},c,{st:back}));toast('Could not send: '+String(e&&e.message||e).slice(0,80))})};
 A.pvqMake=async el=>{pvqKeep();const u=ui.pvq;if(!u.f){toast('Write a short name first');return}
   if(u.song&&!/^https?:\/\//i.test(u.song)){toast('Song link must start with https://');return}
   if(u.mode==='pick'&&!u.sel){toast('Pick a folder first');return}
@@ -113,6 +113,7 @@ A.pvSend=el=>{const n=$('#pvta').value.trim(),id=el.dataset.id;if(!n){toast('Wri
   pvJob(id,'pov_go',{id,mode:'fix',note:n},'Send to Claude')};
 A.pvPass=el=>pvJob(el.dataset.id,'pov_ok',{id:el.dataset.id},'Copying to SIAP POST');
 A.pvNew=()=>confirmBox('Minta Claude cadang idea POV baru? Ditambah sampai ada 3 idea (guna token).',()=>pvJob('idea','pov_go',{mode:'idea'},'Open Claude session'),'Yes, suggest');
+JB_FAIL.pov_go=(key,m,j)=>{const c=get('pov',key.slice(4));if(j.x&&c&&c.st==='buat')save('pov',Object.assign({},c,{st:j.x}));toast('Could not open the Claude session: '+m.slice(0,80))};
 JB_DONE.pov_go=k=>{if(ui.pvN)delete ui.pvN[k.slice(4)];toast('Claude session opened on the Mac mini')};
 JB_DONE.pov_ok=()=>toast('Sent to To Publish. The video reaches Drive in a few minutes');
 document.addEventListener('change',e=>{const i=e.target.closest&&e.target.closest('input[data-pvsong]');if(!i)return;const d=get('pov',i.dataset.pvsong);if(d&&(d.song||'')!==i.value.trim()){save('pov',Object.assign({},d,{song:i.value.trim()}),true);toast('Song link saved')}});

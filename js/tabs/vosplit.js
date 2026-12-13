@@ -174,9 +174,10 @@ function vsUpModal(){const L=VS.files||[],tot=L.reduce((a,x)=>a+x.dur,0);
     <div class="btns" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-act="closeModal">Batal</button><button class="btn solid tab" data-act="vsUpGo" ${L.length?'':'disabled'}>${IC.up}Upload</button></div>`)}
 A.vsUpMv=el=>{const L=VS.files,i=+el.dataset.i,t=i+(+el.dataset.d);[L[i],L[t]]=[L[t],L[i]];vsUpModal()};
 A.vsUpRm=el=>{VS.files.splice(+el.dataset.i,1);vsUpModal()};
+const vsFail=(id,e)=>save('vosplit',Object.assign({},vsDoc(id)||{id},{status:'error',pct:0,msg:'',err:'Tak dapat hantar ke Mac mini: '+String((e&&(e.message||e.code))||'semak internet').slice(0,90)}));   /* 13 Dis: kad tak lagi sangkut pada 2% */
 A.vsUpGo=async()=>{const id=VS.fid,L=(VS.files||[]).slice();if(!L.length)return;closeModal();VS.files=null;
   const d=voAll().find(v=>v.id===id);if(d)voEnsure(d);
-  const up=[];wakeOn();
+  const up=[];let put=0;wakeOn();
   try{for(let k=0;k<L.length;k++){const f=L[k].f;VS.up[id]={i:k+1,n:L.length,name:f.name,pct:0};render();
       const s=await studioCall('ustart',{origin:location.origin,name:'VOMEMO-'+id+'-'+(k+1)+'-'+f.name,mime:f.type||'audio/mp4',size:f.size});
       if(!s.direct)throw new Error('Drive tak benarkan upload terus');
@@ -185,9 +186,9 @@ A.vsUpGo=async()=>{const id=VS.fid,L=(VS.files||[]).slice();if(!L.length)return;
       while(pos<f.size&&!fid){try{const r=await fuPut(s.url,f.slice(pos,pos+CH),pos,f.size,l=>pct(pos+l));if(r.id)fid=r.id;else pos=r.next;tries=0}
         catch(e){if(++tries>3)throw e;await new Promise(r=>setTimeout(r,2000*tries));try{const q=await fuPut(s.url,null,0,f.size);if(q.id)fid=q.id;else if(q.next!=null)pos=q.next}catch(_){}}}
       if(!fid)throw new Error('Drive tak bagi id fail');up.push({id:fid,name:f.name})}
-    const cur=vsDoc(id);save('vosplit',Object.assign({id,bank:(cur&&cur.bank)||[]},{status:'dengar',pct:2,msg:'Hantar ke Mac mini',err:'',S:[],V:[]}));
+    const cur=vsDoc(id);save('vosplit',Object.assign({id,bank:(cur&&cur.bank)||[]},{status:'dengar',pct:2,msg:'Hantar ke Mac mini',err:'',S:[],V:[]}));put=1;
     await studioCall('job_add',{type:'vo_memo',input:{id,files:up}});toast('Memo dah upload. Mac mini sedang dengar')}
-  catch(e){toast('Upload tak jadi: '+String((e&&e.message)||'semak internet').slice(0,80));up.forEach(u=>studioCall('dtrash',{id:u.id}).catch(()=>{}))}
+  catch(e){if(put)vsFail(id,e);toast('Upload tak jadi: '+String((e&&e.message)||'semak internet').slice(0,80));up.forEach(u=>studioCall('dtrash',{id:u.id}).catch(()=>{}))}
   finally{delete VS.up[id];if(!Object.keys(VS.up).length&&!VR.on)wakeOff();render()}};
 /* ---------- AirDrop Voice Memo ke Mac mini (5 Dis 2026, Mira: "upload vo tak ada option air drop ke mac mini") ----------
    Butang AirDrop dalam kad VO -> doc vosplit status 'airwait' {until, ack, at} + job air_wait {vo:id, t0, take?} -> Mac mini
@@ -222,7 +223,7 @@ A.vsFolderGo=async el=>{const id=el.dataset.id,f=el.dataset.x,d=voAll().find(v=>
 /* VO yang dah dirakam tapi lebih 2 minit: pecah juga (fail asal ke Trash lepas LULUS) */
 A.vsFromV=el=>{const id=el.dataset.id,n=+el.dataset.x;confirmBox('Pecah VO '+n+' jadi beberapa video? Lepas LULUS, fail VO '+n+' asal masuk Trash Mac.',async()=>{closeModal();
   save('vosplit',Object.assign({id,bank:((vsDoc(id)||{}).bank)||[]},{status:'dengar',pct:2,msg:'Hantar ke Mac mini',err:'',S:[],V:[]}));
-  try{await studioCall('job_add',{type:'vo_memo',input:{id,fromN:n}})}catch(e){toast('Tak dapat hantar ke Mac mini')}},'Ya, pecah')};
+  try{await studioCall('job_add',{type:'vo_memo',input:{id,fromN:n}})}catch(e){vsFail(id,e);toast('Tak dapat hantar ke Mac mini')}},'Ya, pecah')};
 
 /* ---------- Kamus ejaan (vosplit/_kamus) ---------- */
 A.vsKamus=()=>{const k=vsDoc('_kamus'),P=(k&&k.pairs)||[];
