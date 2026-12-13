@@ -117,12 +117,12 @@ def _probe(W, path):
 # settings/main.gcDef[jenis] (gcard/<id>, status 'aktif' sahaja) -> kad.s ('' / '*' = set bintang) -> set bintang gsStar
 # -> settings/main.gsFold (lama) sebagai sandaran terakhir. SAMA dengan ED_GSDEF dalam enjin Editor (ed-boot.js) dan gcard.py lalai.
 # Gaya caption, kata kunci dan palet sahaja (gsFromDoc / GSETS, src/editor.js); tajuk templat set masuk bila video dibuka dalam Editor (p44). Apa-apa gagal = gaya lama.
-GS_BUILT = {"halus": "bigkey", "krim": "bigkey", "pastel": "bigkey", "tinggi": "bigkey", "butter": "bigkey", "campur": "biasa", "sign": "bigkey", "lilac": "biasa"}
+GS_BUILT = {"halus": "bigkey", "pastel": "bigkey", "butter": "bigkey", "sign": "bigkey"}
 
 
 GS_HLK = {"block": "hl", "line": "underline", "big": "bigkey", "colour": "biasa", "color": "biasa"}   # sama p111 enjin Editor
 GS_TRN = {"cut": "cut", "fade": "dip", "slide": "whip", "zoom": "zoomin"}
-GS_PALT = {"tinggi": "#fff6e4"}   # warna teks palet gs-<set> (lain = putih)
+GS_PALT = {}   # warna teks palet gs-<set> (lain = putih)
 
 
 def gs_style(sid, doc=None):
@@ -604,7 +604,7 @@ PERATURAN (Mod Hard Sell, Mira 29 Nov):
 - HS1 hook dari ayat a, HS2 hook dari ayat b (kalau tiada a / b: ayat s paling punchy), HS3 hook = ayat s PALING KUAT, HS4 hook + body dari ayat f sahaja.
 - Ayat hook TAK masuk body video tu. 3 pilihan hook setiap video, pilihan PERTAMA setiap video berbeza (tiada dua video buka dengan ayat sama).
 - "text" hook = teks atas skrin max 7 perkataan Melayu santai, SATU kata kunci HURUF BESAR, tiada harga.
-- "top2" = baris ke-2 tajuk tetap: "PROMO MURAH" atau satu benefit dengan ✓ (cth "✓ tak payah baldi"), max 22 aksara, lain setiap video.
+- "top2" = baris ke-2 tajuk (keluar masa hook sahaja): "PROMO MURAH" atau satu benefit dengan ✓ (cth "✓ tak payah baldi"), max 22 aksara, lain setiap video.
 - "kw" = 3-8 perkataan (tepat macam dalam transkrip, satu perkataan setiap satu) untuk caption kuning: promo, murah, benefit, nombor guna.
 - "broll" = 2-3 B-roll atas suara pada ayat benefit yang RELATE dengan shot (bukan dalam 2 s pertama). Satu pick sekali sahaja setiap video. Tiada yang sesuai = [].
 - "listing" = id ayat bila Mira sebut bahan / kelebihan / spesifikasi (kad gambar listing), atau "".
@@ -638,7 +638,7 @@ PERATURAN (Mod Hard Sell, skrip v2 Mira 30 Nov, panjang Mira 7 Dis):
 - JANGAN guna ayat bertanda {{harga}}, {{ulang}}, {{filler}}, {{loop}}. TIADA nombor harga, tiada health claim, ikut JANGAN SEBUT.
 - Ayat hook TAK masuk body video tu. 2-3 pilihan hook setiap video (dari take tu sendiri), pilihan PERTAMA setiap video berbeza.
 - "text" hook = teks atas skrin max 7 perkataan Melayu santai, SATU kata kunci HURUF BESAR, tiada harga.
-- "top2" = baris ke-2 tajuk tetap: "PROMO MURAH" atau satu benefit dengan ✓, max 22 aksara, lain setiap video.
+- "top2" = baris ke-2 tajuk (keluar masa hook sahaja): "PROMO MURAH" atau satu benefit dengan ✓, max 22 aksara, lain setiap video.
 - "kw" = 3-8 perkataan (tepat macam dalam transkrip, satu perkataan setiap satu) untuk caption kuning: promo, murah, benefit.
 - "broll" = 1-3 B-roll atas suara pada ayat benefit yang RELATE dengan shot (bukan dalam 2 s pertama). Satu pick sekali sahaja setiap video. Tiada yang sesuai = [].
 - "listing" = id ayat bila Mira sebut kelebihan produk (kad gambar listing), atau "".
@@ -941,7 +941,7 @@ def _sbpart(plan, v, pi):
              for i, h2 in enumerate(vp["hooks"])]
     acc = "@" + v["acc"] + " · HARD" + (" · TikTok sahaja" if v.get("ttOnly") else "")
     return {"id": "p%d" % (pi + 1), "title": "%s · %s" % (v["label"], acc), "kind": "hs", "endcard": False, "clips": clips, "hooks": hooks, "usp": [],
-            "stickers": st, "notes": [vp.get("note") or "", "Tajuk tetap: %s / %s" % (plan["short"], vp["top2"]), "Kata kunci kuning: " + ", ".join(vp["kw"])]}
+            "stickers": st, "notes": [vp.get("note") or "", "Tajuk masa hook: %s / %s" % (plan["short"], vp["top2"]), "Kata kunci kuning: " + ", ".join(vp["kw"])]}
 
 
 def _order(plan, v, hi):
@@ -1654,7 +1654,7 @@ def _words_for(plan, folder, files, kw):
 
 def _ok_vo(ctx, plan, folder, v, k, pi, hs):
     """Lulus HS4 faceless (Fasa C): prep_vo (buang senyap + perkataan, 0 token) -> project.json mod VO.
-    Klip = aksi tangan (pick brollpick) berganti 2-3 s sepanjang VO. Tajuk tetap + caption kuning sama macam HS lain."""
+    Klip = aksi tangan (pick brollpick) berganti 2-3 s sepanjang VO. Tajuk masa hook sahaja + caption kuning sama macam HS lain."""
     vp = v["plan"]
     ed = os.path.join(folder, "editor", _slug(k))
     os.makedirs(ed, exist_ok=True)
@@ -1686,7 +1686,9 @@ def _ok_vo(ctx, plan, folder, v, k, pi, hs):
         t += d
     used = {(c["file"], c["in"]) for c in clips}
     pool = [{"file": pk["file"], "in": pk["in"], "out": pk["out"]} for pk in plan["picks"].values() if (pk["file"], pk["in"]) not in used]
-    title = {"k": "e-gtype", "t": 0, "d": round(dur, 2), "x": .5, "y": .14, "s": .2, "a": plan["short"], "text": vp["top2"]}
+    ww, nh = wj.get("words") or [], len((vp["hooks"][0]["text"] or "").split())   # tajuk masa hook sahaja (Mira 13 Dis 2026)
+    hd = float(ww[min(nh, len(ww)) - 1].get("e") or 3) if ww and nh else 3.0
+    title = {"k": "e-gtype", "t": 0, "d": round(min(dur, max(1.5, min(hd, 6.0))), 2), "x": .5, "y": .14, "s": .2, "a": plan["short"], "text": vp["top2"]}
     acc = "@" + v["acc"]
     Pj = {"title": "Edit %s %s · %s · HARD · faceless VO" % (plan["short"], k, acc), "src": os.path.relpath(folder, ed), "vo": "vo_cut.m4a", "words": "words.json",
           "hook": vp["hooks"][0]["text"], "clips": clips, "pool": pool, "handle": 1.0, "stickers": [title],
@@ -1731,7 +1733,8 @@ def _ok_talk(ctx, plan, folder, v, k, pi, hs, hi, sb, part):
         if t > 3 and all(abs(t - z["t"]) > 1.8 for z in zooms):
             zooms.append({"t": round(t - 0.1, 2), "z": 1.16, "k": "punch"})
     zooms.sort(key=lambda z: z["t"])
-    title = {"k": "e-gtype", "t": 0, "d": round(T, 2), "x": .5, "y": .14, "s": .2, "a": plan["short"], "text": vp["top2"]}
+    hd = cl[1]["t"] if len(cl) > 1 else T   # tajuk masa hook sahaja (Mira 13 Dis 2026)
+    title = {"k": "e-gtype", "t": 0, "d": round(min(T, max(1.5, hd)), 2), "x": .5, "y": .14, "s": .2, "a": plan["short"], "text": vp["top2"]}
     P.update(title="Edit %s %s · %s · HARD%s" % (plan["short"], k, acc, " · TikTok sahaja" if v.get("ttOnly") else ""),
              hook=h["text"], talk=True, offsets=offs, words="words.json", zooms=zooms,
              stickers=[title] + [s for s in P.get("stickers", []) if not s.get("end")],

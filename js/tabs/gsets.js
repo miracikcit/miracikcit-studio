@@ -1,18 +1,14 @@
 /* ---------- SET GAYA (30 Nov 2026; Fasa 5 B 11 Dis 2026, lakaran https://claude.ai/artifact/TGSvti5eRrgtuq71AWjuMe) ----------
-   Segmen Set tab Gaya. 8 set bina dalam (GSETS enjin Editor, src/editor.js) + set sendiri koleksi `gsets` (status aktif; Editor baca gsFromDoc).
+   Segmen Set tab Gaya. 4 set bina dalam (GSETS enjin Editor, src/editor.js) + set sendiri koleksi `gsets` (status aktif; Editor baca gsFromDoc).
    SATU skrin Set (gsEdit): Font · Colour · Highlight · Motion, pratonton atas frame video terakhir (Drive thumbnail fail final terbaru).
    Medan baru doc: one (1 = satu font semua), col {t, k} (k = warna utama), hlk block|line|big|colour, mo {tr cut|fade|slide|zoom, cap word|line|off},
    pal (warna diambil dari gambar, 0 token). Set bina dalam diubah = SALINAN (base). Set dari screenshot, Tukar font satu-satu, Selaraskan font
    dan set lalai ikut folder DIBUANG (Fasa 5 D); lalai ikut jenis video = kad gaya (rujukan, settings/main.gcDef). */
 const GS_BUILT=[
  ['halus','Halus + Tebal',[['Poppins',300,0,'#fff',.47],['Poppins',800,0,'#fff',.68],['Poppins',300,0,'#fff',.43]]],
- ['krim','Tangan + Krim',[['Patrick Hand SC',400,0,'#fff',.32],['Fredoka',700,0,'#fff',.75],['Caveat',700,0,'#fff',.31]]],
  ['pastel','Italic + Pastel',[['Instrument Serif',400,1,'#fff',.5],['Poppins',800,0,'#f6a8d8',.65],['Poppins',800,0,'#f7e27c',.58]]],
- ['tinggi','Huruf Tinggi',[['Anton',400,0,'#d9a72f',.75,'upper'],['Libre Caslon Text',400,0,'#fff6e4',.33],['Anton',400,0,'#fff',.75,'upper']]],
- ['butter','Butter + Italic',[['Poppins',800,0,'#fbf3a6',.8],['Instrument Serif',400,1,'#fbf3a6',.8],['Poppins',500,0,'#fff',.26]]],
- ['campur','Pastel Campur',[['Fredoka',700,0,'#a9c6ff',.8],['Fredoka',700,0,'#f7e27c',.8],['Fredoka',700,0,'#f6a8d8',.8]]],
- ['sign','Sans + Tandatangan',[['Poppins',800,0,'#fff',.7],['Mrs Saint Delafield',400,0,'#fff',1.05],['Libre Caslon Text',400,0,'#fff',.42]]],
- ['lilac','Lilac 3D',[['Poppins',800,0,'#e3b5f2',.68],['Poppins',800,0,'#e3b5f2',.68],['Poppins',800,0,'#fff',.8,'upper']]]];
+ ['butter','Butter + Italic',[['Poppins',800,0,'#fbf3a6',.67],['Instrument Serif',400,1,'#fbf3a6',.8],['Poppins',500,0,'#fff',.26]]],
+ ['sign','Sans + Tandatangan',[['Poppins',800,0,'#fff',.7],['Mrs Saint Delafield',400,0,'#fff',1.05],['Libre Caslon Text',400,0,'#fff',.32]]]];
 const GS_TXT=['perah mop','tak payah','baldi pun'];
 const gsLoaded=new Set();
 function gsFont(f,w,i){if(!f)return;const k=f+'|'+w+'|'+(i?1:0);if(gsLoaded.has(k))return;gsLoaded.add(k);
@@ -57,9 +53,9 @@ function gsPut(d){const nw=!!d._new;delete d._new;const g=save('gsets',d,nw);ret
 const gsRak=k=>(typeof rkAll==='function'?rkAll():[]).filter(Q=>Q.v&&(k==='th'?rkOn(Q,'t')&&rkOn(Q,'h'):rkOn(Q,k))&&!(k==='c'&&Q.i));   /* th = Tajuk dan Highlight sekali */
 const gsIs=(x,Q)=>!!x&&x.f===Q.f&&(+x.w||400)===(+Q.w||400)&&!x.i===!Q.i;
 /* ---- Photo Editor: Gaya aku ikut Set Gaya (peai.js plGayaHtml). s = tajuk (baris besar), h = baris kecil / tangan, n = caption ---- */
-const GS_PL={halus:[['Poppins',800,0],['Poppins',300,0],['Poppins',500,0]],krim:[['Fredoka',700,0],['Patrick Hand SC',400,0],['Patrick Hand SC',400,0]],pastel:[['Poppins',800,0],['Instrument Serif',400,1],['Instrument Serif',400,0]],
- tinggi:[['Anton',400,0],['Libre Caslon Text',400,0],['Josefin Sans',300,0]],butter:[['Poppins',800,0],['Instrument Serif',400,1],['Poppins',500,0]],campur:[['Fredoka',700,0],['Fredoka',700,0],['Fredoka',700,0]],
- sign:[['Poppins',800,0],['Mrs Saint Delafield',400,0],['Libre Caslon Text',400,0]],lilac:[['Poppins',800,0],['Caveat',500,0],['Caveat',500,0]]};
+const GS_PL={halus:[['Poppins',800,0],['Poppins',300,0],['Poppins',500,0]],pastel:[['Poppins',800,0],['Instrument Serif',400,1],['Instrument Serif',400,0]],
+ butter:[['Poppins',800,0],['Instrument Serif',400,1],['Poppins',500,0]],
+ sign:[['Poppins',800,0],['Mrs Saint Delafield',400,0],['Libre Caslon Text',400,0]]};
 const gsPhOk=p=>!!p&&Array.isArray(p.f)&&p.f.length===3&&p.f.every(L=>Array.isArray(L)&&L[0]);
 function gsPlSets(){return gsUser().map(g=>{const sm=g.a||g.c||g.b,cp=g.cap||sm,ph=gsPhOk(g.ph)?g.ph:null;return {id:'u-'+g.id,n:g.name||'Set saya',f:ph?ph.f:[[g.b.f,g.b.w,g.b.i],[sm.f,sm.w,sm.i],[cp.f,cp.w,0]],bg:ph&&ph.bg,ink:ph&&ph.ink,hk:gsHk(g),hc:gsMain(g)}}).concat(GS_BUILT.map(b=>({id:b[0],n:b[1],f:GS_PL[b[0]],hk:GS_HKB[b[0]]||'big',hc:GS_BK[b[0]]})))}
 function gsPlApply(id,quiet){const s=gsPlSets().find(x=>x.id===id);if(!s)return;const css=L=>(L[2]?'italic ':'')+(+L[1]||400)+" SZpx '"+gsSafe(L[0])+"',sans-serif",fam={};
@@ -76,7 +72,7 @@ function gsCoverSets(){const L=(x,size)=>({f:x[0],w:x[1],i:x[2]?1:0,c:x[3],u:x[5
   return gsUser().map(g=>({id:'u-'+g.id,n:g.name||'Set saya',lines:gsDocLines(g),def:{a:g.a,b:g.b,c:g.c,cap:g.cap}}))
     .concat(GS_BUILT.map(b=>({id:b[0],n:b[1],lines:b[2],def:{a:L(b[2][0],Math.round(b[2][0][4]/.43*100)),b:L(b[2][1],Math.round(b[2][1][4]*100)),c:L(b[2][2],Math.round(b[2][2][4]/.43*100)),cap:{f:GS_PL[b[0]][2][0],w:GS_PL[b[0]][2][1],i:0}}})))}
 /* ---- Gaya Mira Fasa 1 (11 Dis 2026, Mira lulus lakaran https://claude.ai/artifact/7KZ7Agcs68dg7j8C29vYbm) ----
-   SATU set bintang = lalai semua tempat: settings/main.gsStar ('krim' | 'u-<id>').
+   SATU set bintang = lalai semua tempat: settings/main.gsStar ('halus' | 'u-<id>').
    - Editor: video baru pakai set folder (gsFold) dulu, kalau tiada = set bintang (ed-boot.js ED_GSDEF); cip "Back to my style" bila lari.
    - Photo: bintang ditukar = Gaya aku ikut sekali (gsPlApply). plGaya.gs !== bintang = "Off style" (peai.js plGayaHtml).
    - Bahagian gambar set = doc.ph {f:[[tajuk],[tangan],[kecil]] (f, w, i), bg, ink}; tiada ph = diterbit dari font set (gsPlSets).
@@ -103,8 +99,8 @@ const GS_HK=[['block','Block','Colour box'],['line','Line','Hand underline'],['b
 const GS_TR=[['cut','Cut'],['fade','Fade'],['slide','Slide'],['zoom','Zoom']];
 const GS_CAP=[['word','Word by word'],['line','Line']];   /* Editor tiada mod caption off (p111), jadi tiada pilihan Off */
 const GS_SW=['#ffd447','#fbf1c7','#f6a8d8','#ff8fb1','#a9c6ff','#b9d18f','#e8a06b','#e3b5f2','#ffffff','#1d1b22'];
-const GS_HKB={campur:'colour',lilac:'colour'};   /* set bina dalam: capStyle biasa = warna sahaja, lain = kata besar */
-const GS_BK={halus:'#ffd447',krim:'#fbf1c7',pastel:'#f6a8d8',tinggi:'#d9a72f',butter:'#fbf3a6',campur:'#a9c6ff',sign:'#ffd447',lilac:'#e3b5f2'};
+const GS_HKB={};   /* set bina dalam: capStyle biasa = warna sahaja, lain = kata besar */
+const GS_BK={halus:'#ffd447',pastel:'#f6a8d8',butter:'#fbf3a6',sign:'#ffd447'};
 const gsHex=c=>/^#[0-9a-f]{6}$/i.test(c||'')?c:'';
 const gsHk=d=>(d&&GS_HK.some(h=>h[0]===d.hlk)&&d.hlk)||(d&&d.base&&GS_HKB[d.base])||(d&&d.capStyle==='biasa'?'colour':'big');
 const gsMain=d=>(d&&d.col&&gsHex(d.col.k)&&(d.ck||d.col.k.toLowerCase()!=='#ffffff')?d.col.k:'')||(d&&d.base&&GS_BK[d.base])||(d&&d.col&&gsHex(d.col.k))||'#ffd447';

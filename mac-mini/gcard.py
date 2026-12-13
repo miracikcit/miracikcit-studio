@@ -3,7 +3,7 @@
 
 Doc: {id, name, src, o, r, t, s, e, status, vid, file, pct, err, created, updated}
   o = Opening, r = Rentak, t = Teks atas skrin, s = Set (gsets: '' / '*' = set bintang settings/main.gsStar,
-  id bina dalam cth 'krim', atau 'u-<docid>'), e = Ending. status: queued | run | semak | aktif | error.
+  id bina dalam cth 'halus', atau 'u-<docid>'), e = Ending. status: queued | run | semak | aktif | error.
   Kad lalai setiap jenis video: settings/main.gcDef = {hs, cr, pov, ai}. Kad dipakai hanya bila status 'aktif'.
   Jenis ikut folder: CLAUDE EDITS/01. = hs, 06. = ai, projek bermula "POV " = pov, folder CLAUDE EDITS lain = cr.
 
@@ -31,8 +31,7 @@ WORK = os.path.join(HOME, "gcard-work")
 ROWS = ("o", "r", "t", "s", "e")
 LABEL = {"o": "Opening", "r": "Rentak", "t": "Teks", "s": "Set", "e": "Ending"}
 JENIS = {"hs": "Hard Sell", "cr": "Creative", "pov": "POV", "ai": "Video AI"}
-SET_BUILT = {"halus": "Halus + Tebal", "krim": "Tangan + Krim", "pastel": "Italic + Pastel", "tinggi": "Huruf Tinggi",
-             "butter": "Butter + Italic", "campur": "Pastel Campur", "sign": "Sans + Tandatangan", "lilac": "Lilac 3D"}  # = GS_BUILT gsets.js
+SET_BUILT = {"halus": "Halus + Tebal", "pastel": "Italic + Pastel", "butter": "Butter + Italic", "sign": "Sans + Tandatangan"}  # = GS_BUILT gsets.js
 LIMIT_MIN = 45     # sesi tak simpan dalam 45 minit = error, Mira tekan Cuba lagi
 now = lambda: int(time.time() * 1000)
 

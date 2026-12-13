@@ -154,10 +154,6 @@
 .e-hook .eu { display: block; }
 .e-hook .pl { display: inline-block; margin-top: 2cqw; font: 900 3.15cqw/1.2 "Montserrat", sans-serif; letter-spacing: .28cqw; text-transform: uppercase; color: #3a2a26;
   background: rgba(255,246,228,.9); padding: .93cqw 2.2cqw; border-radius: 3.7cqw; text-shadow: none; }
-.h1 .a { font: 500 6.5cqw/1 "Caveat", cursive; color: #f6e3a1; } .h1 .b { font: 400 12.2cqw/0.95 "Gloock", serif; margin-top: .55cqw; white-space: nowrap; } .h1 .c { font: 700 6.1cqw/1 "Caveat", cursive; color: #f4c7d3; margin-top: 1.7cqw; transform: rotate(-3deg); }
-.h2 .a, .h2 .c { font: 900 7.8cqw/1 "Montserrat", sans-serif; letter-spacing: -.09cqw; } .h2 .b { font: italic 400 15.6cqw/0.9 "Instrument Serif", serif; color: #f6e3a1; margin-top: .37cqw; } .h2 .c { margin-top: .74cqw; }
-.h3 .a, .h3 .c { font: 400 9.6cqw/1 "Permanent Marker", cursive; color: #f6e3a1; } .h3 .a { transform: rotate(-3deg); } .h3 .c { transform: rotate(-2deg); } .h3 .b { font: 700 13.9cqw/0.8 "Caveat", cursive; color: #f4c7d3; margin-top: -.55cqw; }
-.h4 .a { font: 900 5.4cqw/1.1 "Montserrat", sans-serif; } .h4 .b { font: 700 21.3cqw/0.85 "Caveat", cursive; color: #f6e3a1; margin-top: .55cqw; } .h4 .c { font: italic 500 5.9cqw/1 "Playfair Display", serif; color: #f4c7d3; margin-top: .93cqw; }
 
 /* ---- 2026-11-09: safe zone (x 120-960, y 220-1440 on 1080x1920 = 11.1cqw sides, 20.4cqw top, 133.3cqw bottom) + slow push on the close-up ---- */
 .ua .eu, .ub .t, .ub .s, .uc .t, .uc .s { left: 11.1cqw; right: 11.1cqw; }   /* only the full-width text lines; tiles, words, polaroids, labels and the note keep their own spots */
@@ -178,7 +174,6 @@
 .ud .l0 { top: 59.3cqw; } .ud .l1 { top: 70.4cqw; } .ud .l2 { top: 81.5cqw; } .ud .l3 { top: 92.6cqw; }
 .ud .tag { left: 12cqw; top: 106cqw; }
 .e-hook .st { left: 11.1cqw; right: 11.1cqw; top: 83.3cqw; }
-.h3 .a, .h3 .c { font-size: 8.3cqw; } .h4 .b { font-size: 18.5cqw; }
 .e-hook .pl { white-space: nowrap; font-size: 2.6cqw; letter-spacing: .19cqw; }
 
 /* ---- 2026-11-09 e-para: static full-frame text block from her references (small handwriting, bold sans + serif italic key words, paragraph, product pill). Everything inside the safe zone x 120-960, y 220-1440. ---- */
@@ -222,7 +217,6 @@
 /* ---- 2026-11-10 (user: everything inside the safe zone x 120-960, y 220-1440; movable content; varied, lighter frames) ---- */
 .fxc { position: absolute; inset: 0; transform: translate(var(--fxx, 0%), var(--fxy, 0%)) scale(var(--fxs, 1)); transform-origin: 50% 50%; }
 .e-hook .st { left: 11.1cqw; right: 11.1cqw; }
-.h1 .b { white-space: normal; }
 .e-hook .pl { white-space: normal; max-width: 100%; }
 .ud .lab { left: 11.5cqw; } .ud .tag { left: 11.5cqw; } .ud .sticky { right: 11.5cqw; }
 .ub4 .pol { width: 37cqw; } .ub4 .p0 { left: 13cqw; } .ub4 .p2 { left: 13.4cqw; } .ub4 .p1 { left: 49cqw; } .ub4 .p3 { left: 48cqw; }
@@ -235,14 +229,6 @@
 /* ---- hook: left / right, outline letters, two more styles ---- */
 .e-hook.al-l .st { text-align: left; } .e-hook.al-r .st { text-align: right; }
 .e-hook.ol .a, .e-hook.ol .b, .e-hook.ol .c { -webkit-text-fill-color: transparent; -webkit-text-stroke: .3cqw currentColor; text-shadow: none; }
-.h5 .st { border-radius: 4.6cqw; padding: 4.2cqw 4cqw 4.6cqw; }
-.h5 .a { font: 900 4.1cqw/1.15 "Montserrat", sans-serif; letter-spacing: .3cqw; text-transform: uppercase; }
-.h5 .b { font: italic 400 14.5cqw/0.95 "Instrument Serif", serif; color: var(--kc, #f6e3a1); margin-top: 1cqw; }
-.h5 .c { font: 700 6.4cqw/1 "Caveat", cursive; margin-top: 1.3cqw; }
-.h6 .a { font: 700 8.6cqw/1 "Caveat", cursive; color: var(--kc, #f6e3a1); transform: rotate(-3deg); }
-.h6 .b { font: 400 15.5cqw/0.92 "Instrument Serif", serif; text-transform: uppercase; letter-spacing: -.15cqw; margin-top: .6cqw; }
-.h6 .c { font: 400 6.8cqw/1 "Permanent Marker", cursive; color: #f4c7d3; margin-top: 1.5cqw; transform: rotate(-2deg); }
-.h5 .pl, .h6 .pl { background: rgba(255,255,255,.2); color: #fff; border: .2cqw solid rgba(255,255,255,.6); -webkit-backdrop-filter: blur(1.2cqw); backdrop-filter: blur(1.2cqw); text-shadow: 0 .2cqw .8cqw rgba(0,0,0,.35); }
 /* ---- USP scenes in her glass / no-box highlight style (replace B, C, D in the gallery) ---- */
 .ug .pn { top: 49cqw; left: 11.1cqw; right: 11.1cqw; height: 67cqw; border-radius: 5cqw; }
 .ug .a { top: 54.5cqw; left: 14.5cqw; right: 14.5cqw; font: 700 6cqw/1 "Caveat", cursive; color: var(--kc, #f6e3a1); }
@@ -430,43 +416,21 @@
 .h7 .c { font: 300 8.6cqw/1.05 "Poppins", sans-serif; color: #fff; margin-top: .6cqw; }
 .h7 .st::before, .h7 .st::after { content: "✦"; position: absolute; color: #fff; font: 400 7cqw/1 sans-serif; }
 .h7 .st::before { right: 2cqw; top: -6cqw; } .h7 .st::after { left: 3cqw; bottom: -5cqw; font-size: 4.6cqw; }
-.h8 .a { font: 400 6.4cqw/1 "Patrick Hand SC", cursive; letter-spacing: .14em; color: #fff; }
-.h8 .b { font: 700 15cqw/.9 "Fredoka", sans-serif; color: #fff; -webkit-text-stroke: .7cqw #2a2522; paint-order: stroke fill; text-shadow: 0 1.2cqw 0 #2a2522; margin-top: 1cqw; }
-.h8 .c { display: inline-block; font: 700 6.2cqw/1 "Caveat", cursive; color: #fff; background: rgba(205,180,242,.85); padding: .4cqw 2cqw; margin-top: 2cqw; border-radius: 1cqw; transform: rotate(-2deg); }
-.h8 .st::before { content: "★"; position: absolute; left: 4cqw; top: 2cqw; color: var(--kc, #ffd447); font: 400 10cqw/1 sans-serif; transform: rotate(-12deg); }
 .h9 .a { font: italic 400 10cqw/1 "Instrument Serif", serif; color: #fff; }
 .h9 .b { font: 800 13cqw/.92 "Poppins", sans-serif; letter-spacing: -.05em; color: #f6a8d8; }
 .h9 .c { font: 800 11.5cqw/.95 "Poppins", sans-serif; letter-spacing: -.05em; color: #f7e27c; }
-.ha .st { text-align: left; }
-.ha .a { font: 400 15cqw/.92 "Anton", sans-serif; color: #d9a72f; text-transform: uppercase; }
-.ha .b { font: 400 6.6cqw/1.05 "Libre Caslon Text", serif; color: #fff6e4; text-align: right; margin: 1cqw 0; }
-.ha .c { font: 400 15cqw/.92 "Anton", sans-serif; color: #fff; text-transform: uppercase; text-align: right; }
-.hb .st { background: #f7f2e6; padding: 6cqw 5cqw; box-shadow: 0 1.4cqw 3cqw rgba(0,0,0,.35); text-shadow: none; transform: rotate(-1deg); }
-.hb .a, .hb .b, .hb .c { font: 400 6.6cqw/1.35 "Courier Prime", monospace; letter-spacing: .3em; text-transform: uppercase; color: #b8322a; }
-.hb .b { font-size: 8cqw; }
-.hc .a, .hc .c { font: 300 6.4cqw/1.4 "Josefin Sans", sans-serif; letter-spacing: .32em; text-transform: uppercase; color: #fff; }
-.hc .b { font: 300 9.6cqw/1.25 "Josefin Sans", sans-serif; letter-spacing: .26em; text-transform: uppercase; color: #fff; }
 .hd .st { text-align: left; }
-.hd .a { font: 800 22cqw/.88 "Poppins", sans-serif; letter-spacing: -.06em; color: #fbf3a6; }
-.hd .b { font: italic 400 20cqw/.9 "Instrument Serif", serif; color: #fbf3a6; }
-.hd .c { font: 500 5.2cqw/1.2 "Poppins", sans-serif; color: #fff; margin-top: 3cqw; }
-.he .a, .he .b, .he .c { font: 700 17cqw/.9 "Fredoka", sans-serif; letter-spacing: -.02em; }
-.he .a { color: #a9c6ff; } .he .b { color: #f7e27c; } .he .c { color: #f6a8d8; }
-.hf .a { font: 800 14cqw/1 "Poppins", sans-serif; letter-spacing: -.04em; color: #fff; }
-.hf .b { font: 400 21cqw/.6 "Mrs Saint Delafield", cursive; color: #fff; margin: -5cqw 0 0 26cqw; text-align: left; }
-.hf .c { font: 400 8.4cqw/1.1 "Libre Caslon Text", serif; color: #fff; margin-top: 3cqw; }
+.hd .a { font: 800 13.4cqw/.92 "Poppins", sans-serif; letter-spacing: -.06em; color: #fbf3a6; }
+.hd .b { font: italic 400 16cqw/.9 "Instrument Serif", serif; color: #fbf3a6; }
+.hd .c { font: 500 5.2cqw/1.2 "Poppins", sans-serif; color: #fff; margin-top: 1.4cqw; }
+.hf .a { font: 800 12cqw/1 "Poppins", sans-serif; letter-spacing: -.04em; color: #fff; }
+.hf .b { font: 400 19cqw/.56 "Mrs Saint Delafield", cursive; color: #fff; margin-top: 2cqw; }
+.hf .c { font: 400 5.6cqw/1.1 "Libre Caslon Text", serif; color: #fff; margin-top: 2cqw; }
 /* p39: Hx asas set font (font sebenar datang dari gaya inline x.ff) */
 .hx .st { text-shadow: 0 .5cqw 2.6cqw rgba(0,0,0,.35); }
 .hx .a, .hx .c { font: 800 8.6cqw/1.05 "Plus Jakarta Sans", sans-serif; color: #fff; }
 .hx .b { font: 800 20cqw/.92 "Plus Jakarta Sans", sans-serif; color: #fff; white-space: nowrap; margin: .6cqw 0; }
 /* p38: gaya reel unboxing. Hg kata gergasi, Hh kata berus */
-.hg .st, .hh .st { text-shadow: 0 .5cqw 2.6cqw rgba(0,0,0,.35); }
-.hg .a { font: 800 8.6cqw/1 "Plus Jakarta Sans", sans-serif; letter-spacing: -.03em; color: #fff; text-align: left; padding-left: 8cqw; }
-.hg .b { font: 800 23cqw/.86 "Plus Jakarta Sans", sans-serif; letter-spacing: -.06em; color: #fff; white-space: nowrap; }
-.hg .c { font: 800 8.6cqw/1 "Plus Jakarta Sans", sans-serif; letter-spacing: -.03em; color: #fff; text-align: right; padding-right: 8cqw; margin-top: .4cqw; }
-.hh .a { font: 800 8.6cqw/1 "Plus Jakarta Sans", sans-serif; letter-spacing: -.03em; color: #fff; }
-.hh .b { font: 400 25cqw/.95 "Kaushan Script", cursive; color: #fff; white-space: nowrap; }
-.hh .c { font: 800 9cqw/1 "Plus Jakarta Sans", sans-serif; letter-spacing: -.03em; color: #fff; margin-top: -1.5cqw; }
 
 /* p22 (2026-11-23): tajuk sebagai word highlight. Kelas dari tn (hlw = tanpa bayang gelap; za/zb/zc-<peratus> = saiz baris atas / besar / bawah). Editor dan render guna fail sama. */
 .tn-hlw .e-hook .hs, .hlw .e-hook .hs { display: none; }
@@ -1201,8 +1165,6 @@
 .e-illus .qone img { display: block; width: 100%; aspect-ratio: 1; object-fit: contain; }
 
 /* ===== p42 (30 Nov 2026): Set Gaya. Templat tajuk Hi Lilac 3D + effect berteks ikut fon set (x.gs -> .gsf + --gsF) ===== */
-.hi .a, .hi .b { font: 800 13.5cqw/.95 "Poppins", sans-serif; letter-spacing: -.07em; color: #e3b5f2; }
-.hi .c { font: 800 16cqw/1.15 "Poppins", sans-serif; letter-spacing: -.06em; color: #fff; text-transform: uppercase; text-shadow: .5cqw .5cqw 0 #b9a6ff, 1cqw 1cqw 0 #8f7de0; margin-top: 1cqw; }
 .gsf, .gsf * { font-family: var(--gsF), sans-serif !important; }
 
 /* 30 Nov 2026: e-chip teks gelap (pratonton PWA tema gelap beri teks hampir putih atas pil putih) */
@@ -2176,8 +2138,8 @@ html.tfon #fbFloat { display: none; }
 .tfsheet.big .tfod { grid-template-columns: 50px minmax(0, 1fr) 40px; }
 @media (min-width: 900px) { .tfgr { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; } .tfsheet.big .tfgr { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; } }
 </style>
-<link rel="stylesheet" href="../../ed-capcut.css?v=d9a484538b">
-<link rel="stylesheet" href="../../../fonts/own.css?v=d9a484538b">
+<link rel="stylesheet" href="../../ed-capcut.css?v=caf2453a23">
+<link rel="stylesheet" href="../../../fonts/own.css?v=caf2453a23">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="i-fback" viewBox="0 0 24 24"><path d="M15 6L7 12l8 6z" fill="currentColor"/><path d="M18 5v14"/></symbol>
@@ -2294,9 +2256,9 @@ html.tfon #fbFloat { display: none; }
 <audio id="vo" preload="metadata"></audio>
 <audio id="bgm" loop preload="none"></audio>
 
-<script src="../../../js/config.js?v=d9a484538b"></script>
-<script src="../../../js/runtime.js?v=d9a484538b"></script>
-<script src="../../ed-boot.js?v=d9a484538b"></script>
+<script src="../../../js/config.js?v=caf2453a23"></script>
+<script src="../../../js/runtime.js?v=caf2453a23"></script>
+<script src="../../ed-boot.js?v=caf2453a23"></script>
 <script>window.EMJ_BASE = "../../../emoji/";</script>
 <script>
 const T0 = performance.now(), DIAG = { id: Date.now().toString(36), ua: navigator.userAgent.slice(0, 120), w: innerWidth, marks: {}, long: [], taps: [] };
@@ -2370,13 +2332,9 @@ const OPTS = {
     { id: "kathwi", n: "Kathwi", d: "Rose gold, blush pink, krim.", t: "#fff6f0", k: "#f2b8bf", tag: "Kathwi" },
     { id: "tjean", n: "Tjean", d: "Krim, latte, tembaga.", t: "#fbf6ee", k: "#e8c39e", tag: "Tjean" },
     { id: "gs-halus", n: "Set Halus + Tebal", d: "Palet set gaya.", t: "#ffffff", k: "#ffffff", gs: 1 },
-    { id: "gs-krim", n: "Set Tangan + Krim", d: "Palet set gaya.", t: "#ffffff", k: "#fbf1c7", gs: 1 },
     { id: "gs-pastel", n: "Set Italic + Pastel", d: "Palet set gaya.", t: "#ffffff", k: "#f6a8d8", gs: 1 },
-    { id: "gs-tinggi", n: "Set Huruf Tinggi", d: "Palet set gaya.", t: "#fff6e4", k: "#d9a72f", gs: 1 },
     { id: "gs-butter", n: "Set Butter + Italic", d: "Palet set gaya.", t: "#ffffff", k: "#fbf3a6", gs: 1 },
-    { id: "gs-campur", n: "Set Pastel Campur", d: "Palet set gaya.", t: "#ffffff", k: "#a9c6ff", gs: 1 },
     { id: "gs-sign", n: "Set Sans + Tandatangan", d: "Palet set gaya.", t: "#ffffff", k: "#ffffff", gs: 1 },
-    { id: "gs-lilac", n: "Set Lilac 3D", d: "Palet set gaya.", t: "#ffffff", k: "#e3b5f2", gs: 1 }
   ],
   font: [
     { id: "campur", n: "Campur", d: "Gaya kau sekarang.", hf: '"Outfit"', hw: 600, hs: "normal", kf: '"Playfair Display"', kw: 500, ks: "italic", cf: '"Outfit"', cw: 600, tag: "dari 28" },
@@ -2399,13 +2357,9 @@ const OPTS = {
     { id: "h4", n: "H4 Satu perkataan", d: "Baris kecil, satu perkataan skrip besar.", pal: "bathgarden", tp: "top", hf: '"Montserrat"', hw: 900, hs: "normal", kf: '"Caveat"', kw: 700, ks: "normal", cf: '"Nunito"', cw: 800, hz: .6, kz: 2.1, cz: 1, ku: "lowercase", fit: .4, tag: "Bath Garden" },
     { id: "caveat", n: "Caveat Nunito", d: "Tulisan tangan bulat.", hf: '"Caveat"', hw: 700, hs: "normal", kf: '"Caveat"', kw: 700, ks: "normal", cf: '"Nunito"', cw: 800 },
     { id: "gs-halus", n: "Set Halus + Tebal", d: "Fon set gaya.", gs: 1, hf: '"Poppins"', hw: 300, hs: "normal", kf: '"Poppins"', kw: 800, ks: "normal", cf: '"Poppins"', cw: 500, hz: 1, kz: 1, cz: 1 },
-    { id: "gs-krim", n: "Set Tangan + Krim", d: "Fon set gaya.", gs: 1, hf: '"Patrick Hand SC"', hw: 400, hs: "normal", kf: '"Fredoka"', kw: 700, ks: "normal", cf: '"Patrick Hand SC"', cw: 400, hz: 1, kz: 1, cz: 1.5 },
     { id: "gs-pastel", n: "Set Italic + Pastel", d: "Fon set gaya.", gs: 1, hf: '"Instrument Serif"', hw: 400, hs: "italic", kf: '"Poppins"', kw: 800, ks: "normal", cf: '"Instrument Serif"', cw: 400, hz: 1, kz: 1, cz: 1.3 },
-    { id: "gs-tinggi", n: "Set Huruf Tinggi", d: "Fon set gaya.", gs: 1, hf: '"Libre Caslon Text"', hw: 400, hs: "normal", kf: '"Anton"', kw: 400, ks: "normal", cf: '"Josefin Sans"', cw: 300, hz: 1, kz: 1, cz: 1 },
     { id: "gs-butter", n: "Set Butter + Italic", d: "Fon set gaya.", gs: 1, hf: '"Poppins"', hw: 800, hs: "normal", kf: '"Instrument Serif"', kw: 400, ks: "italic", cf: '"Poppins"', cw: 500, hz: 1, kz: 1, cz: 1 },
-    { id: "gs-campur", n: "Set Pastel Campur", d: "Fon set gaya.", gs: 1, hf: '"Fredoka"', hw: 700, hs: "normal", kf: '"Fredoka"', kw: 700, ks: "normal", cf: '"Fredoka"', cw: 700, hz: 1, kz: 1, cz: 1 },
     { id: "gs-sign", n: "Set Sans + Tandatangan", d: "Fon set gaya.", gs: 1, hf: '"Poppins"', hw: 800, hs: "normal", kf: '"Mrs Saint Delafield"', kw: 400, ks: "normal", cf: '"Libre Caslon Text"', cw: 400, hz: 1, kz: 1, cz: 1 },
-    { id: "gs-lilac", n: "Set Lilac 3D", d: "Fon set gaya.", gs: 1, hf: '"Poppins"', hw: 800, hs: "normal", kf: '"Poppins"', kw: 800, ks: "normal", cf: '"Caveat"', cw: 500, hz: 1, kz: 1, cz: 1.6 }
   ],
   capStyle: [
     { id: "biasa", n: "Caption A", d: "Teks bersih, satu kata kunci.", tag: "dari 28" },
@@ -2758,20 +2712,16 @@ const LOOKS = [
   { id: "clean", n: "Clean", d: "Kemas, sedikit gerak, nampak mahal.", s: { pal: "rose", font: "luxe", capStyle: "biasa", trans: "cut", punch: false, titlePos: "top", titleOutline: false, titleFx: "land", capFx: "fade" } },
   { id: "bold", n: "Bold Clear", d: "Tulisan besar dan jelas di tengah.", s: { pal: "butter", font: "bigb", capStyle: "bigbold", trans: "cut", punch: false, titlePos: "top", titleOutline: false, titleFx: "land", capFx: "fade" }, x: { capPos: "dada", capMode: "frasa" } },
   { id: "bathgarden", n: "Bath Garden", d: "Format default 2026-11: hook H1, tema krim pink butter.", s: { pal: "bathgarden", font: "h1", capStyle: "biasa", trans: "cut", punch: true, titlePos: "top", titleOutline: false, titleFx: "rise", capFx: "fade" } },
-  { id: "bigword", n: "Big Word", d: "Subtitle pil hitam + highlight perkataan gergasi (Hg).", s: { pal: "putih", font: "pop", capStyle: "pilhitam", trans: "cut", punch: true, titlePos: "top", titleOutline: false, titleFx: "slam", capFx: "fade" }, x: { capPos: "dada", ttLast: "g" } },   /* p38 */
+  { id: "bigword", n: "Big Word", d: "Subtitle pil hitam + highlight perkataan gergasi (Hg).", s: { pal: "putih", font: "pop", capStyle: "pilhitam", trans: "cut", punch: true, titlePos: "top", titleOutline: false, titleFx: "slam", capFx: "fade" }, x: { capPos: "dada", ttLast: "7" } },   /* p38 */
   { id: "miracikcit", n: "Miracikcit", d: "Gaya kau sekarang.", s: { pal: "brand", font: "campur", capStyle: "biasa", trans: "cut", punch: false, titlePos: "left", titleOutline: false, titleFx: "land", capFx: "fade" } }
 ];
 /* p41 Set Gaya: satu set = templat tajuk (hook) + palet + fon caption + gaya caption. Parameter sedia ada sahaja, render tak berubah. */
 /* p42: fon dan palet khas setiap set (gs-*), fxf = fon paparan untuk effect berteks (x.gs) */
 const GSETS = [
   { id: "halus", n: "Halus + Tebal", hook: "7", fxf: "Poppins", s: { pal: "gs-halus", font: "gs-halus", capStyle: "bigkey" } },
-  { id: "krim", n: "Tangan + Krim", hook: "8", fxf: "Fredoka", s: { pal: "gs-krim", font: "gs-krim", capStyle: "bigkey" } },
   { id: "pastel", n: "Italic + Pastel", hook: "9", fxf: "Poppins", s: { pal: "gs-pastel", font: "gs-pastel", capStyle: "bigkey" } },
-  { id: "tinggi", n: "Huruf Tinggi", hook: "a", fxf: "Anton", s: { pal: "gs-tinggi", font: "gs-tinggi", capStyle: "bigkey" } },
   { id: "butter", n: "Butter + Italic", hook: "d", fxf: "Poppins", s: { pal: "gs-butter", font: "gs-butter", capStyle: "bigkey" } },
-  { id: "campur", n: "Pastel Campur", hook: "e", fxf: "Fredoka", s: { pal: "gs-campur", font: "gs-campur", capStyle: "biasa" } },
   { id: "sign", n: "Sans + Tandatangan", hook: "f", fxf: "Poppins", s: { pal: "gs-sign", font: "gs-sign", capStyle: "bigkey" } },
-  { id: "lilac", n: "Lilac 3D", hook: "i", fxf: "Poppins", s: { pal: "gs-lilac", font: "gs-lilac", capStyle: "biasa" } }
 ];
 const gsFxOk = y => /^e-/.test(y.k) && !/^e-hook/.test(y.k) && y.k !== "e-cut" && !/^e-endc/.test(y.k) && !GS_SKIP.includes(y.k);
 const GS_SKIP = ["e-num", "e-tiles", "e-price", "e-wheel", "e-receipt", "e-ticket", "e-cal", "e-ring", "e-stars", "e-tag", "e-hwall", "e-cover", "e-chart", "e-poll", "e-bigaes", "e-bigcute"];   /* effect bernombor / susun atur tetap: fon set buat ia terkeluar (30 Nov) */
@@ -3912,11 +3862,20 @@ function hookHTML() {
   }).join("");
 }
 const hookFx = () => S.stickers.find(x => x.k.startsWith("e-hook") && !x.hl);
-const HOOKS = [[1, "H1 Serif + skrip", "Serif besar, tulisan tangan kecil."], [2, "H2 Sans + italic", "Sans tebal, serif italic besar."], [3, "H3 Marker + skrip", "Marker besar, satu perkataan skrip."], [4, "H4 Satu perkataan", "Satu perkataan skrip sangat besar."], [5, "H5 Kaca", "Dalam panel kaca, serif italic."], [6, "H6 Skrip + serif", "Skrip atas, serif besar, marker bawah."],
-  /* p17: inspiration board Mira */ [7, "H7 Nipis + tebal", "Sans nipis atas, tebal besar, nipis bawah, bintang."], [8, "H8 Bold + tangan", "Tulisan tangan kecil, bold bulat berbayang."], [9, "H9 Pastel stack", "Serif italic, bold pastel pink + kuning."],
-  ["a", "Ha Majalah", "Huruf tinggi mustard, serif kecil, putih besar."], ["b", "Hb Typewriter kertas", "Typewriter merah atas kertas."], ["c", "Hc Huruf jarang", "Huruf besar nipis, jarak lebar."],
-  ["d", "Hd Kuning pucat", "Bold kuning pucat besar, serif italic, sari kata kecil."], ["e", "He Pastel warna-warni", "Setiap baris warna pastel lain."], ["f", "Hf Bold + tandatangan", "Bold, tulisan tandatangan bertindih, serif nipis."],
-  /* p38: gaya reel unboxing */ ["g", "Hg Kata gergasi", "Kecil atas kiri, perkataan putih gergasi, kecil bawah kanan.", true], ["h", "Hh Kata berus", "Perkataan besar font berus, baris kecil tebal.", true], /* p42 */ ["i", "Hi Lilac 3D", "Bold lilac rapat, perkataan putih berbayang 3D.", true], /* p39 */ ["x", "Hx Set saya", "Asas putih untuk set font dari Font Library.", true]];
+const HOOKS = [[7, "H7 Nipis + tebal", "Sans nipis atas, tebal besar, nipis bawah, bintang."], [9, "H9 Pastel stack", "Serif italic, bold pastel pink + kuning."],
+  ["d", "Hd Kuning pucat", "Bold kuning pucat besar, serif italic, sari kata kecil."], ["f", "Hf Bold + tandatangan", "Bold, tandatangan di bawahnya, serif nipis."],
+  ["x", "Hx Set saya", "Asas putih untuk set font dari Font Library.", true]];
+/* p112: gaya yang Mira buang -> gaya paling dekat, untuk draf lama sahaja (sama dengan _gaya_lama dalam render_draft.py) */
+const GL_HOOK = { 1: 9, 2: 9, 3: "f", 4: "f", 5: 9, 6: 9, 8: 7, a: "d", b: 7, c: 7, e: 9, g: 7, h: "f", i: 9 };
+const GL_KIND = { marker: "script", mont: "poppins", fredoka: "poppins", nunito: "outfit", londrina: "bold", reenie: "beth", delafield: "allura", glass: "poppins", t8: "poppins", ta: "anton", tb: "courier", tc: "josefin", te: "poppins", tf: "allura", th1: "cover", th2: "serif", th3: "script", th4: "script", th5: "serif", th6: "serif" };
+const GL_LOOK = { glow: "none", grad: "none", box: "under", pop3d: "stroke" }, GL_SET = { "gs-krim": "gs-halus", "gs-tinggi": "gs-butter", "gs-campur": "gs-pastel", "gs-lilac": "gs-pastel" };
+function gayaMig() {
+  let ch = 0; const f = (o, k, M) => { if (o && Object.prototype.hasOwnProperty.call(M, o[k])) { o[k] = M[o[k]]; ch = 1; } };
+  (S.stickers || []).forEach(x => { const m = /^e-hook([0-9a-z])$/.exec(x.k || ""); if (m && GL_HOOK[m[1]]) { x.k = "e-hook" + GL_HOOK[m[1]]; delete x.sk; ch = 1; } f(x, "kind", GL_KIND); f(x, "look", GL_LOOK); });
+  Object.values(S.hlx || {}).forEach(o => { f(o, "kind", GL_KIND); f(o, "look", GL_LOOK); });
+  f(S, "hlKind", GL_KIND); f(S, "hlLook", GL_LOOK); f(S, "ttLast", GL_HOOK); if (S.style) { f(S.style, "pal", GL_SET); f(S.style, "font", GL_SET); }
+  return ch;
+}
 /* p71: tajuk yang dibuat sebagai effect "Tajuk slam" (e-slam, keluarga Trend) dipindah jadi Tajuk sebenar. Teks dipecah ikut ttSplit, label kecil jadi label (pill), gerakan Slam. */
 const slamT = () => hookFx() ? null : S.stickers.find(x => x.k === "e-slam" && x.t < 1) || null;
 /* baris besar = kumpulan huruf BESAR (dengan nombor di sebelahnya), cth "3 BULAN Pakai Masih Gebu" = besar "3 BULAN", bawah "Pakai Masih Gebu"; tiada / semua huruf besar = ttSplit */
@@ -3929,9 +3888,9 @@ function slamSplit(t) {
 }
 function slamToHook(y, card) {
   if (!y || y.k !== "e-slam" || hookFx()) return false; snapshot();
-  const c = String(card || S.ttLast || 1), v = vSkin(c), sp = slamSplit(y.text);
+  const c = String(card || S.ttLast || 7), v = vSkin(c), sp = slamSplit(y.text);
   const lab = y.a || ""; ["sk", "tn", "hz", "hx", "ff", "hw", "fset", "al", "ol"].forEach(f => delete y[f]);
-  Object.assign(y, { k: "e-hook" + (/^[0-9a-z]$/i.test(vBase(c)) ? vBase(c) : 1), t: 0, x: .5, y: .5, s: .19, a: sp.a || "", text: sp.text || "", b: sp.b || "", items: [lab], ty: 0, fx: "slam" });
+  Object.assign(y, { k: "e-hook" + (/^[0-9a-z]$/i.test(vBase(c)) ? vBase(c) : 7), t: 0, x: .5, y: .5, s: .19, a: sp.a || "", text: sp.text || "", b: sp.b || "", items: [lab], ty: 0, fx: "slam" });
   if (v.sk) y.sk = v.sk; if (v.tn) y.tn = v.tn;
   stSel = -1; touched(); tab = "Title"; ttTab = "susun"; draw(); ttTidy(y, true); drawPanel(); toast("Tajuk dipindah ke tab Tajuk"); hookDemo(); return true;
 }
@@ -4464,35 +4423,20 @@ let FONTS_OK = 0; if (document.fonts && document.fonts.addEventListener) documen
 function faceAt(t) { return null; }
 /* ---- Word highlight (v3): a run of purple words = one big word on the video. The list below is what the page shows AND what it saves
    for the render (hlItems), so the two can never differ. Fonts in single quotes: the CSS goes into a style="" attribute. ---- */
-const HLK = { ikut: ["Ikut caption", "", .46], script: ["Skrip", "font:700 1em/1 'Caveat',cursive;transform:rotate(-4deg);", .42], serif: ["Serif italic", "font:italic 400 1.05em/1 'Instrument Serif',serif;", .42], marker: ["Marker", "font:400 .82em/1.05 'Permanent Marker',cursive;transform:rotate(-3deg);", .5],
-  wall: ["Headline wall", "font:400 1.15em/.92 'League Gothic',sans-serif;text-transform:uppercase;letter-spacing:.01em;", .42], cover: ["Cover story", "font:400 .95em/1 'Gloock',serif;letter-spacing:-.01em;", .5], bold: ["Bold", "font:800 .8em/1 'Plus Jakarta Sans',sans-serif;letter-spacing:-.03em;", .46],
-  gloock: ["Gloock", "font:400 1em/1 'Gloock',serif;", .5], mont: ["Montserrat Black", "font:900 .9em/1 'Montserrat',sans-serif;letter-spacing:-.02em;", .56], londrina: ["Londrina", "font:400 1.05em/1 'Londrina Solid',sans-serif;", .44],
-  playfair: ["Playfair italic", "font:italic 500 1em/1 'Playfair Display',serif;", .46], caslon: ["Caslon italic", "font:italic 400 1em/1 'Libre Caslon Text',serif;", .5], allura: ["Allura", "font:400 1.3em/1 'Allura',cursive;", .36],
+const HLK = { ikut: ["Ikut caption", "", .46], script: ["Skrip", "font:700 1em/1 'Caveat',cursive;transform:rotate(-4deg);", .42], serif: ["Serif italic", "font:italic 400 1.05em/1 'Instrument Serif',serif;", .42],   wall: ["Headline wall", "font:400 1.15em/.92 'League Gothic',sans-serif;text-transform:uppercase;letter-spacing:.01em;", .42], cover: ["Cover story", "font:400 .95em/1 'Gloock',serif;letter-spacing:-.01em;", .5], bold: ["Bold", "font:800 .8em/1 'Plus Jakarta Sans',sans-serif;letter-spacing:-.03em;", .46],
+  gloock: ["Gloock", "font:400 1em/1 'Gloock',serif;", .5],   playfair: ["Playfair italic", "font:italic 500 1em/1 'Playfair Display',serif;", .46], caslon: ["Caslon italic", "font:italic 400 1em/1 'Libre Caslon Text',serif;", .5], allura: ["Allura", "font:400 1.3em/1 'Allura',cursive;", .36],
   beth: ["Beth Ellen", "font:400 .8em/1.25 'Beth Ellen',cursive;", .6], patrick: ["Patrick Hand", "font:400 1em/1 'Patrick Hand SC',cursive;", .42], courier: ["Typewriter", "font:400 .9em/1 'Courier Prime',monospace;", .6],
-  outfit: ["Outfit", "font:800 .95em/1 'Outfit',sans-serif;", .5], nunito: ["Nunito", "font:800 .95em/1 'Nunito',sans-serif;", .5], reenie: ["Reenie", "font:400 1.3em/1 'Reenie Beanie',cursive;", .36],
-  poppins: ["Poppins tebal", "font:800 .9em/1 'Poppins',sans-serif;letter-spacing:-.04em;", .56], poppinsl: ["Poppins nipis", "font:300 .95em/1 'Poppins',sans-serif;", .52], fredoka: ["Fredoka bulat", "font:700 1em/1 'Fredoka',sans-serif;", .5],
-  anton: ["Anton majalah", "font:400 1.05em/1 'Anton',sans-serif;text-transform:uppercase;", .42], josefin: ["Josefin jarang", "font:300 .8em/1.2 'Josefin Sans',sans-serif;text-transform:uppercase;letter-spacing:.25em;", .8], delafield: ["Tandatangan", "font:400 1.5em/1 'Mrs Saint Delafield',cursive;", .4],
-  glass: ["Glass type", "font:900 .46em/1.2 'Montserrat',sans-serif;letter-spacing:.06em;text-transform:uppercase;padding:.5em 1.2em;border-radius:1.5em;background:rgba(255,255,255,.2);-webkit-backdrop-filter:blur(.5em);backdrop-filter:blur(.5em);border:.07em solid rgba(255,255,255,.6);box-shadow:0 .25em .8em rgba(0,0,0,.25);", .34] };
-const HLL = { none: ["Biasa", "text-shadow:0 .045em .16em rgba(0,0,0,.5),0 0 .03em rgba(0,0,0,.35);"], glow: ["Glow", "text-shadow:0 0 .08em #fff,0 0 .28em var(--c),0 0 .6em var(--c);"],
-  grad: ["Gradient", "background:linear-gradient(180deg,#fff 18%,var(--c) 88%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 .05em .1em rgba(0,0,0,.45));"],
-  box: ["Kotak warna", "background:var(--c);color:#1d1b1a;-webkit-text-fill-color:#1d1b1a;padding:.02em .2em .06em;border-radius:.16em;text-shadow:none;"],
+  outfit: ["Outfit", "font:800 .95em/1 'Outfit',sans-serif;", .5],   poppins: ["Poppins tebal", "font:800 .9em/1 'Poppins',sans-serif;letter-spacing:-.04em;", .56], poppinsl: ["Poppins nipis", "font:300 .95em/1 'Poppins',sans-serif;", .52],   anton: ["Anton majalah", "font:400 1.05em/1 'Anton',sans-serif;text-transform:uppercase;", .42], josefin: ["Josefin jarang", "font:300 .8em/1.2 'Josefin Sans',sans-serif;text-transform:uppercase;letter-spacing:.25em;", .8] };
+const HLL = { none: ["Biasa", "text-shadow:0 .045em .16em rgba(0,0,0,.5),0 0 .03em rgba(0,0,0,.35);"],
   under: ["Garis marker", "background:linear-gradient(transparent 60%,var(--c) 60%,var(--c) 90%,transparent 90%);padding:0 .06em;text-shadow:0 .04em .12em rgba(0,0,0,.35);"],
   sticker: ["Sticker putih", "background:#fff;color:#1d1b1a;-webkit-text-fill-color:#1d1b1a;padding:.04em .22em;border-radius:.2em;transform:rotate(-3deg);box-shadow:0 .08em .25em rgba(0,0,0,.35);text-shadow:none;"],
-  pop3d: ["Bayang 3D", "text-shadow:.05em .06em 0 #1d1b1a,.09em .1em 0 var(--c);"],
   outline: ["Outline tebal", "-webkit-text-fill-color:transparent;-webkit-text-stroke:.05em var(--c);filter:drop-shadow(0 .04em .1em rgba(0,0,0,.45));"], stroke: ["Stroke + shadow", "-webkit-text-stroke:.06em #1d1b1a;paint-order:stroke fill;text-shadow:.07em .08em 0 #1d1b1a;"] };
 /* p20 (2026-11-23, Mira): template tajuk jadi template word highlight. [nama, css, lebar huruf, warna lalai] */
 Object.assign(HLK, {
   t7: ["H7 Nipis + tebal", "font:800 .95em/1 'Poppins',sans-serif;letter-spacing:-.045em;", .56, "#ffffff"],
-  t8: ["H8 Bold bulat", "font:700 1em/1 'Fredoka',sans-serif;-webkit-text-stroke:.05em #2a2522;paint-order:stroke fill;", .52, "#ffffff"],
   t9: ["H9 Pastel pink", "font:800 .95em/1 'Poppins',sans-serif;letter-spacing:-.05em;", .56, "#f6a8d8"],
-  ta: ["Ha Majalah", "font:400 1.1em/1 'Anton',sans-serif;text-transform:uppercase;", .42, "#d9a72f"],
-  tb: ["Hb Typewriter", "font:400 .62em/1.2 'Courier Prime',monospace;letter-spacing:.3em;text-transform:uppercase;background:#f7f2e6;padding:.35em .7em;box-shadow:0 .1em .25em rgba(0,0,0,.35);transform:rotate(-1deg);", .62, "#b8322a"],
-  tc: ["Hc Huruf jarang", "font:300 .7em/1.2 'Josefin Sans',sans-serif;letter-spacing:.26em;text-transform:uppercase;", .85, "#ffffff"],
-  td: ["Hd Kuning pucat", "font:800 1em/1 'Poppins',sans-serif;letter-spacing:-.06em;", .56, "#fbf3a6"],
-  te: ["He Pastel", "font:700 1em/1 'Fredoka',sans-serif;letter-spacing:-.02em;", .5, "#a9c6ff"],
-  tf: ["Hf Tandatangan", "font:400 1.6em/1 'Mrs Saint Delafield',cursive;", .38, "#ffffff"]
+  td: ["Hd Kuning pucat", "font:800 1em/1 'Poppins',sans-serif;letter-spacing:-.06em;", .56, "#fbf3a6"]
 });
-(OPTS.font || []).filter(o => /^h\d$/.test(o.id) && o.kf).forEach(o => { HLK["t" + o.id] = [o.n.split(" ")[0] + " " + o.n.split(" ").slice(1).join(" "), `font:${o.ks || "normal"} ${o.kw || 700} ${(o.kz ? Math.min(1.3, o.kz * .7) : 1).toFixed(2)}em/1 ${o.kf.replace(/"/g, "'")},serif;${o.ku ? "text-transform:" + o.ku + ";" : ""}`, o.fit || .5, "key"]; });
 const HLM = { pop: "Pop / bounce", zoom: "Zoom-in", slide: "Slide-up", shake: "Shake", type: "Typewriter", fade: "Fade" };
 const HLC = [["", "Asal"], ["#ffffff", "Putih"], ["key", "Warna kunci"], ["#cdb4f2", "Purple"], ["#fdf4a0", "Butter"], ["#f4c2cf", "Pink"], ["#bfe8e3", "Mint"], ["#f6a8d8", "Pink terang"], ["#a9c6ff", "Biru"], ["#d9a72f", "Mustard"], ["#ff6b4a", "Oren"], ["#e8433f", "Merah"], ["#1d1b1a", "Hitam"]];   /* p20 */
 let HLS = [], hlScope = "all", hlPeekId = -1, hlPeekT = 0;
@@ -4577,7 +4521,7 @@ function hlMigrate() {
   const fresh = S.hlMode !== "manual"; if (!fresh && !bg78 && !S.stickers.some(x => GONE73.includes(x.k) || DEL78.includes(x.k))) return false;
   const n0 = S.stickers.length, h0 = S.words.filter(w => w.hl === 1).length;
   S.hlx = S.hlx || {}; if (fresh) S.words.forEach(w => { if (w.hl === 0) delete w.hl; });
-  const L = wordTimes(), kindOf = { "t-hl": "script", "t-hls": "serif", "t-hlm": "marker" }, norm = t => clean(t).toLowerCase().replace(/[^a-z0-9]/g, ""), keep = [];
+  const L = wordTimes(), kindOf = { "t-hl": "script", "t-hls": "serif", "t-hlm": "script" }, norm = t => clean(t).toLowerCase().replace(/[^a-z0-9]/g, ""), keep = [];
   S.stickers.forEach(x => {
     const old = fresh && !!kindOf[x.k], big = !old && (/^e-big/.test(x.k) || !!kindOf[x.k] || (fresh && BIG73(x))), gone = !old && !big && (GONE73.includes(x.k) || DEL78.includes(x.k));   /* p78: setiap kali dibuka */   /* p73: old = t-hl lama (bawa rupa), big / gone = jadi highlight gaya tajuk */
     if (!old && !gone && !big) return keep.push(x);
@@ -4624,12 +4568,12 @@ function hlAutoPick() {   // one word every 4 s or more: the longest word of a p
 /* p21 (2026-11-23, Mira): tab Highlight sendiri. Satu baris untuk setiap perkataan highlight, setiap baris ada jalur template
    (tekan = terus ubah perkataan tu sahaja), baris "Semua" ubah semua. Template = font + gaya + warna + gerak sekali. */
 const HLT = [
-  ["Ikut caption", "ikut", "none", "", "pop"], ["Kotak kuning", "bold", "box", "key", "pop"], ["Marker pink", "marker", "under", "#f6a8d8", "slide"], ["Sticker putih", "mont", "sticker", "", "pop"],
+  ["Ikut caption", "ikut", "none", "", "pop"], ["Kotak kuning", "bold", "box", "key", "pop"], ["Marker pink", "script", "under", "#f6a8d8", "slide"], ["Sticker putih", "poppins", "sticker", "", "pop"],
   ["Glow biru", "wall", "glow", "#a9c6ff", "zoom"], ["Gradient pink", "poppins", "grad", "#f6a8d8", "zoom"], ["Bayang 3D", "fredoka", "pop3d", "#fdf4a0", "pop"], ["Outline", "anton", "outline", "#ffffff", "slide"],
-  ["Stroke tebal", "mont", "stroke", "#fdf4a0", "shake"], ["Skrip tangan", "script", "none", "", "fade"], ["Serif cover", "cover", "none", "", "fade"], ["Glass", "glass", "none", "", "zoom"],
+  ["Stroke tebal", "poppins", "stroke", "#fdf4a0", "shake"], ["Skrip tangan", "script", "none", "", "fade"], ["Serif cover", "cover", "none", "", "fade"], ["Glass", "glass", "none", "", "zoom"],
   ["Headline wall", "wall", "none", "key", "pop"], ["Kotak mint", "nunito", "box", "#bfe8e3", "pop"], ["Typewriter", "courier", "none", "", "type"], ["Tandatangan", "delafield", "none", "", "fade"],
   ...Object.keys(HLK).filter(k => /^t/.test(k)).map(k => [HLK[k][0], k, "none", "", "pop"])
-];
+].filter(t => HLK[t[1]] && HLL[t[2]]);
 const hltOn = (h, t) => h && h.kind === t[1] && h.look === t[2] && (h.color || "") === t[3];
 /* 24 Nov 2026 (Mira): tab Highlight ringkas. Semua highlight guna template tajuk (template word highlight lama dibuang).
    Senarai perkataan (pilih satu), editor baris (teks, saiz, alih kiri/kanan/atas/bawah, warna setiap baris), kad template
@@ -4675,7 +4619,7 @@ function hlTabPanel() {
 /* p39: font setiap baris (x.ff) + set font dari Font Library. Blok FS ditulis oleh sync_fontsets.py */
 const FS = /*FS<*/{"fonts":[{"f":"Allura","w":400,"s":"normal"},{"f":"Anton","w":400,"s":"normal"},{"f":"Beth Ellen","w":400,"s":"normal"},{"f":"Caveat","w":500,"s":"normal"},{"f":"Caveat","w":700,"s":"normal"},{"f":"Courier Prime","w":400,"s":"normal"},{"f":"Fredoka","w":700,"s":"normal"},{"f":"Gloock","w":400,"s":"normal"},{"f":"Instrument Serif","w":400,"s":"italic"},{"f":"Instrument Serif","w":400,"s":"normal"},{"f":"Inter","w":700,"s":"normal"},{"f":"Josefin Sans","w":300,"s":"normal"},{"f":"Kaushan Script","w":400,"s":"normal"},{"f":"League Gothic","w":400,"s":"normal"},{"f":"Libre Caslon Text","w":400,"s":"italic"},{"f":"Libre Caslon Text","w":400,"s":"normal"},{"f":"Londrina Solid","w":400,"s":"normal"},{"f":"Montserrat","w":900,"s":"normal"},{"f":"Mrs Saint Delafield","w":400,"s":"normal"},{"f":"Nunito","w":800,"s":"normal"},{"f":"Outfit","w":600,"s":"normal"},{"f":"Outfit","w":800,"s":"normal"},{"f":"Patrick Hand SC","w":400,"s":"normal"},{"f":"Permanent Marker","w":400,"s":"normal"},{"f":"Playfair Display","w":500,"s":"italic"},{"f":"Plus Jakarta Sans","w":800,"s":"normal"},{"f":"Poppins","w":300,"s":"normal"},{"f":"Poppins","w":500,"s":"normal"},{"f":"Poppins","w":800,"s":"normal"},{"f":"Reenie Beanie","w":400,"s":"normal"},{"f":"Snell Roundhand","w":400,"s":"normal"}],"sets":[]}/*>FS*/;
 /* p86 Rak Font: SATU senarai font (RAK dijana build_editor.py dari fonts/index.json). Suis Mira = settings/main.rak (ed-boot -> rakLoad). */
-const RAK = [{"f":"Mira Berus","w":400,"i":0,"d":"thcg","v":1,"own":1,"file":"MiraBerus-400.woff2","n":"MB","z":1.5},{"f":"Mira Berus Asal","w":400,"i":0,"d":"thcg","v":1,"own":1,"file":"MiraBerusAsal-400.woff2","n":"MBA","z":1.5},{"f":"Mira Berus Lebar","w":400,"i":0,"d":"thcg","v":1,"own":1,"file":"MiraBerusLebar-400.woff2","n":"MB Lebar","z":1.5},{"f":"Mira Berus Rapat","w":400,"i":0,"d":"thcg","v":1,"own":1,"file":"MiraBerusRapat-400.woff2","n":"MB Rapat","z":1.5},{"f":"Mira Pen","w":400,"i":0,"d":"thcg","v":1,"own":1,"file":"MiraPen-400.woff2","n":"MP","z":1.5},{"f":"Mira Pen Asal","w":400,"i":0,"d":"thcg","v":1,"own":1,"file":"MiraPenAsal-400.woff2","n":"MPA","z":1.5},{"f":"Mira Pen Condong","w":400,"i":0,"d":"thcg","v":1,"own":1,"file":"MiraPenCondong-400.woff2","n":"MP Condong","z":1.5},{"f":"Mira Pen Santai","w":400,"i":0,"d":"thcg","v":1,"own":1,"file":"MiraPenSantai-400.woff2","n":"MP Santai","z":1.5},{"f":"Allura","w":400,"i":0,"d":"th","v":1},{"f":"Anton","w":400,"i":0,"d":"th","v":1},{"f":"Beth Ellen","w":400,"i":0,"d":"th","v":1},{"f":"Caveat","w":500,"i":0,"d":"thcg","v":1,"z":1.75},{"f":"Caveat","w":700,"i":0,"d":"thg","v":1},{"f":"Chewy","w":400,"i":0,"d":"g","fb":"cursive"},{"f":"Courier Prime","w":400,"i":0,"d":"th","v":1},{"f":"Fraunces","w":600,"i":1,"d":"g","fb":"Georgia,serif"},{"f":"Fredoka","w":700,"i":0,"d":"thcg","v":1},{"f":"Gloock","w":400,"i":0,"d":"th","v":1},{"f":"Gochi Hand","w":400,"i":0,"d":"g","fb":"cursive"},{"f":"Helvetica Neue","w":500,"i":0,"d":"g","fb":"Helvetica,Arial,sans-serif","sys":1},{"f":"Instrument Serif","w":400,"i":0,"d":"thg","v":1},{"f":"Instrument Serif","w":400,"i":1,"d":"th","v":1},{"f":"Inter","w":700,"i":0,"d":"thc","v":1},{"f":"Josefin Sans","w":300,"i":0,"d":"th","v":1},{"f":"Jost","w":500,"i":0,"d":"g","fb":"sans-serif"},{"f":"Kaushan Script","w":400,"i":0,"d":"th","v":1},{"f":"League Gothic","w":400,"i":0,"d":"th","v":1},{"f":"Libre Caslon Text","w":400,"i":0,"d":"th","v":1},{"f":"Libre Caslon Text","w":400,"i":1,"d":"th","v":1},{"f":"Londrina Solid","w":400,"i":0,"d":"th","v":1},{"f":"Montserrat","w":900,"i":0,"d":"thc","v":1},{"f":"Mrs Saint Delafield","w":400,"i":0,"d":"th","v":1},{"f":"Nunito","w":800,"i":0,"d":"thc","v":1},{"f":"Outfit","w":600,"i":0,"d":"thc","v":1},{"f":"Outfit","w":800,"i":0,"d":"th","v":1},{"f":"Patrick Hand","w":400,"i":0,"d":"g","fb":"cursive"},{"f":"Patrick Hand SC","w":400,"i":0,"d":"th","v":1},{"f":"Permanent Marker","w":400,"i":0,"d":"th","v":1},{"f":"Playfair Display","w":500,"i":1,"d":"th","v":1},{"f":"Plus Jakarta Sans","w":800,"i":0,"d":"thc","v":1},{"f":"Poppins","w":300,"i":0,"d":"th","v":1},{"f":"Poppins","w":500,"i":0,"d":"thc","v":1},{"f":"Poppins","w":800,"i":0,"d":"th","v":1},{"f":"Reenie Beanie","w":400,"i":0,"d":"thc","v":1,"z":1.75},{"f":"Snell Roundhand","w":400,"i":0,"d":"th","v":1}];
+const RAK = [{"f":"Mira Berus","w":400,"i":0,"d":"thcg","v":1,"own":1,"file":"MiraBerus-400.woff2","n":"MB","z":1.5},{"f":"Mira Berus Asal","w":400,"i":0,"d":"thcg","v":1,"own":1,"file":"MiraBerusAsal-400.woff2","n":"MBA","z":1.5},{"f":"Mira Berus Lebar","w":400,"i":0,"d":"thcg","v":1,"own":1,"file":"MiraBerusLebar-400.woff2","n":"MB Lebar","z":1.5},{"f":"Mira Berus Rapat","w":400,"i":0,"d":"thcg","v":1,"own":1,"file":"MiraBerusRapat-400.woff2","n":"MB Rapat","z":1.5},{"f":"Mira Pen","w":400,"i":0,"d":"thcg","v":1,"own":1,"file":"MiraPen-400.woff2","n":"MP","z":1.5},{"f":"Mira Pen Asal","w":400,"i":0,"d":"thcg","v":1,"own":1,"file":"MiraPenAsal-400.woff2","n":"MPA","z":1.5},{"f":"Mira Pen Condong","w":400,"i":0,"d":"thcg","v":1,"own":1,"file":"MiraPenCondong-400.woff2","n":"MP Condong","z":1.5},{"f":"Mira Pen Santai","w":400,"i":0,"d":"thcg","v":1,"own":1,"file":"MiraPenSantai-400.woff2","n":"MP Santai","z":1.5},{"f":"Allura","w":400,"i":0,"d":"th","v":1},{"f":"Anton","w":400,"i":0,"d":"th","v":1},{"f":"Beth Ellen","w":400,"i":0,"d":"th","v":1},{"f":"Caveat","w":500,"i":0,"d":"thcg","v":1,"z":1.75},{"f":"Caveat","w":700,"i":0,"d":"thg","v":1},{"f":"Chewy","w":400,"i":0,"d":"g","fb":"cursive"},{"f":"Courier Prime","w":400,"i":0,"d":"th","v":1},{"f":"Fraunces","w":600,"i":1,"d":"g","fb":"Georgia,serif"},{"f":"Fredoka","w":700,"i":0,"d":"tcg","v":1},{"f":"Gloock","w":400,"i":0,"d":"th","v":1},{"f":"Gochi Hand","w":400,"i":0,"d":"g","fb":"cursive"},{"f":"Helvetica Neue","w":500,"i":0,"d":"g","fb":"Helvetica,Arial,sans-serif","sys":1},{"f":"Instrument Serif","w":400,"i":0,"d":"thg","v":1},{"f":"Instrument Serif","w":400,"i":1,"d":"th","v":1},{"f":"Inter","w":700,"i":0,"d":"thc","v":1},{"f":"Josefin Sans","w":300,"i":0,"d":"th","v":1},{"f":"Jost","w":500,"i":0,"d":"g","fb":"sans-serif"},{"f":"Kaushan Script","w":400,"i":0,"d":"th","v":1},{"f":"League Gothic","w":400,"i":0,"d":"th","v":1},{"f":"Libre Caslon Text","w":400,"i":0,"d":"th","v":1},{"f":"Libre Caslon Text","w":400,"i":1,"d":"th","v":1},{"f":"Londrina Solid","w":400,"i":0,"d":"t","v":1},{"f":"Montserrat","w":900,"i":0,"d":"tc","v":1},{"f":"Mrs Saint Delafield","w":400,"i":0,"d":"t","v":1},{"f":"Nunito","w":800,"i":0,"d":"tc","v":1},{"f":"Outfit","w":600,"i":0,"d":"thc","v":1},{"f":"Outfit","w":800,"i":0,"d":"th","v":1},{"f":"Patrick Hand","w":400,"i":0,"d":"g","fb":"cursive"},{"f":"Patrick Hand SC","w":400,"i":0,"d":"th","v":1},{"f":"Permanent Marker","w":400,"i":0,"d":"t","v":1},{"f":"Playfair Display","w":500,"i":1,"d":"th","v":1},{"f":"Plus Jakarta Sans","w":800,"i":0,"d":"thc","v":1},{"f":"Poppins","w":300,"i":0,"d":"th","v":1},{"f":"Poppins","w":500,"i":0,"d":"thc","v":1},{"f":"Poppins","w":800,"i":0,"d":"th","v":1},{"f":"Reenie Beanie","w":400,"i":0,"d":"tc","v":1,"z":1.75},{"f":"Snell Roundhand","w":400,"i":0,"d":"th","v":1}];
 let RAKSW = (typeof window !== "undefined" && window.RAK_SW) || {};
 const rakAll = () => typeof RAK === "undefined" ? FS.fonts.map(Q => ({ ...Q, v: 1, d: "th", i: Q.s === "italic" ? 1 : 0 })) : RAK;
 const rakOn = (Q, k) => { const s = RAKSW[`${Q.f}|${Q.w}|${Q.i ? 1 : 0}`]; return (typeof s === "string" ? s : Q.d || "").includes(k); };
@@ -5026,7 +4970,7 @@ function hlPanel() {
 }
 /* word highlight look: same CSS text in render_draft.py (HL_STYLES), sizes in em so the 1080 frame and the preview match */
 const HL_STYLES = [["color", "Warna sahaja", ""], ["wall", "Headline wall", 'font-family:"League Gothic",sans-serif;font-weight:400;font-style:normal;text-transform:uppercase;font-size:1.7em;line-height:.9;letter-spacing:.01em;'], ["cover", "Cover story", 'font-family:"Instrument Serif",serif;font-weight:400;font-style:italic;font-size:1.55em;line-height:.95;'], ["glass", "Glass type", 'background:rgba(255,255,255,.22);-webkit-backdrop-filter:blur(.3em);backdrop-filter:blur(.3em);border:.04em solid rgba(255,255,255,.6);border-radius:.5em;padding:.02em .3em;'], ["script", "Skrip besar", 'font-family:"Caveat",cursive;font-weight:700;font-style:normal;font-size:1.6em;line-height:.9;'], ["marker", "Marker", 'font-family:"Permanent Marker",cursive;font-weight:400;font-style:normal;font-size:1.25em;line-height:1;']];
-const HL_FONTS = [["", "Ikut gaya"], ["caveat", "Caveat", '"Caveat",cursive', 700, "normal"], ["serif", "Instrument Serif", '"Instrument Serif",serif', 400, "italic"], ["marker", "Permanent Marker", '"Permanent Marker",cursive', 400, "normal"], ["gothic", "League Gothic", '"League Gothic",sans-serif', 400, "normal"], ["gloock", "Gloock", '"Gloock",serif', 400, "normal"], ["jakarta", "Jakarta Bold", '"Plus Jakarta Sans",sans-serif', 800, "normal"], ["bethellen", "Beth Ellen", '"Beth Ellen",cursive', 400, "normal"], ["snell", "Snell Roundhand", '"Snell Roundhand",cursive', 400, "normal"] ];
+const HL_FONTS = [["", "Ikut gaya"], ["caveat", "Caveat", '"Caveat",cursive', 700, "normal"], ["serif", "Instrument Serif", '"Instrument Serif",serif', 400, "italic"], ["gothic", "League Gothic", '"League Gothic",sans-serif', 400, "normal"], ["gloock", "Gloock", '"Gloock",serif', 400, "normal"], ["jakarta", "Jakarta Bold", '"Plus Jakarta Sans",sans-serif', 800, "normal"], ["bethellen", "Beth Ellen", '"Beth Ellen",cursive', 400, "normal"], ["snell", "Snell Roundhand", '"Snell Roundhand",cursive', 400, "normal"] ];
 const HL_COLORS = [["", "Ikut palet"], ["#ffffff", "Putih"], ["#cdb4f2", "Purple"], ["#fdf4a0", "Butter"], ["#f4c2cf", "Pink"], ["#bfe8e3", "Mint"]];
 function hlCss() { const st = (HL_STYLES.find(x => x[0] === S.hlStyle) || [])[2] || "", f = HL_FONTS.find(x => x[0] === S.hlFont); return st + (f && f[2] ? `font-family:${f[2]};font-weight:${f[3]};font-style:${f[4]};` : "") + (S.hlColor ? `color:${S.hlColor};` : ""); }
 /* 2 Dis 2026 (Mira: "jadi double dengan last edit aku"): sticker / tajuk highlight yang DIPILIH dulu kekal terpapar bila video berhenti, di mana-mana masa,
@@ -7168,7 +7112,7 @@ async function boot() {
   const open = (txt, cls) => {
     $("boot").hidden = true; $("main").hidden = false;
     pps = innerWidth <= 99999 ? 26 : Math.max(16, Math.min(30, ($("tscroll").clientWidth || 700) / Math.max(total(), 1) * 1.6)); $("zoom").value = zFromPps(pps);
-    sel = 0; if (isTalk()) { clipSig = null; syncStickers(); } HOOK_END = calcHookEnd(); WT = null; const moved = hlMigrate() | hlRematch();
+    sel = 0; if (isTalk()) { clipSig = null; syncStickers(); } HOOK_END = calcHookEnd(); WT = null; const mig = gayaMig(), moved = mig | hlMigrate() | hlRematch();
     if (!prefsOn) { prefsOn = true; const p0 = D.prefs || {}; PREFS = { like: [...new Set([...(p0.like || []), ...PREFS.like])], no: [...new Set([...(p0.no || []), ...PREFS.no])], names: { ...(p0.names || {}), ...PREFS.names } }; }
     { let add = 0; (S.style.more || []).forEach(k => { if (ok(k) && !liked(k)) { PREFS.like.push(k); PREFS.names[k] = keyName(k); add++; } }); if (add) savePrefs(); }
     drawParts(); draw(); seek(0); setSaved(txt, cls); loaded = true; histInit(); try { capShareStart(); } catch (e) {} mark("shown"); setTimeout(() => { swapAfter(); try { tfResume(); } catch (e) {} }, 400); if (moved && dbDoc) touched();
