@@ -137,7 +137,7 @@ function sgJobModal(){const u=ui.sgJ,ch=(act,v,cur,l)=>`<button type="button" cl
    <p class="sglb">Income <b class="sgreq">· required</b></p><div class="sgcips">${ch('sjI','paid',u.inc,'Paid')}${ch('sjI','product',u.inc,'Sponsored product')}${ch('sjI','both',u.inc,'Both')}</div>
    <div class="row2 sgmoney" style="grid-template-columns:1fr 1fr">${u.inc==='paid'||u.inc==='both'?`<label class="f"><span>Paid fee (RM)</span><input class="inp" id="sjF" inputmode="decimal" value="${keep('sjF')}" placeholder="300"></label>`:''}${u.inc==='product'||u.inc==='both'?`<label class="f"><span>Product value (RM)</span><input class="inp" id="sjV" inputmode="decimal" value="${keep('sjV')}" placeholder="159"></label>`:''}</div>
    ${u.inc==='product'||u.inc==='both'?`<p class="sglb">Product from</p><div class="sgcips">${['shopee','tiktok','whatsapp'].map(p=>ch('sjP',p,u.plat,smpPlat(p))).join('')}</div>`:''}
-   <div class="row2" style="grid-template-columns:1fr 1fr"><label class="f"><span>Post by</span><input type="date" class="inp" id="sjD" value="${keep('sjD')||ymdAdd(ymd(new Date()),14)}"></label><label class="f"><span>Account</span>${accSel('id="sjA"',(($('#sjA')||{}).value)||'')}</label></div>
+   <div class="row2" style="grid-template-columns:1fr 1fr"><label class="f"><span>Post by</span><input type="date" class="inp" id="sjD" value="${keep('sjD')||ymdAdd(ymd(nowMY()),14)}"></label><label class="f"><span>Account</span>${accSel('id="sjA"',(($('#sjA')||{}).value)||'')}</label></div>
    <div class="btns" style="justify-content:space-between;align-items:center">${tok(0)}<div class="btns"><button class="btn" data-act="closeModal">Cancel</button><button class="btn solid tab" data-act="sjSave">Save job</button></div></div>`,TAB['to-shoot'].c)}
 A.sjC=el=>{ui.sgJ.c=el.dataset.id;sgJobModal()};
 A.sjI=el=>{ui.sgJ.inc=el.dataset.id;sgJobModal()};
@@ -147,9 +147,9 @@ A.sjSave=async el=>{const u=ui.sgJ,v=id=>((($('#'+id)||{}).value)||'').trim();co
   const okRM=x=>/^\d+(\.\d{1,2})?$/.test(String(x).replace(/rm|,|\s/gi,''));if(v('sjF')&&!okRM(v('sjF'))||v('sjV')&&!okRM(v('sjV'))){toast('Tulis harga nombor sahaja, cth 300 atau 159.90');return}
   const fee=rmNum(v('sjF')),val=rmNum(v('sjV'));const isP=u.inc!=='product',isS=u.inc!=='paid';
   if(isP&&!(+fee>0)){toast('Isi Paid fee (RM)');return}if(isS&&!(+val>0)){toast('Isi Product value (RM)');return}
-  const postBy=v('sjD')||ymdAdd(ymd(new Date()),14),now=Date.now(),brand=v('sjB'),sv=sheetView();
+  const postBy=v('sjD')||ymdAdd(ymd(nowMY()),14),now=Date.now(),brand=v('sjB'),sv=sheetView();
   const it={id:'c'+now.toString(36),title,brand,stage:'toshoot',stageAt:{toshoot:now},noteAt:now,created:now,kind:'job',cat:u.c,account:v('sjA'),income:u.inc,src:isS?'sample':{type:'text',text:''}};
-  if(isS)it.sample={plat:u.plat,postBy,start:ymd(new Date()),done:false,received:false,sheetRowAtAdd:sv?Math.max(0,...sv.groups.map(g=>g.start)):0,price:val};
+  if(isS)it.sample={plat:u.plat,postBy,start:ymd(nowMY()),done:false,received:false,sheetRowAtAdd:sv?Math.max(0,...sv.groups.map(g=>g.start)):0,price:val};
   let j=null;if(isP){j=save('jobs',{paid:true,status:'Baru',no:nextJobNo(true),brand:brand||title,fee,postDate:postBy,deliverables:'',notes:'Dari Shoot › New job: '+title,item:it.id},true);it.jobId=j.id;it.paid=+fee}
   const o=save('items',it);closeModal();ui.sgTab='proj';ui.sgOpen=o.id;render(true);
   if(isS)try{smpPriceSheet(o)}catch(e){}

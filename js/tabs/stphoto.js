@@ -60,7 +60,7 @@ A.stApprove=async()=>{const t=thUi(),d=get('stories',t.stId);if(!d||t.stBusy)ret
     (cur.items||[]).forEach(it=>delete STV[d.id+'|'+it.k]);cache.forEach(c=>{STV[c[0]]={file:c[1],pct:100}});save('stories',Object.assign({},cur,{items,st:'ok',okAt:cur.st==='ok'&&cur.okAt?cur.okAt:Date.now(),old:[...new Set(gone)],p:cur.p||{},ovBusy:clips?Date.now():0,ovErr:''}));
     if(clips)stOvGo(d.id);
     const n=peClear();n.seg='ready';n.pe2=0;ui.pp2K='st';if(typeof pp2Sig==='function')n.lst=pp2Sig(n);render(true);window.scrollTo(0,0);
-    const o=stPlan().find(x=>x.d.id===d.id);toast('Approved'+(o&&o.date?' · '+(o.date===ymd(new Date())?'post it today':'planned for '+tpDayLbl(o.date)):'')+' · '+stAccOf(d))}
+    const o=stPlan().find(x=>x.d.id===d.id);toast('Approved'+(o&&o.date?' · '+(o.date===ymd(nowMY())?'post it today':'planned for '+tpDayLbl(o.date)):'')+' · '+stAccOf(d))}
   catch(e){t.stBusy=0;render(true);toast('Could not save the Story: '+String(e&&e.message||e).slice(0,70)+'. Try Approve again')}};
 
 /* editor gelap dalam mod Story: DONE jadi APPROVE, jalur nama set + Discard */

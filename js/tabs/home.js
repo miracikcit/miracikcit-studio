@@ -11,7 +11,7 @@ async function loadCal(){if(!MCP){calState='off';return}if(!calEvents.length)cal
 /* Deadline masuk Google Calendar sendiri: akhir post sample + tarikh draf / posting / submission paid job.
    Setiap event ada baris "Ref: <kunci>" supaya tak dibuat dua kali. Tarikh berubah: event dikemas kini. */
 let calAutoBusy=false;
-async function autoCal(){if(calAutoBusy||mode!=='live'||calState!=='ok'||!MCP)return;calAutoBusy=true;const td=ymd(new Date());
+async function autoCal(){if(calAutoBusy||mode!=='live'||calState!=='ok'||!MCP)return;calAutoBusy=true;const td=ymd(nowMY());
   const want=[];activeSamples().forEach(it=>want.push({ref:'smp-'+it.id,date:it.sample.postBy,title:'Akhir post: '+it.title,acc:it.account||''}));
   S.jobs.filter(j=>j.paid!==false&&!/bayaran/i.test(j.status||'')).forEach(j=>[['draftDate','Draf'],['postDate','Posting'],['submitDate','Submission']].forEach(([k,l])=>{if(j[k])want.push({ref:'job-'+j.id+'-'+k,date:j[k],title:l+': '+(j.brand||j.no||'Job'),acc:''})}));
   let n=0;
@@ -30,7 +30,7 @@ function calPosts(pre){const out={};const add=(d,o)=>(out[d]=out[d]||[]).push(o)
   calEvents.filter(e=>e.date.startsWith(pre)&&!/Ref: (post|shoot|edit)-/.test(e.note||'')).forEach(e=>add(e.date,{t:e.time||'',acc:e.account||'',name:e.title,sub:e.account?'@'+e.account:'Google Calendar',ev:e.id}));
   Object.values(out).forEach(L=>L.sort((a,b)=>a.t.localeCompare(b.t)));return out}
 function calHTML(){const c=ui.cal||(ui.cal={y:new Date().getFullYear(),m:new Date().getMonth()});const days=new Date(c.y,c.m+1,0).getDate();const off=(new Date(c.y,c.m,1).getDay()+6)%7;const pre=c.y+'-'+pad(c.m+1)+'-';
-  const by=calPosts(pre),td=ymd(new Date()),sel=ui.calDay&&ui.calDay.startsWith(pre)?ui.calDay:null;const total=Object.values(by).reduce((a,L)=>a+L.length,0);
+  const by=calPosts(pre),td=ymd(nowMY()),sel=ui.calDay&&ui.calDay.startsWith(pre)?ui.calDay:null;const total=Object.values(by).reduce((a,L)=>a+L.length,0);
   let cells=['Isn','Sel','Rab','Kha','Jum','Sab','Ahd'].map(d=>`<span class="dow">${d}</span>`).join('');for(let i=0;i<off;i++)cells+='<span></span>';
   for(let d=1;d<=days;d++){const k=pre+pad(d),L=by[k]||[];cells+=`<button type="button" class="cd hpcd${k===td?' today':''}${k===sel?' sel':''}${k<td?' past':''}" data-act="calDay" data-id="${k}" aria-label="${d} ${BULAN[c.m]}, ${L.length} posting" aria-expanded="${k===sel}"><b>${d}</b><i>${L.slice(0,4).map(o=>`<u style="background:${o.done?'var(--ok)':ACC_COL[o.acc]||'var(--rose)'}"></u>`).join('')}</i></button>`}
   const L=sel?by[sel]||[]:[];
@@ -242,7 +242,7 @@ V.lagi=()=>{const sv=sheetView();const t=(k,num,lab,icon)=>{const c=TAB[k].c;ret
   /* 3 Dis 2026 (lakaran A3): menu bawah tinggal 5 tab, jadi Edit / VO / Editor / Published / Insight ada di sini. Editor guna edGo (JANGAN href terus). */
   const edN=S.editor.filter(e=>!edDone(e)).length;
   const edb=`<button class="hbox glass mini" style="--c:${TAB.editor.c}" data-act="edGo"><b>${edN}</b><span class="l">Editor</span></button>`;
-  return head('Alat dan rekod')+`<p class="hsub lgsec">Kerja video</p><div class="mgrid m3">${t('links',projCount(),'Projects')}${t('vo',voPending().length,'VO')}${edb}${t('published',0,'Published','published')}${t('plans',pl2Counts(pl2Featured())[2],'Creative Plans','plans')}${t('insight',0,'Insight','insight')}${t('youtube',(S.ytplan||[]).filter(y=>!y.done&&!y.skip).length,'YouTube')}${t('pov',pvWait(),'POV')}${t('aied',0,'AI EDITOR','aied')}${t('kalendar',kalItems().filter(it=>it.shootDate&&it.shootDate>=ymd(new Date())).length,'Kalendar shoot','kalendar')}</div>
+  return head('Alat dan rekod')+`<p class="hsub lgsec">Kerja video</p><div class="mgrid m3">${t('links',projCount(),'Projects')}${t('vo',voPending().length,'VO')}${edb}${t('published',0,'Published','published')}${t('plans',pl2Counts(pl2Featured())[2],'Creative Plans','plans')}${t('insight',0,'Insight','insight')}${t('youtube',(S.ytplan||[]).filter(y=>!y.done&&!y.skip).length,'YouTube')}${t('pov',pvWait(),'POV')}${t('aied',0,'AI EDITOR','aied')}${t('kalendar',kalItems().filter(it=>it.shootDate&&it.shootDate>=ymd(nowMY())).length,'Kalendar shoot','kalendar')}</div>
   <p class="hsub lgsec">Gambar</p><div class="mgrid m3">${t('threads',0,'Photo & Stories','threads')}${t('pertama',0,'PERTAMA','pertama')}</div>
   <p class="hsub lgsec">Alat</p><div class="mgrid m3">${t('ideas',byStage('ideas').length,'Ideas')}${t('inspiration',S.inspo.length+S.gaya.length,'Gaya')}${t('caption',0,'Caption','caption')}${t('footage',S.footage.length,'Footage')}${t('transcribe',0,'Transcribe','transcribe')}${t('media-kit',3,'Media Kit')}${t('tests',tsAll().filter(d=>(d.st||'run')==='run').length,'Tests & Reports')}${t('kit',ktItems('').length,'Kit Mira')}${t('reference',lbAll().length,'Reference')}${t('guides',GUIDES.length,'Shoot Guides')}</div>`};
 

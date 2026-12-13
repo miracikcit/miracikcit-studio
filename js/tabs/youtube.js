@@ -131,12 +131,12 @@ A.ytCopyDesc=el=>{const {d}=ytDocOf(el.dataset.k);if(d&&String(d.desc||'').trim(
 /* ---- YouTube dalam To Publish › Today (10 Dis 2026, Mira: "bukan 1 sehari ke? samakan rupa macam kad lain"):
    SATU Short sehari sahaja. Dah post satu hari ni (walaupun yang lewat) = itu Short hari ni; yang lain tunggu esok.
    Belum post = Short lulus paling awal yang dah sampai tarikh. Kotak gaya sama kotak akaun (tybox / tyr). ---- */
-function ytDue(all){const today=ymd(new Date()),P=(S.ytplan||[]).filter(y=>!y.skip&&y.date);
+function ytDue(all){const today=ymd(nowMY()),P=(S.ytplan||[]).filter(y=>!y.skip&&y.date);
   const dn=P.filter(y=>y.done&&ymd(new Date(y.doneAt||0))===today);if(dn.length)return dn;
   const nx=P.filter(y=>!y.done&&(all||ytOk(y))&&y.date<=today).sort((a,b)=>((a.date||'')+(a.time||'')).localeCompare((b.date||'')+(b.time||'')))[0];return nx?[nx]:[]}
 /* Shorts belum lulus yang jatuh dalam 2 hari (atau lewat): peringatan dalam kotak hari ni + To Do */
-function ytNeedOk(){const lim=addDays(ymd(new Date()),2);return (S.ytplan||[]).filter(y=>!y.done&&!y.skip&&!ytOk(y)&&y.date&&y.date<=lim)}   /* termasuk Needs fix (semakan Codex) */
-function ytToday(sv){const L=ytDue(),W=ytNeedOk(),files=ytFiles(sv),today=ymd(new Date()),left=L.filter(y=>!y.done).length;ui.tdO=ui.tdO||{};
+function ytNeedOk(){const lim=addDays(ymd(nowMY()),2);return (S.ytplan||[]).filter(y=>!y.done&&!y.skip&&!ytOk(y)&&y.date&&y.date<=lim)}   /* termasuk Needs fix (semakan Codex) */
+function ytToday(sv){const L=ytDue(),W=ytNeedOk(),files=ytFiles(sv),today=ymd(nowMY()),left=L.filter(y=>!y.done).length;ui.tdO=ui.tdO||{};
   const row=y=>{const x=esc(y.id),id='yt-'+y.id,f=ytPick(y,files);
     const ask=!y.done&&ytAskGet()===y.id?`<div class="rpask" role="group" aria-label="Posted on YouTube?"><b>Posted on YouTube?</b><button type="button" class="rps y" data-act="ytYes" data-id="${x}">✓ Yes</button><button type="button" class="rps" data-act="ytNo">Not yet</button></div>`:'';
     const main=y.done?`<button type="button" class="rpb yt on" data-act="ytUndo" data-id="${x}">✓ Posted on YouTube</button>`:ask+ytMainBtn(y,f);
@@ -220,7 +220,7 @@ A.ytlCopy=el=>{const c=ytlCards().find(c=>c.id===el.dataset.id);const d=c&&c.d;i
 function ytHomeCard(){const P=S.ytplan||[];if(!P.length&&!(S.ytlong||[]).length)return '';
   const need=ytNeedOk(),due=ytDue().filter(y=>!y.done),chk=P.filter(ytWaitOk).length,fx=P.filter(y=>!y.done&&!y.skip&&!ytOk(y)&&y.fix).length,sch=P.filter(y=>!y.done&&!y.skip&&ytOk(y)&&y.date).length;
   const lv=(S.ytlong||[]).filter(d=>d.st&&d.st!=='posted');const n=need.length+due.length;
-  const today=ymd(new Date());const nx=P.filter(y=>!y.done&&!y.skip&&ytOk(y)&&y.date>today).sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||'')))[0];
+  const today=ymd(nowMY());const nx=P.filter(y=>!y.done&&!y.skip&&ytOk(y)&&y.date>today).sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||'')))[0];
   const head=n?[due.length?due.length+' Short to post today':'',need.length?need.length+' Short'+(need.length>1?'s':'')+' to check':''].filter(Boolean).join(' · '):chk||fx?[chk?chk+' Short'+(chk>1?'s':'')+' waiting for your OK':'',fx?fx+' need'+(fx>1?'':'s')+' fixing':''].filter(Boolean).join(' · '):'All clear';
   const lvTxt=lv.length?lv.map(d=>esc(d.name)+': '+({build:'Claude building clips',clips:'finish in CapCut',learn:'Claude reading export',export:'ready to post'})[d.st]).join(' · '):'';
   return `<button type="button" class="card glass ythome${n?'':' ok'}" data-act="ytHome" data-x="${!need.length&&due.length?'ready':'youtube'}">${n?`<span class="ytdot big" aria-hidden="true">${n}</span>`:''}<span class="yttag">YouTube</span><strong>${head}</strong>

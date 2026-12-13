@@ -52,7 +52,7 @@ V.published=()=>{if(ui.carOpen&&get('carousel',ui.carOpen))return carView(get('c
   const cip=(k,l)=>`<button type="button" class="cip${pc===k?' on':''}" data-act="pubC" data-id="${k}">${l}</button>`;
   const chip=(id,t)=>`<button type="button" class="cip${pf===id?' on':''}" data-act="pubF" data-id="${id}">${t}</button>`;
   const by=new Map();list.forEach(e=>{const m=e.d?e.d.slice(0,7):'';if(!by.has(m))by.set(m,[]);by.get(m).push(e)});
-  const cur=ymd(new Date()).slice(0,7),q=!!(ui.q.pub||'').trim(),om=ui.pubM||{};
+  const cur=ymd(nowMY()).slice(0,7),q=!!(ui.q.pub||'').trim(),om=ui.pubM||{};
   const mLab=m=>m?BULAN_EN[+m.slice(5,7)-1]+(m.slice(0,4)===yr?'':' '+m.slice(0,4)):'Earlier';
   const row=e=>{const gap=linkGaps(e),open=ui.openPub===e.key,rd=pubRedo(e);
     const sub=[e.vids+' video'+(e.vids>1?'s':''),e.d?dmy(e.d):'',e.s&&e.s.sample.price?'sample RM '+e.s.sample.price:'',rd.length?rd.length+' being edited':'',e.tab==='APP'||e.tab==='FAIL'?'not in Sheet':''].filter(Boolean).join(' · ');
@@ -64,7 +64,7 @@ V.published=()=>{if(ui.carOpen&&get('carousel',ui.carOpen))return carView(get('c
   `<div class="sgcips">${chip('','All')}${chip('link','Links missing · '+gapN)}${chip('edit','Being edited · '+edN)}</div>
   ${months||`<div class="empty">${all.length?'Tiada padanan.':'Belum ada video settled.'}</div>`}
   <p class="meta" style="margin-top:16px">Kotak platform: hijau = link ada, merah = dah posted tapi link belum. Link disimpan dalam Sheet (PRODUCTS Q, NON PRODUCT N).</p>`};
-AFTER.published=()=>{const cur=ymd(new Date()).slice(0,7);if(!(ui.q.pub||'').trim())document.querySelectorAll('details[data-pubm]').forEach(d=>d.addEventListener('toggle',()=>{const m=d.dataset.pubm,om=ui.pubM=ui.pubM||{},was=m in om?om[m]:m===cur;if(was===d.open)return;om[m]=d.open;render(true)}));
+AFTER.published=()=>{const cur=ymd(nowMY()).slice(0,7);if(!(ui.q.pub||'').trim())document.querySelectorAll('details[data-pubm]').forEach(d=>d.addEventListener('toggle',()=>{const m=d.dataset.pubm,om=ui.pubM=ui.pubM||{},was=m in om?om[m]:m===cur;if(was===d.open)return;om[m]=d.open;render(true)}));
   document.querySelectorAll('details[data-pub]').forEach(d=>d.addEventListener('toggle',()=>{if(d.open){if(ui.openPub!==d.dataset.pub){ui.openPub=d.dataset.pub;render(true)}}else if(ui.openPub===d.dataset.pub){ui.openPub=null}}))};
 const pubEntry=key=>publishedEntries(sheetView()).find(x=>x.key===key);
 const pubRowOf=(e,x)=>{const [tab,row]=x.split('|');return pubRows(e).find(r=>String(r.row)===row&&String(r.tab||'')===tab)};

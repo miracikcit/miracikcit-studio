@@ -24,7 +24,7 @@ function kalRow(e){const it=e.it,shoot=e.k==='shoot',late=shoot&&kalLatest(it)&&
   return `<button type="button" class="kalev ${shoot?'shoot':''} ${late?'late':''}" data-act="kalPick" data-id="${esc(it.id)}"><span><b>${shoot?(isJob(it)&&kalMode(it)==='vo'?'SHOOT B-roll':'SHOOT')+' · ':''}${esc(shoot?(it.title||''):e.t+': '+(it.title||''))}</b>
     <small>${shoot?(isJob(it)?(kalMode(it)==='vo'?kalVoTxt(it)+' · ± '+KAL_MIN.vo+' min':'Cerita dulu, baru Hard Sell · ± '+KAL_MIN.hs+' min'):'± '+KAL_MIN.cre+' min'):'auto ikut hari shoot'}${late?' · lewat untuk sample':''}</small></span>
     <span class="kalr">${it.sample&&!sampleDone(it)&&shoot?`<span class="kaltag smp">Post ${dmy(it.sample.postBy)}</span>`:''}${shoot?kalTag(it):''}</span></button>`}
-V.kalendar=()=>{const w0=kalWeek0(),days=[...Array(7)].map((_,i)=>addDays(w0,i)),today=ymd(new Date()),off=kalOff();
+V.kalendar=()=>{const w0=kalWeek0(),days=[...Array(7)].map((_,i)=>addDays(w0,i)),today=ymd(nowMY()),off=kalOff();
   const ev=kalItems().flatMap(it=>kalPlan(it));
   const none=kalItems().filter(it=>it.stage==='toshoot'&&!it.shootDate&&isJob(it)).sort((a,b)=>(kalLatest(a)||'9').localeCompare(kalLatest(b)||'9'));
   const nav=`<div class="btns" style="gap:6px"><button class="btn icon sm" data-act="kalWk" data-x="-1" aria-label="Minggu lepas">‹</button><button class="btn sm" data-act="kalWk" data-x="0">${dmy(days[0])} – ${dmy(days[6])}</button><button class="btn icon sm" data-act="kalWk" data-x="1" aria-label="Minggu depan">›</button></div>`;
@@ -34,7 +34,7 @@ V.kalendar=()=>{const w0=kalWeek0(),days=[...Array(7)].map((_,i)=>addDays(w0,i))
     return `<div class="kalday${d===today?' today':''}${wk?' wk':''}"><div class="kaldh"><b>${kalLbl(d)}</b>${wk?`<button type="button" class="kaloff ${off.has(d)?'x':''}" data-act="kalOffT" data-x="${d}">${off.has(d)?'Tak shoot ✕':'Boleh shoot ✓'}</button>`:''}${sm?`<span class="meta">± ${sm} min</span>`:''}</div>${list.map(kalRow).join('')||(wk&&!off.has(d)?'<p class="meta kalempty">Kosong. Tekan kad di atas untuk pilih hari ni.</p>':'')}</div>`}).join('');
   return head('Kalendar shoot',nav)+`<p class="meta" style="margin:-4px 0 12px">Letak hari shoot sahaja; tarikh lain ubah sendiri. ${tok(0)}</p>${tray}<div class="kalweek">${body}</div>`};
 A.kalWk=el=>{const x=+el.dataset.x;ui.kalW=x?(ui.kalW||0)+x:0;render(true)};
-A.kalOffT=el=>{const d=el.dataset.x,s=kalOff();s.has(d)?s.delete(d):s.add(d);const today=ymd(new Date());saveSettings({shootOff:[...s].filter(x=>x>=addDays(today,-7)).sort()});render(true)};
+A.kalOffT=el=>{const d=el.dataset.x,s=kalOff();s.has(d)?s.delete(d):s.add(d);const today=ymd(nowMY());saveSettings({shootOff:[...s].filter(x=>x>=addDays(today,-7)).sort()});render(true)};
 /* Pilih hari shoot: hujung minggu yang boleh (3 minggu ke depan) + tarikh lain; jadual auto dan amaran sample dikira semula */
 function kalOpts(){const off=kalOff(),out=[],t=new Date();t.setHours(0,0,0,0);for(let i=0;i<28&&out.length<6;i++){const d=new Date(t);d.setDate(t.getDate()+i);if([0,6].includes(d.getDay())&&!off.has(ymd(d)))out.push(ymd(d))}return out}
 function kalSheet(id){const it=get('items',id);if(!it)return;const sel=ui.kalSel||it.shootDate||'',lt=kalLatest(it),late=sel&&lt&&sel>lt;

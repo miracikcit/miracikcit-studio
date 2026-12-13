@@ -23,7 +23,7 @@ function tpSegFor(id){id=String(id||'');
   if(!seg)return false;const bank=seg==='bank'?(/^stc-/.test(id)?'st':'tr'):'';let ch=tpSegGet()!==seg||(ui.tpBank||'')!==bank;ui.tpSeg=seg;ui.tpBank=bank;
   if(seg==='cards'&&(ui.tpAT||ui.tpPF||ui.tpQ||ui.tpCardDay)){ui.tpAT='';ui.tpPF='';ui.tpFO=0;ui.tpQ='';ui.tpCardDay='';ch=true}   /* 11 Dis: lompat ke kad = buang tapisan To Post supaya kad tu ada */
   if(seg==='today'){ui.tpDay=/^tpd-/.test(id)?id.slice(4):'';(ui.tdO=ui.tdO||{})[id]=true}return ch}
-function tpTodayHas(id){try{const G=parseSheet()||[],plan=schedPlan(G),td=ymd(new Date());return G.some(g=>g.rows.some(r=>'rv-'+r.tab+'-'+r.row===id&&(plan.get(schKey(r))||{}).date===td))}catch(e){return false}}
+function tpTodayHas(id){try{const G=parseSheet()||[],plan=schedPlan(G),td=ymd(nowMY());return G.some(g=>g.rows.some(r=>'rv-'+r.tab+'-'+r.row===id&&(plan.get(schKey(r))||{}).date===td))}catch(e){return false}}
 
 /* ---------- Suis aliran (Bank). OFF = Claude berhenti buat video baru aliran tu + slot kosongnya tak merah; video siap kekal boleh dipost (Mira 10 Dis).
    Trial guna Start / Stop posting sedia ada, Stories guna auto Stories sedia ada (jangan buat dua). Lain: doc tpbank/on {pv,yt,ai,hs,cr: false = OFF},
@@ -46,11 +46,11 @@ function tpDayData(G,plan,d){const slots=schedSlots(d),sv=sheetView();const out=
     slots.filter(s=>s.a===a&&!used.has(s.t)).forEach(s=>o.rows.push({empty:1,v:{time:s.t},k:s.k}));
     o.rows.sort((x,y)=>String(x.v.time||'').localeCompare(String(y.v.time||'')));o.total=o.rows.filter(x=>!x.empty||!tpSlotOff(x.k)).length;o.done=o.rows.filter(x=>x.fin).length});
   return out}
-const tpTodayData=(G,plan)=>tpDayData(G,plan,ymd(new Date()));
+const tpTodayData=(G,plan)=>tpDayData(G,plan,ymd(nowMY()));
 const tpTm=t=>{const m=String(timeLbl(t)).match(/^(.*?)(am|pm)$/)||[0,timeLbl(t)||'–',''];return `<span class="tyt">${m[1]}<small>${m[2].toUpperCase()}</small></span>`};
-const tpSchSel=()=>{const t=ymd(new Date());return ui.tpDay&&ui.tpDay>=t&&ui.tpDay<=addDays(t,13)?ui.tpDay:t};
+const tpSchSel=()=>{const t=ymd(nowMY());return ui.tpDay&&ui.tpDay>=t&&ui.tpDay<=addDays(t,13)?ui.tpDay:t};
 A.tpTodo=el=>{ui.tpTodo=el.dataset.id==='1';render(true)};
-function tpSchedule(sv,plan,G,vid){const td=ymd(new Date()),d=tpSchSel(),off=dayDiff(td,d)>=7?7:0,D=tpDayData(G,plan,d),todo=!!ui.tpTodo;ui.tdO=ui.tdO||{};
+function tpSchedule(sv,plan,G,vid){const td=ymd(nowMY()),d=tpSchSel(),off=dayDiff(td,d)>=7?7:0,D=tpDayData(G,plan,d),todo=!!ui.tpTodo;ui.tdO=ui.tdO||{};
   const left=SCHED_ACC.reduce((n,a)=>n+D[a].rows.filter(o=>!o.empty&&!o.fin).length,0);
   const row=o=>{if(o.empty){if(todo)return '';const of=tpSlotOff(o.k);return `<div class="tyr emp${of?' off':''}">${tpTm(o.v.time)}<span class="tym"><b>${of?'Free slot':'Empty slot'}</b><span>${of?(o.k==='C'?'Creative':'Hard sell')+' is OFF in Bank':'needs '+(o.k==='C'?'a creative':'a hard sell')+' video'}</span></span></div>`}
     if(todo&&o.fin)return '';const r=o.r,id='rv-'+r.tab+'-'+r.row,k=tpKind(r,o.f);
@@ -68,7 +68,7 @@ function tpSchedule(sv,plan,G,vid){const td=ymd(new Date()),d=tpSchSel(),off=day
 document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.dataset&&d.dataset.td)(ui.tdO=ui.tdO||{})[d.dataset.td]=d.open},true);
 
 /* ---------- OVERVIEW: 14 hari, satu petak setiap slot ---------- */
-function tpPlan14(plan,G){const td=ymd(new Date()),sv=sheetView(),W=schedWarn(plan,G);const by={};
+function tpPlan14(plan,G){const td=ymd(nowMY()),sv=sheetView(),W=schedWarn(plan,G);const by={};
   G.forEach(g=>g.rows.forEach(r=>{const v=plan.get(schKey(r));if(!v||!v.date||v.status==='Excluded')return;(by[v.date+'|'+v.acc]=by[v.date+'|'+v.acc]||[]).push({r,v})}));
   const yt={};(S.ytplan||[]).forEach(y=>{if(!y.skip&&y.date&&(y.done||(typeof ytOk==='function'&&ytOk(y))))yt[y.date]=y.done?2:1});
   const ytOn=tpStreamOn('yt');let fill=0,tot=0;const c={s:0,n:0,f:0};
@@ -95,7 +95,7 @@ A.tpSq=el=>{const id=el.dataset.id;ui.tpSeg='cards';ui.tpCardDay='';ui.tpQ='';ui
 A.tpCardDay=el=>{ui.tpCardDay=el.dataset.id||'';render(true);window.scrollTo(0,0)};
 /* video yang ada post pada hari d: tarikh utama (TikTok / akaun asal) atau IG + FB di @miracikcitjuga (schedX) */
 function tpRowOnDay(r,d,plan,X){const v=plan.get(schKey(r));if(!v||v.status==='Excluded')return '';if(v.date===d)return v.time||'00:00';const x=X.get(schKey(r));return x&&x.date===d?(x.time||'00:00'):''}
-function tpCardDayBar(d,n){const td=ymd(new Date()),pv=addDays(d,-1),nx=addDays(d,1);
+function tpCardDayBar(d,n){const td=ymd(nowMY()),pv=addDays(d,-1),nx=addDays(d,1);
   return `<div class="tpcdb"><button type="button" class="btn sm" data-act="tpCardDay" data-id="${pv}"${pv<td?' disabled':''} aria-label="Previous day">‹</button><div class="tpcdt"><b>${esc(tpDayLbl(d))}</b><span>${n} video${n===1?'':'s'} to post</span></div><button type="button" class="btn sm" data-act="tpCardDay" data-id="${nx}"${nx>addDays(td,13)?' disabled':''} aria-label="Next day">›</button></div><button type="button" class="tpcdall" data-act="tpCardDay" data-id="">Show all cards</button>`}
 
 /* ---------- Giliran Mira (kira untuk angka merah tab Bank). Approval dah digabung ke dalam Bank (lakaran 4, Mira lulus 10 Dis) ---------- */
@@ -124,9 +124,9 @@ A.tpApOpen=el=>{const x=el.dataset.id,i=x.indexOf('|'),k=x.slice(0,i),id=x.slice
 /* ---------- BANK: data setiap aliran ---------- */
 const bkUntil=d=>d?tpDayLbl(d).replace(/^.*· /,''):'–';
 /* hari terakhir berturut-turut (dari hari ni) yang ada stok */
-function bkCover(dates){const s=new Set(dates);let d=ymd(new Date()),last='';for(let i=0;i<60;i++){if(!s.has(d))break;last=d;d=addDays(d,1)}return last}
+function bkCover(dates){const s=new Set(dates);let d=ymd(nowMY()),last='';for(let i=0;i<60;i++){if(!s.has(d))break;last=d;d=addDays(d,1)}return last}
 /* flow: [label, n, peranan] peranan 1 = giliran Mira (merah), 2 = tersangkut (berjalur), 3 = Mac mini / Claude (kuning), 4 = siap (hijau) */
-function bankYT(){const P=S.ytplan||[],td=ymd(new Date());const chk=P.filter(ytWaitOk),fix=P.filter(y=>!y.done&&!y.skip&&!ytOk(y)&&y.fix),sch=P.filter(y=>!y.done&&!y.skip&&ytOk(y)&&y.date),late=sch.filter(y=>y.date<td);
+function bankYT(){const P=S.ytplan||[],td=ymd(nowMY());const chk=P.filter(ytWaitOk),fix=P.filter(y=>!y.done&&!y.skip&&!ytOk(y)&&y.fix),sch=P.filter(y=>!y.done&&!y.skip&&ytOk(y)&&y.date),late=sch.filter(y=>y.date<td);
   const wk=addDays(td,-7),posted=P.filter(y=>y.done&&ymd(new Date(y.doneAt||0))>=wk).length;
   const LC=typeof ytlCards==='function'?ytlCards():[];const ls=k=>LC.filter(c=>(c.d&&c.d.st)===k).length,l0=LC.filter(c=>!(c.d&&c.d.st)).length;
   const cover=bkCover(sch.map(y=>y.date).concat(P.filter(y=>y.done&&ymd(new Date(y.doneAt||0))===td).map(()=>td)));
@@ -143,7 +143,7 @@ function bankAI(sv,plan,G){const P=typeof bkBoardList==='function'?bkBoardList()
   const role=i=>you[i]?1:stk[i]?2:3;
   return {id:'ai',name:'Video AI',why,ap,bank:rows.length,until:last,
     flow:[['Products · '+P.length,[['Images',cnt[0],role(0)],['Flow',cnt[1],role(1)],['Storyboard',cnt[2],role(2)],['MuseTalk',cnt[3],role(3)],['Draft',cnt[4],role(4)],['Final',fin,4]]]]}}
-function bankTR(){const B=trBank(),ok=B.filter(o=>o.ok),bad=B.length-ok.length,td=ymd(new Date()),end=addDays(td,6);const P=trPlan().filter(o=>o.k!=='feed90');
+function bankTR(){const B=trBank(),ok=B.filter(o=>o.ok),bad=B.length-ok.length,td=ymd(nowMY()),end=addDays(td,6);const P=trPlan().filter(o=>o.k!=='feed90');
   const up=P.filter(o=>!o.posted&&!o.skip),wk=up.filter(o=>o.date<=end),blocked=wk.filter(o=>/Held|No caption/.test(trBlock(o))),fail=up.filter(o=>trIg(o.t,o.k).st==='error');
   const w7=addDays(td,-7),posted=P.filter(o=>o.posted&&o.date>=w7).length;
   const last=up.map(o=>o.date).sort().pop()||'';const L=get('trauto','learn'),set=trSet(),H=get('trauto','hooks')||{};
@@ -168,7 +168,7 @@ function bankAll(sv,plan,G){const safe=f=>{try{return f()}catch(e){return null}}
   return [safe(()=>bankKind('h',sv,plan,G,W)),safe(()=>bankKind('c',sv,plan,G,W)),safe(()=>bankPV(sv,plan)),safe(()=>bankYT()),safe(()=>bankST(sv)),safe(()=>bankAI(sv,plan,G)),safe(()=>bankTR())].filter(Boolean)}
 const noHead=h=>String(h).replace(/^\s*<div class="head">[\s\S]*?<\/div><\/div>/,'');
 /* hari stok: dari hari ni sampai `until` (termasuk); tiada = 0 */
-const bkDays=b=>{const td=ymd(new Date());return b.until&&b.until>=td?dayDiff(td,b.until)+1:0};
+const bkDays=b=>{const td=ymd(nowMY());return b.until&&b.until>=td?dayDiff(td,b.until)+1:0};
 const bkLv=n=>n<2?'bad':n<4?'low':'good';
 A.tpKindGo=el=>{ui.tpSeg='cards';ui.tpCardDay='';ui.tpQ='';ui.tpAT='';ui.tpPF=el.dataset.id;render(true);window.scrollTo(0,0)};
 
@@ -179,7 +179,7 @@ A.tpKindGo=el=>{ui.tpSeg='cards';ui.tpCardDay='';ui.tpQ='';ui.tpAT='';ui.tpPF=el
 const BK4_ORD=['hs','cr','pv','yt','st','ai','tr'];
 const bk4Dv=id=>'https://drive.google.com/file/d/'+encodeURIComponent(id)+'/view';
 const bk4Img=id=>`<img src="https://drive.google.com/thumbnail?id=${encodeURIComponent(id)}&sz=w240" alt="" loading="lazy" onerror="this.remove()">`;
-function bk4Day(d){const td=ymd(new Date());if(!d)return '';if(d===td)return 'Today';if(d===addDays(td,1))return 'Tomorrow';const x=new Date(d+'T00:00:00');return TP_DOW[x.getDay()]+' '+x.getDate()}
+function bk4Day(d){const td=ymd(nowMY());if(!d)return '';if(d===td)return 'Today';if(d===addDays(td,1))return 'Tomorrow';const x=new Date(d+'T00:00:00');return TP_DOW[x.getDay()]+' '+x.getDate()}
 A.bk4Go=el=>{const c=document.getElementById('bk-'+el.dataset.id);if(c)c.scrollIntoView({behavior:'smooth',block:'start'})};
 A.bk4Ed=el=>{const k=el.dataset.id;ui.bk4Ed=ui.bk4Ed===k?'':k;render(true)};
 A.bk4PvDel=el=>{const d=get('pov',el.dataset.id);if(!d||d.st!=='semak')return;confirmBox('Discard this POV video? No new one is made in its place.',()=>{save('pov',Object.assign({},d,{st:'buang',delAt:Date.now()}));toast('Discarded')},'Discard')};
@@ -265,7 +265,7 @@ function tpBank(sv,plan,G){const B=bankAll(sv,plan,G),cur=B.find(b=>b.id===ui.tp
   return `<div class="bk4big${tot?'':' ok'}"><span>${tot?'Your turn':'Nothing is waiting for you'}</span><b>${tot}</b></div>${chart}${leg}${X.map(card).join('')}`}
 
 /* ---------- What won: bergambar (pemenang, bar views, A lawan B) ---------- */
-function trWonBox(){if(!S.trials.length)return '';const td=ymd(new Date()),from=addDays(td,-21);const L=[];
+function trWonBox(){if(!S.trials.length)return '';const td=ymd(nowMY()),from=addDays(td,-21);const L=[];
   trPlan().forEach(o=>{if(o.k==='feed90'||!o.posted||o.date<from||!trKnown(o.t,o.k))return;L.push({o,v:trViews(o.t,o.k),a:o.k==='zoom'})});
   const learn='';
   if(L.length<2)return `<p class="tpday" id="trwon" style="margin-top:14px">What won</p><div class="card glass tpc tr"><p class="meta" style="margin:0">Not enough views yet. Views are read every Sunday night; the chart appears after at least 2 posted trials have views.</p></div>${learn}`;
@@ -310,7 +310,7 @@ const ppgKey=p=>'pp:'+p.p.id+'|'+p.i;
 const ppgMov=(p,td)=>!!(p&&p.date&&p.date>=td&&p.st!=='done'&&!(p.u.rows||[]).some(r=>r.ok));
 const tpPSave=L=>{const by={};L.forEach(o=>{(by[o.id]=by[o.id]||[]).push(o)});Object.keys(by).forEach(id=>{const p=get('photos',id);if(!p)return;const units=(p.units||[]).map(u=>Object.assign({},u));by[id].forEach(o=>{if(units[o.i])Object.assign(units[o.i],{date:o.date,time:o.time,acc:o.acc,fixed:o.fixed,gp:o.gp?1:0})});ppSave(Object.assign({},p,{units}))})};
 const tpgMovX=(r,v,x,td)=>!!(x&&x.date&&x.time&&!x.fix&&x.date>=td&&/^(auto|tetap|)$/i.test(v.status||'')&&!r.sched.some(Boolean)&&!r.posted.some(Boolean));
-function tpGrid(a,O,X){const acc=tpATn(a),td=ymd(new Date()),T=[];
+function tpGrid(a,O,X){const acc=tpATn(a),td=ymd(nowMY()),T=[];
   const pv=(r,d,t)=>{const p=ui.tpPrev&&ui.tpPrev.get(schKey(r));return p?{d:p[0],t:p[1]}:{d,t}};   /* giliran baru ditunjuk terus sementara Sheet ditulis */
   O.forEach(o=>{const r=o.r,v=o.v;if(v.status==='Excluded')return;
     if(schedXNeed(r,v)){const x=X.get(schKey(r));if(a==='j'&&x&&x.date)T.push(Object.assign({o,x:1,mov:tpgMovX(r,v,x,td)},pv(r,x.date,x.time||'')));return}
@@ -343,7 +343,7 @@ function tpPostView(sv,plan,X,groups,day,vid){const at=day?'':tpAT(),pf=day?'':(
 /* seret selesai: a ke tempat b. Slot masa kekal, video yang boleh gerak bergilir.
    Baris akaun sendiri = tarikh Sheet berubah (TikTok + IG + FB ikut, status Tetap). Baris X (hard sell slot @miracikcit) = IG + FB sahaja, simpan readymeta xd / xt + xpin. */
 const tpXSave=L=>L.forEach(o=>{const rm=get('readymeta',o.id)||{id:o.id};save('readymeta',Object.assign({},rm,{xd:o.xd,xt:o.xt,xpin:o.xpin}))});
-async function tpGridMove(a,b){const at=tpAT();if(!at)return;const acc=tpATn(at),td=ymd(new Date()),G=parseSheet()||[],plan=schedPlan(G),X=schedX(G,plan),L=[];
+async function tpGridMove(a,b){const at=tpAT();if(!at)return;const acc=tpATn(at),td=ymd(nowMY()),G=parseSheet()||[],plan=schedPlan(G),X=schedX(G,plan),L=[];
   G.forEach(g=>g.rows.forEach(r=>{const v=plan.get(schKey(r));if(!v||isSettled(r))return;
     if(schedXNeed(r,v)){const x=X.get(schKey(r));if(at==='j'&&tpgMovX(r,v,x,td)){const rm=get('readymeta',rmKey(r))||{};L.push({k:schKey(r),x:1,id:rmKey(r),d:x.date,t:x.time,pv:{xd:rm.xd||'',xt:rm.xt||'',xpin:rm.xpin||0}})}return}
     if(tpgMov(r,v,acc,td))L.push({k:schKey(r),d:v.date,t:v.time,st:/^tetap$/i.test(v.status)?'Tetap':'Auto'})}));

@@ -16,7 +16,7 @@ const ppDone=u=>!!(u.rows||[]).length&&u.rows.every(r=>r.ok);
 const PP_SCHED_DEF={car:[1,3,5],carT:'12:00',thT:'21:00',acc:'miracikcit'};
 const ppSched=()=>Object.assign({},PP_SCHED_DEF,(S.settings&&S.settings.photoSched)||{});
 const ppIsCar=u=>(u.rows||[]).some(r=>r.p!=='th'),ppHasTh=u=>(u.rows||[]).some(r=>r.p==='th');
-function ppPlan(plan,groups,now){now=now||new Date();const today=ymd(now),nowT=pad(now.getHours())+':'+pad(now.getMinutes()),cf=ppSched(),out=[],uC=new Set(),uT=new Set(),last={};
+function ppPlan(plan,groups,now){now=now||nowMY();const today=ymd(now),nowT=pad(now.getHours())+':'+pad(now.getMinutes()),cf=ppSched(),out=[],uC=new Set(),uT=new Set(),last={};
   const all=(S.photos||[]).slice().sort((a,b)=>(a.created||0)-(b.created||0)).flatMap(p=>(p.units||[]).map((u,i)=>({p,u,i})));
   const mark=(u,d)=>{if(ppIsCar(u))uC.add(d);if(ppHasTh(u))uT.add(d)};
   all.forEach(x=>{const u=x.u,dn=ppDone(u);if(u.date&&(dn||(u.fixed&&u.date>=today))){out.push(Object.assign({date:u.date,time:u.time,acc:u.acc,st:dn?'done':'fixed'},x));mark(u,u.date);if(!last[x.p.id]||last[x.p.id]<u.date)last[x.p.id]=u.date}});
@@ -40,10 +40,10 @@ function ppCard(o){const p=o.p,u=o.u,n=(p.units||[]).length,all=ppDone(u),has=p.
 const ppDay=L=>L.length?`<p class="pp-sec">Photo posts</p><div class="pp-list">${L.map(ppCard).join('')}</div>`:'';
 function ppWait(PH){const L=PH.filter(o=>o.st==='wait');return L.length?`<div class="tpday" id="pp-wait">Photo posts · waiting for a free day</div><p class="meta" style="margin:0 0 8px">Every day in the next 2 weeks is full of videos. These move in when a slot is empty.</p><div class="pp-list">${L.map(ppCard).join('')}</div>`:''}
 /* Home: satu baris ringkas dalam kad To Publish */
-function ppHome(){const L=ppOpen();if(!L.length)return '';const today=ymd(new Date()),nx=L.filter(o=>o.date).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time))[0],late=L.filter(o=>o.date&&o.date<=today).length;
+function ppHome(){const L=ppOpen();if(!L.length)return '';const today=ymd(nowMY()),nx=L.filter(o=>o.date).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time))[0],late=L.filter(o=>o.date&&o.date<=today).length;
   return `<button type="button" class="hprow pp-home" data-act="tpGo" data-id="${nx?'pp-'+nx.p.id+'-'+nx.i:'pp-wait'}"><span class="tm">${nx?esc(tpDayLbl(nx.date).replace(/ · .*$/,'').replace(/^(\w{3}) \d.*$/,'$1'))+' · '+timeLbl(nx.time):'No slot'}</span><span class="nm"><b>${L.length} photo post${L.length>1?'s':''} to schedule</b><i>${nx?esc(ppNo(nx.p)+' · '+(nx.p.title||'')):'waiting for a free day'}${late?' · '+late+' due today':''}</i></span></button>`}
 /* Published: set yang semua barisnya dah Scheduled dan tarikh terakhirnya dah lepas. Link setiap platform boleh diisi. */
-function ppPublished(){const today=ymd(new Date());const L=(S.photos||[]).filter(p=>(p.units||[]).length&&p.units.every(u=>ppDone(u)&&u.date&&u.date<=today)).sort((a,b)=>(b.no||0)-(a.no||0));if(!L.length)return '';
+function ppPublished(){const today=ymd(nowMY());const L=(S.photos||[]).filter(p=>(p.units||[]).length&&p.units.every(u=>ppDone(u)&&u.date&&u.date<=today)).sort((a,b)=>(b.no||0)-(a.no||0));if(!L.length)return '';
   return `<p class="eyebrow" style="margin:22px 0 8px">Posting gambar · ${L.length}</p><div class="list">${L.map(p=>`<details class="col card glass"><summary><div class="rowh" style="align-items:center;gap:10px"><b class="thno">${ppNo(p)}</b>${p.th?`<img class="thlth" src="${p.th}" alt="">`:''}<div style="min-width:0;flex:1"><h3 style="font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.title||'Posting gambar')}</h3><div class="meta">${esc([p.prod,dmy(p.units[0].date),[...new Set(p.units.flatMap(u=>u.rows.map(r=>PP_L[r.p])))].join(', ')].filter(Boolean).join(' · '))}</div></div><span class="ic chev">${IC.chev}</span></div></summary>
     ${p.units.map((u,i)=>u.rows.map((r,k)=>`<label class="pp-lk"><span>${PP_L[r.p]}${r.v?' v'+r.v:''} · ${dmy(u.date)}</span><input class="inp" type="url" inputmode="url" placeholder="Tampal link posting" value="${esc(r.link||'')}" data-pplink="${p.id}|${i}|${k}"></label>`).join('')).join('')}
     <div class="btns" style="margin-top:10px;justify-content:flex-end"><button class="btn sm bad" data-act="ppDel" data-id="${p.id}">${IC.trash}Buang</button></div></details>`).join('')}</div>`}

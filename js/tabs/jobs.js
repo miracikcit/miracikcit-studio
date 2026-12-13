@@ -20,7 +20,7 @@ const nextJobNo=paid=>{const pre=paid?'INV-':'JOB-';const mx=Math.max(0,...S.job
 const rm2=v=>{const n=parseFloat(String(v||'').replace(/[^0-9.]/g,''));return isNaN(n)?'':n.toLocaleString('en-MY',{minimumFractionDigits:2,maximumFractionDigits:2})};
 /* Tarikh paling dekat yang belum lepas: draf, posting, submission (atau deadline lama) */
 const JDATES=[['draftDate','Draf'],['postDate','Posting'],['submitDate','Submission'],['deadline','Deadline']];
-function jobNext(j){const td=ymd(new Date());const L=JDATES.filter(([k])=>j[k]).map(([k,l])=>({date:j[k],label:l})).sort((a,b)=>a.date.localeCompare(b.date));return L.find(x=>x.date>=td)||L[L.length-1]||null}
+function jobNext(j){const td=ymd(nowMY());const L=JDATES.filter(([k])=>j[k]).map(([k,l])=>({date:j[k],label:l})).sort((a,b)=>a.date.localeCompare(b.date));return L.find(x=>x.date>=td)||L[L.length-1]||null}
 const jobYear=j=>String(j.draftDate||j.postDate||j.submitDate||j.deadline||ymd(new Date(j.created||Date.now()))).slice(0,4);
 const rmTotal=arr=>arr.reduce((a,v)=>a+(parseFloat(String(v||'').replace(/[^0-9.]/g,''))||0),0);
 const rmBig=n=>'RM '+n.toLocaleString('en-MY',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2});
@@ -51,7 +51,7 @@ A.jaRead=async()=>{const m=ui.jadd;m.text=($('#jaT')||{}).value||'';if(!m.files.
     m.busy='Mac mini baca...';jobAddModal();const x=await chatRead(ids,m.text);closeModal();chatApply(x)}
   catch(e){m.busy=false;jobAddModal();toast('Tak dapat baca: '+String((e&&(e.message||e.code))||'semak Mac mini hidup').slice(0,80))}
   finally{ids.forEach(x=>ASSETS.delete(x).catch(()=>{}))}};
-async function chatRead(ids,text){const r=await studioJob('jobparse',{files:ids,text:String(text||'').slice(0,8000),today:ymd(new Date())},6*60000);return r.job||{}}
+async function chatRead(ids,text){const r=await studioJob('jobparse',{files:ids,text:String(text||'').slice(0,8000),today:ymd(nowMY())},6*60000);return r.job||{}}
 /* Hasil bacaan: paid -> kad job kuning (semak); sample -> kad To Shoot (masuk Projects, Non paid, Calendar sendiri) */
 function chatApply(x){const lines2=v=>Array.isArray(v)?v.join('\n'):String(v||'');
   const empty=!String(x.product||x.brand||'').trim()&&!String(x.fee||x.price||'').trim();
@@ -61,7 +61,7 @@ function chatApply(x){const lines2=v=>Array.isArray(v)?v.join('\n'):String(v||''
   const j=save('jobs',{paid:true,status:'Baru',no:nextJobNo(true),review:true,brand:x.brand||x.product||'',fee:x.fee||'',draftDate:toYmd(x.draftDate),postDate:toYmd(x.postDate),submitDate:toYmd(x.submitDate),
     notes:x.description||'',deliverables:lines2(x.deliverables),requirements:lines2(x.requirements||x.tasks),contact:x.contact||'',clientName:x.clientName||''},true);
   go('links');render(true);modal(jobForm(j,true),TAB.jobs.c);toast('Paid job diisi. Semak dan tekan Save');return j}
-function chatSample(x){const today=ymd(new Date());const title=String(x.product||x.brand||'Sample').trim();const days=+x.daysAfterReceive||0;
+function chatSample(x){const today=ymd(nowMY());const title=String(x.product||x.brand||'Sample').trim();const days=+x.daysAfterReceive||0;
   const postBy=toYmd(x.postDate)||toYmd(x.submitDate)||ymdAdd(today,days||7);const plat=['shopee','tiktok','whatsapp'].includes(x.plat)?x.plat:'shopee';
   const tasks=(Array.isArray(x.tasks)?x.tasks.join('\n'):String(x.tasks||x.deliverables||'')).trim();
   const ex=S.items.find(it=>it.sample&&!sampleDone(it)&&(nrm(it.title)===nrm(title)||itMatch(it,title)));const sv=sheetView();
@@ -89,6 +89,6 @@ A.jobPdf=async el=>{const j=jobCollect(el.dataset.id);save('jobs',j,true);const 
     else{T('BUTIRAN BAYARAN',M,y,{s:8,cs:2,c:rose});y+=16;y=para(me.payment||'Sila isi butiran bayaran dalam Kit, Invoice / Receipt.',M,y,W-2*M);if(j.deadline){y+=6;y=para('Deadline kerja: '+fmtD(j.deadline),M,y,W-2*M,{c:mut,s:9})}}
     T('Terima kasih kerana bekerjasama.',W/2,780,{a:'center',s:9,c:mut});T('www.miracikcit.com',W/2,796,{a:'center',s:8,cs:2,c:rose});
     await kitDl((kind==='receipt'?'Resit_':'Invoice_')+no+'_'+String(j.brand||'client').replace(/[^A-Za-z0-9]+/g,'')+'.pdf',doc.output('blob'));
-    save('invoices',{id:kind+'-'+nrm(no)+'-'+j.id,no,kind,jobId:j.id,brand:j.brand||'',amount:amt,date:ymd(new Date())},true)}
+    save('invoices',{id:kind+'-'+nrm(no)+'-'+j.id,no,kind,jobId:j.id,brand:j.brand||'',amount:amt,date:ymd(nowMY())},true)}
   catch(e){toast('Tak dapat buat PDF')}};
 

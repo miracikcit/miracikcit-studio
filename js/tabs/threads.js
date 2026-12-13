@@ -383,7 +383,7 @@ const PP2_K={car:['Carousel','#B0578D'],th:['Threads','#2E2723'],st:['Story','#C
 const pp2Sig=t=>[t.imgs.length,(t.points||'').length,t.did||'',t.res?1:0].join('|');   /* isi editor masa Mira balik ke senarai; berubah selepas tu (draf auto, gambar dari Design) = buka editor semula */
 const pp2View=t=>t.pe2||(!peEmpty(t)&&t.lst!==pp2Sig(t))?'buat':['ready','posted','hist','story'].includes(t.seg)?t.seg:'draft';
 const pp2KOf=pl=>{const a=pl||[];return a.length&&a.every(p=>p==='th')?'th':'car'};
-function pp2Units(){const nw=new Date(),now=ymd(nw)+' '+pad(nw.getHours())+':'+pad(nw.getMinutes()),L=ppPlanC(),isP=o=>o.st==='done'&&o.date&&(o.date+' '+(o.time||'00:00'))<=now;
+function pp2Units(){const nw=nowMY(),now=ymd(nw)+' '+pad(nw.getHours())+':'+pad(nw.getMinutes()),L=ppPlanC(),isP=o=>o.st==='done'&&o.date&&(o.date+' '+(o.time||'00:00'))<=now;
   return {ready:L.filter(o=>!isP(o)).sort((a,b)=>((a.date||'9999')+(a.time||'')).localeCompare((b.date||'9999')+(b.time||''))),posted:L.filter(isP).sort((a,b)=>(b.date+(b.time||'')).localeCompare(a.date+(a.time||'')))}}
 /* 12 Dis: Story campur gambar + klip, kira setiap jenis untuk baris (lakaran SvpgyrsQbSJwCiM9TMTuEN) */
 const stMix=d=>{const its=d.items||[],p=its.filter(x=>x.type==='photo').length,c=its.length-p,f=(n,w)=>n?n+' '+w+(n===1?'':'s'):'';return [f(p,'photo'),f(c,'clip')].filter(Boolean).join(' + ')};
@@ -415,7 +415,7 @@ A.pp2StGo=()=>{const t=thUi();t.seg='draft';t.pe2=0;t.lst=pp2Sig(t);ui.pp2K='st'
 /* satu set Story gambar: luluskan (To approve), tengok / pulangkan (Approved), atau post (hari ni). Kad dan butang sama dengan stories.js */
 function pp2Story(){const d=get('stories',ui.pp2StId),from=['draft','ready','posted'].includes(ui.pp2StFrom)?ui.pp2StFrom:'draft',back=`<div class="pe-top"><button type="button" class="btn sm" data-act="pp2Seg" data-x="${from}">‹ Photo &amp; Stories</button></div>`;
   if(!d||d.st==='buang'||typeof stIsPh!=='function')return back+'<p class="pp2e">This Story set is gone.</p>';
-  const o=stPlan().find(x=>x.d.id===d.id),td=ymd(new Date());
+  const o=stPlan().find(x=>x.d.id===d.id),td=ymd(nowMY());
   const body=d.st==='semak'?stCheckCard(d)
     :d.st==='buat'?(old=>`<div class="card glass tpc"><div class="tptitle" style="margin:0">${esc(stTitle(d))}</div><div class="meta">${esc(d.status||'Claude is working')} · ${+d.pct||0}%</div><div class="pvbar"><i style="width:${Math.max(2,Math.min(100,+d.pct||0))}%"></i></div>${old?'<p class="meta" style="color:var(--bad)">No news for over 45 minutes.</p>':''}<div class="btns" style="margin-top:8px">${d.chat?`<a class="btn sm" href="${esc(d.chat)}" target="_blank" rel="noopener">Open Claude chat</a>`:''}${old?`<button class="btn sm" data-act="stDel" data-id="${esc(d.id)}">Discard</button>`:''}</div></div>`)(Date.now()-(d.updated||0)>45*60000)
     :d.st==='ok'&&!(o&&o.date&&o.date<=td)?`<p class="pp2d" style="margin:0 0 8px">${o&&o.date?'Planned for '+esc(tpDayLbl(o.date)):'Approved'} · post it from To Publish on that day</p><div class="card glass tpc"><div class="tpv2" style="margin:0 0 4px">${stTagH(d)}<span class="meta">${esc(d.name||'')}</span></div><div class="tptitle" style="margin:0 0 6px">${esc(stTitle(d))}</div>${stThumbs(d)}${stLines(d)}</div>

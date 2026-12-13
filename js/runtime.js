@@ -174,7 +174,7 @@
     }
     throw err('timeout');
   }
-  window.studioUsage = () => { const m = new Date().toISOString().slice(0, 7); return (lsGet('aiuse', {})[m]) || 0; };
+  window.studioUsage = () => { const m = new Date(Date.now() + 288e5).toISOString().slice(0, 7); return (lsGet('aiuse', {})[m]) || 0; };
   const sample = {
     async json(prompt) {
       const key = hash(prompt), done = lsGet('ai:' + key, null);
@@ -184,7 +184,7 @@
       if (!ok) throw err('declined');
       let id = lsGet('aijob:' + key, '');
       if (!id) { id = (await call('job_add', { type: 'ai', input: { prompt } })).id; lsSet('aijob:' + key, id);
-        const u = lsGet('aiuse', {}), m = new Date().toISOString().slice(0, 7); u[m] = (u[m] || 0) + 1; lsSet('aiuse', u); }
+        const u = lsGet('aiuse', {}), m = new Date(Date.now() + 288e5).toISOString().slice(0, 7); u[m] = (u[m] || 0) + 1; lsSet('aiuse', u); }
       if (window.toast) window.toast('Mac mini sedang tanya Claude');
       let outp;
       try { outp = await waitJob(id, 6 * 60000); } catch (e) { if (e.code !== 'timeout') lsSet('aijob:' + key, ''); throw e; }

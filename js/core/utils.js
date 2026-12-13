@@ -4,6 +4,8 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const pad=n=>String(n).padStart(2,'0');
 const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+/* 13 Dis 2026: jam dinding Malaysia walaupun phone bertukar zon masa (jadual, slot dan Google Calendar semua ikut +08:00). Di Malaysia = new Date() */
+const nowMY=()=>{const n=new Date();return new Date(n.getTime()+(n.getTimezoneOffset()+480)*6e4)};
 const BULAN=['Jan','Feb','Mac','Apr','Mei','Jun','Jul','Ogo','Sep','Okt','Nov','Dis'];
 const HARI=['Ahad','Isnin','Selasa','Rabu','Khamis','Jumaat','Sabtu'];
 const fmtD=t=>{if(!t)return '';const d=typeof t==='string'?new Date(t+'T00:00:00'):new Date(t);return isNaN(d)?'':d.getDate()+' '+BULAN[d.getMonth()]+' '+d.getFullYear()};

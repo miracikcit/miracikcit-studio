@@ -1,6 +1,6 @@
 /* ---------- Creative Plans ---------- */
 const CP_SEGS=[['pelan','Pelan'],['kalendar','Kalendar'],['grid','Grid IG']];
-const cpToday=()=>ymd(new Date());
+const cpToday=()=>ymd(nowMY());
 const cpFeaturedMonth=()=>pl2Featured()?.month||pl2Next();
 const cpPic=(src,large=false)=>src?'<img class="cp-pic" src="'+esc(src)+'" alt="" referrerpolicy="no-referrer"'+(large?'':' loading="lazy"')+'>':'';
 

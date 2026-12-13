@@ -24,7 +24,7 @@ const ptBtn=(label,type,inp,cls,ok)=>{const s=inp?JSON.stringify(inp):'';const r
 
 /* ---------- A1 + A2: gambar iPhone ---------- */
 function ptGambar(){const ppl=ptDoc('people'),set=ptDoc('gmset')||{},fam=new Set(set.family||[]),idx=ptDoc('gmindex');
-  const months=((idx&&idx.months)||[]).map(r=>r[0]);const now=new Date(),cur=now.toISOString().slice(0,7),prev=new Date(now.getFullYear(),now.getMonth()-1,1);
+  const months=((idx&&idx.months)||[]).map(r=>r[0]);const now=nowMY(),cur=ymd(now).slice(0,7),prev=new Date(now.getFullYear(),now.getMonth()-1,1);
   const pm=prev.getFullYear()+'-'+String(prev.getMonth()+1).padStart(2,'0');[cur,pm].forEach(m=>{if(!months.includes(m))months.push(m)});months.sort().reverse();
   const m=months.includes(ui.gmM)?ui.gmM:(months.find(x=>ptDoc('gm-'+x))||pm);
   const faces=ppl&&ppl.faces||[],cols=ppl&&ppl.cols||6,rows=Math.max(1,Math.ceil(faces.length/cols));

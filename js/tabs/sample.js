@@ -3,7 +3,7 @@
    Shopee: tarikh dalam screenshot = mula; tarikh akhir post = tarikh tu + 14 hari.
    Scan screenshot terus masuk To Shoot. Selesai sendiri bila Published atau bila Posted ditanda dalam Sheet. */
 const ymdAdd=(s,d)=>{const t=new Date(s+'T00:00:00');t.setDate(t.getDate()+d);return ymd(t)};
-const daysTo=s=>Math.round((new Date(s+'T00:00:00')-new Date(ymd(new Date())+'T00:00:00'))/DAY);
+const daysTo=s=>Math.round((new Date(s+'T00:00:00')-new Date(ymd(nowMY())+'T00:00:00'))/DAY);
 const dmy=s=>{const t=new Date(s+'T00:00:00');return t.getDate()+' '+BULAN[t.getMonth()]};
 function sampleDone(it){const s=it.sample;if(!s)return true;if(s.done||it.stage==='published')return true;
   const sv=sheetView();if(!sv)return false;const g=sv.groups.find(x=>x.tab==='PRODUCTS'&&itMatch(it,x.name));
@@ -42,7 +42,7 @@ const activeSamples=()=>S.items.filter(it=>it.sample&&!sampleDone(it)).sort((a,b
 /* Kad Home: CONFIRMED PROJECTS, 4 paling dekat */
 /* Tambah: screenshot terus masuk To Shoot (Mac mini baca teks, percuma) atau isi sendiri */
 A.smpAdd=()=>{ui.smp={rows:[],busy:false};smpModal()};
-function smpModal(){const m=ui.smp;const today=ymd(new Date());
+function smpModal(){const m=ui.smp;const today=ymd(nowMY());
   modal(`<h2>Tambah sample</h2>
    <div class="btns" style="gap:8px"><button class="btn solid tab" data-act="smpShot"${m.busy?' disabled':''}>${IC.up}${m.busy?esc(m.busy):'Dari screenshot'}</button><button class="btn" data-act="smpRow">${IC.plus}Isi sendiri</button></div>
    <p class="meta" style="margin:8px 0 0">Screenshot senarai sample TikTok / Shopee (dibaca percuma), atau screenshot chat kedai / WhatsApp (Mac mini baca harga, tugasan dan deadline). Terus masuk To Shoot.</p>
@@ -52,7 +52,7 @@ function smpModal(){const m=ui.smp;const today=ymd(new Date());
      <div class="row2" style="grid-template-columns:1fr 110px"><label class="f" style="margin:0"><span>${r.plat==='shopee'?'Tarikh dalam Shopee (+14 hari)':'Hari akhir post'}</span><input type="date" class="inp" data-smp="${i}|date" value="${esc(r.date||today)}"></label><label class="f" style="margin:0"><span>Harga RM</span><input class="inp" data-smp="${i}|price" value="${esc(r.price||'')}" placeholder="89" inputmode="decimal"></label></div></div>`).join('')}</div>
      <div class="btns" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-act="closeModal">Batal</button><button class="btn solid tab" data-act="smpSave">${IC.check}Tambah ${m.rows.length} sample</button></div>`:''}`,TAB['to-shoot'].c)}
 document.addEventListener('input',e=>{const el=e.target;if(!el.dataset||!el.dataset.smp||!ui.smp)return;const [i,k]=el.dataset.smp.split('|');const r=ui.smp.rows[+i];if(r)r[k]=el.value});
-A.smpRow=()=>{ui.smp.rows.push({name:'',plat:'tiktok',date:ymdAdd(ymd(new Date()),7)});smpModal()};
+A.smpRow=()=>{ui.smp.rows.push({name:'',plat:'tiktok',date:ymdAdd(ymd(nowMY()),7)});smpModal()};
 A.smpRm=el=>{ui.smp.rows.splice(+el.dataset.x,1);smpModal()};
 A.smpPlat=el=>{const [i,p]=el.dataset.x.split('|');const r=ui.smp.rows[+i];if(r&&r.plat!==p){r.plat=p}smpModal()};
 A.smpShot=()=>{if(!ASSETS){toast('Upload tak tersedia di sini');return}
@@ -70,14 +70,14 @@ A.smpShot=()=>{if(!ASSETS){toast('Upload tak tersedia di sini');return}
     if(!fresh.length){smpModal();toast(found.length?'Semua sample dalam gambar dah ada dalam To Shoot':'Tiada sample dijumpa dalam gambar');return}
     smpAddRows(fresh);closeModal();ui.shootTab='job';go('to-shoot');toast(fresh.length+' sample masuk To Shoot'+(dup?' · '+dup+' dah ada':''))},true)};
 /* Baca baris OCR: TikTok "N days left" + tajuk di kanan gambar; Shopee tarikh dd-mm-yyyy (mula) + tajuk di atasnya */
-function smpParse(lines){const out=[];const today=ymd(new Date());const L=lines.map(l=>({t:String(l.t||'').trim(),x:+l.x||0,y:+l.y||0})).filter(l=>l.t);
+function smpParse(lines){const out=[];const today=ymd(nowMY());const L=lines.map(l=>({t:String(l.t||'').trim(),x:+l.x||0,y:+l.y||0})).filter(l=>l.t);
   const isTitle=l=>l.x>=0.22&&l.t.length>=12&&!/^(earn|rm\s?\d|rm0|needs content|get inspired|create|received|to receive|please confirm|managed by|\d+\s*days? left|×|x\s?\d)/i.test(l.t)&&!/days? left|fulfil+ment|quota|sample|refundable|official store|%|^to (receive|ship|publish|approve)/i.test(l.t);
   const clean=t=>t.replace(/\s*(\.{3}|…)\s*$/,'').replace(/^[\[【]([^\]】]+)[\]】]\s*/,'$1 ').replace(/\s*\|\s*$/,'').trim();
   L.forEach((l,i)=>{const m=l.t.match(/(\d+)\s*days?\s*left/i);if(!m)return;const t=L.slice(i+1).find(isTitle);if(t)out.push({name:clean(t.t),plat:'tiktok',date:ymdAdd(today,+m[1])})});
   let prevY=0;L.forEach((l,i)=>{const m=l.t.match(/(\d{2})[-\/.](\d{2})[-\/.](\d{4})/);if(!m)return;const date=`${m[3]}-${m[2]}-${m[1]}`;
     const t=L.filter(x=>x.y>prevY&&x.y<l.y).find(isTitle);prevY=l.y;if(t)out.push({name:clean(t.t),plat:'shopee',date})});
   return out}
-function smpAddRows(rows){const sv=sheetView();const lastRow=sv?Math.max(0,...sv.groups.map(g=>g.start)):0;const today=ymd(new Date());
+function smpAddRows(rows){const sv=sheetView();const lastRow=sv?Math.max(0,...sv.groups.map(g=>g.start)):0;const today=ymd(nowMY());
   rows.forEach(r=>{const postBy=r.plat==='shopee'?ymdAdd(r.date,14):r.date;
     save('items',{title:String(r.name).trim(),stage:'toshoot',stageAt:{toshoot:Date.now()},noteAt:Date.now(),src:'sample',
       sample:{plat:r.plat,postBy,start:r.plat==='shopee'?r.date:today,done:false,sheetRowAtAdd:lastRow,price:rmNum(r.price)}},true)})}
@@ -86,7 +86,7 @@ A.smpSave=()=>{const rows=ui.smp.rows.filter(r=>String(r.name).trim()&&r.date);i
   smpAddRows(rows);closeModal();render();toast(rows.length+' sample ditambah ke To Shoot')};
 A.smpEdit=el=>smpForm(get('items',el.dataset.id));
 /* Borang penuh sample: semua butiran boleh diubah. it kosong = sample baru (cth bila Claude tak jumpa maklumat) */
-function smpForm(it,pre,title){it=it||{};const s=Object.assign({plat:'shopee',postBy:ymdAdd(ymd(new Date()),7)},it.sample||{},pre||{});const nm=(pre&&pre.title)||it.title||'';
+function smpForm(it,pre,title){it=it||{};const s=Object.assign({plat:'shopee',postBy:ymdAdd(ymd(nowMY()),7)},it.sample||{},pre||{});const nm=(pre&&pre.title)||it.title||'';
   ui.smpF={id:it.id||'',plat:s.plat};
   modal(`<h2>${esc(title||(it.id?'Edit sample':'Sample baru'))}</h2>
    <label class="f"><span>Nama produk</span><input class="inp" id="sfT" value="${esc(nm)}" placeholder="cth BOYAMIC 2 Wireless Microphone"></label>
@@ -101,15 +101,15 @@ function smpForm(it,pre,title){it=it||{};const s=Object.assign({plat:'shopee',po
 A.sfPlat=el=>{ui.smpF.plat=el.dataset.x;document.querySelectorAll('#sfP button').forEach(b=>b.classList.toggle('on',b.dataset.x===el.dataset.x))};
 A.sfDel=el=>{const it=get('items',el.dataset.id);confirmBox('Padam sample "'+(it.title||'')+'"?',()=>{del('items',it.id);toast('Dipadam')})};
 A.sfSave=()=>{const f=ui.smpF;const v=id=>(($('#'+id)||{}).value||'').trim();const title=v('sfT');if(!title){toast('Isi nama produk');return}
-  const postBy=v('sfD')||ymdAdd(ymd(new Date()),7);const it=f.id?get('items',f.id):null;const sv=sheetView();
-  const sample=Object.assign({start:ymd(new Date()),done:false,received:false,sheetRowAtAdd:sv?Math.max(0,...sv.groups.map(g=>g.start)):0},it?it.sample:{},
+  const postBy=v('sfD')||ymdAdd(ymd(nowMY()),7);const it=f.id?get('items',f.id):null;const sv=sheetView();
+  const sample=Object.assign({start:ymd(nowMY()),done:false,received:false,sheetRowAtAdd:sv?Math.max(0,...sv.groups.map(g=>g.start)):0},it?it.sample:{},
     {plat:f.plat,postBy,price:rmNum(v('sfR')),afterRecv:parseInt(v('sfA'),10)||0,tasks:v('sfK'),store:v('sfS')});
   const sh=pickUrl(v('sfLs')),tt=pickUrl(v('sfLt'));
   const o=save('items',Object.assign({},it||{stage:'toshoot',stageAt:{toshoot:Date.now()},noteAt:Date.now(),src:'sample'},{title,brand:v('sfB'),shopee:sh,tiktok:tt,sample}));
   closeModal();toast(it?'Sample dikemas kini':'Sample masuk Shoot, Projects dan Non paid');smpPriceSheet(o);
   const g=sv&&sv.groups.find(x=>x.tab==='PRODUCTS'&&itMatch(o,x.name));if(g&&(sh||tt))itemLinksToSheet(o,g).catch(()=>{})};
 /* Deadline dikira dari tarikh terima barang (contoh: 7 hari selepas terima) */
-A.smpRecv=el=>{const it=get('items',el.dataset.id);const s=it.sample;const td=ymd(new Date());closeModal();
+A.smpRecv=el=>{const it=get('items',el.dataset.id);const s=it.sample;const td=ymd(nowMY());closeModal();
   save('items',Object.assign({},it,{sample:Object.assign({},s,{received:true,recvAt:td,start:td,postBy:ymdAdd(td,s.afterRecv||7)})}));toast('Akhir post: '+dmy(ymdAdd(td,s.afterRecv||7)))};
 /* Harga sample: simpan dalam kad, dan ke Sheet (JENIS = SAMPLE, HARGA) bila produk dah ada dalam Sheet */
 function smpPriceSheet(it){const sv=sheetView();const g=sv&&it&&it.sample&&it.sample.price&&sv.groups.find(x=>x.tab==='PRODUCTS'&&itMatch(it,x.name)&&x.start>(it.sample.sheetRowAtAdd||0));

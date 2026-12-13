@@ -84,7 +84,7 @@ const trApd=(t,k)=>k==='zoom'||k==='feed90'||!!(t.ok||{})[k]||(((t.steps||{})[k]
 const trApOk=(t,k)=>trApd(t,k)&&(((t.steps||{})[k]||{}).st!=='needshot'||trPosted(t,k));
 /* Pelan semua langkah: [{t, k, acc, date, time, posted, skip}] */
 let trPlanC={t:0,v:null};
-function trPlan(){if(Date.now()-trPlanC.t<3000&&trPlanC.v)return trPlanC.v;const today=ymd(new Date());const occ={},out=[];
+function trPlan(){if(Date.now()-trPlanC.t<3000&&trPlanC.v)return trPlanC.v;const today=ymd(nowMY());const occ={},out=[];
   const ts=S.trials.filter(t=>t.steps&&!trSkAll(t)).slice().sort((a,b)=>(b.made||0)-(a.made||0));
   /* had 3 trial SEHARI untuk semua akaun (5 Dis 2026, Mira); hari terlepas = dijadual ke hari kosong seterusnya */
   const CAP=3;const take=(acc,from)=>{const T=trTimes(acc);let d=from<today?today:from;for(let i=0;i<400;i++){const n=occ[d]||0;if(n<CAP){occ[d]=n+1;return {date:d,time:T[Math.min(n,T.length-1)]}}d=addDays(d,1)}return {date:d,time:T[0]}};
@@ -118,7 +118,7 @@ function trBlock(o){const t=o.t,k=o.k;const s=trStep(t.id,k);if(s.hold)return 'H
 /* tulis trauto/plan untuk Mac mini: langkah trial 7 hari ke depan yang belum posted */
 let trPushT=0;
 function trPush(){if(typeof mode==='undefined'||mode!=='live'||!trPlanC.v||Date.now()-trPushT<15000)return;trPushT=Date.now();
-  const today=ymd(new Date()),end=addDays(today,6);
+  const today=ymd(nowMY()),end=addDays(today,6);
   const items=trPlanC.v.filter(o=>o.k!=='feed90'&&!o.posted&&!o.skip&&o.date>=today&&o.date<=end)
     .map(o=>({id:o.t.id,k:o.k,acc:o.acc,date:o.date,time:o.time,cap:trCapText(o.t,o.k),block:trBlock(o)}));
   /* needC: video yang A + B1 dua-dua lemah; Mac mini tulis hook Trial C dan render (trial.py baca senarai ni) */
@@ -157,7 +157,7 @@ const trLive=()=>typeof mode!=='undefined'&&mode==='live'&&!!window.studioChunk;
 function trAskGet(){try{const a=JSON.parse(localStorage.getItem('trAsk')||'null');return a&&Date.now()-a.at<6*36e5?a.key:''}catch(e){return ''}}
 function trAskSet(key){try{if(key)localStorage.setItem('trAsk',JSON.stringify({key,at:Date.now()}));else localStorage.removeItem('trAsk')}catch(e){}}
 /* langkah yang perlu dipost hari ni (termasuk yang terlepas: pelan dah pindahkan ke hari ni), tak kira fail dah sedia atau belum */
-function trDue(){if(!S.trials.length)return [];const today=ymd(new Date());
+function trDue(){if(!S.trials.length)return [];const today=ymd(nowMY());
   return trPlan().filter(o=>o.k!=='feed90'&&o.date<=today&&!o.posted&&!o.skip&&!trFile(o.t,o.k).purged&&trIg(o.t,o.k).st!=='posting')}
 /* 6 Dis (Mira): tracker + loader % — bar isi butang, pusing, MB diambil / jumlah */
 const mb=n=>(n/1e6).toFixed(n<1e7?1:0);
@@ -212,7 +212,7 @@ function trvShow(){const a=document.activeElement;if(location.hash.replace('#','
 /* 3 Dis: IG @miracikcit = Soft sahaja (Imbang Dua Akaun). Belum ditanda Soft = tiada butang Post, kena tanda Soft / pindah akaun / Skip dulu. */
 const trStop=o=>/Soft/.test(trBlock(o));
 /* ambil fail semua trial hari ni, satu demi satu; buang simpanan fail yang dah tak perlu */
-const trDueAll=()=>{const today=ymd(new Date());return trDue().concat(trPlan().filter(o=>o.k==='feed90'&&o.date<=today&&!o.posted&&!o.skip))};
+const trDueAll=()=>{const today=ymd(nowMY());return trDue().concat(trPlan().filter(o=>o.k==='feed90'&&o.date<=today&&!o.posted&&!o.skip))};
 async function trvQueue(){if(trvRun||!trPhone()||!trLive())return;trvRun=1;
   try{for(let n=0;n<12;n++){const o=trDueAll().find(x=>{const s=trFile(x.t,x.k);const q=trvOf(x.t.id+'|'+x.k,s);return s.st==='ready'&&s.drive&&!q.file&&!q.err&&!q.busy&&!trStop(x)});if(!o)break;
       await trvGet(o.t.id+'|'+o.k,trFile(o.t,o.k));trvShow()}
@@ -236,7 +236,7 @@ function trPostBtn(o,noSk){const t=o.t,k=o.k,key=t.id+'|'+k;const id=esc(key);co
 /* Today › kotak Trial IG (9 Dis 2026, Mira lulus lakaran 6XjTecvY3eWQDMmrEUCpVk): SATU-SATUNYA tempat post trial.
    Gaya sama kotak akaun (tybox / tyr): masa, tajuk satu baris, tanda + akaun, bulat kanan. Tekan baris = butang. Feed again masuk sini bila sampai hari. */
 /* 10 Dis 2026 (Mira: "Trial kenapa asing?"): kotak Trial SENTIASA ada dalam Today, walaupun tiada trial hari ni (sebab ditulis) */
-function trTodayL(){if(!S.trials.length)return {due:[],fin:[],L:[]};const today=ymd(new Date()),P=trPlan();
+function trTodayL(){if(!S.trials.length)return {due:[],fin:[],L:[]};const today=ymd(nowMY()),P=trPlan();
   const done=o=>o.k==='feed90'?!!trStep(o.t.id,o.k).posted:!!o.posted;
   const due=trDue().concat(P.filter(o=>o.k==='feed90'&&o.date<=today&&!done(o)&&!o.skip));
   const fin=P.filter(o=>o.date===today&&!o.skip&&done(o));
@@ -314,7 +314,7 @@ function trStLbl(o){const s=trFile(o.t,o.k);if(o.skip)return ['Skipped',''];if(t
   const b=trBlock(o);if(b&&b!=='You post this one')return [b,'bad'];if(s.st==='ready'&&s.drive)return ['ready',''];
   if(s.st==='needshot')return ['approved · waiting for opening shot',''];
   return s.st==='render'?['making video','']:s.st==='upload'?['upload '+(s.pct||0)+'%','']:trPaused()?['production stopped','bad']:['waiting for Mac','']}
-function trNext7(){if(!S.trials.length)return '';const today=ymd(new Date()),end=addDays(today,6);const P=trPlan();ui.tdO=ui.tdO||{};
+function trNext7(){if(!S.trials.length)return '';const today=ymd(nowMY()),end=addDays(today,6);const P=trPlan();ui.tdO=ui.tdO||{};
   const L=P.filter(o=>o.k!=='feed90'&&!o.posted&&(o.date<=end||trIg(o.t,o.k).st==='error')).sort((a,b)=>(a.date+(a.time||'99')).localeCompare(b.date+(b.time||'99')));
   const later=P.filter(o=>!o.posted&&!o.skip&&o.date>end&&o.k!=='feed90').length;const all=ui.trN7||L.length<=8;const show=all?L:L.slice(0,8);
   const VW=get('trauto','views')||{};const vErr=VW.err&&VW.err.at>(VW.okAt||0)?`<p class="trn7m bad">Views were not read (${esc(tpDayLbl(ymd(new Date(VW.err.at))))}): ${esc(VW.err.msg||'')}. Claude tries again next run.</p>`
@@ -343,7 +343,7 @@ function trHomeCard(){if(!S.trials.length)return '';let x='';try{const vd=trView
   return trHomeCard0()+x}
 A.trBankGo=()=>{go('ready');setTimeout(()=>{ui.tpSeg='bank';ui.tpBank='tr';ui.trApO=1;render(true);window.scrollTo(0,0)},300)};
 function trHomeCard0(){let n=0,done=0,nx=null;
-  try{n=trDue().length;const today=ymd(new Date());const P=trPlan().filter(o=>o.k!=='feed90'&&!o.skip);done=P.filter(o=>o.posted&&o.date===today).length;nx=P.find(o=>!o.posted&&o.date>today)||null}catch(e){}
+  try{n=trDue().length;const today=ymd(nowMY());const P=trPlan().filter(o=>o.k!=='feed90'&&!o.skip);done=P.filter(o=>o.posted&&o.date===today).length;nx=P.find(o=>!o.posted&&o.date>today)||null}catch(e){}
   /* 3 Dis malam (Mira: "pastikan ada di home"): kad SENTIASA ada di Home. Bulat merah hanya bila ada yang belum post. */
   if(trOff())return `<button type="button" class="card glass trhome ok" data-act="trGo"><span class="trtag">Trial Reels</span><strong>Posting berhenti</strong><em>${trBank().filter(o=>o.ok).length} dalam bank · tekan untuk Start semula</em></button>`;
   if(n)return `<button type="button" class="card glass trhome" data-act="trGo"><span class="trdot big" aria-hidden="true">${n}</span><span class="trtag">Trial Reels</span><strong>${n} belum post hari ni</strong><em>Tekan untuk senarai hari ni</em></button>`;
@@ -427,7 +427,7 @@ function trHookOpts0(t){const used=new Set([t.hook0,t.hook2,...Object.values(t.h
   const sb=get('sb',trSbId(t));let n=0;((sb&&sb.vids)||[]).forEach(v=>(v.hooks||[]).forEach(h=>{const x=String(h.text||'');if(n<4&&!used.has(nrm(x))&&x.split(/\s+/).filter(w=>/[a-z]{2}/i.test(w)).length>=3){add(x,'storyboard');n++}}));
   (t.sugg||[]).forEach(x=>add(x,'claude'));if(t.hook2&&!(t.ok||{}).hook)add(t.hook2,'old');return out}
 /* video yang perlu Mira approve hook: langkah bukan-zoom pertama yang belum approve, bila langkah sebelumnya dah dijadual dalam 7 hari / dah post */
-function trNeedAp(){const td=ymd(new Date()),end=addDays(td,9),P=trPlan();const out=[];
+function trNeedAp(){const td=ymd(nowMY()),end=addDays(td,9),P=trPlan();const out=[];
   S.trials.forEach(t=>{if(!t.steps||t.gone||trSkAll(t)||!(t.alts||[]).length)return;const prev={hook:'zoom',hookb:'hook',hookc:'hookb',hookx:''};
     const k=trKeys(t).find(k=>k!=='zoom'&&!trApd(t,k)&&!trPosted(t,k));if(!k)return;
     const pk=prev[k];const po=pk?P.find(o=>o.t===t&&o.k===pk):null;const due=pk?(po?addDays(po.date,7):null):td;
@@ -437,7 +437,7 @@ function trNeedAp(){const td=ymd(new Date()),end=addDays(td,9),P=trPlan();const 
 function trViewsDue(){const now=Date.now();let n=0;S.trials.forEach(t=>TR_KEYS.forEach(k=>{const s=trStep(t.id,k);const at=+s.at||0;
   if(s.posted&&at&&now-at>=3*864e5&&now-at<28*864e5&&!trKnown(t,k))n++}));return n}
 const trThumb=(t,k)=>{const s=trFile(t,k).drive?trFile(t,k):(t.steps||{}).zoom||{};return s.drive&&!s.purged?`https://drive.google.com/thumbnail?id=${encodeURIComponent(s.drive)}&sz=w200`:''};
-function trBankV(){if(!S.trials.length)return '<div class="empty">No trial reels yet.</div>';const td=ymd(new Date()),end=addDays(td,6);
+function trBankV(){if(!S.trials.length)return '<div class="empty">No trial reels yet.</div>';const td=ymd(nowMY()),end=addDays(td,6);
   ui.tdO=ui.tdO||{};const at=ui.trAT==='m'||ui.trAT==='j'?ui.trAT:'';const accOf=a=>a==='miracikcitjuga'?'j':'m';
   /* Mac */
   const paused=trPaused(),bank=trBank().filter(o=>o.ok).length;const madeT=S.trials.reduce((n,t)=>n+TR_KEYS.filter(k=>{const s=(t.steps||{})[k]||{};return s.at&&ymd(new Date(+s.at))===td}).length,0);

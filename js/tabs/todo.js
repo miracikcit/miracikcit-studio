@@ -6,7 +6,7 @@
 function smpNext(it){try{const g=parseSheet();if(!g)return null;const pl=schedPlan(g);const L=[];
   g.forEach(x=>{if(x.tab==='PRODUCTS'&&itMatch(it,x.name))x.rows.forEach(r=>{if(isSettled(r))return;const v=pl.get(schKey(r))||{};if(v.status==='Excluded')return;L.push({r,k:(v.date||'9999')+(v.time||'')})})});
   L.sort((a,b)=>a.k.localeCompare(b.k));return L.length?L[0].r:null}catch(e){return null}}
-function todoList(){const td=ymd(new Date()),L=[];
+function todoList(){const td=ymd(nowMY()),L=[];
   const add=o=>L.push(Object.assign({t:'',sub:'',done:false},o));
   /* 1. Reels dalam jadual posting hari ni (kad posting To Publish) */
   try{const groups=parseSheet();if(groups){const plan=schedPlan(groups);groups.forEach(g=>g.rows.forEach(r=>{const v=plan.get(schKey(r));
@@ -62,7 +62,7 @@ function todoOpen(){if(ui.todoOpen==null){try{ui.todoOpen=localStorage.getItem('
 /* Ditangguh 4 s (render terakhir menang): data Studio sempat masuk penuh, sheetView() tak dikira setiap render.
    Tanda tangan disimpan hanya bila DB ada (tanpa DB saveDoc simpan lokal sahaja, jadi cuba lagi kemudian). */
 let TODO_SYNC_T=0;
-function todoSync(L,wait){clearTimeout(TODO_SYNC_T);TODO_SYNC_T=setTimeout(()=>{try{if(typeof DB==='undefined'||!DB||!sheetView())return;const td=ymd(new Date());
+function todoSync(L,wait){clearTimeout(TODO_SYNC_T);TODO_SYNC_T=setTimeout(()=>{try{if(typeof DB==='undefined'||!DB||!sheetView())return;const td=ymd(nowMY());
   const items=L.map(o=>({k:o.k,t:o.t||'',title:o.title,sub:o.sub||'',done:!!o.done,late:!!o.late}));
   const sig=td+JSON.stringify(items);if(localStorage.getItem('ms:todosync')===sig)return;
   saveDoc('sync/todo',{d:td,items,at:Date.now()});localStorage.setItem('ms:todosync',sig)}catch(e){}},wait==null?4000:wait)}

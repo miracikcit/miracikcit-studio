@@ -20,11 +20,11 @@ const stItemL=(d,it,i)=>it.type==='photo'?`Photo ${i+1}`:`Clip ${i+1}${it.dur?' 
 /* jadual: set posted hari ni dulu, kemudian bank ok bergilir jenis */
 const stAccOf=d=>d&&d.kind==='hardsell'?'miracikcitjuga':'miracikcit';
 const stEditable=d=>!!d&&!['posted','buang','buat'].includes(d.st)&&!d.ovBusy&&(d.items||[]).length>0&&(d.items||[]).every(it=>(it.type==='photo'||it.type==='clip')&&(it.blank||it.drive));   /* 12 Dis: set lama (tiada blank) dibuka guna fail sedia ada; klip = tulisan + sticker, Mac mini cantum masa Approve */
-function stPlan(){const td=ymd(new Date()),out=[];
+function stPlan(){const td=ymd(nowMY()),out=[];
   [1,0].forEach(c=>{const isK=d=>(d.kind==='creative')===!!c;const P=stAll().filter(d=>d.st==='posted'&&isK(d)&&ymd(new Date(d.postedAt||0))===td);P.forEach(d=>out.push({d,date:td,done:1}));
     let day=P.length?addDays(td,1):td;stBy('ok').filter(isK).sort((a,b)=>(a.okAt||0)-(b.okAt||0)).forEach(d=>{out.push({d,date:day});day=addDays(day,1)})});
   return out.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0)}
-const stToday=()=>{const td=ymd(new Date());return stPlan().filter(o=>o.date===td)};
+const stToday=()=>{const td=ymd(nowMY());return stPlan().filter(o=>o.date===td)};
 /* video final yang belum ada set Stories (untuk butang Make Stories dan senarai auto) */
 function stMissing(sv){if(!sv)return [];const have=new Set(stAll().map(d=>d.src));   /* set yang dibuang pun dikira: jangan buat semula sendiri */const out=[];
   sv.ready.forEach(r=>{const f=rowFile(r,sv);if(!f||!f.drive||have.has(f.name))return;have.add(f.name);
@@ -129,7 +129,7 @@ A.stMake=el=>{const x=(ui.stM||[])[+el.dataset.id];if(!x)return;const {mt,...inp
 A.stAutoT=()=>{const s=stSet();save('stories',Object.assign({},s,{id:'_set',auto:!stAuto()}));toast(stAuto()?'Auto Stories off':'Auto Stories on')};
 
 /* petak Bank */
-function bankST(sv){const chk=stBy('semak').length,mk=stBy('buat').length,P=stPlan(),bank=P.filter(o=>!o.done),td=ymd(new Date());const w7=Date.now()-7*864e5,posted=stAll().filter(d=>d.st==='posted'&&(d.postedAt||0)>=w7).length;
+function bankST(sv){const chk=stBy('semak').length,mk=stBy('buat').length,P=stPlan(),bank=P.filter(o=>!o.done),td=ymd(nowMY());const w7=Date.now()-7*864e5,posted=stAll().filter(d=>d.st==='posted'&&(d.postedAt||0)>=w7).length;
   const M=stMissing(sv).length,last=bank.map(o=>o.date).sort().pop()||'';const c=k=>bank.filter(o=>o.d.kind===k).length;
   const st=!bank.length?(chk?'you':mk?'low':'emp'):dayDiff(td,last)<2?'low':'run';
   const why=!bank.length?(chk?`Nothing approved: ${chk} set${chk===1?'':'s'} wait for you.`:mk?'Claude is making '+mk+' set'+(mk===1?'':'s')+'. Nothing ready yet.':'No Stories yet. '+(stAuto()?'Auto is on: the first set is made tonight (8–10 pm), or press Make Stories.':'Press Make Stories.')):st==='low'?`Approved sets cover until ${bkUntil(last)} only.`:'One set a day: creative on miracikcit, hard sell on miracikcitjuga.';

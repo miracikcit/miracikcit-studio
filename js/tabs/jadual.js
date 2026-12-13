@@ -4,7 +4,7 @@
    /* coklat gelap / karamel, tiada hijau */
 function capParts(cap){const c=noEmoji(cap||'');const ps=c.split(/\n\s*\n/).map(p=>p.trim()).filter(Boolean);const isTags=p=>p.split(/\s+/).every(w=>/^[#@]/.test(w));
   return {body:ps.filter(p=>!isTags(p)).join('\n\n'),tags:ps.filter(isTags).join(' ')}}
-const schDayLbl=d=>{const x=new Date(d+'T00:00:00');const t=ymd(new Date());const lbl=d===t?'Hari ni':d===addDays(t,1)?'Esok':HARI[x.getDay()];return lbl+' · '+x.getDate()+' '+BULAN[x.getMonth()]};
+const schDayLbl=d=>{const x=new Date(d+'T00:00:00');const t=ymd(nowMY());const lbl=d===t?'Hari ni':d===addDays(t,1)?'Esok':HARI[x.getDay()];return lbl+' · '+x.getDate()+' '+BULAN[x.getMonth()]};
 
 function jadualRows(){const groups=parseSheet();if(!groups)return null;const plan=schedPlan(groups);const sv=sheetView();const list=[];
   groups.forEach(g=>g.rows.forEach(r=>{const v=plan.get(schKey(r));if(!v||v.status==='Posted')return;list.push({r,v,f:sv?rowFile(r,sv):null})}));
@@ -69,7 +69,7 @@ async function schMany(L,msg,pre){if(!MCP||L.some(o=>!sheetRaw[o.k.split('|')[0]
 A.schExc=el=>{const k=el.dataset.id;const on=el.getAttribute('aria-pressed')!=='true';schSet(k,on?{status:'Excluded',date:'',time:''}:{status:'',date:'',time:''},on?'Excluded: not counted':'Back in the schedule')};
 A.schEdit=el=>{const k=el.dataset.id;const v=schedPlan(parseSheet()).get(k)||{};const times=[...new Set(schedSlots().map(s=>s.t))].sort();
   modal(`<h2>Change slot</h2><p class="meta">${esc(v.prod||'')}</p>
-   <label class="f"><span>Date</span><input class="inp" type="date" id="se-d" value="${esc(v.date||ymd(new Date()))}"></label>
+   <label class="f"><span>Date</span><input class="inp" type="date" id="se-d" value="${esc(v.date||ymd(nowMY()))}"></label>
    <label class="f"><span>Time</span><select class="inp" id="se-t">${times.concat(times.includes(v.time)||!v.time?[]:[v.time]).map(t=>`<option value="${t}" ${t===v.time?'selected':''}>${timeLbl(t)}</option>`).join('')}</select></label>
    <label class="f"><span>Account</span><select class="inp" id="se-a">${SCHED_ACC.map(a=>`<option ${a===v.acc?'selected':''}>${a}</option>`).join('')}</select></label>
    <div class="btns" style="justify-content:space-between"><button class="btn" data-act="schAuto" data-id="${esc(k)}">Let the app pick</button><div class="btns"><button class="btn" data-act="closeModal">Cancel</button><button class="btn solid tab" data-act="schSave" data-id="${esc(k)}">Save</button></div></div>`,'#7A4E2D')};
@@ -86,7 +86,7 @@ function prodBox(){const P=prodPlanC();if(!P)return '';const rows=P.jobs.concat(
 A.prodTog=()=>{ui.prodOpen=!ui.prodOpen;render(true)};
 
 /* ---------- Peringkat 4: kad Home + Google Calendar ---------- */
-function schedHome(){if(!sheetRaw.PRODUCTS)return '';const groups=parseSheet();if(!groups)return '';const plan=schedPlan(groups);const W=schedWarn(plan,groups);const now=new Date(),today=ymd(now),nowT=pad(now.getHours())+':'+pad(now.getMinutes());
+function schedHome(){if(!sheetRaw.PRODUCTS)return '';const groups=parseSheet();if(!groups)return '';const plan=schedPlan(groups);const W=schedWarn(plan,groups);const now=nowMY(),today=ymd(now),nowT=pad(now.getHours())+':'+pad(now.getMinutes());
   const emp=W.days.slice(0,7).reduce((a,d)=>a+d.empty.length,0);const at={};groups.forEach(g=>g.rows.forEach(r=>{const v=plan.get(schKey(r));if(v&&v.date===today&&v.time)at[v.time+'|'+v.acc]={r,v}}));
   const slots=schedSlots(today);const accs=SCHED_ACC.map(a=>`<div class="hpacc"><b>@${esc(a)}</b><span>${slots.filter(s=>s.a===a).map(s=>{const o=at[s.t+'|'+a];const c=o?(o.v.status==='Posted'||tpDone(o.r)?'ok':'wait'):s.t<=nowT?'past':'em';return `<i class="${c}">${c==='ok'?'✓ ':''}${timeLbl(s.t)}</i>`}).join('')}</span></div>`).join('');
   const strip=W.days.map(d=>{const need=SCHED_ACC.reduce((n,a)=>n+d.quota[a].need,0),have=SCHED_ACC.reduce((n,a)=>n+d.quota[a].have,0);return `<i class="${have>=need?'f':have>0?'h':'e'}" title="${esc(tpDayLbl(d.date))}: ${have}/${need}"></i>`}).join('');
@@ -103,7 +103,7 @@ function schedHome(){if(!sheetRaw.PRODUCTS)return '';const groups=parseSheet();i
 const schedCalRef=note=>(note.match(/^Ref:[ \t]+((?:post|shoot|edit|vo|sb)-\S+)[ \t\r]*$/m)||[])[1];
 let schCalBusy=false,schCalAt=0;
 async function schedCal(){if(schCalBusy||mode!=='live'||calState!=='ok'||!MCP||!sheetRaw.PRODUCTS)return;if(Date.now()-schCalAt<180000)return;schCalAt=Date.now();schCalBusy=true;
-  try{const J=jadualRows();if(!J)return;const today=ymd(new Date()),end=addDays(today,7);const want=[];
+  try{const J=jadualRows();if(!J)return;const today=ymd(nowMY()),end=addDays(today,7);const want=[];
     J.list.forEach(({r,v})=>{if(v.status==='Excluded'||!v.date||v.date<today||v.date>end)return;
       want.push({ref:'post-'+r.tab+'-'+r.row,date:v.date,time:v.time,title:`${timeLbl(v.time).toUpperCase()} · @${v.acc} · ${v.kind} · ${v.prod}`,acc:v.acc})});
     const P=prodPlanC();if(P)P.jobs.concat(P.cres).forEach(it=>{const p=P.res[it.id];if(!p||it.shootDate)return;
@@ -132,7 +132,7 @@ const tpDone=r=>rowRoute(r).filter(p=>!p.none).every(p=>tpOn(r,p.i));
 const tpLeft=r=>rowRoute(r).filter(p=>!p.none&&!tpOn(r,p.i));
 const TP_SH={tt:'TT',ig:'IG',fb:'FB',sv:'SV',yt:'YT'},TP_COL={tt:'tt',ig:'ig',fb:'fb',sv:'shopee',yt:'yt'};
 const tpXd=d=>{const x=new Date(d+'T00:00:00');return x.getDate()+' '+TP_MON[x.getMonth()]};
-const tpSel=()=>{const t=ymd(new Date());return ui.tpDay&&ui.tpDay>=t&&ui.tpDay<=addDays(t,6)?ui.tpDay:t};
+const tpSel=()=>{const t=ymd(nowMY());return ui.tpDay&&ui.tpDay>=t&&ui.tpDay<=addDays(t,6)?ui.tpDay:t};
 /* bulat platform dalam sel jadual: ikut laluan; IG / FB hard sell @miracikcit bawa "juga · tarikh" */
 const tpChips=(r,v,X)=>`<div class="tpck">${plRoute(r,v,X).map(p=>`<button type="button" class="${p.pl}${p.none?' none':''}" data-act="tick" data-x="${r.tab}|${r.row}|sched|${p.i}" aria-pressed="${!!r.sched[p.i]}" aria-label="Scheduled ${p.l} ${p.a==='shopee'?'':'@'+esc(p.a)}${p.x?(p.none?', no empty slot':', '+tpXd(p.d)):''}">${TP_SH[p.pl]}${p.x?`<small>${p.none?'no slot':'juga · '+esc(tpXd(p.d))}</small>`:''}</button>`).join('')}</div>`;
 /* kiraan post setiap hari: {tarikh: {mtt:[dah,jumlah], mig, mfb, myt, jtt, jig, jfb, ssv}}. IG / FB hard sell @miracikcit dikira pada tarikh @miracikcitjuga */
@@ -155,7 +155,7 @@ function tpBoard(date,C){const c=C[date]||{},sl=schedSlots(date),nm=sl.filter(s=
    <div class="tpbg"><span></span>${ps.map(p=>`<span class="hd" style="--pc:var(--${TP_COL[p]})">${TP_SH[p]}</span>`).join('')}${rows}</div>
    <div class="tpbsv"><span><b>Shopee Video</b> · one account</span>${sv}</div>
    <button type="button" class="tpbgo" data-act="tpDayGo" data-id="${date}">Slots for this day ↓</button></div>`}
-const tpDayLbl=d=>{const x=new Date(d+'T00:00:00');const t=ymd(new Date());return (d===t?'Today · ':d===addDays(t,1)?'Tomorrow · ':'')+TP_DOW[x.getDay()]+' '+x.getDate()+' '+TP_MON[x.getMonth()]};
+const tpDayLbl=d=>{const x=new Date(d+'T00:00:00');const t=ymd(nowMY());return (d===t?'Today · ':d===addDays(t,1)?'Tomorrow · ':'')+TP_DOW[x.getDay()]+' '+x.getDate()+' '+TP_MON[x.getMonth()]};
 const TP_SV=['SV',3,'sv'];
 const tpFin=o=>o.v.status==='Posted'||tpDone(o.r);
 const tpMoved=(r,v)=>{const rm=get('readymeta',rmKey(r))||{};const d=v.moved||(rm.moved&&rm.movedTo===v.date?rm.moved:'');return d?`<span class="pill tpmv">Missed ${esc(tpDayLbl(d).replace(/^.*· /,''))} · moved</span>`:''};
@@ -165,14 +165,14 @@ function tpLine(k,v,late){if(v.status==='Excluded')return `<span class="pill">Po
   const when=v.date?`${tpDayLbl(v.date).replace(/ · /,' ').replace(/^(Today|Tomorrow) \w+ \d+ \w+/,'$1').replace('Tomorrow','Tmrw').replace(/ (\d+) \w+$/,' $1')} · ${timeLbl(v.time)}`:'No slot yet';
   return `<button type="button" class="pill tpwhen${late?' late':''}" data-act="schEdit" data-id="${esc(k)}">${esc(when)}${v.status==='Tetap'?' · Fixed':''} ✎</button>`}
 /* Video ikut hari untuk 7 hari ke depan (tanpa Excluded / Posted) */
-function tpWeek(plan,groups){const today=ymd(new Date());const by={};
+function tpWeek(plan,groups){const today=ymd(nowMY());const by={};
   (groups||[]).forEach(g=>g.rows.forEach(r=>{const v=plan.get(schKey(r));if(!v||!v.date||v.status==='Excluded')return;(by[v.date]=by[v.date]||[]).push({r,v,g})}));
   return Array.from({length:7},(_,i)=>{const date=addDays(today,i);return {date,rows:by[date]||[]}})}
 /* 7 hari: "dah / jumlah" POST (bukan video) setiap hari. Merah = ada slot TikTok kosong. sel = hari yang papan kira tunjuk */
-function tpCal(plan,groups,act,sel,off){off=off||0;const today=ymd(new Date()),W=schedWarn(plan,groups),C=tpCounts(plan,groups,schedX(groups,plan));
+function tpCal(plan,groups,act,sel,off){off=off||0;const today=ymd(nowMY()),W=schedWarn(plan,groups),C=tpCounts(plan,groups,schedX(groups,plan));
   return W.days.slice(off,off+7).map(({date,empty})=>{const x=new Date(date+'T00:00:00');const [d,t]=tpTot(C[date]);
     return `<button type="button" class="tpd${date===today?' today':''}${date===sel?' sel':''}${t?'':' none'}${empty.length?' low':''}" data-act="${act||'tpDay'}" data-id="${date}" aria-pressed="${date===sel}" aria-label="${tpDayLbl(date)}, ${t?d+' of '+t+' posts done':'no post'}${empty.length?', '+empty.length+' empty slots':''}"><span>${TP_DOW[x.getDay()]}</span><b>${x.getDate()}</b><em>${t?d+'/'+t:'none'}</em></button>`}).join('')}
-function tpTop(plan,groups,ready,nNew,noHd){const W=schedWarn(plan,groups);const today=ymd(new Date()),sel=tpSel();const C=tpCounts(plan,groups,schedX(groups,plan));
+function tpTop(plan,groups,ready,nNew,noHd){const W=schedWarn(plan,groups);const today=ymd(nowMY()),sel=tpSel();const C=tpCounts(plan,groups,schedX(groups,plan));
   const t0=tpTot(C[today]),n=t0[1]-t0[0];
   const emp=W.days.slice(0,7).reduce((a,d)=>a+d.empty.length,0);const chips=[];const dl=d=>esc(tpDayLbl(d).replace(/^.*· /,''));
   if(emp)chips.push(`<span class="tpchip w">⚠ <b>${emp}</b> empty slot${emp>1?'s':''}</span>`);

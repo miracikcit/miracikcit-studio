@@ -13,7 +13,7 @@ A.lkAddSave=el=>{const u=($('#lkNew')||{}).value.trim(),c=el.dataset.x[0]==='i'?
 /* 8 Dis 2026 (Mira lulus lakaran v7): satu blok video padat, diguna dalam Cards (dalam kad produk) dan Today (ikut akaun).
    Baris 1: Excluded (paling kiri) · tarikh ✎ · 🎥 · Shopee · Settled. Baris 2: tajuk. Baris 3: akaun (gambar + nama) + jenis. Kemudian platform 2 x 2 (rpBlock). */
 function tpVid(r,multi,inToday){const sv=sheetView(),G=sv.groups||parseSheet()||[],plan=schedPlan(G);const rm=get('readymeta',rmKey(r))||{};const done=isPub(r);const k=schKey(r);const v=plan.get(k)||{};const exc=v.status==='Excluded';
-  const late=!exc&&v.date&&v.status!=='Scheduled'&&!r.sched.some(Boolean)&&dayDiff(ymd(new Date()),v.date)<=3;const f=rowFile(r,sv);const sh=r.group&&r.group.shopee;
+  const late=!exc&&v.date&&v.status!=='Scheduled'&&!r.sched.some(Boolean)&&dayDiff(ymd(nowMY()),v.date)<=3;const f=rowFile(r,sv);const sh=r.group&&r.group.shopee;
   return `<div class="vid tpv" id="rv-${r.tab}-${r.row}">
    <div class="tpv1">${chk(exc,'schExc',k,'Excluded')}${tpLine(k,v,late)}${f?(f.drive?vidBtn(f,rm.downloaded,rmKey(r)):''):`<button type="button" class="tpvb off" data-act="rowFileMissing" aria-label="Video file not ready">❌</button>`}${sh?`<button type="button" class="btn sm shopee tpsl" data-act="copy" data-x="${esc(sh)}">Shopee</button>`:''}${multi||inToday?chk(!!rm.settled,'settle',rmKey(r),'Settled'):''}</div>
    <div class="tptitle">${r.vid?'VID '+esc(r.vid)+' · ':''}${esc(noEmoji(String(r.caption).split('\n')[0]))}${done?` <span class="pill">All posted</span>`:''}</div>
@@ -38,7 +38,7 @@ V.ready=()=>{const sv=sheetView();const items=appReady(sv);
   let body='';
   if(seg==='today')body=tpSchedule(sv,plan,allG,o=>tpVid(o.r,1,1));
   else if(seg==='bank')body=tpBank(sv,plan,allG);
-  else if(seg==='plan')body=`<p class="tpday" style="padding-top:0">Next 14 days · every slot</p>`+tpPlan14(plan,allG)+`<p class="tpday" style="margin-top:14px">Posts by platform</p>`+tpBoard(ymd(new Date()),tpCounts(plan,allG,schedX(allG,plan)));
+  else if(seg==='plan')body=`<p class="tpday" style="padding-top:0">Next 14 days · every slot</p>`+tpPlan14(plan,allG)+`<p class="tpday" style="margin-top:14px">Posts by platform</p>`+tpBoard(ymd(nowMY()),tpCounts(plan,allG,schedX(allG,plan)));
   else{/* 11 Dis 2026 (Mira lulus lakaran 5, artifact 9xtJYWVsBPpFqYQv99JNeL): To Post = baris kecil (gaya baris Schedule) ikut hari + tab akaun dengan grid IG (tpseg.js tpPostView) */
     const X=schedX(allG,plan),day=ui.tpCardDay||'',W=tpPostView(sv,plan,X,groups,day,o=>tpVid(o.r,1,1));
     body=(day?tpCardDayBar(day,W.n)+W.list:`<label class="tpq"><span aria-hidden="true">⌕</span><input type="search" id="tpQ" value="${esc(ui.tpQ||'')}" placeholder="Search product or hook" autocomplete="off" aria-label="Search product or hook"></label>`
@@ -104,7 +104,7 @@ A.settleG=(el,ok)=>{const ids=el.dataset.id.split(',');const on=el.getAttribute(
   ids.forEach(id=>{const rm=get('readymeta',id)||{id};if(!!rm.settled!==on){const b=document.createElement('i');b.dataset.id=id;A.settle(b,1)}})};
 A.dlItem=el=>{const it=get('items',el.dataset.id);save('items',Object.assign({},it,{downloaded:!it.downloaded}))};
 A.itemPub=el=>moveItem(get('items',el.dataset.id),'published');
-A.filePub=el=>{const n=el.dataset.x;save('published',{name:n,title:n.replace(/\.(mp4|mov|m4v)$/i,'').replace(/_FINAL$/i,'').replace(/[_-]+/g,' '),date:ymd(new Date()),source:'file'});toast('Published')};
+A.filePub=el=>{const n=el.dataset.x;save('published',{name:n,title:n.replace(/\.(mp4|mov|m4v)$/i,'').replace(/_FINAL$/i,'').replace(/[_-]+/g,' '),date:ymd(nowMY()),source:'file'});toast('Published')};
 A.shConn=async()=>{try{const r=await MCP.callTool(GS,'get_values',{spreadsheetId:SHEET_ID,range:SH.PRODUCTS.range});sheetRaw.PRODUCTS=(r.payload||{}).values||[];dataBump();sheetState='ok';sheetErr=null;render();MCP.invalidate(GS,'get_values').catch(()=>{})}catch(e){sheetErr=e.code;toast(sheetErrText(e.code))}};
 async function sheetAcc(tab,row,i,val){const t=SH[tab],raw=sheetRaw[tab];if(!raw)return;const ci=t.acc+i;const col=String.fromCharCode(65+ci);const r=raw[row-1]=(raw[row-1]||[]).slice();const old=r[ci];r[ci]=val;
   try{await sheetWrite(`${t.q}!${col}${row}`,[[val]]);toast('Akaun disimpan dalam sheet')}catch(e){r[ci]=old;render();toast(e.code==='tool_error'?'Sheet tolak perubahan':sheetErrText(e.code))}}
@@ -236,7 +236,7 @@ function rpMain(r,v,f,pl,i,lbl,x){const ph=rpPhone();
   if(q.busy||q.want)return `<button type="button" class="rpb wait ldbar" style="--p:${q.pct||0}%" disabled data-rvp="${esc(key)}" data-sh="1">${ldShort(q)}</button>`;
   if(RPQ.some(x=>x.key===key))return rpWaitBtn(key,f);
   if(q.err)return `<button type="button" class="rpb wait" ${gd} title="Video failed. Tap to try again">↻ Retry</button>`;
-  const today=ymd(new Date());if(v.date&&v.date<=today&&v.status!=='Excluded'){rpWant(key,f,v.date===today?0:1);setTimeout(rpQueue,0);return rpWaitBtn(key,f)}
+  const today=ymd(nowMY());if(v.date&&v.date<=today&&v.status!=='Excluded'){rpWant(key,f,v.date===today?0:1);setTimeout(rpQueue,0);return rpWaitBtn(key,f)}
   return `<button type="button" class="rpb wait" ${gd} title="Get video for ${lbl}">↓ ${lbl}</button>`}
 /* YouTube: Short yang dah dirancang tapi belum Mira lulus = "Check first" (peraturan lulus dulu, 5 Dis). Ada salinan English = fail tu, diambil bila ditekan sahaja. */
 function rpYt(r,v,f,y,x){if(y&&!y.skip&&!ytOk(y))return `<button type="button" class="rpb yt" data-act="ytCheck" title="Watch and approve this Short first">Check first</button>`;
@@ -271,7 +271,7 @@ A.rpGet=async el=>{const key=el.dataset.k;if(RPV[key]&&RPV[key].busy)return;cons
    iPhone tak benarkan muat turun masa app ditutup, sebab tu esok diambil awal. */
 let rpWarmAt=0;
 function rpWarm(){if(!rpPhone()||!rpLive()||!freshData()||document.hidden||Date.now()-rpWarmAt<6e5)return false;
-  let L=[];window.__rm={};try{const sv=sheetView();if(!sv||!sv.gf||!sv.gf.size)return false;const plan=schedPlan(sv.groups||parseSheet()||[]),today=ymd(new Date()),tmr=addDays(today,1);
+  let L=[];window.__rm={};try{const sv=sheetView();if(!sv||!sv.gf||!sv.gf.size)return false;const plan=schedPlan(sv.groups||parseSheet()||[]),today=ymd(nowMY()),tmr=addDays(today,1);
     sv.ready.forEach(r=>{const v=plan.get(schKey(r));if(!v||!v.date||v.date>tmr||v.status==='Excluded'||plRoute(r,v).every(p=>p.pl==='sv'||p.none||r.sched[p.i]))return;const f=rowFile(r,sv);if(f&&f.drive)L.push([f,v.date===today?0:v.date<today?1:3])})}
   catch(e){return false}finally{window.__rm=null}
   rpWarmAt=Date.now();L.forEach(([f,rk])=>rpWant('rv|'+f.drive,f,rk));rpQueue();return true}
@@ -282,7 +282,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)return;let 
 const rpTick=(tab,row,i)=>A.tick({dataset:{x:tab+'|'+row+'|sched|'+i}});
 const ytSet=(r,on)=>{const sv=sheetView();const f=sv&&rowFile(r,sv);if(!f){toast('Video file not found yet. Try again later');render(true);return}const y=ytDoc(f);
   /* tiada pelan Short: rekod dibuat masa ditanda (card:1); dibatalkan = skip, supaya tak masuk giliran Shorts */
-  const b=y||{id:f.name,date:ymd(new Date()),time:'20:00',card:1};
+  const b=y||{id:f.name,date:ymd(nowMY()),time:'20:00',card:1};
   save('ytplan',Object.assign({},b,on?{done:true,doneAt:Date.now(),skip:false}:{done:false,doneAt:0,skip:!!b.card}))};
 A.rpYes=el=>{const [tab,row,i]=el.dataset.x.split('|');rpAskSet('');const h=rpFind(tab,+row);if(+i===YT_I){if(h)ytSet(h.r,true);return}if(h&&!h.r.sched[+i])rpTick(tab,row,i);else render(true)};
 A.rpNo=()=>{rpAskSet('');render(true)};

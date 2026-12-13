@@ -32,7 +32,7 @@ function imbWeek(plan,groups,today){const m0=today,m1=addDays(today,6);const by=
   return {m0,m1,by}}
 const imbTarget=a=>{const s=schedSlots().filter(x=>x.a===a);return s.length?Math.round(s.filter(x=>x.k==='C').length/s.length*100):0};
 
-function imbangHome(){if(!sheetRaw.PRODUCTS)return '';const groups=parseSheet();if(!groups)return '';const plan=schedPlan(groups);const today=ymd(new Date());
+function imbangHome(){if(!sheetRaw.PRODUCTS)return '';const groups=parseSheet();if(!groups)return '';const plan=schedPlan(groups);const today=ymd(nowMY());
   const W=imbWeek(plan,groups,today),st=imbSet();
   const accs=SCHED_ACC.map(a=>{const o=W.by[a],n=o.c+o.j,pct=n?Math.round(o.c/n*100):0,tg=imbTarget(a);const need=Math.max(0,Math.ceil(tg*n/100)-o.c);
     return `<div class="imbacc"><div class="imbl"><b>@${esc(a)}</b><span>${o.c} Creative/Tips · ${o.j} jualan</span></div>
@@ -55,10 +55,10 @@ function imbangHome(){if(!sheetRaw.PRODUCTS)return '';const groups=parseSheet();
     <p class="eyebrow" style="margin:12px 0 5px">TikTok @miracikcit ke soft</p>${tt}</div>`}
 
 A.imbStart=()=>{const b=parseFloat(($('#imbBase')||{}).value);if(!(b>0)){toast('Isi jumlah RM dulu');return}
-  const t=ymd(new Date());imbSave({base:b,start:t,step:1,stepAt:t,held:false,kom:{}});toast('Peralihan bermula: langkah 1, 75% hard')};
+  const t=ymd(nowMY());imbSave({base:b,start:t,step:1,stepAt:t,held:false,kom:{}});toast('Peralihan bermula: langkah 1, 75% hard')};
 /* Simpan komisen minggu lepas, kemudian semak sama ada naik, tahan atau undur langkah (setiap 2 minggu) */
 A.imbKom=()=>{const v=parseFloat(($('#imbKom')||{}).value);if(!(v>=0)||$('#imbKom').value===''){toast('Isi jumlah RM dulu');return}
-  const t=ymd(new Date()),lw=addDays(imbMon(t),-7);const st=imbSet();st.kom=Object.assign({},st.kom,{[lw]:v});let msg='Disimpan';
+  const t=ymd(nowMY()),lw=addDays(imbMon(t),-7);const st=imbSet();st.kom=Object.assign({},st.kom,{[lw]:v});let msg='Disimpan';
   if(dayDiff(st.stepAt||st.start,t)>=14){const ks=Object.keys(st.kom).filter(k=>k>=imbMon(st.stepAt||st.start)).sort().slice(-2);
     const avg=ks.length?ks.reduce((n,k)=>n+(+st.kom[k]||0),0)/ks.length:v;const ok=avg>=st.base*IMB_GATE;
     if(ok){if((st.step||1)<4){st.step=(st.step||1)+1;msg='Komisen okay. Naik ke langkah '+st.step+': '+IMB_HARD[st.step]+'% hard'}else msg='Komisen okay. Kekal soft sahaja';st.held=false}

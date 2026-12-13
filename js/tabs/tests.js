@@ -9,7 +9,7 @@ const TS_ST={run:['Running','run'],wait:['Waiting for you','idle'],soon:['Not st
 const tsAll=()=>(S.tests||[]).filter(d=>d&&d.t);
 const tsPill=(l,tone)=>`<span class="tspill ${tone||'idle'}">${esc(l)}</span>`;
 const tsSt=d=>TS_ST[d.st]||TS_ST.run;
-const tsDue=d=>(d.st||'run')==='run'&&d.due&&d.due<=ymd(new Date());   /* report / semakan dah sampai tarikh */
+const tsDue=d=>(d.st||'run')==='run'&&d.due&&d.due<=ymd(nowMY());   /* report / semakan dah sampai tarikh */
 const tsDay=s=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(s||'');return m?(+m[3])+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+m[2]-1]:''};
 const tsSort=L=>L.slice().sort((a,b)=>String(a.due||'9999').localeCompare(String(b.due||'9999'))||String(a.t).localeCompare(String(b.t)));
 

@@ -3,10 +3,10 @@ const PL2_MONTH=['Januari','Februari','Mac','April','Mei','Jun','Julai','Ogos','
 const PL2_DAY=['Ahd','Isn','Sel','Rab','Kha','Jum','Sab'];
 const pl2Day=d=>new Date(d+'T00:00:00');
 const pl2Shift=(m,n)=>{const d=pl2Day(m+'-01');d.setMonth(d.getMonth()+n);return ymd(d).slice(0,7)};
-const pl2Next=()=>pl2Shift(ymd(new Date()).slice(0,7),1);
+const pl2Next=()=>pl2Shift(ymd(nowMY()).slice(0,7),1);
 const pl2Name=m=>PL2_MONTH[Number(m.slice(5))-1];
 const pl2Doc=m=>get('insight','plan-'+m);
-const pl2Featured=()=>pl2Doc(pl2Next())||pl2Doc(ymd(new Date()).slice(0,7));
+const pl2Featured=()=>pl2Doc(pl2Next())||pl2Doc(ymd(nowMY()).slice(0,7));
 const pl2Ideas=d=>d?.ideas||[];
 const pl2Counts=d=>{const ideas=pl2Ideas(d);return [ideas.filter(i=>i.st!=='buang').length,ideas.filter(i=>i.st==='ok').length,ideas.filter(i=>i.st==='semak').length]};
 const pl2Date=d=>{const date=pl2Day(d);return isNaN(date)?'':PL2_DAY[date.getDay()]+' '+date.getDate()+' '+BULAN[date.getMonth()]};
@@ -177,7 +177,7 @@ function pl2Approve(m,keys){
     if(!(i.st==='semak'||(i.st==='ok'&&!get('items',i.item))))return i;
     const id=i.item||'pl-'+m+'-'+i.k;
     if(!get('items',id)){
-      const now=Date.now(),today=ymd(new Date()),shoot=addDays(i.date,-PROD_SHOOT);
+      const now=Date.now(),today=ymd(nowMY()),shoot=addDays(i.date,-PROD_SHOOT);
       save('items',{id,stage:'toshoot',kind:'creative',media:i.media,title:i.title,account:i.acc,details:i.hook,postDate:i.date,
         shootDate:shoot<today?today:shoot,ins:{rank:index+1,prio:i.prio,why:i.why,plat:i.plat,fmt:i.fmt,plan:m},
         created:now,stageAt:{toshoot:now},src:{type:'text',text:''}},true);
@@ -200,7 +200,7 @@ function pl2SetDate(m,k,date){
   pl2Change(m,[k],i=>{
     /* dah lulus: kad Shoot ikut tarikh baru (jadual produksi baca postDate) */
     const it=get('items',i.item||'pl-'+m+'-'+k);
-    if(it&&it.postDate!==date){const today=ymd(new Date()),sh=addDays(date,-PROD_SHOOT);save('items',Object.assign({},it,{postDate:date,shootDate:sh<today?today:sh}),true)}
+    if(it&&it.postDate!==date){const today=ymd(nowMY()),sh=addDays(date,-PROD_SHOOT);save('items',Object.assign({},it,{postDate:date,shootDate:sh<today?today:sh}),true)}
     return Object.assign({},i,{date})});
   return true;
 }

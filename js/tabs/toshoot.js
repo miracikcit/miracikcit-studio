@@ -215,7 +215,7 @@ function footBtn(it,compact){if(sbtOn(it))return sbtList(it).every(b=>footCountF
   if(busy)return `<button class="btn sm st-run" disabled><i class="spin"></i>${busy.pct}%</button>`;
   if(!n)return `<button class="btn sm${compact?'':' solid tab tsgrow'}" data-act="fuOpen" data-id="${it.id}" aria-label="Upload footage">${IC.up}${compact?'':'Footage'}</button>`;
   return `<button class="btn sm st-done${compact?'':' tsgrow'}" data-act="fuOpen" data-id="${it.id}" title="Tambah lagi footage">${IC.check}${compact?n:'Footage · '+n}</button><button class="btn sm solid tab" data-act="tsToEdit" data-id="${it.id}">Ke Edit${IC.next}</button>`}
-A.tsToEdit=el=>{const it=get('items',el.dataset.id);moveItem(it,'toedit',{folder:(it.folder||'').split('/')[0],shotAt:ymd(new Date())})};
+A.tsToEdit=el=>{const it=get('items',el.dataset.id);moveItem(it,'toedit',{folder:(it.folder||'').split('/')[0],shotAt:ymd(nowMY())})};
 
 /* 2026-11-25 (Mira): butang VO pada Tambah creative dan helaian Footage. Ditanda = mic bulat pada kad (merah = belum rakam,
    hijau = VO dah ada) dan kad tu masuk senarai tab VO sebagai peringatan (doc vo/<voId>, status perlu, from:'shoot').
