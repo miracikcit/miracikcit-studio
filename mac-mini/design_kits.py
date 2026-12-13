@@ -35,13 +35,13 @@ FONT_FILES = {
 }
 KITS = {   # "editor" = preset Style Board Editor (id editor sedia ada, supaya render_draft.py render sama)
     "doodle":  {"name": "Tajuk doodle", "formats": ["carousel", "single", "cover"],
-                "editor": {"pal": "brand", "font": "scriptt", "capStyle": "script", "trans": "cut", "punch": True, "titlePos": "top",
+                "editor": {"pal": "brand", "font": "scriptt", "capStyle": "bigkey", "trans": "cut", "punch": True, "titlePos": "top",
                            "titleOutline": False, "titleFx": "drop", "capFx": "hop"}},
     "comel":   {"name": "Sticker comel", "formats": ["carousel", "single", "cover"],
-                "editor": {"pal": "pink", "font": "caveat", "capStyle": "pill", "trans": "paper", "punch": False, "titlePos": "top",
+                "editor": {"pal": "pink", "font": "caveat", "capStyle": "hl", "trans": "paper", "punch": False, "titlePos": "top",
                            "titleOutline": False, "titleFx": "hop", "capFx": "hop"}},
     "majalah": {"name": "Majalah seamless", "formats": ["carousel", "single", "cover"],
-                "editor": {"pal": "tjean", "font": "luxe", "capStyle": "kotak", "trans": "dip", "punch": False, "titlePos": "left",
+                "editor": {"pal": "tjean", "font": "luxe", "capStyle": "underline", "trans": "dip", "punch": False, "titlePos": "left",
                            "titleOutline": False, "titleFx": "land", "capFx": "fade"}},
 }
 MAG = {"beige": (233, 226, 214), "dark": (43, 39, 37), "cream": (241, 234, 224), "ink": (31, 28, 26),

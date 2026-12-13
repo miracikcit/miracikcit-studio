@@ -54,7 +54,7 @@ Peraturan:
   Josefin Sans, Outfit, Libre Caslon Text, Gloock, Plus Jakarta Sans; JANGAN cadang Permanent Marker, Montserrat, Nunito,
   Londrina Solid, Reenie Beanie, Fredoka, Mrs Saint Delafield: Mira dah buang). "w" = ketebalan
   yang fon tu ada (100 hingga 900). "i" = 1 kalau italic.
-- "caption" = DUA fon untuk sari kata kecil yang sepadan dengan gaya tajuk dan senang dibaca.
+- "caption" = DUA fon untuk sari kata kecil yang sepadan dengan gaya tajuk, pilih HANYA daripada: Poppins 500, Outfit 600, Inter 700, Plus Jakarta Sans 800 (pilihan Mira).
 - "color" = warna huruf baris tu (anggaran; warna tepat akan diambil dari piksel).
 """
 

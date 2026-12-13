@@ -165,6 +165,21 @@ def gs_style0(sid, doc=None):
             "palDef": [col.get("t") or "#ffffff", col.get("k") or "#ffd447"]}
 
 
+# Caption pilihan Mira (13 Dis 2026): 7 font x 6 gaya sahaja, bergilir ikut video. Sama dengan suis caption dalam fonts/index.json + OPTS.capStyle enjin.
+CAP_F = [("Poppins", 500, 1), ("Mira Berus", 400, 1.5), ("Outfit", 600, 1), ("Mira Pen", 400, 1.5), ("Plus Jakarta Sans", 800, 1), ("Mira Berus Rapat", 400, 1.5), ("Inter", 700, 1)]
+CAP_S = ["biasa", "bigkey", "karaoke", "underline", "hl", "bigbold"]
+
+
+def cap_pick(st, ci, folder, n):
+    """Draf auto tanpa Set Gaya: font + gaya caption daripada pilihan Mira, video sebelah-menyebelah berbeza. Set yang Mira pilih tak diusik."""
+    if st.get("capStyle"):
+        return st, ci
+    i = sum(map(ord, os.path.basename(str(folder or "").rstrip("/")))) + n
+    f = CAP_F[i % len(CAP_F)]
+    st = dict(st, capStyle=CAP_S[i % len(CAP_S)], capFont={"f": f[0], "w": f[1], "z": f[2]}, capPin=1)
+    return st, (dict(ci, capSize=1) if st["capStyle"] == "bigbold" else ci)   # Big bold dah 2.1x
+
+
 def gs_default(ctx, folder):
     try:
         st = ctx.sheet.call("dget", path="settings/main").get("doc") or {}
@@ -1696,6 +1711,7 @@ def _ok_vo(ctx, plan, folder, v, k, pi, hs):
           "style": gs_default(ctx, folder), "series": {"part": pi + 1, "total": len(hs)}, "kind": "hs"}
     if plan.get("photos"):
         Pj["photos"] = plan["photos"]
+    Pj["style"], Pj["capInit"] = cap_pick(Pj["style"], Pj["capInit"], folder, pi)
     pj = os.path.join(ed, "project.json")
     json.dump(Pj, open(pj, "w"), ensure_ascii=False, indent=1)
     return ed, pj
@@ -1740,6 +1756,7 @@ def _ok_talk(ctx, plan, folder, v, k, pi, hs, hi, sb, part):
              stickers=[title] + [s for s in P.get("stickers", []) if not s.get("end")],
              capInit={"capMode": "single", "capSize": 1.6, "hlPlace": "cap", "hlMode": "manual"}, style=gs_default(ctx, folder),
              series={"part": pi + 1, "total": len(hs)}, kind="hs")
+    P["style"], P["capInit"] = cap_pick(P["style"], P["capInit"], folder, pi)
     if plan.get("photos"):
         P["photos"] = plan["photos"]
     P.pop("voScript", None)

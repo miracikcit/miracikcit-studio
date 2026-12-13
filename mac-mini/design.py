@@ -202,7 +202,7 @@ ref_*.jpg (rujukan) dan REQUEST.md (nota Mira). Kerja dalam folder ni ({home}).
    {{"pal":..,"font":..,"capStyle":..,"trans":..,"punch":true/false,"titlePos":"top"/"left","titleOutline":false,"titleFx":..,"capFx":..}}
    pal: brand butter rose terra olive krim putih tanah sage pink lilac bathgarden aerocool kathwi tjean
    font: campur luxe italic viral retro scriptt bigb pop caslon serif gothic h1 caveat
-   capStyle: biasa bigbold script hl bigkey underline paper kotak pill karaoke   trans: cut dip flash push paper whip zoomin
+   capStyle: biasa bigbold hl bigkey underline karaoke   trans: cut dip flash push paper whip zoomin
    titleFx/capFx: land fade rise slam heavy sling hop drop tumble roll type. Pilih yang paling dekat dengan rupa kit.
 5. Kalau ada clone repo miracikcit-studio dalam Mac ni, salin design_kits.py dan font baru ke mac-mini/ dan commit
    di branch baru (jangan push ke main). Beritahu Mira ringkas apa yang dibuat dalam Bahasa Melayu."""
