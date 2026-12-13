@@ -37,7 +37,7 @@ function enPick(){const o=ui.en;modal(`<h2>Enhance</h2><p class="meta" style="ma
 A.enOpen=el=>{ui.en={key:el.dataset.id,stage:el.dataset.x,name:el.dataset.n,col:(enOf(el.dataset.id)||{}).col||'mira'};enPick()};
 A.enCol=el=>{ui.en.col=el.dataset.k;enPick()};
 const enJob=(key,type,input)=>jobGo('en:'+sbIdOf(key),type,Object.assign({key},input||{}),{est:8,lab:'Sending'}).catch(x=>toast('Tak dapat hantar ke Mac mini: '+String((x&&x.message)||'semak Mac mini hidup').slice(0,70)));
-A.enStart=()=>{const o=ui.en;if(!o)return;const it=sbItem({key:o.key,name:o.name});closeModal();enJob(o.key,'enh_go',{col:o.col,product:it?it.productId:''})};
+A.enStart=()=>{const o=ui.en;if(!o)return;const it=sbItem({key:o.key,name:o.name});closeModal();enJob(o.key,'enh_go',{col:o.col,product:(it&&it.productId)||((typeof nvOf==='function'&&nvOf({kind:'f',key:o.key}))||{}).pid||''})};
 A.enRetry=el=>enJob(el.dataset.id,'enh_retry');
 A.enSkip=el=>{const k=el.dataset.id;confirmBox('Skip retouch untuk "'+el.dataset.n+'"? Footage asal dipakai tanpa retouch dan tanpa warna.',()=>enJob(k,'enh_skip'),'Skip retouch')};
 /* Home › To Do: hanya bila Mira perlu buat sesuatu */

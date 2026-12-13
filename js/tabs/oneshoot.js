@@ -8,7 +8,7 @@
 const OS_T={vlog:['Vlog','#3F7FB8'],pov:['POV','#D0608F'],vo:['VO','#7A68B3'],long:['YouTube Long','#1F6F6B'],short:['YouTube Shorts','#5FB3A8'],story:['Stories','#E39A62']};
 const OS_COL=[['asal','Original','Tiada perubahan warna.'],['cerah','Cerah Bersih','Untuk dalam rumah, lampu malam dan momen tenang.'],['hidup','Warna Hidup','Untuk luar rumah, siang, main dan makanan.']];
 const OS_MAX={pov:5,clip:4,photo:4};   /* Stories: satu set paling banyak 4 item (stories.py) */
-const osOn=r=>r.kind==='f'&&/^0[35]\./.test(r.stage||'')&&!/^POV /i.test(r.name||'')&&!HELPER_DIR.test(r.name||'');
+const osOn=r=>r.kind==='f'&&/^0[35]\./.test(r.stage||'')&&!/^POV /i.test(r.name||'')&&!HELPER_DIR.test(r.name||'')&&!(typeof nvReel==='function'&&nvReel(nvOf(r)));   /* 14 Dis: projek Make New Video = satu reel, tiada One Shoot */
 const osTy=(t,l)=>`<span class="pill osty" style="--t:${OS_T[t][1]}">${esc(l||OS_T[t][0])}</span>`;
 const osLv=(l,n)=>typeof pvLv==='function'?pvLv(l,n||''):'';
 const osNo=()=>`<span class="pvlv none"><i></i><i></i><i></i>Tanpa Claude</span>`;

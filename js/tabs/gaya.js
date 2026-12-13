@@ -272,7 +272,7 @@ function esBody(){const e=ui.es;const no=fno(e.stage);const lib=csLib(no);const 
     <p class="essec">Atau tiru video baru (disimpan ke library ${esc(no)})</p>
     <div class="cspaste dash"><input id="esL" aria-label="Paste link video untuk ditiru" placeholder="Paste link, Claude tiru terus" inputmode="url" autocapitalize="off" autocorrect="off"><button type="button" class="go" data-act="esLink" aria-label="Tiru video ni"${off?' disabled':''}>${CS_GO}</button></div>
     <div class="estips"><span><b>Tips folder ${esc(no)}</b> · ${lib.tips.length} tips</span><span>Sentiasa dipakai</span></div>
-    <p class="essec">Nota untuk Claude (pilihan)</p><textarea class="esnota" id="esN" rows="2" maxlength="600" aria-label="Nota untuk Claude" placeholder="cth: fokus bahagian cable car, 20 saat">${esc(e.nota||'')}</textarea>
+    <p class="essec">Nota untuk Claude (pilihan)</p><textarea class="esnota" id="esN" rows="2" maxlength="1500" aria-label="Nota untuk Claude" placeholder="cth: fokus bahagian cable car, 20 saat">${esc(e.nota||'')}</textarea>
     <button type="button" class="csbtn solid big essticky" data-act="esGo">Mula edit</button>
     <div class="csnote" style="justify-content:center">${tok(TOK.edit,'satu sesi edit Claude',TOKM.edit)}<span>${e.tpl||e.looks.length?'Draf masuk Editor dulu.':'Ikut cara biasa folder.'}</span><button type="button" class="chip" data-act="closeModal">Batal</button></div></div>`}
 A.esOpen=el=>{
@@ -287,7 +287,7 @@ A.esTpl=el=>{ui.es.tpl=el.dataset.x;esRe()};
 A.esLook=el=>{const k=el.dataset.x;const L=ui.es.looks;ui.es.looks=L.includes(k)?L.filter(x=>x!==k):L.concat(k);esRe()};
 /* 5 Dis 2026 (Mira: "EDIT NOW tak berfungsi"): job_add dicuba 3 kali bila internet putus; ralat / giliran kekal atas kad (ui.edErr) dengan Cuba lagi,
    bukan toast yang hilang. Mac mini sibuk (lebih 3 minit) = kerja kekal dalam giliran, sesi dibuka sendiri bila lapang. */
-A.esGo=async()=>{const e=ui.es;if($('#esN'))e.nota=$('#esN').value.trim();{const bn=typeof sbtNote==='function'?sbtNote(String(e.key).replace(/#r\d+$/,'')):'';if(bn&&!e.bnDone){e.nota=((e.nota?e.nota.slice(0,590-bn.length)+' | ':'')+bn).slice(0,600);e.bnDone=1}}closeModal();esRun(e)};
+A.esGo=async()=>{const e=ui.es;if($('#esN'))e.nota=$('#esN').value.trim();{const bn=typeof sbtNote==='function'?sbtNote(String(e.key).replace(/#r\d+$/,'')):'';if(bn&&!e.bnDone){e.nota=((e.nota?e.nota.slice(0,1490-bn.length)+' | ':'')+bn).slice(0,1500);e.bnDone=1}}closeModal();esRun(e)};
 async function esRun(e){ui.edNow=Object.assign({},ui.edNow,{[e.key]:'Buka sesi...'});ui.edErr=Object.assign({},ui.edErr);delete ui.edErr[e.key];render();
   const kb=String(e.key).replace(/#r\d+$/,''),pit=(S.items||[]).find(it=>it.productId&&(it.id===kb||it.folder===kb||nrm(it.title)===nrm(e.name)));
   e.cid=e.cid||uid();   /* worker abaikan edit_now kedua dengan cid sama (cuba semula selepas jawapan hilang) */

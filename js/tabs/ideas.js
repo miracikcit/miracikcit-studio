@@ -50,7 +50,7 @@ A.askTranscribe=async el=>{const it=get('items',el.dataset.id);if(!it||!it.src||
   catch(e){toast(e&&e.code==='unavailable'?'Tiada internet':'Transkrip gagal. Semak Mac mini hidup')}};
 A.editIdea=el=>{const it=get('items',el.dataset.id);modal(`<h2>Edit idea</h2><label class="f"><span>Tajuk</span><input class="inp" id="eiT" value="${esc(it.title||'')}"></label><label class="f"><span>Isi idea</span><textarea class="inp" id="eiX" rows="6">${esc((it.src&&it.src.text)||'')}</textarea></label><div class="btns" style="justify-content:flex-end"><button class="btn" data-act="closeModal">Batal</button><button class="btn solid tab" data-act="saveIdea" data-id="${it.id}">Simpan</button></div>`)};
 A.saveIdea=el=>{const it=get('items',el.dataset.id);save('items',Object.assign({},it,{title:$('#eiT').value.trim()||it.title,src:Object.assign({},it.src,{text:$('#eiX').value})}));closeModal();toast('Disimpan')};
-A.delItem=el=>{const it=get('items',el.dataset.id);confirmBox('Padam "'+(it.title||'item')+'"?',()=>{del('items',it.id);toast('Dipadam')})};
+A.delItem=el=>{const it=get('items',el.dataset.id);confirmBox('Padam "'+(it.title||'item')+'"?',()=>{if(typeof nvClose==='function')nvClose(it.id);del('items',it.id);toast('Dipadam')})};
 async function generate(it){
   if(!SAMPLE){render(true);toast('Generate tak tersedia dalam paparan ni. Idea disimpan');return}
   ui.busy=true;render(true);

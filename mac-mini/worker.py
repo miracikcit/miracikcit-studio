@@ -2087,7 +2087,7 @@ def run_edit_now(inp, sheet, cfg):
         ed_id += f"-r{rnd}"
         fkey = f"{key}#r{rnd}"
     jenis = EDIT_JENIS.get(str(inp.get("jenis") or ""))
-    nota = re.sub(r"\s+", " ", str(inp.get("nota") or "")).strip()[:600]
+    nota = re.sub(r"\s+", " ", str(inp.get("nota") or "")).strip()[:1900]   # 14 Dis: had arahan 600 -> 1500 (+ tajuk / produk dari Make New Video)
     prompt = f"/edit-reel {no}/{name} (tracker Studio: editor/{ed_id})"
     style = inp.get("style") if isinstance(inp.get("style"), dict) else {}
     if inp.get("gaya"):                              # butang lama "Guna style ni"
@@ -2165,7 +2165,15 @@ def run_edit_now(inp, sheet, cfg):
     if r.returncode != 0:
         raise RuntimeError("Tak dapat buka Terminal: " + (r.stderr or "")[-200:])
     now = int(time.time() * 1000)
-    cur = sheet.call("dget", path="editor/" + ed_id).get("doc") or {"created": now}
+    inp["_opened"] = now                              # newvid.py: rekod gagal selepas ni = sesi DAH terbuka, jangan buka lagi
+    for n in range(3):
+        try:
+            cur = sheet.call("dget", path="editor/" + ed_id).get("doc") or {"created": now}
+            break
+        except Exception:
+            if n == 2:
+                raise
+            time.sleep(4)
     cur.update({"name": name, "folder": fkey, "style": os.path.basename(main), "status": "Sesi dibuka", "updated": now, "sessionAt": now})
     if rnd:
         cur["round"] = rnd
@@ -2905,13 +2913,17 @@ def studio_jobs(sheet, cfg):
                 outp = getattr(sbhs, "job_" + j["type"])(inp, sheet, cfg, sys.modules[__name__])
             elif j["type"] == "edit_now":
                 cid = str(inp.get("cid") or "")   # 5 Dis: app cuba job_add semula bila internet putus; cid sama = satu sesi sahaja
-                if cid and cid in _edit_cids:
-                    outp = {"dup": 1}
+                import newvid
+                if (cid and cid in _edit_cids) or (not inp.get("round") and newvid.baru_buka(inp.get("stage"), inp.get("name"))):
+                    outp = {"dup": 1}                 # sesi baru sahaja dibuka sendiri oleh Make New Video
                 else:
                     if cid:
                         _edit_cids.append(cid)
                         del _edit_cids[:-50]
                     outp = run_edit_now(inp, sheet, cfg)
+            elif j["type"] == "nv_go":   # 14 Dis: Make New Video (newvid.py): daftar projek, sesi mula sendiri lepas Mira siap Filter / Enhance
+                import newvid
+                outp = newvid.job_nv_go(inp, sheet, cfg, sys.modules[__name__])
             elif j["type"] == "yt_thumb":   # 5 Dis: YouTube thumbnail / frame baru / tulis semula tajuk (ytmeta.py; hanya act=text guna Sonnet)
                 import ytmeta
                 outp = ytmeta.job_yt_thumb(inp, sheet, cfg, sys.modules[__name__])
@@ -3118,6 +3130,11 @@ def main():
             enhance.quick(sheet, cfg, sys.modules[__name__])   # 9 Dis: tunggu CapCut ditutup / kesan fail export Mira (0 token)
         except Exception as e:
             log.warning("enhance gagal: %s", e)
+        try:
+            import newvid
+            newvid.quick(sheet, cfg, sys.modules[__name__])   # 14 Dis: Make New Video: mula storyboard projek borang sahaja, lepas Filter / Enhance siap
+        except Exception as e:
+            log.warning("newvid gagal: %s", e)
         try:
             import trial
             trial.quick(sheet, sys.modules[__name__])   # Trial Reels IG: versi zoom + hook baru setiap final (thread sendiri, 0 token render)

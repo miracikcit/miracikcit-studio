@@ -2647,3 +2647,30 @@ button.tyst.trgo{border:0;font:inherit;font-size:11px;font-weight:700;padding:6p
 .alcard{margin:0 0 10px;background:rgba(255,252,250,.92);border:1.5px solid #fff;border-radius:18px;padding:12px 14px;display:flex;flex-direction:column;gap:4px;line-height:1.35}
 .alcard strong{font-weight:600;overflow-wrap:anywhere}.alcard .alerr{color:#B5443F;font-size:.94rem;overflow-wrap:anywhere}.alcard .btns{margin-top:5px;justify-content:flex-start}
 .alload{display:flex;align-items:center;gap:9px;margin-top:5px;color:var(--rose)}.alload .spin{margin:0;flex:none;width:14px;height:14px}.alload b{font-weight:500;font-size:.9rem;color:var(--ink)}
+
+/* ---- Make New Video (14 Dis 2026, newvid.js) ---- */
+.mnvb{background:none;border:0;padding:0 2px;margin:-8px 0;min-width:48px;min-height:48px;cursor:pointer;line-height:0;display:grid;place-items:center}
+.mnvb img{height:48px;width:auto;display:block;filter:drop-shadow(0 2px 5px rgba(90,60,45,.22))}
+.mnvb:active{transform:scale(.94)}
+.mnvb:focus-visible,.nvf button:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
+.nvf [hidden]{display:none}
+.nvh{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}.nvh h2{margin:0}
+.nvout{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.nvout button,.nvft button,.nvch button{font:inherit;color:inherit;background:rgba(255,255,255,.75);border:1.5px solid var(--line);cursor:pointer}
+.nvout button{border-radius:16px;padding:10px 4px;min-height:86px;font-size:14px;font-weight:500}
+.nvout svg{display:block;margin:0 auto 5px;height:36px;fill:none;stroke:#3A2A22;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.nvf button[aria-pressed=true]{border-color:var(--c);background:color-mix(in srgb,var(--c) 16%,#fff);box-shadow:inset 0 0 0 1px var(--c)}
+.nvch{display:flex;flex-wrap:wrap;gap:7px}.nvch button{border-radius:999px;min-height:44px;padding:6px 16px;font-size:14px}
+.nvch.sm{margin-top:8px}.nvch.sm button{min-height:38px;padding:4px 12px;font-size:13px}
+.nvft{display:grid;gap:7px}.nvft button{border-radius:14px;padding:9px 13px;min-height:52px;text-align:left}
+.nvft b{display:block;font-size:14px;font-weight:500}.nvft small{display:block;font-size:12px;color:var(--muted)}
+.nvto{margin:8px 2px 0}
+.nvnx{margin-top:14px;background:rgba(255,255,255,.7);border-radius:14px;padding:9px 12px;font-size:13px}
+.nvnx div{display:flex;justify-content:space-between;gap:10px;padding:3px 0}.nvnx b{font-weight:500}.nvnx span{color:var(--muted)}
+.nvgo{width:100%;justify-content:center;min-height:50px;margin-top:12px}
+.nvbx{background:rgba(255,255,255,.62);border-radius:14px;padding:10px 12px;margin:8px 0;display:grid;gap:8px;font-size:13px;line-height:1.4}
+.nvbx p{margin:0}.nvbx .btns{margin:0}
+.nvdir{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;border-top:1px solid var(--line);padding-top:8px}
+.nvbx>.nvdir:first-child{border-top:0;padding-top:0}
+.nvdir b{display:block;font-weight:500;font-size:12px;color:var(--muted)}.nvdir>span{min-width:0;overflow-wrap:anywhere}.nvdir .btn{flex:none}
+.stbar .stt{gap:8px}.stbar .stt>span:first-child{min-width:0;overflow-wrap:anywhere}.stbar .stt>span:last-child{flex:none}
