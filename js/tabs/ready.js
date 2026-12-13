@@ -90,18 +90,22 @@ A.cap=el=>{const [tab,row,v]=el.dataset.x.split('|');const h=rpFind(tab,+row);if
 A.lkSave=el=>saveLinks(+el.dataset.id);
 A.dl=el=>{const id=el.dataset.id;const rm=get('readymeta',id)||{id};save('readymeta',Object.assign({},rm,{downloaded:!rm.downloaded}))};
 A.settle=(el,ok)=>{const id=el.dataset.id;const rm0=get('readymeta',id)||{};const r0=!rm0.settled&&!ok&&(parseSheet()||[]).flatMap(g=>g.rows).find(x=>rmKey(x)===id);
-  if(r0&&ytWait(r0)){confirmBox('YT Shorts not posted yet. Settled now = video is removed from Drive. Continue?',()=>A.settle(el,1),'Yes, Settled');return}
-  const rm=get('readymeta',id)||{id};const on=!rm.settled;save('readymeta',Object.assign({},rm,{settled:on,settledAt:Date.now()}));
-  if(!on){toast('Undone');return}toast('Settled. Moved to Published');
-  /* 2 Dis 2026 (Mira): video dah post -> Mac pindah ke PERTAMA, Drive dibuang (posted.py) */
-  const r=(parseSheet()||[]).flatMap(g=>g.rows).find(x=>rmKey(x)===id);
-  {const sv=sheetView();const f=r&&sv&&postedFile(r,sv);if(f&&window.studioJob)studioJob('final_posted',{name:f.name},120000).catch(()=>{})}
-  if(!r||!MCP)return;const t=SH[r.tab];
-  r.sched.forEach((sc,i)=>{if(sc&&!r.posted[i])sheetTick(r.tab,r.row,'posted',i)})};
+  if(r0&&ytWait(r0)){confirmBox('YT Shorts not posted yet. Settled now = video is removed from Drive tonight (11:30). Continue?',()=>A.settle(el,1),'Yes, Settled');return}
+  const rm=get('readymeta',id)||{id};const on=!rm.settled;
+  const r=(parseSheet()||[]).flatMap(g=>g.rows).find(x=>rmKey(x)===id),sv=sheetView(),f=r&&sv&&postedFile(r,sv);
+  /* 13 Dis 2026: tk = tanda Posted yang Settled sendiri buat, supaya Undo pulangkan semuanya */
+  const tk=on?(r&&MCP?r.sched.map((sc,i)=>sc&&!r.posted[i]?i:-1).filter(i=>i>=0):[]):(rm.tk||[]);
+  save('readymeta',Object.assign({},rm,{settled:on,settledAt:Date.now(),tk:on?tk:[]}));
+  if(!on){toast('Undone');if(f&&window.studioJob)studioJob('final_undo',{name:f.name},120000).catch(()=>{});
+    if(r&&MCP)tk.forEach(i=>{if(r.posted[i])sheetTick(r.tab,r.row,'posted',i)});return}
+  toast('Settled. Moved to Published');
+  /* 2 Dis 2026 (Mira): video dah post -> PERTAMA, Drive dibuang. 13 Dis: malam 11:30, selepas semak masih Settled (posted.py) */
+  if(f&&window.studioJob)studioJob('final_posted',{name:f.name,key:id},120000).catch(()=>{});
+  if(r&&MCP)tk.forEach(i=>sheetTick(r.tab,r.row,'posted',i))};
 A.settleG=(el,ok)=>{const ids=el.dataset.id.split(',');const on=el.getAttribute('aria-pressed')!=='true';
-  const rows=(parseSheet()||[]).flatMap(g=>g.rows);if(on&&!ok&&ids.some(id=>{const r=rows.find(x=>rmKey(x)===id);return r&&!(get('readymeta',id)||{}).settled&&ytWait(r)})){confirmBox('YT Shorts not posted yet. Settled now = video is removed from Drive. Continue?',()=>A.settleG(el,1),'Yes, Settled');return}
+  const rows=(parseSheet()||[]).flatMap(g=>g.rows);if(on&&!ok&&ids.some(id=>{const r=rows.find(x=>rmKey(x)===id);return r&&!(get('readymeta',id)||{}).settled&&ytWait(r)})){confirmBox('YT Shorts not posted yet. Settled now = video is removed from Drive tonight (11:30). Continue?',()=>A.settleG(el,1),'Yes, Settled');return}
   /* 7 Dis: Settled atas kad = SEMUA video kad tu. Ada yang belum post = tanya dulu (video dibuang dari Drive) */
-  if(on&&ok!==2&&ids.length>1){const n=ids.filter(id=>{const r=rows.find(x=>rmKey(x)===id);return r&&!tpDone(r)}).length;if(n){confirmBox(n+' video(s) in this card are not fully posted. Settled ALL = every video in this card is removed from Drive. Continue?',()=>A.settleG(el,2),'Yes, settle all');return}}
+  if(on&&ok!==2&&ids.length>1){const n=ids.filter(id=>{const r=rows.find(x=>rmKey(x)===id);return r&&!tpDone(r)}).length;if(n){confirmBox(n+' video(s) in this card are not fully posted. Settled ALL = every video in this card is removed from Drive tonight (11:30). Continue?',()=>A.settleG(el,2),'Yes, settle all');return}}
   ids.forEach(id=>{const rm=get('readymeta',id)||{id};if(!!rm.settled!==on){const b=document.createElement('i');b.dataset.id=id;A.settle(b,1)}})};
 A.dlItem=el=>{const it=get('items',el.dataset.id);save('items',Object.assign({},it,{downloaded:!it.downloaded}))};
 A.itemPub=el=>moveItem(get('items',el.dataset.id),'published');
@@ -145,8 +149,8 @@ A.toCard=el=>{if(!el.dataset.x&&el.dataset.f){confirmBox('Video ni belum ada kad
 const c=document.getElementById(el.dataset.x);if(c){c.scrollIntoView({behavior:'smooth',block:'start'});c.animate&&c.animate([{boxShadow:'0 0 0 3px var(--ok) inset'},{boxShadow:'none'}],{duration:1600})}else toast('Video ni dah settled, tengok di tab Published')};
 /* 2 Dis 2026: sekali setiap buka app, video Settled yang masih dalam 00. SIAP POST dihantar ke PERTAMA (Mac abaikan yang dah tiada) */
 function postedSweep(){if(postedSweep.done||!window.studioJob)return;const sv=sheetView();if(!sv||!sv.gf)return;postedSweep.done=1;
-  const names=[...new Set((sv.groups||parseSheet()||[]).flatMap(g=>g.rows).filter(r=>isSettled(r)).map(r=>{const f=postedFile(r,sv);return f&&f.name}).filter(Boolean))];
-  if(names.length)studioJob('final_posted',{names},120000).catch(()=>{postedSweep.done=0})}
+  const keys={};(sv.groups||parseSheet()||[]).flatMap(g=>g.rows).filter(r=>isSettled(r)).forEach(r=>{const f=postedFile(r,sv);if(f)keys[f.name]=rmKey(r)});const names=Object.keys(keys);
+  if(names.length)studioJob('final_posted',{names,keys},120000).catch(()=>{postedSweep.done=0})}
 /* 3 Dis: proses Settled guna padanan fail yang sama dengan kad. */
 function postedFile(r,sv){return rowFile(r,sv)}
 /* sapu bila app dibuka (mana-mana tab), cuba setiap 5 s sampai data Sheet sedia */
