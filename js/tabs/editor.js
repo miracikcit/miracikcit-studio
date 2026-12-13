@@ -3,10 +3,14 @@
    "Dalam app Editor", Siap render, Cara edit setiap folder). #editor = Home (shell.js route). Kotak Editor di Home buka app Editor (edGo).
    Yang tinggal dalam fail ni: kad Home Editor, edPublished, dan COVER REEL AUTO di bawah. */
 /* Kad Home 'Edit sendiri' (2026-11-22): pilih folder footage, Mac mini sediakan editor tanpa Claude (job ed_new, 0 token). Design ikut kad Home rbox. */
+/* 13 Dis 2026: video yang masih dibuka dalam app Editor, syarat SAMA dengan senarai app Editor (ed-list.js items): belum final, tak disorok, ralat < 2 hari. Kotak Editor Home guna ini juga (dulu guna tracker lama, keluar projek yang dah siap / dibuang). */
+const edOpenL=()=>(S.edpwa||[]).filter(e=>e.final!=='siap'&&!e.hidden&&(e.status!=='error'||Date.now()-(e.updated||0)<2*864e5)).sort((a,b)=>(b.updated||0)-(a.updated||0));
+const edOpenN=e=>{const w=String(e.title||e.id).replace(/^Edit\s+/i,'').trim().split(/\s+/);return (w.length>3?w.slice(0,2).concat(w[w.length-1]):w).join(' ')};
+const edOpenS=e=>{const d=e.draft||{};return e.status==='proses'?[Math.round(e.pct||0)+'%','var(--warn)']:e.status==='error'?['Ralat','var(--bad)']:d.status==='proses'?['Render','var(--warn)']:d.id?['Draf','var(--ok)']:['Edit','var(--c)']};
 function edSelfHome(){
   /* 26 Nov (Mira): dulu kad "Edit sendiri". Sekarang senarai SEMUA video dalam app Editor (belum final / published), pautan terus ke
      app Editor (editor/?app=1), bukan tab Editor Studio. */
-  const L=(S.edpwa||[]).filter(e=>e.final!=='siap'&&(e.status!=='error'||Date.now()-(e.updated||0)<2*864e5)).sort((a,b)=>(b.updated||0)-(a.updated||0));
+  const L=edOpenL();
   const row=e=>{const d=e.draft||{};const [pill,col]=e.status==='proses'?['Disediakan '+Math.round(e.pct||0)+'%','var(--warn)']:e.status==='error'?['Ralat','var(--bad)']:d.status==='proses'?['Render draf','var(--warn)']:d.id?['Draf sedia','var(--ok)']:['Sedia edit','var(--c)'];
     const ok=e.status!=='proses'&&e.status!=='error';
     return hpRow(agoFmt(e.updated||e.created||Date.now()),e.title||e.id,e.status==='error'?String(e.msg||'').slice(0,60):e.src==='sendiri'?'Edit sendiri':'Dari Claude',hpPill(pill,col),ok?{href:EDAPP+'&v='+encodeURIComponent(e.id),'data-act':'edGo','data-u':EDAPP+'&v='+encodeURIComponent(e.id)}:null)};

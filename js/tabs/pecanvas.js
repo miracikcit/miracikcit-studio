@@ -71,7 +71,7 @@ function pcEdit(t,im){const L=im.deco.L,k=plRatio(im),n=t.imgs.length,cur=im.rat
     <div class="pc-tools" role="tablist" aria-label="Tools">${PC_TOOLS.map(x=>`<button type="button" role="tab" aria-selected="${tool===x[0]}" class="${tool===x[0]?'on':''}" data-act="pcTool" data-x="${x[0]}"><svg viewBox="0 0 24 24" aria-hidden="true">${x[2]}</svg>${x[1]}</button>`).join('')}</div>
     <div class="pc-drawer">${pcDrawer(t,im,L,tool)}</div>
     <div class="pe-act"><button class="btn" data-act="peDl" data-x="">${peDlLab('edit')}</button><button class="btn solid tab" data-act="peStep" data-x="3">Next: captions</button></div></div>`}
-plEdit=pcEdit;
+const plEdit=pcEdit;   /* 13 Dis: versi lama dalam pelay.js dibuang */
 
 /* ---------- alat ---------- */
 A.pcTool=el=>{const t=thUi();t.pcTool=el.dataset.x;render(true)};

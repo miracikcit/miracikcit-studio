@@ -37,6 +37,8 @@ function stWantSync(sv){try{if(!freshData()||!sv)return;const M=stMissing(sv),c=
 
 /* ----- ambil fail (klip / gambar) ke phone dan kongsi ----- */
 const STV={};
+/* 13 Dis: salinan dalam phone hanya sah kalau dari fail Drive yang SAMA. Set yang dah diedit (fail baru) = ambil semula, jangan kongsi klip lama */
+const stV=(d,it)=>{const q=STV[d.id+'|'+it.k];return q&&(!q.drv||q.drv===it.drive)?q:{}};
 const stPhone=()=>typeof trPhone==='function'&&trPhone()&&typeof trLive==='function'&&trLive();
 async function stFetch(key,it){if(STV[key]&&STV[key].drv&&STV[key].drv!==it.drive&&!STV[key].busy)delete STV[key];const q=STV[key]=STV[key]||{};if(q.busy||q.file)return;Object.assign(q,{busy:1,err:0,pct:0,drv:it.drive});stPaint(key);
   try{if(it.type==='photo'){try{const r=await fetch('https://lh3.googleusercontent.com/d/'+encodeURIComponent(it.drive)+'=w1080',{referrerPolicy:'no-referrer'});if(r.ok){const b=await r.blob();if(b.size>3000&&/^image\//.test(b.type)){q.file=new File([b],(it.name||'story.jpg').replace(/\.\w+$/,'')+'.jpg',{type:'image/jpeg'});q.pct=100}}}catch(e){}}
@@ -51,7 +53,7 @@ async function stFetch(key,it){if(STV[key]&&STV[key].drv&&STV[key].drv!==it.driv
   q.busy=0;if(['ready','threads'].includes(location.hash.replace('#','')))(typeof renderSoon==='function'?renderSoon():render(true))}
 function stPaint(key){document.querySelectorAll('[data-stv]').forEach(b=>{if(b.dataset.stv===key){const q=STV[key]||{};b.classList.add('ldbar');b.style.setProperty('--p',(q.pct||0)+'%');b.innerHTML='<i class="spin"></i>'+(q.pct||0)+'%'}});
   const id=String(key).split('|')[0],d=get('stories',id);if(d)document.querySelectorAll('[data-stall]').forEach(b=>{if(b.dataset.stall===id){const pc=stAllPct(d);b.style.setProperty('--p',pc+'%');b.innerHTML='<i class="spin"></i>Saving '+pc+'%'}})}
-const stAllPct=d=>{const its=(d.items||[]).filter(it=>it.drive);return its.length?Math.round(its.reduce((n,it)=>{const q=STV[d.id+'|'+it.k]||{};return n+(q.file?100:q.pct||0)},0)/its.length):0};
+const stAllPct=d=>{const its=(d.items||[]).filter(it=>it.drive);return its.length?Math.round(its.reduce((n,it)=>{const q=stV(d,it);return n+(q.file?100:q.pct||0)},0)/its.length):0};
 /* 12 Dis: SATU butang untuk semua fail set (Save N → bar % → Share N) */
 /* 12 Dis: klip menunggu tulisan dicantum Mac mini (item.ov belum = ovDone). Sementara tu jangan Save / Share klip lama */
 const stOvPend=d=>(d.items||[]).some(it=>it.ov&&it.ov!==it.ovDone);
@@ -59,17 +61,17 @@ function stAllBtn(d){if(stOvPend(d)){const run=d.ovBusy&&!d.ovErr&&Date.now()-d.
     return run?`<span class="meta"><i class="spin"></i> Mac mini is putting your text on the clip…</span>`:`<span class="meta" style="color:var(--bad)">Your text is not on the clip yet${d.ovErr?': '+esc(String(d.ovErr).slice(0,90)):''}</span> <button type="button" class="btn sm" data-act="stOvRetry" data-id="${esc(d.id)}">Try again</button>`}const its=(d.items||[]).filter(it=>it.drive),n=its.length,w=its.every(it=>it.type==='photo')?'photo':'clip',lab=n+' '+w+(n===1?'':'s'),a=`data-id="${esc(d.id)}"`;
   if(!n)return `<button type="button" class="btn sm" disabled>No file yet</button>`;
   if(!stPhone())return `<a class="btn sm" href="${esc(stView(its[0].drive))}" target="_blank" rel="noopener">Open in Drive</a>`;
-  const Q=its.map(it=>STV[d.id+'|'+it.k]||{}),busy=Q.some(q=>q.busy);
+  const Q=its.map(it=>stV(d,it)),busy=Q.some(q=>q.busy);
   if(Q.every(q=>q.file))return `<button type="button" class="btn sm solid tab" data-act="stShareAll" ${a}>Share ${lab}</button>`;
   if(busy){const pc=stAllPct(d);return `<button type="button" class="btn sm ldbar" style="--p:${pc}%" disabled data-stall="${esc(d.id)}"><i class="spin"></i>Saving ${pc}%</button>`}
   return `<button type="button" class="btn sm" data-act="stGetAll" ${a}>${Q.some(q=>q.err)?'↻ Try again':'↓ Save '+lab}</button>`}
-A.stShareAll=async el=>{const d=get('stories',el.dataset.id);if(!d)return;const fs=(d.items||[]).map(it=>(STV[d.id+'|'+it.k]||{}).file).filter(Boolean);if(!fs.length){render(true);return}const x={files:fs};
+A.stShareAll=async el=>{const d=get('stories',el.dataset.id);if(!d)return;const fs=(d.items||[]).map(it=>stV(d,it).file).filter(Boolean);if(!fs.length){render(true);return}const x={files:fs};
   if(!navigator.canShare||!navigator.canShare(x)){toast('This phone cannot share these files. Update iOS');return}
   try{await navigator.share(x);toast('Save Images, or choose Instagram / Facebook › Story')}catch(e){toast(e&&e.name==='AbortError'?'Cancelled':'Could not open the share sheet. Try again')}};
 A.stLink=el=>{modal(`<h2>Product link</h2><p class="meta">Hard sell Stories need the product link.</p><input class="inp" id="stLkNew" placeholder="Paste the product link here" inputmode="url"><div class="btns" style="justify-content:space-between;margin-top:14px"><button class="btn" data-act="closeModal">Cancel</button><button class="btn solid tab" data-act="stLinkSave" data-id="${esc(el.dataset.id)}" data-x="${esc(el.dataset.x||'')}">Save</button></div>`);const n=$('#stLkNew');n&&n.focus()};
 A.stLinkSave=el=>{const d=get('stories',el.dataset.id),n=$('#stLkNew'),u=String(n&&n.value||'').trim();if(!d)return;if(!/^https?:\/\/\S+\.\S+/.test(u)){toast('Paste a full link (https://…)');return}
   save('stories',Object.assign({},d,{link:u}));if(typeof A.closeModal==='function')A.closeModal();toast('Link saved');if(el.dataset.x==='ap'&&typeof A.stApprove==='function')A.stApprove();else if(el.dataset.x==='ok')A.stOk({dataset:{id:d.id}})};
-function stShareBtn(d,it,i){const key=d.id+'|'+it.k,q=STV[key]||{},lbl=it.type==='photo'?'Share photo':'Share clip';const a=`data-id="${esc(d.id)}" data-k="${esc(it.k)}"`;
+function stShareBtn(d,it,i){const key=d.id+'|'+it.k,q=stV(d,it),lbl=it.type==='photo'?'Share photo':'Share clip';const a=`data-id="${esc(d.id)}" data-k="${esc(it.k)}"`;
   if(!it.drive)return `<button type="button" class="rpb wait" disabled>No file</button>`;
   if(!stPhone())return `<a class="rpb ig" href="${esc(stView(it.drive))}" target="_blank" rel="noopener">Open</a>`;
   if(q.file)return `<button type="button" class="rpb ig" data-act="stShare" ${a}>${lbl}</button>`;
@@ -77,7 +79,7 @@ function stShareBtn(d,it,i){const key=d.id+'|'+it.k,q=STV[key]||{},lbl=it.type==
   return `<button type="button" class="rpb wait" data-act="stGet" ${a}>${q.err?'↻ Retry':'↓ Get'}</button>`}
 A.stGet=el=>{const d=get('stories',el.dataset.id),it=d&&(d.items||[]).find(x=>x.k===el.dataset.k);if(it){stFetch(d.id+'|'+it.k,it);render(true)}};
 A.stGetAll=el=>{const d=get('stories',el.dataset.id);if(d)(d.items||[]).forEach(it=>{if(it.drive)stFetch(d.id+'|'+it.k,it)});render(true)};
-A.stShare=async el=>{const q=STV[el.dataset.id+'|'+el.dataset.k];if(!q||!q.file){render(true);return}const x={files:[q.file]};
+A.stShare=async el=>{const d0=get('stories',el.dataset.id),i0=d0&&(d0.items||[]).find(x=>x.k===el.dataset.k),q=i0&&stV(d0,i0);if(!q||!q.file){render(true);return}const x={files:[q.file]};
   if(!navigator.canShare(x)){toast('This phone cannot share this file. Update iOS');return}
   try{await navigator.share(x);toast('In Instagram / Facebook: choose Story')}catch(e){toast(e&&e.name==='AbortError'?'Cancelled':'Could not open the share sheet. Try again')}};
 A.stTick=el=>{const d=get('stories',el.dataset.id);if(!d)return;const k=el.dataset.x,p=Object.assign({},d.p||{});if(p[k])delete p[k];else p[k]=Date.now();
@@ -96,7 +98,7 @@ function stPostCard(o){const d=o.d,p=d.p||{},jk='story:'+d.id;
     <div class="rpg rp2 stpl">${tick('ig','IG Story')}${tick('fb','FB Story')}</div>${stEditable(d)?`<button type="button" class="stedl" data-act="stEdit" data-id="${esc(d.id)}">✎ Edit in Photo Editor</button>`:''}</div></details>`}
 /* 10 Dis 2026: klip Stories hari ni diambil sendiri ke phone bila Today dibuka (satu demi satu), jadi butang terus jadi Share */
 let stQRun=0;async function stQueue(){if(stQRun||!stPhone())return;stQRun=1;
-  try{for(const o of stToday()){if(o.done||stOvPend(o.d))continue;for(const it of o.d.items||[]){const q=STV[o.d.id+'|'+it.k]||{};if(it.drive&&!q.file&&!q.busy&&!q.err)await stFetch(o.d.id+'|'+it.k,it)}}}catch(e){}stQRun=0}
+  try{for(const o of stToday()){if(o.done||stOvPend(o.d))continue;for(const it of o.d.items||[]){const q=stV(o.d,it);if(it.drive&&!q.file&&!q.busy&&!q.err)await stFetch(o.d.id+'|'+it.k,it)}}}catch(e){}stQRun=0}
 function stTodayBox(){const all=stToday();if(all.some(o=>!o.done)&&stPhone())setTimeout(stQueue,0);
   const box=h=>{const L=all.filter(o=>(o.d.kind==='hardsell')===h),left=L.filter(o=>!o.done).length;
     return `<div class="tybox ${h?'j':'m'}" id="${h?'sttodayj':'sttoday'}"><div class="tygh">${tpAcc(h?'miracikcitjuga':'miracikcit',1)}<span class="tyw">Stories · ${h?'hard sell':'creative'} · 1 set a day</span><span class="tyn${left||!L.length?'':' ok'}">${L.length?(left?left+' left':'Done ✓'):'None ready'}</span></div>

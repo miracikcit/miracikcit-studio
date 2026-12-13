@@ -8,7 +8,7 @@
    Pilihan Mira: doc `aisel/<id>` {img:{A1:'ok'|'x'}, hook:{V1:i}, cut:{V1:[i]}, pulih:[i], fix:{i:teks betul}, note, status:'lulus'|'', at}. 0 token. */
 const AI_C='#5E7F6E';
 const aiUi=()=>ui.ai||(ui.ai={open:'',v:'V1',lapuk:false});
-const aiList=()=>(S.aied||[]).filter(d=>d&&d.lines&&d.vids).sort((a,b)=>(b.updated||0)-(a.updated||0));
+const aiList=()=>(S.aied||[]).filter(d=>d&&(d.lines||[]).length&&(d.vids||[]).length).sort((a,b)=>(b.updated||0)-(a.updated||0));
 const aiSel=id=>{const s=get('aisel',id);return s?s:{id,img:{},hook:{},cut:{},pulih:[],note:'',status:''}};
 const aiSave=s=>{s.img=s.img||{};s.hook=s.hook||{};s.cut=s.cut||{};s.pulih=s.pulih||[];save('aisel',s)};
 const aiHookOf=(d,s,v)=>{const h=(s.hook||{})[v.k];return v.hooks.includes(h)?h:v.hooks[0]};
@@ -79,7 +79,7 @@ function aiHome(){const c=aiCounts(),b=typeof bkCounts==='function'?bkCounts():{
    <span class="aist"><b>${c.n}</b><small>produk</small></span>
    <span class="ailn${c.img||c.sb?' due':''}">${c.img||c.sb?'<i></i>':''}${esc(line)}</span></div>`}
 
-V.aied=()=>{const u=aiUi();if((u.tab==='bank'||u.tab==='track')&&typeof bkView==='function')return bkView();const d=u.open&&get('aied',u.open);if(d)return aiDetail(d);
+V.aied=()=>{const u=aiUi();if((u.tab==='bank'||u.tab==='track')&&typeof bkView==='function')return bkView();const d=u.open&&get('aied',u.open);if(d&&(d.lines||[]).length&&(d.vids||[]).length)return aiDetail(d);   /* rekod separuh siap (tiada video) belum boleh dibuka */
   const L=aiList();
   return head('Old videos become AI videos')+(typeof bkSeg==='function'&&bkList().length?bkSeg('')+bkQueue():'')+`<p class="meta ai-intro">Pilih gambar AI, hook dan ayat untuk setiap produk. Kerja edit tetap dalam app Editor.</p>`+
   (L.length?`<div class="ai-list">${L.map(aiCard).join('')}</div>`:`<div class="empty">No products yet. Claude will add the first one here.</div>`)};

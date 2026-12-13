@@ -76,8 +76,10 @@ A.ppJump=()=>{const o=ppOpen()[0];ui.tpSeg='today';ui.tpDay=o&&o.date||'';render
 let ppShAt=0,ppShN=0,ppShSig='';
 async function ppSheetSync(force){if(mode!=='live'||!MCP||typeof sheetWrite!=='function')return;if(!force&&Date.now()-ppShAt<180000)return;ppShAt=Date.now();
   const st=o=>o.st==='done'?'Posted':o.st==='fixed'?'Dijadual':o.st==='wait'?'Tunggu slot':'Auto';
+  /* 13 Dis: tick = Mira dah jadualkan dalam app; 'Posted' hanya bila tarikh + masa siaran dah tiba */
+  const nw=nowMY(),nT=ymd(nw)+' '+pad(nw.getHours())+':'+pad(nw.getMinutes()),fut=o=>!!o.date&&o.date+' '+(o.time||'00:00')>nT;
   const rows=ppPlanC().slice().sort((a,b)=>(a.date||'9').localeCompare(b.date||'9')||(a.time||'').localeCompare(b.time||'')).flatMap(o=>(o.u.rows||[]).map(r=>{const pr=o.p.prod&&get('products',o.p.prod);
-    return [ppNo(o.p),String(o.p.title||''),pr?String(pr.name||''):String(o.p.prod||''),o.date||'',o.time||'',o.acc||'',PP_L[r.p]||r.p,ppIsCar(o.u)?'Carousel':'Threads',r.ok?'Posted':st(o),r.link||'']}));
+    return [ppNo(o.p),String(o.p.title||''),pr?String(pr.name||''):String(o.p.prod||''),o.date||'',o.time||'',o.acc||'',PP_L[r.p]||r.p,ppIsCar(o.u)?'Carousel':'Threads',r.ok&&!fut(o)?'Posted':st(o)==='Posted'?'Dijadual':r.ok?'Dijadual':st(o),r.link||'']}));
   const sig=JSON.stringify(rows);if(sig===ppShSig&&!force)return;
   const n=Math.max(rows.length,ppShN),vals=rows.concat(Array.from({length:n-rows.length},()=>Array(10).fill('')));
   if(n)await sheetWrite('PHOTO POSTS!A2:J'+(n+1),vals);ppShN=rows.length;ppShSig=sig}

@@ -38,8 +38,7 @@ async function schSet(k,patch,msg){const [tab,row]=k.split('|');const t=SH[tab];
     if(patch.date&&[...plan].some(([id,x])=>id!==k&&x.date===v.date&&timeLbl(x.time)===timeLbl(v.time)&&x.acc===v.acc)){toast('That slot already has a video');return}
     if(patch.date)closeModal();
     const vals=[v.date||'',v.time||'',v.acc||'',v.kind||'',v.prod||'',v.status||''];
-    const c0=String.fromCharCode(65+t.sc),c1=String.fromCharCode(65+t.sc+5);
-    await sheetWrite(`${t.q}!${c0}${row}:${c1}${row}`,[vals]);
+    await rowSave1(tab,+row,[[t.sc+1,vals]]);
     const a=sheetRaw[tab][+row-1]||(sheetRaw[tab][+row-1]=[]);vals.forEach((x,i)=>a[t.sc+i]=x);dataBump();
     schedProg={pct:70,txt:'Susun semula slot lain'};schedBusy=false;await autoSched(true);toast(msg||'Saved')}
   catch(e){toast('Could not save to the Sheet')}finally{schedBusy=false;schedProg=null;render()}}
@@ -49,7 +48,7 @@ async function schSet(k,patch,msg){const [tab,row]=k.split('|');const t=SH[tab];
 async function schMany(L,msg,pre){if(!MCP||L.some(o=>!sheetRaw[o.k.split('|')[0]])){toast('Sheet is not connected yet');return false}
   if(schedBusy){toast('Schedule is updating');return false}
   schedBusy=true;schedProg={pct:5,txt:'Saving the new order'};let ok=false;const done=[];
-  const wr=async(tab,row,vals)=>{const t=SH[tab],c0=String.fromCharCode(65+t.sc),c1=String.fromCharCode(65+t.sc+5);await sheetWrite(`${t.q}!${c0}${row}:${c1}${row}`,[vals],false);
+  const wr=async(tab,row,vals)=>{const t=SH[tab];await rowSave1(tab,+row,[[t.sc+1,vals]],false);
     const a=sheetRaw[tab][+row-1]||(sheetRaw[tab][+row-1]=[]);vals.forEach((x,j)=>a[t.sc+j]=x);dataBump()};
   try{render();await schedRefresh();const G=parseSheet()||[],plan=schedPlan(G),R=new Map();G.forEach(g=>g.rows.forEach(r=>R.set(schKey(r),r)));
     if(L.some(o=>{const v=plan.get(o.k);return !v||v.date!==o.old.date||timeLbl(v.time)!==timeLbl(o.old.time)})){toast('The schedule just changed. Try again');return false}

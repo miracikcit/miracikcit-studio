@@ -8,12 +8,13 @@ function jobsFromSheet(){if(mode!=='live'||!jobsRaw||!MCP)return;let ch=0;
   jobsRaw.forEach((r,i)=>{const f=padRow(r);const id=String((r||[])[13]||'').trim();const rn=i+2;
     if(id){const j=get('jobs',id);if(!j||!j.sheetSnap||Date.now()-(j.sheetAt||0)<90000)return;
       if(JSON.stringify(f)!==JSON.stringify(j.sheetSnap)){save('jobs',Object.assign({},j,rowToJob(f),{sheetSnap:f}),true);ch++}}
-    else if(f[1].trim()&&!jobsPending[rn]){jobsPending[rn]=1;const j=save('jobs',Object.assign(rowToJob(f),{sheetSnap:f,sheetAt:Date.now()}),true);sheetWrite(`JOBS!N${rn}`,[[j.id]]).catch(()=>{});ch++}});
+    else if(f[1].trim()&&!jobsPending[rn]){jobsPending[rn]=1;const j=save('jobs',Object.assign(rowToJob(f),{sheetSnap:f,sheetAt:Date.now()}),true);rowSave('JOBS',[{row:rn,id:{1:String((r||[])[0]||''),2:String((r||[])[1]||''),14:''},sets:[[14,[j.id]]]}]).then(x=>{if(x[0].e)del('jobs',j.id)}).catch(()=>{});ch++}});   /* peranti lain dah daftar baris ni dulu = buang kad kembar */
   if(ch)render()}
-function jobRowNo(j){const rows=jobsRaw||[];let i=rows.findIndex(r=>String((r||[])[13]||'').trim()===j.id);if(i<0)i=rows.findIndex(r=>!String((r||[])[13]||'').trim()&&!padRow(r).join('').trim());return (i<0?rows.length:i)+2}
-async function jobToSheet(j){if(!MCP)throw {code:'off'};const rn=jobRowNo(j);const row=jobRow(j);
+function jobRowNo(j){const i=(jobsRaw||[]).findIndex(r=>String((r||[])[13]||'').trim()===j.id);return i<0?0:i+2}   /* 0 = belum ada baris: row_new pilih baris kosong dalam satu kunci */
+async function jobToSheet(j){if(!MCP)throw {code:'off'};let rn=jobRowNo(j);const row=jobRow(j);
   const full=row.slice(0,13).concat([j.id,new Date().toLocaleString('en-GB')],row.slice(13));
-  await sheetWrite(`JOBS!A${rn}:R${rn}`,[full]);
+  if(rn)rn=await rowSave1('JOBS',rn,[[1,full]]);
+  else{const nw=await studioCall('row_new',{tab:'JOBS',uniq:{14:j.id},list:[[[1,full]]]});rn=nw.row;if(!rn)throw {code:'tool_error'};if(nw.dup)await studioCall('row_write',{tab:'JOBS',list:[{row:rn,id:{14:j.id},sets:[[1,full]]}]});MCP.invalidate(GS,'get_values').catch(()=>{})}
   if(jobsRaw){while(jobsRaw.length<rn-1)jobsRaw.push([]);jobsRaw[rn-2]=full}
   save('jobs',Object.assign({},get('jobs',j.id)||j,{sheetSnap:row,sheetAt:Date.now()}),true)}
 const nextJobNo=paid=>{const pre=paid?'INV-':'JOB-';const mx=Math.max(0,...S.jobs.filter(j=>(j.paid!==false)===paid).map(j=>+String(j.no||'').replace(/\D/g,'')||0));return pre+String(mx+1).padStart(3,'0')};
@@ -65,14 +66,14 @@ function chatSample(x){const today=ymd(nowMY());const title=String(x.product||x.
   const postBy=toYmd(x.postDate)||toYmd(x.submitDate)||ymdAdd(today,days||7);const plat=['shopee','tiktok','whatsapp'].includes(x.plat)?x.plat:'shopee';
   const tasks=(Array.isArray(x.tasks)?x.tasks.join('\n'):String(x.tasks||x.deliverables||'')).trim();
   const ex=S.items.find(it=>it.sample&&!sampleDone(it)&&(nrm(it.title)===nrm(title)||itMatch(it,title)));const sv=sheetView();
-  const sample=Object.assign({plat,postBy,start:today,done:false,received:false,sheetRowAtAdd:sv?Math.max(0,...sv.groups.map(g=>g.start)):0},ex?ex.sample:{},
+  const sample=Object.assign({plat,postBy,start:today,done:false,received:false},ex&&ex.sample?ex.sample:smpMark(),
     {price:rmNum(x.price)||(ex&&ex.sample.price)||'',tasks,afterRecv:days,store:x.store||x.contact||'',note:x.description||''});
   if(!ex||!ex.sample.received)sample.postBy=postBy;
   return save('items',Object.assign({},ex||{title,stage:'toshoot',stageAt:{toshoot:Date.now()},noteAt:Date.now(),src:'sample'},{brand:(ex&&ex.brand)||x.brand||'',sample}),true)}
 A.jobSave=async el=>{const j=jobCollect(el.dataset.id);delete j.review;save('jobs',j,true);closeModal();render(true);
   try{await jobToSheet(j);toast('Disimpan. Sheet JOBS dikemas kini')}catch(e){toast('Disimpan dalam app. Sheet tak dapat dikemas kini')}};
 A.jobDel=el=>{const j=get('jobs',el.dataset.id);confirmBox('Delete job "'+(j.brand||j.no||'baru')+'"?',()=>{const rn=jobsRaw&&jobsRaw.some(r=>String((r||[])[13]||'').trim()===j.id)?jobRowNo(j):0;del('jobs',j.id);
-    if(rn&&MCP)sheetWrite(`JOBS!A${rn}:R${rn}`,[Array(18).fill('')]).catch(()=>{});toast('Dipadam')},'Ya, delete')};
+    if(rn&&MCP)rowSave('JOBS',[{row:rn,id:{14:j.id},sets:[[1,Array(18).fill('')]]}]).catch(()=>{});toast('Dipadam')},'Ya, delete')};
 A.jobPdf=async el=>{const j=jobCollect(el.dataset.id);save('jobs',j,true);const kind=el.dataset.x;const me=((S.settings||{}).me)||{};toast('Sedang sediakan PDF');
   try{await loadScript(JSPDF);const doc=new jspdf.jsPDF({unit:'pt',format:'a4'});const W=595,M=56;let y=84;const rose=[154,79,93],ink=[46,39,35],mut=[95,84,77];
     const T=(t,x,yy,o)=>{o=o||{};doc.setFont('helvetica',o.b?'bold':'normal');doc.setFontSize(o.s||10);doc.setTextColor.apply(doc,o.c||ink);doc.text(String(t),x,yy,{align:o.a||'left',charSpace:o.cs||0})};

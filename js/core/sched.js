@@ -190,17 +190,15 @@ async function autoSched(force){if(schedBusy||mode!=='live'||!MCP||!sheetRaw.PRO
   schedBusy=true;let n=0;
   try{await schedRefresh();const groups=parseSheet(),plan=schedPlan(groups);const tabs=Object.keys(SH);
     for(let ti=0;ti<tabs.length;ti++){const tab=tabs[ti],t=SH[tab],raw=sheetRaw[tab];
-      const c0=String.fromCharCode(65+t.sc),c1=String.fromCharCode(65+t.sc+5);
       schedProg={pct:Math.round(ti/tabs.length*100),txt:'Kemas kini jadual dalam Sheet'};
-      /* 3 Dis: satu blok setiap tab (laju macam dulu); blok terkini dibaca sejurus sebelum tulis, berubah = batal, cuba pusingan seterusnya */
-      const last=raw.length;if(last<5)continue;const curs=[],vals=[];let ch=0;
+      /* 13 Dis 2026: hanya baris yang berubah dihantar, dengan nilai lama (`was`). Baris yang Mira ubah di peranti lain selepas app baca = ditolak, tak ditimpa */
+      const last=raw.length;if(last<5)continue;const L=[];
       for(let rn=5;rn<=last;rn++){const r=raw[rn-1]||[],cur=[0,1,2,3,4,5].map(i=>String(r[t.sc+i]??''));const v=plan.get(tab+'|'+rn);
         const nx=v?[v.date||'',v.time||'',v.acc||'',v.kind||'',v.prod||'',v.status||'']:cur;
-        if(v&&nx.some((x,i)=>x!==(i===0?schDate(cur[0])||cur[0]:cur[i])))ch++;curs.push(cur);vals.push(nx)}
-      if(!ch)continue;const range=`${t.q}!${c0}5:${c1}${last}`;
-      const live=await sheetRead(range);
-      if(curs.some((cur,i)=>cur.some((x,j)=>x!==String(((live[i]||[])[j])??'')))){await schedRefresh();render();return}
-      await sheetWrite(range,vals,false);vals.forEach((nx,i)=>{const a=raw[i+4]=(raw[i+4]||[]).slice();nx.forEach((x,j)=>a[t.sc+j]=x)});dataBump();n+=ch}
+        if(v&&nx.some((x,i)=>x!==(i===0?schDate(cur[0])||cur[0]:cur[i]))){const was={};cur.forEach((x,i)=>was[t.sc+i+1]=x);L.push({row:rn,nx,was,sets:[[t.sc+1,nx]]})}}
+      if(!L.length)continue;const res=await rowSave(tab,L,false);
+      if(sheetRaw[tab]!==raw||res.some(x=>x.e)){await schedRefresh();render();return}
+      L.forEach(o=>{const a=raw[o.row-1]=(raw[o.row-1]||[]).slice();o.nx.forEach((x,j)=>a[t.sc+j]=x)});dataBump();n+=L.length}
     let mv=0;groups.forEach(g=>g.rows.forEach(r=>{const v=plan.get(schKey(r));if(v&&v.moved&&v.date){const id=rmKey(r);const rm=get('readymeta',id)||{id};if(rm.moved!==v.moved||rm.movedTo!==v.date){save('readymeta',Object.assign({},rm,{moved:v.moved,movedTo:v.date}));mv++}}}));
     if((((S.settings||{}).sched||{}).v||0)<5&&typeof saveSettings==='function')saveSettings({sched:Object.assign({},(S.settings||{}).sched,{v:5})});   /* susun semula sekali dah ditulis */
     if(n){render();toast(mv?mv+' missed video'+(mv>1?'s':'')+' moved to a new date':'Posting schedule updated: '+n+' video'+(n>1?'s':''))}}

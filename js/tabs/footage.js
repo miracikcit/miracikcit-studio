@@ -116,26 +116,13 @@ function ftDiskView(){const st=S.sync.storage||{};const root=((st.disk||{}).path
     ${folders.map(place).join('')||'<p class="meta">Belum ada klip Final.</p>'}
     ${best.length?`<p class="meta" style="margin:14px 0 0"><b>KLIP TERBAIK</b></p>${best.map(f=>`<div class="brrow"><div style="flex:1;min-width:0"><strong>📁 ${esc(f.name)}</strong><span class="meta" style="display:block">${(f.files||[]).length||+f.clips||0} klip · ${gb(f.size)}</span></div>${f.backedUp?chip(true,'Drive'):''}</div>`).join('')}`:''}
     <p class="meta" style="margin:12px 0 0;font-size:11px">Bila PERTAMA disambung ke Mac mini, Mac salin sendiri (bar % keluar di atas). Salinan Mac dibuang ke Trash selepas ${keep} hari, hanya bila dah ada dalam PERTAMA. 0 token Claude.</p></div>`}
-/* Satu klip Final: preview, buka fail sebenar, ubah tag (tambah / buang) */
+/* Satu klip Final: preview dan fail sebenar. 13 Dis 2026: borang ubah tag DIBUANG (Mac mini dah tak terima simpan tag sejak B-Roll Picker dibuang); tag ditunjuk sahaja. */
 A.ftClip=el=>{const d=(S.brlib||[]).find(x=>x.id===el.dataset.id);const x=d&&(d.clips||[]).find(c=>c.k===el.dataset.x);if(!x)return;
-  ui.ftEd={lib:d.id,k:x.k,tag:(x.tag||[]).slice()};ftClipDraw()};
-function ftClipDraw(){const e=ui.ftEd;const d=(S.brlib||[]).find(x=>x.id===e.lib);const x=d&&(d.clips||[]).find(c=>c.k===e.k);if(!x){closeModal();return}
-  const busy=e.busy;const changed=JSON.stringify(e.tag)!==JSON.stringify(x.tag||[]);
   modal(`<div class="rowh" style="align-items:center;margin-bottom:8px"><button class="btn icon sm" data-act="closeModal" aria-label="Kembali">${IC.back}</button><h2 style="margin:0;flex:1;min-width:0;font-size:15px">${esc(x.f)}</h2></div>
    <div class="brcard">${x.drive?`<iframe src="https://drive.google.com/file/d/${encodeURIComponent(x.drive)}/preview" allow="autoplay" title="Preview"></iframe>`:'<div class="empty">Belum ada dalam Drive</div>'}</div>
    <p class="meta" style="margin:8px 0 0">${esc([d.place,x.len+' s',x.sp&&x.sp!==1?x.sp+'×':'',x.shot,'dari '+x.raw].filter(Boolean).join(' · '))}</p>
-   <div class="btns" style="margin-top:8px">${x.drive?`<a class="btn sm" href="${esc(dView(x.drive))}" target="_blank" rel="noopener">${IC.ext}Buka fail sebenar</a>`:''}</div>
-   <p class="eyebrow" style="margin:16px 0 6px">Tag</p>
-   <div class="btns" style="gap:6px">${e.tag.map((t,i)=>`<button type="button" class="btn sm" data-act="ftTagDel" data-x="${i}" aria-label="Buang tag ${esc(t)}">${esc(t)} ✕</button>`).join('')||'<span class="meta">Tiada tag</span>'}</div>
-   <div class="btns" style="margin-top:8px;gap:6px"><input class="inp" id="ftNewTag" placeholder="Tag baru, cth. kanak-kanak" style="flex:1;min-width:0" autocapitalize="off"><button class="btn sm" data-act="ftTagAdd">${IC.plus||'+'}Tambah</button></div>
-   <p class="meta" style="margin:6px 0 0;font-size:11px">Claude cari klip ikut tag ni masa padankan dengan VO. ${tok(0)}</p>
-   <div class="btns" style="margin-top:14px;justify-content:space-between"><button class="btn" data-act="closeModal">${IC.back} Kembali</button><button class="btn solid tab" data-act="ftTagSave"${busy||!changed?' disabled':''}>${busy?'<i class="spin"></i>Simpan…':'Simpan tag'}</button></div>`);
-  const inp=$('#ftNewTag');if(inp)inp.onkeydown=ev=>{if(ev.key==='Enter'){ev.preventDefault();A.ftTagAdd()}}}
-A.ftTagDel=el=>{ui.ftEd.tag.splice(+el.dataset.x,1);ftClipDraw()};
-A.ftTagAdd=()=>{const v=($('#ftNewTag')||{}).value||'';v.split(',').map(t=>t.trim()).filter(Boolean).forEach(t=>{if(!ui.ftEd.tag.some(x=>x.toLowerCase()===t.toLowerCase()))ui.ftEd.tag.push(t)});ftClipDraw();setTimeout(()=>{const i=$('#ftNewTag');if(i)i.focus()},0)};
-A.ftTagSave=async()=>{const e=ui.ftEd;e.busy=true;ftClipDraw();
-  try{await studioJob('brtag',{k:e.k,tag:e.tag},2*60000);toast('Tag disimpan. Sheet B-ROLL INDEX ikut dalam seminit');closeModal()}
-  catch(err){e.busy=false;ftClipDraw();toast('Tak berjaya: '+String((err&&err.message)||'semak Mac mini hidup').slice(0,80))}};
+   ${(x.tag||[]).length?`<p class="meta" style="margin:6px 0 0">Tag: ${esc(x.tag.join(', '))}</p>`:''}
+   <div class="btns" style="margin-top:14px;justify-content:space-between"><button class="btn" data-act="closeModal">${IC.back} Kembali</button>${x.drive?`<a class="btn sm" href="${esc(dView(x.drive))}" target="_blank" rel="noopener">${IC.ext}Buka fail sebenar</a>`:''}</div>`)};
 A.ftTog=el=>{const f=get('footage',el.dataset.id);ui.ftDrop=ui.ftDrop||{};const s=ui.ftDrop[f.id]||(ui.ftDrop[f.id]=new Set(f.drop||[]));const k=el.dataset.x;s.has(k)?s.delete(k):s.add(k);render(true)};
 A.bestDone=el=>{const f=get('footage',el.dataset.id);const drop=[...((ui.ftDrop&&ui.ftDrop[f.id])||new Set(f.drop||[]))];   /* 3 Dis (Codex jumpa): sama dengan paparan kad */const name=String(f.folder||'').split('/').pop();
   const go2=async()=>{ui.ftBusy=Object.assign({},ui.ftBusy,{[f.id]:1});render();

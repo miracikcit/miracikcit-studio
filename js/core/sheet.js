@@ -53,7 +53,7 @@ function rowStart(r,sv){const fs=sv.gf.get(r.group)||[];const m=fs.find(f=>new R
 const rmKey=r=>r.metaKey;
 /* 7 Dis 2026 (Mira): kad hilang HANYA bila Mira tekan Settled. isPub = rekod lama sahaja; settled:false (dibatalkan) sentiasa kekal */
 const isSettled=r=>{const s=(get('readymeta',rmKey(r))||{}).settled;return s===false?false:!!s||isPub(r)};   /* 25 Nov petang (Mira): tick TT+IG+FB TIDAK buang kad; hanya Settled */   /* 24 Nov: video dah posted semua platform terus ke Published */
-function sheetErrText(c){return {needs_reauth:'Sambung semula Google Sheets dalam Settings, Connectors.',server_not_connected:'Tambah connector Google Sheets dalam Settings, Connectors.',approval_required:'App perlukan kebenaran kau untuk baca sheet.',not_in_manifest:'Akses Google Sheets ditutup untuk app ni.',selection_required:'Pilih akaun Google Sheets bila diminta.'}[c]||'Tak dapat baca sheet sekarang. Cuba lagi sekejap.'}
+function sheetErrText(c){return {needs_reauth:'Sambung semula Google Sheets dalam Settings, Connectors.',server_not_connected:'Tambah connector Google Sheets dalam Settings, Connectors.',approval_required:'App perlukan kebenaran kau untuk baca sheet.',not_in_manifest:'Akses Google Sheets ditutup untuk app ni.',selection_required:'Pilih akaun Google Sheets bila diminta.',moved:'Baris video ni dah berubah dalam Sheet. Senarai dibaca semula, cuba sekali lagi.'}[c]||'Tak dapat baca sheet sekarang. Cuba lagi sekejap.'}
 async function initSheet(){
   try{MCP=await claude.use('mcp')}catch(e){MCP=null}
   if(!MCP){sheetState='off';render();return}
@@ -61,7 +61,8 @@ async function initSheet(){
   Object.entries(SH).forEach(([k,t])=>MCP.watchTool(GS,'get_values',{spreadsheetId:SHEET_ID,range:t.range},ev=>{
     if(ev.type==='data'){const nv=(ev.result.payload||{}).values||[];if(sheetState==='ok'&&!sheetErr&&sheetRaw[k]&&JSON.stringify(sheetRaw[k])===JSON.stringify(nv)){sheetLive[k]=sheetLive[k]||!!(ev.result.cache&&ev.result.cache.storedAt);return}   /* 9 Dis: Sheet sama = tak lukis semula */
       sheetRaw[k]=nv;dataBump();sheetLive[k]=!!(ev.result.cache&&ev.result.cache.storedAt);sheetState='ok';sheetAt=(ev.result.cache&&ev.result.cache.storedAt)||Date.now();sheetErr=null;setTimeout(autoSheet,1500)}
-    else{sheetErr=ev.error&&ev.error.code;if(['needs_reauth','server_not_connected','blocked_by_policy','approval_required','not_in_manifest','not_granted','capability_disabled','selection_required','consent_required'].includes(sheetErr)){sheetRaw[k]=null;sheetState='err'}}
+    else{sheetErr=ev.error&&ev.error.code;if(!sheetRaw[k]&&sheetState==='loading'&&navigator.onLine!==false)sheetState='err';   /* 13 Dis: bacaan pertama gagal = tunjuk sebab + butang, bukan "Sedang baca" selamanya */
+      if(['needs_reauth','server_not_connected','blocked_by_policy','approval_required','not_in_manifest','not_granted','capability_disabled','selection_required','consent_required'].includes(sheetErr)){sheetRaw[k]=null;sheetState='err'}}
     renderSoon()},{refetchInterval:60000}));
   MCP.watchTool(GS,'get_values',{spreadsheetId:SHEET_ID,range:JOBS_RANGE},ev=>{if(ev.type==='data'){jobsRaw=(ev.result.payload||{}).values||[];jobsFromSheet()}},{refetchInterval:60000});
   MCP.watchTool(GS,'get_values',{spreadsheetId:SHEET_ID,range:TR_RANGE},ev=>{if(ev.type==='data')trOnData((ev.result.payload||{}).values||[])},{refetchInterval:20000});
@@ -70,26 +71,43 @@ async function sheetRead(range){if(!MCP)throw {code:'off'};
   const r=await MCP.callTool(GS,'get_values',{spreadsheetId:SHEET_ID,range},{cache:false});
   if(!r.payload||!Array.isArray(r.payload.values))throw {code:'tool_error'};return r.payload.values}
 async function sheetWrite(range,values,refresh=true){if(!MCP)throw {code:'off'};await MCP.callTool(GS,'update_values',{spreadsheetId:SHEET_ID,range,values});if(refresh)MCP.invalidate(GS,'get_values').catch(()=>{})}
+/* 13 Dis 2026: baris Sheet boleh berganjak (baris ditambah dari peranti lain) selepas app baca. Setiap tulisan ke baris video kini bawa tanda pengenal
+   (nama, VID, caption / nama NON / id job). Apps Script semak, cari baris yang betul sendiri, atau tolak ('moved'). Ditolak = app baca semula Sheet,
+   cari video yang sama ikut metaKey dan cuba sekali lagi. list = [{row, sets:[[lajur mula (1 = A), [nilai..]]], was:{lajur: nilai lama}}] */
+const ROWT={PRODUCTS:['PRODUCTS',[2,5,6]],NON:['NON PRODUCT',[2]],JOBS:['JOBS',[14]]};
+const rowRaw=(tab,row)=>(tab==='JOBS'?(jobsRaw||[])[row-2]:(sheetRaw[tab]||[])[row-1])||[];
+async function rowSave(tab,list,refresh=true){if(!MCP)throw {code:'off'};const [name,ids]=ROWT[tab];
+  const send=L=>studioCall('row_write',{tab:name,list:L.map(x=>{const r=rowRaw(tab,x.row),id={};ids.forEach(c=>id[c]=String(r[c-1]??''));return {row:+x.row,id:Object.assign(id,x.id||{}),was:x.was,sets:x.sets}})}).then(j=>L.map((x,i)=>(j.res||[])[i]||{row:+x.row,ok:1}));
+  const keyOf=new Map();if(tab!=='JOBS')(parseSheet()||[]).forEach(g=>g.rows.forEach(r=>{if(r.tab===tab)keyOf.set(+r.row,r.metaKey)}));
+  const res=await send(list),mv=list.map((x,i)=>res[i].e==='moved'&&keyOf.has(+x.row)?i:-1).filter(i=>i>=0);
+  if(mv.length||res.some((r,i)=>r.ok&&r.row!==+list[i].row)){await schedRefresh();
+    const at=new Map();(parseSheet()||[]).forEach(g=>g.rows.forEach(r=>{if(r.tab===tab)at.set(r.metaKey,+r.row)}));
+    const re=mv.map(i=>({i,row:at.get(keyOf.get(+list[i].row))})).filter(x=>x.row);
+    if(re.length)(await send(re.map(x=>Object.assign({},list[x.i],{row:x.row})))).forEach((r,n)=>{res[re[n].i]=r})}
+  if(refresh)MCP.invalidate(GS,'get_values').catch(()=>{});return res}
+/* satu baris: pulangkan nombor baris sebenar, atau lempar {code:'moved'} */
+async function rowSave1(tab,row,sets,refresh){const x=(await rowSave(tab,[{row,sets}],refresh))[0];if(x.e)throw {code:'moved'};return x.row}
 async function sheetTick(tab,row,kind,idx){
-  const t=SH[tab],raw=sheetRaw[tab];if(!raw)return;const col=String.fromCharCode(65+t[kind]+idx);
-  const r=raw[row-1]=(raw[row-1]||[]).slice();const cur=isT(r[t[kind]+idx]);r[t[kind]+idx]=cur?'FALSE':'TRUE';render();
-  try{await sheetWrite(`${t.q}!${col}${row}`,[[!cur]]);toast('Sheet dikemas kini')}catch(e){r[t[kind]+idx]=cur?'TRUE':'FALSE';render();toast(e.code==='tool_error'?'Sheet tolak perubahan':sheetErrText(e.code))}}
+  const t=SH[tab],raw=sheetRaw[tab];if(!raw)return;
+  const r=raw[row-1]=(raw[row-1]||[]).slice();const cur=isT(r[t[kind]+idx]);r[t[kind]+idx]=cur?'FALSE':'TRUE';dataBump();render();
+  try{await rowSave1(tab,row,[[t[kind]+idx+1,[!cur]]]);toast('Sheet dikemas kini')}catch(e){r[t[kind]+idx]=cur?'TRUE':'FALSE';render();toast(e.code==='tool_error'?'Sheet tolak perubahan':sheetErrText(e.code))}}
 /* Link Shopee / TikTok dari kad To Shoot ke baris produk dalam Sheet (lajur C, baris kedua untuk link beli) */
 async function itemLinksToSheet(it,g){if(!MCP||!g)return;const sv=g.shopee||it.shopee||'',tv=g.tt||it.tiktok||'';if(sv===g.shopee&&tv===g.tt)return;
   const raw=sheetRaw.PRODUCTS;const next=(raw&&raw[g.start])||[];const nextIsProduct=String(next[3]||'').trim()!=='';
-  await sheetWrite(`PRODUCTS!C${g.start}`,[[sv]]);if(!nextIsProduct)await sheetWrite(`PRODUCTS!B${g.start+1}:C${g.start+1}`,[[bothText(sv,tv),tv]]);
+  const rn=await rowSave1('PRODUCTS',g.start,[[3,[sv]]]);if(rn!==g.start){if(!nextIsProduct)await sheetWrite(`PRODUCTS!B${rn+1}:C${rn+1}`,[[bothText(sv,tv),tv]]);return}
+  if(!nextIsProduct)await sheetWrite(`PRODUCTS!B${g.start+1}:C${g.start+1}`,[[bothText(sv,tv),tv]]);
   if(raw){const a=raw[g.start-1]=(raw[g.start-1]||[]).slice();a[2]=sv;if(!nextIsProduct){const b=raw[g.start]=(raw[g.start]||[]).slice();b[1]=bothText(sv,tv);b[2]=tv}}}
-async function saveLinks(start){
+async function saveLinks(start,link){
   const groups=parseSheet()||[];const g=groups.find(x=>x.tab==='PRODUCTS'&&x.start===start);if(!g)return;
   const sEl=document.querySelector(`[data-lk="${start}|s"]`),tEl=document.querySelector(`[data-lk="${start}|t"]`);
-  const sv=sEl?sEl.value.trim():g.shopee,tv=tEl?tEl.value.trim():g.tt;
+  const sv=link||(sEl?sEl.value.trim():g.shopee),tv=tEl?tEl.value.trim():g.tt;
   if((sv&&!isUrl(sv))||(tv&&!isUrl(tv))){toast('Link mesti mula dengan https://');return}
   if(!MCP){toast('Sheet belum bersambung');return}
   const buy=[sv?'✅ Beli di Shopee: '+sv:'',tv?'✅ Beli di Tiktok: '+tv:''].filter(Boolean).join('\n');
   const raw=sheetRaw.PRODUCTS;const next=(raw&&raw[start])||[];const nextIsProduct=String(next[3]||'').trim()!=='';
-  try{await sheetWrite(`PRODUCTS!C${start}`,[[sv]]);
-    if(!nextIsProduct)await sheetWrite(`PRODUCTS!B${start+1}:C${start+1}`,[[buy,tv]]);
-    if(raw){const a=raw[start-1]=(raw[start-1]||[]).slice();a[2]=sv;if(!nextIsProduct){const b=raw[start]=(raw[start]||[]).slice();b[1]=buy;b[2]=tv}}
+  try{const rn=await rowSave1('PRODUCTS',start,[[3,[sv]]]);
+    if(!nextIsProduct)await sheetWrite(`PRODUCTS!B${rn+1}:C${rn+1}`,[[buy,tv]]);
+    if(raw&&rn===start){const a=raw[start-1]=(raw[start-1]||[]).slice();a[2]=sv;if(!nextIsProduct){const b=raw[start]=(raw[start]||[]).slice();b[1]=buy;b[2]=tv}}
     document.activeElement&&document.activeElement.blur&&document.activeElement.blur();render();toast('Link disimpan. Sheet dan tab Links dikemas kini')
   }catch(e){toast(e.code==='tool_error'?'Sheet tolak perubahan':sheetErrText(e.code))}}
 const sheetNote=()=>sheetState==='err'?`<div class="banner glass">${esc(sheetErrText(sheetErr))} <button class="btn sm" data-act="shConn">Sambung sheet</button></div>`:sheetState==='loading'&&!sheetRaw.PRODUCTS?`<div class="banner glass">Sedang baca sheet CONTENT 2026.</div>`:sheetState==='off'&&mode!=='loading'?`<div class="banner glass">Sheet CONTENT 2026 tak bersambung dalam paparan ni.</div>`:'';

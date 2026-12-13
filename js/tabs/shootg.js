@@ -12,6 +12,8 @@ const sgCat=it=>it&&SG_CAT[it.cat]?it.cat:it&&isJob(it)?'hard':'creative';
 const sgTag=c=>`<span class="sgty" style="--kc:${SG_CAT[c][1]}">${SG_CAT[c][0]}</span>`;
 const sgTabGet=()=>{if(!ui.sgTab){try{ui.sgTab=localStorage.getItem('ms:sgTab')||'proj'}catch(e){ui.sgTab='proj'}}if(!['proj','vo','ai'].includes(ui.sgTab))ui.sgTab='proj';return ui.sgTab};
 A.sgTab=el=>{ui.sgTab=el.dataset.id;ui.voOpen=null;try{localStorage.setItem('ms:sgTab',ui.sgTab)}catch(e){}render(true);scrollTo(0,0)};
+/* 13 Dis 2026: SATU laluan buka kad Shoot dari tab lain (Home To Do, Projects, Insight): pilih Projects, buang tapisan jenis, buka baris kad tu */
+function sgOpenCard(id){ui.sgTab='proj';ui.sgCF='all';ui.voOpen=null;if(id)ui.sgOpen=id;try{localStorage.setItem('ms:sgTab','proj')}catch(e){}}
 A.sgCatF=el=>{ui.sgCF=el.dataset.id;render(true)};
 const sgVoHas=it=>it&&it.vo&&tsVoHas(get('vo',voId(tsVoRef(it).sub))||(it.voRef&&get('vo',it.voRef)));
 /* VO folder yang belum siap (senarai VO): kunci "<utama>/<projek>" */
@@ -149,7 +151,7 @@ A.sjSave=async el=>{const u=ui.sgJ,v=id=>((($('#'+id)||{}).value)||'').trim();co
   if(isP&&!(+fee>0)){toast('Isi Paid fee (RM)');return}if(isS&&!(+val>0)){toast('Isi Product value (RM)');return}
   const postBy=v('sjD')||ymdAdd(ymd(nowMY()),14),now=Date.now(),brand=v('sjB'),sv=sheetView();
   const it={id:'c'+now.toString(36),title,brand,stage:'toshoot',stageAt:{toshoot:now},noteAt:now,created:now,kind:'job',cat:u.c,account:v('sjA'),income:u.inc,src:isS?'sample':{type:'text',text:''}};
-  if(isS)it.sample={plat:u.plat,postBy,start:ymd(nowMY()),done:false,received:false,sheetRowAtAdd:sv?Math.max(0,...sv.groups.map(g=>g.start)):0,price:val};
+  if(isS)it.sample={plat:u.plat,postBy,start:ymd(nowMY()),done:false,received:false,...smpMark(),price:val};
   let j=null;if(isP){j=save('jobs',{paid:true,status:'Baru',no:nextJobNo(true),brand:brand||title,fee,postDate:postBy,deliverables:'',notes:'Dari Shoot › New job: '+title,item:it.id},true);it.jobId=j.id;it.paid=+fee}
   const o=save('items',it);closeModal();ui.sgTab='proj';ui.sgOpen=o.id;render(true);
   if(isS)try{smpPriceSheet(o)}catch(e){}

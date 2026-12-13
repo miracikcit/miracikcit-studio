@@ -110,7 +110,8 @@ A.todoGo=el=>{const o=(ui.todoL||[])[+el.dataset.id];if(!o)return;
   /* buka segmen yang betul dan kosongkan carian / penapis supaya kad tak tersorok */
   if(o.go==='links'){ui.prMain='job';ui.prSeg='all';if(ui.q)ui.q.pr='';try{localStorage.setItem('ms:prMain','job')}catch(e){}}
   if(o.go==='youtube')ui.ytSeg='shorts';
-  if(o.go==='to-shoot'){ui.shootTab=o.tab||'job';ui.creF='all';try{localStorage.setItem('ms:shootTab',ui.shootTab)}catch(e){}}
+  if(o.go==='to-shoot')sgOpenCard(String((o.ids||[])[0]||'').replace(/^tsc-/,''));
+  if(o.go==='to-edit'&&/^en-/.test((o.ids||[])[0]||'')){ui.edSeg='hs';ui.edSegPick=1;ui.teSeg='';(ui.tdO=ui.tdO||{})['te-'+o.ids[0].slice(3)]=true}   /* Enhance = projek Hard Sell sahaja: buka segmen + baris projek tu */
   if(o.pre){o.pre();if(o.k==='ai'){if(location.hash.replace('#','')===o.go)render(true);else go(o.go);window.scrollTo(0,0);return}}
   if(o.go==='ready'&&typeof tpSegFor==='function'){for(const id of o.ids||[]){if(/^(rv-|tpd-|pp-|trt-|trv-|trtoday|trbox|yttoday|st-|stc-|sttoday)/.test(id)){tpSegFor(id);break}}}
   const find=()=>{for(const id of o.ids){const c=document.getElementById(id);if(c)return c}return null};

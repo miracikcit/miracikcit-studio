@@ -28,7 +28,7 @@ const insFacts=it=>{const I=it.ins||{};return (I.plat||[]).length||(I.fmt||[]).l
 /* Photo Editor dibuka dengan isi kad (tajuk + sebab jadi point, platform ikut kad). */
 A.insPhoto=async el=>{const it=get('items',el.dataset.id);if(!it)return;if(typeof peSave==='function')await peSave();const t=peClear();const I=it.ins||{};
   const pl=(I.plat||[]).filter(p=>PE_PLAT[p]);Object.assign(t,{itemId:it.id,points:[it.title,I.why||it.details||''].filter(Boolean).join('\n'),plats:pl.length?pl:['th'],rp:pl[0]||'th',step:1,seg:'buat'});go('threads')};
-A.insGoCre=()=>{ui.shootTab='creative';try{localStorage.setItem('ms:shootTab','creative')}catch(e){}go('to-shoot')};
+A.insGoCre=()=>{ui.idV=false;go('ideas')};
 
 V.insight=()=>{const d=insDoc();
   if(!d)return head('Data sosmed')+pl2InsightControl()+`<div class="empty">Belum ada data. Minta Claude "kemaskini Insight".</div>`;
@@ -59,7 +59,7 @@ function insDemand(d){const L=d.demand||[];const mx=Math.max(1,...L.map(x=>(x.tt
 A.insMake=el=>{const d=insDoc();const x=((d&&d.demand)||[]).find(y=>y.k===el.dataset.id);if(!x)return;
   save('items',{id:'ins-'+uid(),stage:'ideas',kind:'creative',media:x.media||'video',title:x.idea||('Jawab soalan: '+x.title),account:'miracikcit',details:x.quote||'',
     ins:{rank:0,prio:'p2',why:(x.quote?'“'+x.quote+'”. ':'')+((x.tt||0)+(x.ig||0)+(x.th||0))+' komen tanya.',plat:x.plat||['tt','ig'],fmt:['Reply komen'],demand:x.k},created:Date.now(),stageAt:{ideas:Date.now()}});
-  toast('Kad masuk Shoot › Creative › Idea')};
+  toast('Kad masuk tab Ideas')};
 
 function insBest(d){const B=d.best||{};const ks=Object.keys(B);if(!ks.length)return '<div class="empty">Tiada senarai best post.</div>';
   const k=ks.includes(ui.insBest)?ui.insBest:ks[0];const ac=(d.bestLabels||{})[k]||k;

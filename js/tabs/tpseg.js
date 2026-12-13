@@ -23,6 +23,9 @@ function tpSegFor(id){id=String(id||'');
   if(!seg)return false;const bank=seg==='bank'?(/^stc-/.test(id)?'st':'tr'):'';let ch=tpSegGet()!==seg||(ui.tpBank||'')!==bank;ui.tpSeg=seg;ui.tpBank=bank;
   if(seg==='cards'&&(ui.tpAT||ui.tpPF||ui.tpQ||ui.tpCardDay)){ui.tpAT='';ui.tpPF='';ui.tpFO=0;ui.tpQ='';ui.tpCardDay='';ch=true}   /* 11 Dis: lompat ke kad = buang tapisan To Post supaya kad tu ada */
   if(seg==='today'){ui.tpDay=/^tpd-/.test(id)?id.slice(4):'';(ui.tdO=ui.tdO||{})[id]=true}return ch}
+/* 13 Dis 2026: pergi ke Post dan buka segmen + hari yang ada kotak `id`, kemudian tatal (kad Home Trial / YouTube) */
+function tpGoSeg(id){tpSegFor(id);const f=n=>{const c=document.getElementById(id);if(c){c.scrollIntoView({behavior:'smooth',block:'start'});return}if(n<20)setTimeout(()=>f(n+1),250)};
+  if(location.hash.replace('#','')==='ready')render(true);else go('ready');setTimeout(()=>f(0),300)}
 function tpTodayHas(id){try{const G=parseSheet()||[],plan=schedPlan(G),td=ymd(nowMY());return G.some(g=>g.rows.some(r=>'rv-'+r.tab+'-'+r.row===id&&(plan.get(schKey(r))||{}).date===td))}catch(e){return false}}
 
 /* ---------- Suis aliran (Bank). OFF = Claude berhenti buat video baru aliran tu + slot kosongnya tak merah; video siap kekal boleh dipost (Mira 10 Dis).
@@ -48,7 +51,7 @@ function tpDayData(G,plan,d){const slots=schedSlots(d),sv=sheetView();const out=
   return out}
 const tpTodayData=(G,plan)=>tpDayData(G,plan,ymd(nowMY()));
 const tpTm=t=>{const m=String(timeLbl(t)).match(/^(.*?)(am|pm)$/)||[0,timeLbl(t)||'–',''];return `<span class="tyt">${m[1]}<small>${m[2].toUpperCase()}</small></span>`};
-const tpSchSel=()=>{const t=ymd(nowMY());return ui.tpDay&&ui.tpDay>=t&&ui.tpDay<=addDays(t,13)?ui.tpDay:t};
+const tpSchSel=()=>{const t=ymd(nowMY());return ui.tpDay&&ui.tpDay>=t&&ui.tpDay<=addDays(t,75)?ui.tpDay:t}   /* 13 Dis: Photo posts boleh dijadual sampai 70 hari; dulu kad lebih 13 hari balik ke hari ini */;
 A.tpTodo=el=>{ui.tpTodo=el.dataset.id==='1';render(true)};
 function tpSchedule(sv,plan,G,vid){const td=ymd(nowMY()),d=tpSchSel(),off=dayDiff(td,d)>=7?7:0,D=tpDayData(G,plan,d),todo=!!ui.tpTodo;ui.tdO=ui.tdO||{};
   const left=SCHED_ACC.reduce((n,a)=>n+D[a].rows.filter(o=>!o.empty&&!o.fin).length,0);

@@ -157,32 +157,6 @@ document.addEventListener('click',e=>{if(plRailClick&&e.detail){plRailClick=fals
 /* ---------- skrin Edit (mod layout) ---------- */
 function plChips(im){const k=plOn(im)?im.deco.L.k:'';return `<div class="pl-chips" role="group" aria-label="Layout slide"><button type="button" class="pl-chip ${!k?'on':''}" data-act="plLay" data-x="">Doodle</button>${Object.entries(PL_LAY).map(([x,l])=>`<button type="button" class="pl-chip ${k===x?'on':''}" data-act="plLay" data-x="${x}">${l}</button>`).join('')}</div>`}
 const plThumb=x=>`<img ${x._th?`data-plth="${x.id}" src="${x._th}"`:`data-plth="${x.id}" src="${x.url}" style="filter:${thFilter(x.e)}"`} alt="">`;
-function plEdit(t,im){const L=im.deco.L,k=plRatio(im),n=t.imgs.length,l=t.plSel!=null?L.lines[t.plSel]:null,crop=t.plCrop!=null?L.cells[t.plCrop]:null;
-  if(l==null)t.plSel=null;plReady(im).then(()=>plPaint());requestAnimationFrame(plPaint);
-  const sl=(f,lab,v,min,max)=>`<label class="thsl"><span>${lab}<b id="plV_${f}">${v}%</b></span><input type="range" min="${min}" max="${max}" step="1" value="${v}" data-pls="${f}"></label>`;
-  const tools=crop?`<div class="pl-tools">${sl('z','Besar',Math.round((crop.z||1)*100),30,400)}</div><div class="pl-tools"><button class="btn sm" data-act="plCellPick">${IC.up}Tukar gambar</button><span class="meta">Seret untuk alih, cubit untuk besar / kecil.</span></div>`
-    :l?`<div class="pl-tools">${Object.keys(PL_F).map(x=>`<button type="button" class="pl-chip ${l.f===x?'on':''}" data-act="plFont" data-x="${x}" style="font:${plFS(x).replace('SZ','15')}">${PL_SLOT[x]}</button>`).join('')}<button class="btn sm" data-act="plSz" data-x="-" aria-label="Kecilkan">A−</button><button class="btn sm" data-act="plSz" data-x="+" aria-label="Besarkan">A+</button></div>
-      <div class="pl-tools">${PL_INK.map(c=>`<button type="button" class="pl-sw ${(l.c||'')===c?'on':''}" style="background:${c}" data-act="plInk" data-x="${c}" aria-label="Warna ${c}"></button>`).join('')}<button class="btn sm" data-act="plInk" data-x="">Auto</button><button class="btn icon sm bad" data-act="plDelL" aria-label="Buang tulisan ni">${IC.trash}</button><button class="btn sm" data-act="plDesel">Siap</button></div>`
-    :`<div class="pl-tools">${plFull(L)?sl('sh','Bayang',L.sh??80,0,100)+sl('shh','Tinggi bayang',L.shh??55,10,100):`<span class="num">Latar</span>${PL_BG.map(c=>`<button type="button" class="pl-sw ${L.bg===c?'on':''}" style="background:${c}" data-act="plBg" data-x="${c}" aria-label="Latar ${c}"></button>`).join('')}`}</div><div class="pl-tools"><button class="btn sm" data-act="plAddL">${IC.plus}Tulisan</button><span class="meta">Ketik tulisan untuk pilih, dua ketik untuk taip, dua ketik gambar untuk crop.</span></div>`;
-  return `<div class="card big glass pe-ed pl-ed">
-    <div class="rowh" style="align-items:center"><span class="num">Slide ${t.sel+1} / ${n} · ${PL_LAY[L.k]}</span><span class="pl-ur"><button class="btn sm" data-act="plUndo">Undo</button><button class="btn sm" data-act="plRedo">Redo</button></span></div>
-    <div class="pl-stage" style="aspect-ratio:${k};width:min(100%,calc(46vh*${k.toFixed(4)}))"><canvas id="plCv"></canvas><div id="plOv"><i class="pl-gv" hidden></i><i class="pl-gh" hidden></i><i class="pl-sel" hidden></i><i class="pl-csel" hidden></i></div>
-      ${crop?`<div class="pl-crop"><button type="button" class="${crop.m==='full'?'on':''}" data-act="plCropM" data-x="full">Tunjuk penuh</button><button type="button" class="${crop.m!=='full'?'on':''}" data-act="plCropM" data-x="fill">Isi frame</button><button type="button" class="k" data-act="plCropDone">Siap</button></div>`:''}
-      <button class="btn icon sm bad pe-del" data-act="thDelImg" aria-label="Buang slide ni">${IC.trash}</button></div>
-    <div class="thrail pe-rail pl-rail">${t.imgs.map((x,i)=>`<button class="thth ${i===t.sel?'on':''}" data-act="thSel" data-x="${i}" aria-label="Slide ${i+1}">${plThumb(x)}</button>`).join('')}${n<10?`<button class="thth add" data-act="plAddText" aria-label="Tambah slide teks">${IC.plus}</button>`:''}${n>1?`<button class="btn sm" data-act="plMove" data-x="-1" aria-label="Alih slide ke kiri"${t.sel?'':' disabled'}>‹</button><button class="btn sm" data-act="plMove" data-x="1" aria-label="Alih slide ke kanan"${t.sel<n-1?'':' disabled'}>›</button>`:''}</div>
-    ${plFixBox(t)}
-    ${plChips(im)}
-    ${tools}
-    <textarea class="inp pe-tx" id="plTx" data-plt="1" rows="1" placeholder="Satu baris = satu tulisan atas slide">${esc(L.lines.map(x=>x.t||'').join('\n'))}</textarea>
-    <details class="pe-more"${t.more?' open':''}><summary>Lain-lain</summary>
-      <div class="rowh" style="align-items:center;margin:8px 0 2px"><span class="num">Laras gambar</span><button class="btn sm" data-act="peE0">Asal</button></div>
-      ${['b','Cerah',-40,40,'c','Kontras',-40,40,'s','Warna',-60,60,'w','Hangat / sejuk',-40,40].reduce((a,v,i,arr)=>i%4?a:a+`<label class="thsl"><span>${arr[i+1]}<b data-v="${v}">${im.e[v]>0?'+':''}${im.e[v]}</b></span><input type="range" min="${arr[i+2]}" max="${arr[i+3]}" step="1" value="${im.e[v]}" data-thsl="${v}"></label>`,'')}
-      <span class="num" style="display:block;margin:12px 0 6px">Saiz asas</span>
-      <div class="btns" style="gap:6px">${['4:5','3:4','1:1','9:16'].map(r=>`<button class="btn sm ${(im.ratio==='asal'?'4:5':im.ratio)===r?'solid tab':''}" data-act="thRatio" data-x="${r}">${r}</button>`).join('')}</div>
-      ${plGayaHtml()}
-    </details>
-    <div class="pe-act"><button class="btn" data-act="peDl" data-x="">${peDlLab('edit')}</button><button class="btn solid tab" data-act="peStep" data-x="3">Seterusnya</button></div></div>`}
-
 /* slider + kotak tulisan */
 document.addEventListener('input',e=>{const el=e.target;if(!el.dataset)return;const t=ui.th;if(!t)return;const im=t.imgs[t.sel];if(!plOn(im))return;const L=im.deco.L;
   if(el.dataset.pls){const f=el.dataset.pls,v=+el.value;if(!t._pls){plSnap();t._pls=1}if(f==='z'){if(t.plCrop!=null)L.cells[t.plCrop].z=v/100}else L[f]=v;const b=$('#plV_'+f);if(b)b.textContent=v+'%';thDirty();plPaint();return}

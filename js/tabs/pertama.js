@@ -53,11 +53,11 @@ function ptMonth(m,fam){const d=ptDoc('gm-'+m),tg=(ptDoc('gmtag-'+m)||{}).t||{};
      ${cp.at?`<span class="meta">Dah disalin ${cp.n}${cp.auto?' (auto)':''} · ${new Date(cp.at).toLocaleDateString('ms-MY')}</span>`:''}</div>
     <p class="meta" style="margin-top:8px">Keluarga ke PICTURES/PICS ${m.slice(0,4)}/HARIAN ${m.slice(0,4)}/${m.slice(5)} ${PT_BLN[+m.slice(5)-1].toUpperCase()}. Kerja ke WORK ARCHIVE/WORK ${m.slice(0,4)}/GAMBAR iPHONE. Buang masuk album Photos "Buang (dari Studio)", Mira padam sendiri dalam Photos. Belum ditanda dan Biar tak disalin. Kalau Mira tak tekan Salin, bulan lepas disalin sendiri pada 7 hb (tanda sedia ada).</p>`}
 A.gmBrush=el=>{ui.gmBrush=el.dataset.x;render()};
-let gmSaveT=null;
+const gmSaveT={};   /* 13 Dis: satu pemasa SETIAP bulan. Dulu dikongsi, jadi tanda bulan lain membatalkan simpanan bulan sebelumnya */
 A.gmTag=el=>{const m=el.dataset.m,i=el.dataset.i,d=ptDoc('gm-'+m);if(!d)return;const it=d.items.find(x=>String(x[0])===i);const doc=Object.assign({id:'gmtag-'+m,t:{}},ptDoc('gmtag-'+m)||{});doc.t=Object.assign({},doc.t);
   const brush=PT_TAG[ui.gmBrush]?ui.gmBrush:'k',cur=ptTagOf(it,doc.t),def=it&&it[2]?'k':'';
   if(cur===brush){if(def&&def!==brush)doc.t[i]='s';else delete doc.t[i];if(def===brush)doc.t[i]='s'}else{if(brush===def)delete doc.t[i];else doc.t[i]=brush}
-  const k=S.pertama.findIndex(x=>x.id===doc.id);if(k>=0)S.pertama[k]=doc;else S.pertama.push(doc);render();clearTimeout(gmSaveT);gmSaveT=setTimeout(()=>save('pertama',doc,true),1200)};
+  const k=S.pertama.findIndex(x=>x.id===doc.id);if(k>=0)S.pertama[k]=doc;else S.pertama.push(doc);render();clearTimeout(gmSaveT[m]);gmSaveT[m]=setTimeout(()=>save('pertama',doc,true),1200)};
 
 /* ---------- B3: peta PERTAMA ---------- */
 function ptPeta(){const d=ptDoc('map');if(!d||!d.rows)return (d?ptProg(d):'')+`<div class="card glass"><p>Peta belum ada. Mac mini imbas PERTAMA sendiri sejam sekali bila disambung.</p><div class="btns">${ptBtn('Imbas sekarang','pt_scan',null,'solid tab','Mac mini mula imbas PERTAMA')}</div></div>`;

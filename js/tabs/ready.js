@@ -6,9 +6,10 @@ function capVariants(cap,link){const c=noEmoji(cap);const ps=c.split(/\n\s*\n/).
 /* 7 Dis 2026 (Mira): Link Shopee pada SEMUA kad, sebelah Settled. Ada link = copy; tiada = "+ Link Shopee" untuk tampal.
    x: p|<baris> = Sheet PRODUCTS (medan tampal dalam kad), n|<metaKey> = NON PRODUCT (readymeta.shopee), i|<id> = kad dari app (items.shopee) */
 const lkBtn=(u,x)=>u?`<button type="button" class="btn solid shopee" data-act="copy" data-x="${esc(u)}">${IC.links}Link Shopee</button>`:`<button type="button" class="btn shopee lkadd" data-act="lkAdd" data-x="${esc(x)}">+ Link Shopee</button>`;
-A.lkAdd=el=>{const x=el.dataset.x;if(x[0]==='p'){const n=document.getElementById('rs-'+x.slice(2));if(n){if(n.closest('[hidden]')){ui.tpQ='';const q=document.getElementById('tpQ');if(q)q.value='';tpQApply()}const d=n.closest('details');if(d)d.open=true;n.focus();n.scrollIntoView({block:'center'})}return}
+A.lkAdd=el=>{const x=el.dataset.x;if(x[0]==='p'){const n=document.getElementById('rs-'+x.slice(2));if(n){if(n.closest('[hidden]')){ui.tpQ='';const q=document.getElementById('tpQ');if(q)q.value='';tpQApply()}const d=n.closest('details');if(d)d.open=true;n.focus();n.scrollIntoView({block:'center'});return}}   /* 13 Dis: dalam Schedule tiada kotak link, jadi buka borang sama macam kad lain */
   modal(`<h2>Link Shopee</h2><input class="inp" id="lkNew" placeholder="Paste Shopee link here" inputmode="url"><div class="btns" style="justify-content:space-between;margin-top:14px"><button class="btn" data-act="closeModal">Cancel</button><button class="btn solid tab" data-act="lkAddSave" data-x="${esc(x)}">Save</button></div>`);const n=$('#lkNew');n&&n.focus()};
 A.lkAddSave=el=>{const u=($('#lkNew')||{}).value.trim(),c=el.dataset.x[0]==='i'?'items':'readymeta',id=el.dataset.x.slice(2);if(!isUrl(u)){toast('Link must start with https://');return}
+  if(el.dataset.x[0]==='p'){A.closeModal(el);saveLinks(+id,u);return}
   save(c,Object.assign({},get(c,id)||{id},{shopee:u}));A.closeModal(el);toast('Shopee link saved')};
 /* 8 Dis 2026 (Mira lulus lakaran v7): satu blok video padat, diguna dalam Cards (dalam kad produk) dan Today (ikut akaun).
    Baris 1: Excluded (paling kiri) · tarikh ✎ · 🎥 · Shopee · Settled. Baris 2: tajuk. Baris 3: akaun (gambar + nama) + jenis. Kemudian platform 2 x 2 (rpBlock). */
@@ -106,8 +107,8 @@ A.dlItem=el=>{const it=get('items',el.dataset.id);save('items',Object.assign({},
 A.itemPub=el=>moveItem(get('items',el.dataset.id),'published');
 A.filePub=el=>{const n=el.dataset.x;save('published',{name:n,title:n.replace(/\.(mp4|mov|m4v)$/i,'').replace(/_FINAL$/i,'').replace(/[_-]+/g,' '),date:ymd(nowMY()),source:'file'});toast('Published')};
 A.shConn=async()=>{try{const r=await MCP.callTool(GS,'get_values',{spreadsheetId:SHEET_ID,range:SH.PRODUCTS.range});sheetRaw.PRODUCTS=(r.payload||{}).values||[];dataBump();sheetState='ok';sheetErr=null;render();MCP.invalidate(GS,'get_values').catch(()=>{})}catch(e){sheetErr=e.code;toast(sheetErrText(e.code))}};
-async function sheetAcc(tab,row,i,val){const t=SH[tab],raw=sheetRaw[tab];if(!raw)return;const ci=t.acc+i;const col=String.fromCharCode(65+ci);const r=raw[row-1]=(raw[row-1]||[]).slice();const old=r[ci];r[ci]=val;
-  try{await sheetWrite(`${t.q}!${col}${row}`,[[val]]);toast('Akaun disimpan dalam sheet')}catch(e){r[ci]=old;render();toast(e.code==='tool_error'?'Sheet tolak perubahan':sheetErrText(e.code))}}
+async function sheetAcc(tab,row,i,val){const t=SH[tab],raw=sheetRaw[tab];if(!raw)return;const ci=t.acc+i;const r=raw[row-1]=(raw[row-1]||[]).slice();const old=r[ci];r[ci]=val;
+  try{await rowSave1(tab,row,[[ci+1,[val]]]);toast('Akaun disimpan dalam sheet')}catch(e){r[ci]=old;render();toast(e.code==='tool_error'?'Sheet tolak perubahan':sheetErrText(e.code))}}
 
 
 /* Kad New Videos (2026-11-23, Mira): nama = ayat hook (baris pertama caption Sheet) supaya setiap video lain-lain,
@@ -128,23 +129,16 @@ function freshStrip(fr){if(!fr.length)return '';const sv=sheetView();
      return `<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line,rgba(0,0,0,.08))"><div style="min-width:0"><strong>${esc(newName(f,g))}</strong><span class="meta" style="display:block">${esc(g?g.name+(r&&r.vid?' · VID '+r.vid:''):'Not in the Sheet yet')} · ${fmtD(f.mtime)}</span>${stat}</div>
        <div class="btns" style="gap:6px;margin-top:8px">${prev}<button class="btn sm solid tab" data-act="toCard" data-x="${card?`rg-${g.tab}-${g.start}`:''}" data-f="${esc(f.name)}">POST NOW</button></div></div>`}).join('')}</div>`}
 /* 24 Nov (Mira): POST NOW tanpa kad (produk lama dah published / tiada dalam Sheet) = batch baru: baris baru dalam Sheet, kemudian lompat ke kad. */
-/* 3 Dis: semak semua lajur dan baca semula baris sasaran sebelum tulis. */
-const batchHasData=r=>(r||[]).some(v=>v!=null&&v!==''&&String(v).toUpperCase()!=='FALSE');   /* baris checkbox kosong (NON 27-40) = kosong */
-async function batchEmptyRow(tab){const q=tab==='PRODUCTS'?"'PRODUCTS'":SH[tab].q;
-  const rows=await sheetRead(q);
-  let row=5;rows.forEach((r,i)=>{if(batchHasData(r))row=Math.max(row,i+2)});
-  while((await sheetRead(q+'!'+row+':'+row)).some(batchHasData))row++;
-  return row}
+/* 13 Dis 2026: baris kosong dan nombor dipilih oleh Sheet sendiri (row_new, dalam satu kunci), jadi dua peranti / Mac mini tak boleh dapat baris sama */
 let batchBusy=false;
 async function newBatch(fname){const files=((S.sync.topost||{}).files)||[];const f=files.find(x=>x.name===fname);if(!f)return;
   if(batchBusy)return;batchBusy=true;
   const groups=parseSheet()||[];const g=matchFile(f.name,groups);const tab=g?g.tab:'NON';
-  const nos=groups.filter(x=>x.tab===tab).map(x=>+x.no||0);const no=String(Math.max(0,...nos)+1);
   const name=g?g.name:f.name.replace(/\.(mp4|mov|m4v)$/i,'').replace(/_FINAL$/i,'').replace(/[_-]+/g,' ').toUpperCase();const cap=f.hook||'';const F8=Array(8).fill('FALSE');
-  const vals=tab==='PRODUCTS'?[[no,name,g&&g.shopee||'','1',fileVid(f.name)||'1',cap,...F8]]:[[no,name,cap,...F8]];const end=tab==='PRODUCTS'?'N':'K';
+  const vals=tab==='PRODUCTS'?[name,g&&g.shopee||'','1',fileVid(f.name)||'1',cap,...F8]:[name,cap,...F8];
   toast('Buat baris baru dalam Sheet (batch baru)');
-  try{const row=await batchEmptyRow(tab);await sheetWrite(`${SH[tab].q}!A${row}:${end}${row}`,vals);
-    (sheetRaw[tab]||(sheetRaw[tab]=[]))[row-1]=vals[0].slice();dataBump();render(true);
+  try{const nw=await studioCall('row_new',{tab:ROWT[tab][0],no:1,list:[[[2,vals]]]}),row=nw.row;if(!row)throw {code:'tool_error'};MCP.invalidate(GS,'get_values').catch(()=>{});
+    (sheetRaw[tab]||(sheetRaw[tab]=[]))[row-1]=[nw.no,...vals];dataBump();render(true);
     setTimeout(()=>{const c=document.getElementById(`rg-${tab}-${row}`);if(c)c.scrollIntoView({behavior:'smooth',block:'start'});toast('Kad baru dibuat. Tulis caption dan post')},300)}
   catch(e){toast(e&&e.code==='off'?'Sheet tak bersambung':'Tak dapat tulis ke Sheet')}finally{batchBusy=false}}
 A.toCard=el=>{if(!el.dataset.x&&el.dataset.f){confirmBox('Video ni belum ada kad (produk lama dah published). Buat kad + baris baru dalam Sheet untuk batch baru?',()=>newBatch(el.dataset.f),'Ya, buat kad baru');return}

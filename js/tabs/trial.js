@@ -348,8 +348,7 @@ function trHomeCard0(){let n=0,done=0,nx=null;
   if(trOff())return `<button type="button" class="card glass trhome ok" data-act="trGo"><span class="trtag">Trial Reels</span><strong>Posting berhenti</strong><em>${trBank().filter(o=>o.ok).length} dalam bank · tekan untuk Start semula</em></button>`;
   if(n)return `<button type="button" class="card glass trhome" data-act="trGo"><span class="trdot big" aria-hidden="true">${n}</span><span class="trtag">Trial Reels</span><strong>${n} belum post hari ni</strong><em>Tekan untuk senarai hari ni</em></button>`;
   return `<button type="button" class="card glass trhome ok" data-act="trGo"><span class="trtag">Trial Reels</span><strong>${done?'Semua '+done+' trial hari ni dah post ✓':'Tiada trial hari ni'}</strong><em>${nx?'Seterusnya: '+esc(tpDayLbl(nx.date)):'Tekan untuk tengok kad trial'}</em></button>`}
-A.trGo=()=>{const f=()=>{const c=document.getElementById(trOff()?'trbank':'trtoday')||document.getElementById('trbox');if(c)c.scrollIntoView({behavior:'smooth',block:'start'})};
-  if(location.hash.replace('#','')==='ready')f();else{go('ready');setTimeout(f,450)}};
+A.trGo=()=>{if(trOff()){A.trBankGo();return}tpGoSeg('trtoday')};
 /* Post ke IG: salin caption + buka helaian kongsi DALAM ketikan yang sama (tiada await sebelum share) */
 A.trIg=async el=>{const key=el.dataset.id;const [id,k]=key.split('|');const t=S.trials.find(x=>x.id===id);const q=t&&trvOf(key,trFile(t,k));if(!t||!q||!q.file){render(true);return}
   const d={files:[q.file]};if(!navigator.canShare(d)){toast('This phone cannot share the video. Update iOS');return}

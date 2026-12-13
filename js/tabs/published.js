@@ -77,7 +77,7 @@ A.pubPaste=async()=>{try{const t=await navigator.clipboard.readText();const i=$(
 A.pubLinkSave=async el=>{const e=pubEntry(el.dataset.id);if(!e)return;if(!MCP){toast('Sheet belum bersambung');return}const x=el.dataset.x,p=x.split('|')[2],r=pubRowOf(e,x);if(!r)return;
   const raw=($('#pbL')||{}).value||'',v=pickUrl(raw)||raw.trim();if(v&&!isUrl(v)){toast('Link mesti mula https://');return}
   const o=subParse(r.sub);if(v===o[p]){closeModal();return}o[p]=v;const txt=subText(o),non=r.tab==='NON',rw=non?sheetRaw.NON:sheetRaw.PRODUCTS;el.disabled=true;el.innerHTML='<i class="spin"></i>Simpan';
-  try{await sheetWrite(non?`'NON PRODUCT'!N${r.row}`:`PRODUCTS!Q${r.row}`,[[txt]]);if(rw){const a=rw[r.row-1]=(rw[r.row-1]||[]).slice();a[non?13:16]=txt}closeModal();render(true);toast('Link '+p+' disimpan dalam Sheet')}
+  try{await rowSave1(r.tab,r.row,[[non?14:17,[txt]]]);if(rw){const a=rw[r.row-1]=(rw[r.row-1]||[]).slice();a[non?13:16]=txt}closeModal();render(true);toast('Link '+p+' disimpan dalam Sheet')}
   catch(err){el.disabled=false;el.textContent='Simpan';toast(sheetErrText(err.code))}};
 /* Pilih / tukar folder footage untuk satu produk published */
 A.pubFolder=el=>{const e=pubEntry(el.dataset.id);if(!e)return;modal(`<h2>Folder footage</h2><p class="meta">${esc(e.name)}</p>

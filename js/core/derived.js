@@ -2,7 +2,7 @@
 const byStage=s=>S.items.filter(x=>x.stage===s).sort((a,b)=>(b.stageAt&&b.stageAt[s]||b.created||0)-(a.stageAt&&a.stageAt[s]||a.created||0));
 function moveItem(it,stage,extra){const o=Object.assign({},it,extra||{},{stage});o.stageAt=Object.assign({},it.stageAt,{[stage]:Date.now()});save('items',o);toast('Dipindah ke '+TAB[STAGE_TAB[stage]].l)}
 function toEditFolders(){const mk=S.sync.toeditmarks||{};const gone=k=>Math.max(((mk.done||{})[k]||0)+3*DAY,(mk.hidden||{})[k]||0);const out=[];
-  (((S.sync.toedit||{}).stages)||[]).forEach(st=>(st.items||[]).forEach(it=>{const key=st.name+'/'+it.name;if((typeof osLive==='function'&&osLive(key))||(typeof tePwOpen==='function'&&tePwOpen(key).length)){out.push(Object.assign({stage:st.name,key},it));return}   /* 11 Dis: projek yang masih ada draf terbuka dalam app Editor tak boleh hilang */const af=edAllFin(key);if(af&&(it.mtime||0)<=(af.updated||0)+DAY)return;if(!multiKey(key)&&(gone(key)>=(it.mtime||0)||folderRendered(it)||edFinal(key)))return;out.push(Object.assign({stage:st.name,key},it))}));return out}
+  (((S.sync.toedit||{}).stages)||[]).forEach(st=>(st.items||[]).forEach(it=>{const key=st.name+'/'+it.name;if((typeof osLive==='function'&&osLive(key))||(typeof tePwOpen==='function'&&tePwOpen(key).length)){out.push(Object.assign({stage:st.name,key},it));return}   /* 11 Dis: projek yang masih ada draf terbuka dalam app Editor tak boleh hilang */const af=edAllFin(key);if(af&&(it.mtime||0)<=(af.updated||0)+DAY)return;if(!multiKey(key)&&(gone(key)>=(it.mtime||0)||folderRendered(it,key)||edFinal(key)))return;out.push(Object.assign({stage:st.name,key},it))}));return out}
 /* 3 Dis 2026 (Mira: "kad boya jadi duplicate. Pastikan footage upload dalam kad yang betul"): footage disalin terus ke folder
    Finder "01. HARD SELL/BOYA" untuk kad "BOYAMIC 2 AI-Powered ..." (jenama BOYA). Dulu kad = folder hanya bila nama TEPAT sama,
    jadi keluar dua kad. Kini kad milik folder bila: (1) kad dipaut (it.folder = "<utama>/<nama>"), (2) nama sama, atau
@@ -40,8 +40,14 @@ function autoLinkFolders(){if(mode!=='live'||!freshData()||!S.sync.toedit)return
   S.items.filter(it=>(it.stage==='toshoot'||it.stage==='toedit')&&!String(it.folder||'').includes('/')&&!alSeen[it.id]).forEach(it=>{const x=edGuess(it,F);if(!x||!((x.clips||0)+(x.images||0)))return;alSeen[it.id]=1;
     const nu=save('items',Object.assign({},it,{folder:x.key}));if(it.vo&&typeof tsVoSync==='function')tsVoSync(nu,true);toast('Kad "'+String(it.title||'').slice(0,32)+'" dipaut ke folder '+x.name)})}
 /* Folder edit dianggap siap bila video final dengan nama produk tu muncul dalam 00. SIAP POST selepas folder diubah */
-function folderRendered(f){const files=((S.sync.topost||{}).files)||[];const fn=nrm(f.name);if(fn.length<4)return false;
-  return files.some(x=>{const t=nrm(String(x.name||'').split(/[_-]+/)[0]);return t.length>=4&&(fn.startsWith(t)||t.startsWith(fn))&&(x.mtime||0)>=(f.mtime||0)-14*DAY})}
+/* 13 Dis 2026: padan ikut NAMA PENUH folder dulu. Projek dalam app Editor tahu foldernya sendiri (dir) dan nama fail finalnya (finRes), jadi fail folder lain
+   tak boleh tutup folder ni. Folder "… Batch 2" tak lagi dianggap siap sebab final Batch 1 (Boya_1) masih dalam 00. SIAP POST. Tekaan nama tinggal untuk fail tanpa projek (POV, edit sesi). */
+const pwFolder=e=>{const a=(String(e.dir||'').split('/CLAUDE EDITS/')[1]||'').split('/');return a.length>1&&a[1]!=='videos'?a[0]+'/'+a[1]:''};
+function finOwner(){const m=rmScope();if(m.finOwn)return m.finOwn;const M=new Map();(S.edpwa||[]).forEach(e=>{const k=pwFolder(e);if(k)(e.finRes||[]).forEach(r=>{if(r&&r.ok&&r.name)M.set(r.name,k)})});return m.finOwn=M}
+function folderRendered(f,key){const files=((S.sync.topost||{}).files)||[];const fn=nrm(f.name);if(fn.length<4)return false;
+  const own=finOwner(),bt=/batch\s*(\d+)/i.exec(f.name||''),t0=(f.mtime||0)-14*DAY;
+  if(files.some(x=>own.get(x.name)===key&&(x.mtime||0)>=t0))return true;
+  return files.some(x=>{if(own.has(x.name))return false;if(bt&&!nrm(x.name).startsWith(fn)&&!nrm(x.name).includes('batch'+bt[1]))return false;const t=nrm(String(x.name||'').split(/[_-]+/)[0]);return t.length>=4&&(fn.startsWith(t)||t.startsWith(fn))&&(x.mtime||0)>=t0})}
 function markToEdit(key,kind){const m=Object.assign({done:{},hidden:{}},S.sync.toeditmarks||{});m[kind]=Object.assign({},m[kind],{[key]:Date.now()});S.sync.toeditmarks=m;render();saveDoc('sync/toeditmarks',m)}
 function publishedEntries(sv){const map=new Map();
   if(sv)sv.groups.forEach(g=>{const n=g.rows.filter(isSettled).length;if(!n)return;const k=nrm(g.name);const e=map.get(k)||{key:k,name:g.name,vids:0,total:0,groups:[],tab:g.tab};e.vids+=n;e.total+=g.rows.length;e.groups.push(g);map.set(k,e)});

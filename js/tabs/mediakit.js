@@ -98,8 +98,10 @@ A.meSave=()=>{saveSettings({me:{name:$('#me-name').value.trim(),address:$('#me-a
 A.invDel=el=>{const id=el.dataset.id;confirmBox('Buang rekod ni dari senarai?',()=>del('invoices',id),'Ya, buang')};
 async function kitDl(filename,data){let dl=null;try{dl=await claude.use('downloads')}catch(e){}if(!dl){toast('Download tak tersedia di sini');return}
   try{await dl.save({filename,data});toast('Disimpan')}catch(e){if(!(e&&e.code==='declined'))toast(e&&e.code==='rate_limited'?'Tunggu sekejap, cuba lagi':'Tak dapat simpan fail')}}
-A.kitPng=()=>{if(!kitCanvas)return;kitCanvas.toBlob(bl=>kitDl('RateCard_miracikcit.png',bl),'image/png')};
-A.kitPdf=async()=>{if(!kitCanvas)return;toast('Sedang sediakan PDF');
+/* 13 Dis: lukis semula ikut borang SEKARANG sebelum eksport (pratonton lewat 450 ms, dulu harga terakhir boleh tertinggal) */
+async function kitFresh(){clearTimeout(kitTimer);await refreshKit();return kitCanvas}
+A.kitPng=async()=>{const c=await kitFresh();if(!c)return;c.toBlob(bl=>kitDl('RateCard_miracikcit.png',bl),'image/png')};
+A.kitPdf=async()=>{toast('Sedang sediakan PDF');if(!await kitFresh())return;
   try{await loadScript(JSPDF);const w=kitCanvas.width*.48,h=kitCanvas.height*.48;
     const pdf=new jspdf.jsPDF({unit:'pt',format:[w,h],orientation:h>=w?'portrait':'landscape'});pdf.addImage(kitCanvas.toDataURL('image/jpeg',.94),'JPEG',0,0,w,h);await kitDl('RateCard_miracikcit.pdf',pdf.output('blob'))}
   catch(e){toast('Tak dapat buat PDF. Cuba Simpan gambar')}};

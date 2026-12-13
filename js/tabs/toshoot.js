@@ -5,18 +5,9 @@ const jobPill=it=>it.sample?`<span class="pill" style="--pc:#5A8FB5">Sample</spa
 /* 6 Dis 2026 (Mira: "AI aku nak ada kumpulan shoot sendiri, tak nak campur Jobs dan creative"): segmen ketiga AI = Tracker AI EDITOR
    (AI tak di-shoot: Gambar → Flow → Storyboard → MuseTalk → Draf). Tekan baris = terus ke produk tu dalam AI EDITOR. */
 const aiShootN=()=>typeof bkList==='function'?bkList().length:0;
-const kindSeg=(k,nj,nc,act)=>`<div class="seg" style="margin-bottom:12px"><button type="button" class="${k==='job'?'on':''}" data-act="${act}" data-id="job">Jobs · ${nj}</button><button type="button" class="${k==='creative'?'on':''}" data-act="${act}" data-id="creative">Creative · ${nc}</button>${act==='shootTab'?`<button type="button" class="${k==='ai'?'on':''} sh-aiseg" data-act="${act}" data-id="ai">AI · ${aiShootN()}</button>`:''}</div>`;
 function aiShoot(){const h=typeof bkTracker==='function'?bkTracker().replace(/data-act="bkOpen"/g,'data-act="shAiOpen"'):'<div class="empty">Belum ada produk AI.</div>';
   return `<p class="meta sh-ainote">Video AI tak perlu shoot. Setiap produk: Gambar → Flow → Storyboard → MuseTalk → Draf. Post di @miracikcitjuga dan @abangwah sahaja.</p>${h}`}
 A.shAiOpen=el=>{const u=aiUi();u.tab='track';u.bk=el.dataset.id;go('aied');window.scrollTo(0,0)};
-A.shootTab=el=>{ui.shootTab=el.dataset.id;try{localStorage.setItem('ms:shootTab',ui.shootTab)}catch(e){}render(true)};
-V['to-shoot']=()=>{if(!ui.shootTab){try{ui.shootTab=localStorage.getItem('ms:shootTab')||'job'}catch(e){ui.shootTab='job'}}
-  const key=it=>it.sample?it.sample.postBy:String(it.shootDate||'9');const all=byStage('toshoot').sort((a,b)=>key(a).localeCompare(key(b)));
-  const jobs=all.filter(isJob),cre=all.filter(it=>!isJob(it)),ideas=byStage('ideas');
-  if(ui.shootTab==='ai')return head('Video AI',`<button class="btn sm solid tab" data-act="go" data-id="aied">Buka AI EDITOR</button>`)+kindSeg('ai',jobs.length,cre.length+ideas.length,'shootTab')+aiShoot();
-  if(ui.shootTab==='creative')return head('Idea dan video creative',`<button class="btn sm" data-act="gdShoot">${IC.guides}Guides</button><button class="btn sm solid tab" data-act="tsNew">${IC.plus}Tambah creative</button>`)+kindSeg('creative',jobs.length,cre.length+ideas.length,'shootTab')+airHome()+creList(cre,ideas);
-  const list=jobs;
-  return head('Paid job dan sample',`<button class="btn sm" data-act="go" data-id="kalendar">${IC.kalendar}Kalendar</button><button class="btn sm solid tab" data-act="smpAdd">${IC.plus}Tambah sample</button>`)+kindSeg('job',jobs.length,cre.length+ideas.length,'shootTab')+airHome()+`<div class="list alt">${list.map(jobCard).join('')||`<div class="empty">Tiada job menunggu. Tambah sample, atau job dari tab Projects.</div>`}</div>`};
 /* 11 Dis 2026: kad job penuh dikeluarkan jadi fungsi supaya Shoot gabung (shootg.js) boleh buka kad sama dalam baris */
 function jobCard(it){
     const left=it.shootDate?Math.ceil((new Date(it.shootDate+'T00:00:00')-Date.now())/DAY):null;const col=left===null?'var(--muted)':left>7?'var(--ok)':left>=0?'var(--warn)':'var(--bad)';
@@ -36,17 +27,6 @@ function creCard(it){const left=it.shootDate?Math.ceil((new Date(it.shootDate+'T
   return `<div class="card glass tsc crc${it.ins?' insc':''}" id="tsc-${esc(it.id)}"><div class="crp">${it.ins?insPrio(it.ins):''}<span class="pill" style="--pc:#9A4F5D">Creative</span>${it.media?insMedia(it):''}<button class="pill crd" style="--pc:${col}" data-act="tsDate" data-id="${it.id}">${it.shootDate?'Shoot '+dmy(it.shootDate)+(left>0?' · '+left+' hari lagi':left===0?' · hari ni':' · lewat '+(-left)+' hari'):'Set tarikh shoot'}</button>${accSel(`id="ac-${it.id}" data-col="items" data-id="${it.id}" data-f="account"`,it.account||'','Akaun')}${sbtAddBtn(it)}${tsMic(it)}</div>
     <h3>${esc(it.title||'Tanpa tajuk')}</h3>${it.ins?insFacts(it)+insWhy(it):meta?`<div class="meta">${esc(meta)}</div>`:''}${gb?'':sbtOn(it)?sbtBox(it):fuStatus(it)}
     <div class="crm">${gb?`<button class="btn sm solid tab" data-act="insPhoto" data-id="${it.id}">${IC.threads}Posting Gambar</button>`:footBtn(it)}${notaBtn(it,'nota')}<button class="btn icon sm" data-act="tsEdit" data-id="${it.id}" aria-label="Edit">${IC.edit}</button><button class="btn icon sm bad" data-act="delItem" data-id="${it.id}" aria-label="Padam">${IC.trash}</button></div></div>`}
-function creList(cre,ideas){
-  /* 28 Nov (Mira): kad Insight masuk sebagai Idea, disusun ikut keutamaan, dengan sebab + platform. Nak shoot = pindah ke Nak shoot (video dan gambar). */
-  const rk=it=>it.ins?(it.ins.rank||98):999;ideas=ideas.filter(creFOk).sort((a,b)=>rk(a)-rk(b));cre=cre.filter(creFOk);
-  const row=it=>{if(it.ins)return `<div class="crow glass insr"><div class="crt"><span class="insrh">${insPrio(it.ins)}${insMedia(it)}</span><b>${esc(it.title||'Tanpa tajuk')}</b>${insFacts(it)}${insWhy(it)}</div><div class="crb"><button class="btn sm" data-act="tsPlan" data-id="${it.id}">Nak shoot</button>
-      <button class="btn sm" data-act="tsEdit" data-id="${it.id}" aria-label="Edit">${IC.edit}</button><button class="btn icon sm bad" data-act="delItem" data-id="${it.id}" aria-label="Padam">${IC.trash}</button></div></div>`;
-    const meta=['Idea',it.account,noEmoji(it.details||((it.src&&it.src.text)||'')).slice(0,90)].filter(Boolean).join(' · ');
-    return `<div class="crow glass"><div class="crt"><b>${esc(it.title||'Tanpa tajuk')}</b><small>${esc(meta)}</small></div><div class="crb"><button class="btn sm" data-act="tsPlan" data-id="${it.id}">Nak shoot</button>
-      <button class="btn sm" data-act="tsEdit" data-id="${it.id}" aria-label="Edit">${IC.edit}</button><button class="btn icon sm bad" data-act="delItem" data-id="${it.id}" aria-label="Padam">${IC.trash}</button></div></div>`};
-  return `<button type="button" class="btn cp-entry" data-act="cpPelan">Pelan Bulan · Buka Creative Plans ›</button>${insPlanBox()}<p class="eyebrow">Nak shoot · ${cre.length}</p><div class="list alt">${cre.map(creCard).join('')||'<div class="empty">Tiada video creative menunggu.</div>'}</div>
-    <p class="eyebrow" style="margin-top:18px">Idea · ${ideas.length} <a href="#ideas" class="meta" style="margin-left:6px">+ idea baru</a></p><div class="clist">${ideas.map(row).join('')||'<div class="empty">Belum ada idea.</div>'}</div>`;
-}
 A.tsPlan=el=>{const it=get('items',el.dataset.id);moveItem(it,'toshoot',{kind:'creative'})};
 A.tsNew=()=>tsForm({stage:'toshoot',kind:'creative'});
 A.tsEdit=el=>tsForm(get('items',el.dataset.id));

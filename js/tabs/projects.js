@@ -81,7 +81,7 @@ function creView(cre){const list=cre.filter(o=>hit('cr',o.name));const live=list
   (live.length?sec('Nak post',live.filter(o=>o.step>=2))+sec('Dalam edit',live.filter(o=>o.step===1))+sec('Nak shoot',live.filter(o=>o.step===0)):`<div class="empty">Tiada video creative dalam proses.</div>`)+
   doneFold(done.slice(0,MAX),o=>o.g&&o.g.no?`<span class="bigno" style="font-size:16px;min-width:28px">${esc(o.g.no)}</span>`:`<span class="kchip cre">CREATIVE</span>`,creCardP,done.length>MAX?`<button class="btn sm" data-act="prPubCre" style="align-self:flex-start">${done.length-MAX} lagi dalam Published${IC.next}</button>`:'')}
 A.prMain=el=>{ui.prMain=el.dataset.x;try{localStorage.setItem('ms:prMain',ui.prMain)}catch(e){}render(true)};
-A.prIdeas=()=>{ui.shootTab='creative';ui.creF='all';go('to-shoot')};
+A.prIdeas=()=>{ui.idV=false;go('ideas')};
 A.prPubCre=()=>{ui.pubTab='creative';go('published')};
 AFTER.links=()=>{const d=document.querySelector('details[data-prdone]');if(d)d.addEventListener('toggle',()=>{ui.prDone=d.open});const g=document.querySelector('details[data-pubgrp]:not([data-prdone])');if(g)g.addEventListener('toggle',()=>{ui.pubOpen=g.open})};
 A.prSeg=el=>{ui.prSeg=el.dataset.x;render(true)};
@@ -114,10 +114,11 @@ A.pjGo=el=>{const x=pjCtx(el.dataset.id);if(!x){toast('Projek tak jumpa');return
   const it=x.it,g=x.g,name=x.name;
   if(what==='form'){A.jobEdit({dataset:{id:x.j.id}});return}
   if(what==='nota'){if(it&&(it.nota||it.productId)){A.nota({dataset:{id:it.id}});return}
-    if(it&&it.stage==='toshoot'){pjJump('to-shoot',{pre:()=>{ui.shootTab='job'},sel:'#'+CSS.escape('tsc-'+it.id),name,it,miss:'Nota belum ada. Tekan Nota dalam kad Shoot'});return}
+    if(it&&it.stage==='toshoot'){pjJump('to-shoot',{pre:()=>sgOpenCard(it.id),sel:'#'+CSS.escape('tsc-'+it.id),name,it,miss:'Nota belum ada. Tekan Nota dalam kad Shoot'});return}
     toast('Tiada nota untuk projek ni');return}
   if(what==='shoot'){if(!it){toast(x.job?'Job ni belum ada kad Shoot':'Dah lepas Shoot');return}
-    if(it.stage==='ideas'||it.stage==='toshoot'){pjJump('to-shoot',{pre:()=>{ui.shootTab=isJob(it)?'job':'creative';ui.creF='all'},sel:'#'+CSS.escape('tsc-'+it.id),name,it});return}
+    if(it.stage==='ideas'){pjJump('ideas',{pre:()=>{ui.idV=false;ui.sgOpen=it.id},sel:'[data-sg="'+CSS.escape(it.id)+'"]',name,it});return}
+    if(it.stage==='toshoot'){pjJump('to-shoot',{pre:()=>sgOpenCard(it.id),sel:'#'+CSS.escape('tsc-'+it.id),name,it});return}
     if(it.stage==='shot'){pjJump('to-edit',{pre:()=>{ui.teSeg=''},name,it,miss:'Kad Dah shoot tak jumpa'});return}
     toast('Dah lepas Shoot. Kad tiada lagi dalam tab Shoot');return}
   if(what==='edit'){pjJump('to-edit',{pre:()=>{ui.teSeg='';edSegFor(it)},name,it,miss:'Tiada kad dalam tab Edit. Mungkin video dah final'});return}

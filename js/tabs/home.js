@@ -84,8 +84,8 @@ function busyHome(){const L=busyList();if(!L.length)return '';
 const arNm=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 const appReady=sv=>byStage('ready').filter(it=>!(it.auto&&sv&&(it.files||[]).some(f=>matchFile(f,sv.groups)))&&!(sv&&arNm(it.title)&&sv.groups.some(g=>arNm(g.name).startsWith(arNm(it.title)))));
 V.home=()=>{
-  const sv=sheetView();const te=toEditFolders();const hr=new Date().getHours();const eds=S.editor.filter(e=>!edDone(e));
-  const n={ideas:byStage('ideas').length,'to-shoot':byStage('toshoot').length,shot:byStage('shot').length,'to-edit':te.length+edSplit(te).loose.length,
+  const sv=sheetView();const hr=new Date().getHours();const eds=edOpenL();
+  const n={ideas:byStage('ideas').length,'to-shoot':byStage('toshoot').length,shot:byStage('shot').length,'to-edit':teRowsAll().length,   /* 13 Dis: sama sumber dengan tab Video (dulu 16 lawan 13) */
     ready:(sv?sv.ready.length:0)+appReady(sv).length,published:publishedEntries(sv).length,links:sv?sv.groups.filter(g=>g.tab==='PRODUCTS').length:'–',
     jobs:S.jobs.filter(j=>!/siap|bayaran/i.test(j.status||'')).length,editor:eds.length,footage:S.footage.length,inspiration:S.inspo.length+S.gaya.length,'media-kit':3};
   const urgent=sv?sv.ready.map(r=>({r,d:deadline(rowStart(r,sv),7)})).sort((a,b)=>(a.d?a.d.left:99)-(b.d?b.d.left:99)).slice(0,3):[];
@@ -101,7 +101,7 @@ V.home=()=>{
   ${typeof todoHome==='function'?todoHome():''}
   <div class="hgrid hgx">
    ${box('links',projCount(),'Projects')}${box('to-shoot')}${tall('vo',voPending().length,'VO')}
-   <button class="hbox big2 edbox glass" style="--c:${ed.c}" data-act="edGo"><span class="edn"><b>${n.editor}</b><span class="l">Editor</span></span><span class="edl">${eds.slice(0,6).map(e=>`<span class="edr"><span>${esc(shortName(e.name))}</span><i style="--pc:${/draf|sedia|semak/i.test(e.status||'')?'var(--warn)':'var(--c)'}">${esc(edMulti(e)?edFinN(e)+'/'+edTot(e):edShort(e.status))}</i></span>`).join('')||'<span>Tiada projek berjalan</span>'}${eds.length>6?`<span class="edmore">+${eds.length-6} lagi</span>`:''}</span></button>
+   <button class="hbox big2 edbox glass" style="--c:${ed.c}" data-act="edGo"><span class="edn"><b>${n.editor}</b><span class="l">Editor</span></span><span class="edl">${eds.slice(0,6).map(e=>`<span class="edr"><span>${esc(edOpenN(e))}</span><i style="--pc:${edOpenS(e)[1]}">${esc(edOpenS(e)[0])}</i></span>`).join('')||'<span>Tiada projek berjalan</span>'}${eds.length>6?`<span class="edmore">+${eds.length-6} lagi</span>`:''}</span></button>
    ${box('to-edit',n.shot+n['to-edit'])}${box('ready')}${box('published')}
   </div>
   ${peHome()}
@@ -140,7 +140,6 @@ function bestHome(){const n=ftBest().length;if(!n)return '';
    ${ccRow(n+' set klip terbaik lepas final','pilih simpan / buang','var(--warn)',0)}
    <div class="ccmore">Semak sekarang ${IC.next}</div></div>`}
 /* Baris kad Projects di Home: sample guna slider aliran, paid guna slider job */
-const edShort=st=>({'Storyboard':'SB','Sesi dibuka':'Sesi','Tunggu semakan':'Semak','Sedia render':'Render'})[st||'']||(st||'Draf');
 /* Ringkasan minggu (Isnin): sample perlu shoot, video tunggu edit, link belum submit, job hampir deadline */
 /* Kad depan padat: tajuk + nombor besar, baris satu garis dengan nama pendek */
 const shortName=(name,vid)=>{const w=String(name||'').trim().split(/\s+/);return vid?'Vid '+vid+' '+w[0]:w.slice(0,3).join(' ')};
@@ -201,8 +200,7 @@ function storeWarnHome(){const st=S.sync.storage||{},G=1073741824;
   if(!L.length&&!mac)return '';
   return `<div class="banner glass" style="margin-top:14px">${mac}${mac&&L.length?'<br>':''}${L.map(x=>`<b>${esc(x[0])}</b> ${Math.round(x[1].used/x[1].total*100)}% penuh (${Math.round(x[1].used/G)} / ${Math.round(x[1].total/G)} GB)`).join(' · ')}${L.length?'. Kosongkan sikit.':''}</div>`}
 /* 6 Dis: tab Shoot terakhir = AI melekat, lompat dari Home / Sample / Idea jatuh ke tracker AI. Lompat ni buka Jobs / Creative. */
-function shootNotAi(t){if(ui.shootTab==='ai'||!ui.shootTab)ui.shootTab=t||'job'}
-A.hpShoot=()=>{shootNotAi('job');go('to-shoot')};
+A.hpShoot=()=>{sgOpenCard();go('to-shoot')};
 function shootHome(){const key=it=>it.sample?it.sample.postBy:String(it.shootDate||'9');const L=byStage('toshoot').sort((a,b)=>key(a).localeCompare(key(b)));
   const row=it=>{const d=it.sample?it.sample.postBy:it.shootDate,left=/^\d{4}-\d\d-\d\d$/.test(String(d||''))?daysTo(d):null;
     const col=left===null?'var(--muted)':left>7?'var(--ok)':left>=3?'var(--warn)':'var(--bad)';
@@ -226,10 +224,16 @@ function autoSheet(){if(mode!=='live'||!freshData()||!sheetRaw.PRODUCTS||!sheetI
   S.items.filter(it=>it.stage==='shot'||it.stage==='toedit').forEach(it=>{const g=gs.find(x=>itMatch(it,x.name));if(!g||!g.rows.length||(it.sample&&g.start<=(it.sample.sheetRowAtAdd||0)))return;
     if((it.stageAt&&(it.stageAt.shot||it.stageAt.toedit)||0)>Date.now()-3*DAY)return;
     moved++;save('items',Object.assign({},it,{stage:'published',sheetMatched:true,stageAt:Object.assign({},it.stageAt,{published:Date.now()})}),true)});
-  (((S.sync.toedit||{}).stages)||[]).forEach(st=>(st.items||[]).forEach(f=>{const key=st.name+'/'+f.name;const mk=(S.sync.toeditmarks||{}).done||{};if(!mk[key]&&!multiKey(key)&&folderRendered(f))markToEdit(key,'done')}));
+  /* 13 Dis 2026: kad projek di Ready tutup sendiri bila Mira dah tekan Settled pada SEMUA videonya (Aerocool, Love Best). Kad posting tak disentuh.
+     Tak tutup kalau masih ada draf dalam app Editor, folder footage dalam tab Video, atau fail finalnya masih dalam 00. SIAP POST. */
+  const inPost=new Set((((S.sync.topost||{}).files)||[]).map(f=>f.name)),teR=teRowsAll();
+  S.items.filter(it=>it.stage==='ready').forEach(it=>{const R=smpRows(it);if(!R.length||!R.every(isSettled))return;
+    if(edOpenL().some(e=>itMatch(it,e.title||''))||teR.some(r=>itMatch(it,r.name))||(it.files||[]).some(n=>inPost.has(n)))return;
+    save('items',Object.assign({},it,{stage:'published',sheetMatched:true,stageAt:Object.assign({},it.stageAt,{published:Date.now()})}),true)});
+  (((S.sync.toedit||{}).stages)||[]).forEach(st=>(st.items||[]).forEach(f=>{const key=st.name+'/'+f.name;const mk=(S.sync.toeditmarks||{}).done||{};if(!mk[key]&&!multiKey(key)&&folderRendered(f,key))markToEdit(key,'done')}));
   S.items.filter(it=>it.sample||it.shopee||it.tiktok).forEach(it=>{const g=gs.find(x=>itMatch(it,x.name));if(!g)return;
     if((it.shopee&&!g.shopee)||(it.tiktok&&!g.tt)){const k='lk'+g.start;if(!autoDone[k]){autoDone[k]=1;itemLinksToSheet(it,g).catch(()=>{})}}
-    if(it.sample&&it.sample.price&&(!g.price||!g.kind)){const k='pr'+g.start;if(!autoDone[k]){autoDone[k]=1;sheetWrite(`PRODUCTS!R${g.start}:S${g.start}`,[[g.kind||'SAMPLE',g.price||it.sample.price]]).catch(()=>{})}}});
+    if(it.sample&&it.sample.price&&(!g.price||!g.kind)){const k='pr'+g.start;if(!autoDone[k]){autoDone[k]=1;rowSave1('PRODUCTS',g.start,[[18,[g.kind||'SAMPLE',g.price||it.sample.price]]]).catch(()=>{})}}});
   /* 24 Nov: tanda doc edpwa yang dah published (sama syarat dengan tab Editor) supaya app Editor sendiri sorok dari senarai */
   (S.edpwa||[]).forEach(e=>{const pub=e.final==='siap'&&edPublished({name:e.title,folder:String(e.dir||'').split('/CLAUDE EDITS/')[1]||''});if(!!e.pub!==pub)save('edpwa',Object.assign({},e,{pub}),true)});
   autoSched().catch(()=>{});   /* 24 Nov: jadual posting */

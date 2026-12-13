@@ -1715,7 +1715,7 @@ button.cp-agenda-label{background:none;border:0;color:inherit;font:inherit;paddi
 .tptg{font-style:normal;font-size:9.5px;font-weight:600;letter-spacing:.08em;border-radius:5px;padding:1px 5px;margin-right:5px;white-space:nowrap;background:#F1DADF;color:#7A2E3D}
 .tptg.c{background:#DDEBDD;color:#3C6A45}.tptg.p{background:#F4E3C6;color:#7A5210}.tptg.ai{background:#D5E8EA;color:#2C6269}
 /* Today */
-.tysum{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:10px}.tysum.four{grid-template-columns:repeat(4,1fr)}
+.tysum{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:10px}.tysum.four{grid-template-columns:repeat(4,1fr)}.tysum.four b{font-size:12.5px;line-height:19px;letter-spacing:-.01em}
 .tysum div{background:rgba(255,255,255,.75);border:1px solid var(--line);border-radius:12px;padding:6px 2px;text-align:center;font-size:10px;color:var(--muted);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tysum b{display:block;font-size:15px;color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}.tysum .ok b{color:var(--ok)}.tysum .bad b{color:var(--bad)}
 .tybox{background:rgba(255,255,255,.72);border:1px solid var(--line);border-radius:18px;overflow:hidden;margin-bottom:10px}
