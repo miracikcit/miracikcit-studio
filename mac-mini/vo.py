@@ -253,15 +253,35 @@ def _slug(t):
     return re.sub(r"[^A-Za-z0-9]+", "-", t).strip("-")[:40] or "VO"
 
 
+def nombor(doc, vos, inp, asset, proj):
+    """13 Dis 2026: Mac mini yang beri nombor VO. Dua peranti merakam serentak = kedua-dua minta nombor sama; yang kedua dapat nombor seterusnya.
+    re = 1 (Rakam semula) atau app lama (tiada `re`) = ganti nombor yang diminta."""
+    for v in vos:
+        if v.get("asset") == asset:
+            return int(v["n"])            # kerja disambung selepas restart: nombor sama
+    want = int(inp.get("n") or 0)
+    if want and ("re" not in inp or inp.get("re")):
+        return want
+    used = {int(v.get("n") or 0) for v in vos}
+    vdir = os.path.join(proj, "VO") if proj else ""
+    for x in os.listdir(vdir) if vdir and os.path.isdir(vdir) else []:
+        m = re.match(r"VO-(\d+)-", x)
+        if m:
+            used.add(int(m.group(1)))
+    if want and want not in used:
+        return want
+    return max(used or {0}) + 1
+
+
 def job_vo_final(inp, sheet, cfg, worker):
     vid, asset = str(inp.get("id") or ""), str(inp.get("asset") or "")
     if not re.match(r"^[\w-]+$", vid) or not asset:
         raise RuntimeError("id atau rakaman tiada")
     doc = sheet.call("dget", path="vo/" + vid).get("doc") or {}
     vos = list(doc.get("vos") or [])
-    n = int(inp.get("n") or (max([v.get("n", 0) for v in vos] or [0]) + 1))
-    vos = [v for v in vos if v.get("n") != n] + [{"n": n, "asset": asset, "status": "proses", "at": int(time.time() * 1000)}]
-    _merge(sheet, vid, {"vos": sorted(vos, key=lambda v: v["n"]), "err": ""})
+    n = nombor(doc, vos, inp, asset, _dest_folder(doc))
+    vos = [v for v in vos if v.get("n") != n and v.get("asset") != asset] + [{"n": n, "asset": asset, "status": "proses", "at": int(time.time() * 1000)}]
+    _merge(sheet, vid, {"vos": sorted(vos, key=lambda v: v["n"]), "vnew": {k: v for k, v in (doc.get("vnew") or {}).items() if k != asset}, "err": ""})
     try:
         f = sheet.call("file_get", id=asset)
         with tempfile.TemporaryDirectory(prefix="miracikcit-vo-") as tmp:
@@ -307,13 +327,13 @@ def job_vo_final(inp, sheet, cfg, worker):
                 threading.Thread(target=sbhs.vo_attach, args=(sheet, worker, cfg, "%s/%s" % (doc["folder"], doc["sub"])), daemon=True).start()
             except Exception:
                 log.exception("Storyboard faceless VO tak dapat dimulakan")
-            return {"file": rel, "title": title, "dur": round(dur, 1), "moved": moved}
+            return {"n": n, "file": rel, "title": title, "dur": round(dur, 1), "moved": moved}
         try:
             import voshots
             voshots.start(sheet, worker, vid, " ".join(str(v.get("text") or "") for v in fields["vos"]), cfg)
         except Exception:
             log.exception("Shot list B-roll VO tak dapat dimulakan")
-        return {"file": rel, "title": title, "dur": round(dur, 1), "moved": moved}
+        return {"n": n, "file": rel, "title": title, "dur": round(dur, 1), "moved": moved}
     except Exception as e:
         doc = sheet.call("dget", path="vo/" + vid).get("doc") or {}
         vos = [dict(v, status="error", err=str(e)[:200]) if v.get("n") == n else v for v in (doc.get("vos") or [])]

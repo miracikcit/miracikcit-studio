@@ -260,27 +260,27 @@ def job_pov_ok(inp, sheet, cfg=None, W=None):
             n += 1
             fn = f"{base}_{n}{ext}"
             dst = os.path.join(TOPOST, fn)
-        name = ("POV " + str(d.get("f") or base)).upper() + (f" {n}" if n > 1 else "")
-        vals = sheet.call("get_values", range="'NON PRODUCT'!A1:C300")["payload"]["values"]
-        row, last, no = 0, 4, 0
-        for i, r in enumerate(vals):
-            if i >= 4 and len(r) > 1 and str(r[1]).strip():
-                last = i + 1
-                no = int(r[0]) if str(r[0]).strip().isdigit() else no
-                if str(r[1]).strip() == name:
-                    row = i + 1
-        new = not row
-        row = row or last + 1
+        # 13 Dis 2026: setiap POV dapat baris SENDIRI. Dulu dua POV dari folder sama dapat nama sama, jadi kongsi satu baris dan video kedua hilang dari Studio.
+        # rname disimpan dulu: kalau terputus di tengah jalan, tekan Lulus sekali lagi jumpa baris yang sama (uniq), bukan baris baru.
+        name = d.get("rname")
+        if not name:
+            first = ("POV " + str(d.get("f") or base)).upper() + (f" {n}" if n > 1 else "")
+            vals = sheet.call("get_values", range="'NON PRODUCT'!A1:C")["payload"]["values"]
+            have = {str(r[1]).strip().upper() for r in vals if len(r) > 1}
+            name, m = first, max(n, 1)
+            while name in have:
+                m += 1
+                name = re.sub(r" \d+$", "", first) + f" {m}" if n > 1 else first + f" {m}"
+        _merge(sheet, pid, {"final": fn, "rname": name})
+        row = int(sheet.call("row_new", tab="NON PRODUCT", no=1, uniq={"2": name},
+                             list=[[[2, [name, str(d.get("caption") or d.get("t") or "")]]]])["row"])
         # baris Sheet direkod sebelum fail muncul, supaya kad dan video berpadan tepat
         final_pwa._final_rows({fn: {"tab": "NON", "row": row}})
-        _merge(sheet, pid, {"final": fn})
         if not os.path.exists(dst):
             shutil.copy2(src, dst + ".part")
             os.replace(dst + ".part", dst)
         if os.path.getsize(dst) != os.path.getsize(src):
             raise RuntimeError("Salinan ke 00. SIAP POST tak lengkap")
-        if new:
-            sheet.call("update_values", range=f"'NON PRODUCT'!A{row}:C{row}", values=[[str(no + 1), name, str(d.get("caption") or d.get("t") or "")]])
         _merge(sheet, pid, {"st": "siap", "final": fn, "row": row, "okAt": now(), "pct": 100})
         if W:
             W._scan_last["t"] = 0

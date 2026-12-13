@@ -1,8 +1,8 @@
 """Video dah post -> hard disk PERTAMA (2 Dis 2026, Mira; diubah 4 Dis 2026). Kod biasa, 0 token.
 
-Final (00. SIAP POST): bila Mira tekan Settled dalam Studio > To Publish, app hantar job `final_posted`.
-  Salinan Drive dibuang TERUS (drop_drive). Fail Mac tunggu WAIT_DAYS (7) hari dari Settled (Mira 4 Dis: "dah publish
-  lebih seminggu"), kemudian disalin ke PERTAMA/WORK 2026/CLAUDE EDITS/<folder utama>/<projek>/FINAL/ (raw projek
+Final (00. SIAP POST): bila Mira tekan Settled dalam Studio > To Publish, app hantar job `final_posted` = masuk giliran sahaja.
+  13 Dis 2026 (Mira): MALAM TU (kemas_malam.py 23:30 -> malam()) Studio disemak semula: masih Settled = salinan Drive dibuang
+  dan fail Mac disalin ke PERTAMA; dah di-Undo = keluar dari giliran, semua kekal. Fail Mac disalin ke PERTAMA/WORK 2026/CLAUDE EDITS/<folder utama>/<projek>/FINAL/ (raw projek
   duduk dalam folder yang sama; tak dikenal = CLAUDE EDITS/00. SIAP POST/<produk>), isi disemak, baru fail Mac ke Trash.
   Projek fail final: finals_src.json {nama: "<folder utama>/<projek>"} (final_pwa.py tulis masa render), kalau tiada
   diteka dari nama fail lawan folder projek (proj_guess).
@@ -22,11 +22,12 @@ DEST = os.path.join(DISK, "WORK 2026", "CLAUDE EDITS")   # 4 Dis: final dalam <u
 ROOT = os.path.expanduser("~/Desktop/WORK 2026/CLAUDE EDITS")
 SRC = os.path.join(ROOT, "00. SIAP POST")
 SRCMAP = os.path.join(HOME, "finals_src.json")
-WAIT_DAYS = 7
+WAIT_DAYS = 0       # 10 Dis 2026 (Mira): dah post = pindah PERTAMA malam tu juga (dulu 7 hari)
 OTHER = "00. SIAP POST"     # projek tak dikenal: CLAUDE EDITS/00. SIAP POST/<produk>
 HELPER = re.compile(r"^(videos|build|editor|page|render|renders|draft|tmp|br|cut)$|-(edit|build|draft)$", re.I)
 MAINS = re.compile(r"^0[1-6]\. ")   # 6 Dis 2026: + 05. CREATIVE, 06. AI
 _lock = threading.Lock()
+_run = threading.Lock()
 
 
 def _load(p):
@@ -135,67 +136,153 @@ def archived():
     return _load(ARCH)
 
 
+class _kunci:
+    """posted_state.json ditulis worker DAN kemas_malam.py (proses lain): kunci thread + kunci fail."""
+    def __enter__(self):
+        import fcntl
+        _lock.acquire()
+        self.f = open(STATE + ".lock", "w")
+        fcntl.flock(self.f, fcntl.LOCK_EX)
+
+    def __exit__(self, *a):
+        self.f.close()
+        _lock.release()
+
+
 def job_final_posted(inp, sheet, cfg, W):
-    names = inp.get("names") or [inp.get("name")]
+    """Settled = masuk giliran sahaja. 13 Dis 2026: salinan Drive dan fail Mac disentuh WAKTU MALAM (malam()), selepas semak
+    video tu masih Settled. Undo sebelum malam = tiada apa yang hilang. keys = {nama fail: id readymeta} dari Studio."""
+    names = [os.path.basename(str(n or "")) for n in (inp.get("names") or [inp.get("name")])]
+    keys = inp.get("keys") or {}
+    if inp.get("key") and len(names) == 1:
+        keys = {names[0]: inp["key"]}
     added = []
-    with _lock:
+    with _kunci():
         st = _load(STATE)
         q = st.setdefault("queue", [])
         at = st.setdefault("at", {})
+        km = st.setdefault("keys", {})
         for n in names:
-            n = os.path.basename(str(n or ""))
             if n and n not in q and os.path.isfile(os.path.join(SRC, n)):
                 q.append(n)
                 added.append(n)
-            if n and n in q and n not in at:
-                at[n] = int(time.time())
+            if n and n in q:
+                at.setdefault(n, int(time.time()))
+                if keys.get(n):
+                    km[n] = str(keys[n])
         _save(STATE, st)
-    drop_drive(W, sheet, [os.path.basename(str(n or "")) for n in names])
-    threading.Thread(target=run, daemon=True).start()
     return {"queued": added, "disk": os.path.ismount(DISK)}
 
 
+def _keluar(st, n):
+    if n in (st.get("queue") or []):
+        st["queue"].remove(n)
+    (st.get("at") or {}).pop(n, None)
+    (st.get("keys") or {}).pop(n, None)
+
+
+def job_final_undo(inp, sheet, cfg, W):
+    """Undo Settled: keluar dari giliran. Salinan Drive dah dibuang malam sebelumnya tapi fail Mac masih ada = upload semula."""
+    n = os.path.basename(str(inp.get("name") or ""))
+    with _kunci():
+        st = _load(STATE)
+        was = n in (st.get("queue") or [])
+        _keluar(st, n)
+        _save(STATE, st)
+    back = []
+    if n and os.path.isfile(os.path.join(SRC, n)):
+        W.finals_edit(lambda d: back.append(d.pop(n)) if d.get(n) and not d[n].get("id") else None)
+    return {"undo": was, "upload": bool(back)}
+
+
+def semak(sheet):
+    """Tanya Studio semula untuk setiap fail dalam giliran. Dah di-Undo = keluar. Pulang nama yang SAH masih Settled.
+    Studio tak dapat dibaca = tak sah (tunggu malam lain), jadi tiada apa dibuang tanpa semakan."""
+    with _kunci():
+        st = _load(STATE)
+        q, km = list(st.get("queue") or []), dict(st.get("keys") or {})
+    ok, undo = [], []
+    for n in q:
+        if not km.get(n):
+            ok.append(n)            # giliran lama (sebelum 13 Dis) tiada kunci: ikut Settled asal
+            continue
+        try:
+            d = sheet.call("dget", path="readymeta/" + km[n]).get("doc") or {}
+        except Exception as e:
+            log.warning("Settled tak dapat disemak, tunggu: %s (%s)", n, str(e)[:80])
+            continue
+        (undo if d.get("settled") is False else ok).append(n)
+    if undo:
+        with _kunci():
+            st = _load(STATE)
+            for n in undo:
+                _keluar(st, n)
+            _save(STATE, st)
+        log.info("Settled di-Undo, fail kekal: %s", ", ".join(undo))
+    return ok
+
+
+def malam(sheet, W):
+    """kemas_malam.py 23:30: semak, buang salinan Drive yang masih Settled, kemudian ke PERTAMA bila disambung."""
+    ok = semak(sheet)
+    n = drop_drive(W, sheet, ok)
+    run(sheet, ok)
+    return n
+
+
 def drop_drive(W, sheet, names):
-    """Settled = dah post: salinan Drive dibuang terus, walaupun PERTAMA belum disambung.
+    """Dah post: salinan Drive dibuang, walaupun PERTAMA belum disambung.
     Rekod finals.json kekal (id kosong) supaya finals_sync tak upload semula."""
-    fin = W.load_finals()
     n = 0
     for fn in names:
-        rec = fin.get(fn)
-        if rec and rec.get("id"):
-            try:
-                sheet.call("dtrash", id=rec["id"])
-            except Exception:
-                log.warning("Drive tak dapat buang %s", fn)
-                continue
-            rec["id"] = ""
-            rec["posted"] = True
-            n += 1
+        fid = (W.load_finals().get(fn) or {}).get("id")
+        if not fid:
+            continue
+        try:
+            sheet.call("dtrash", id=fid)
+        except Exception:
+            log.warning("Drive tak dapat buang %s", fn)
+            continue
+
+        def mark(d):
+            if (d.get(fn) or {}).get("id") == fid:
+                d[fn].update(id="", posted=True)
+        W.finals_edit(mark)
+        n += 1
     if n:
-        W.save_finals(fin)
         log.info("Video dah post dibuang dari Drive: %d", n)
     return n
 
 
-def run():
-    """Pindah semua yang menunggu bila PERTAMA ada. Dipanggil dari job dan dari gelung worker."""
-    if not os.path.ismount(DISK) or not _lock.acquire(blocking=False):
+def _siap(n, dst=None):
+    """Satu fail habis: buang dari giliran (baca semula, jangan tulis salinan lama giliran)."""
+    with _kunci():
+        if dst:
+            arch = _load(ARCH)
+            arch[n] = dst
+            _save(ARCH, arch)
+        st = _load(STATE)
+        _keluar(st, n)
+        _save(STATE, st)
+
+
+def run(sheet=None, ok=None):
+    """Pindah yang menunggu bila PERTAMA ada (malam sahaja). Hanya yang SAH masih Settled (semak)."""
+    if not os.path.ismount(DISK) or not (_load(STATE).get("queue")) or not _run.acquire(blocking=False):
         return
     try:
-        st = _load(STATE)
-        q = st.get("queue") or []
-        if not q:
-            return
-        arch = _load(ARCH)
-        at = st.setdefault("at", {})
+        if ok is None:
+            if sheet is None:
+                return
+            ok = semak(sheet)
+        at = _load(STATE).get("at") or {}
         now = time.time()
-        for n in list(q):
+        for n in ok:
             src = os.path.join(SRC, n)
             if not os.path.isfile(src):
-                q.remove(n)
-                at.pop(n, None)
+                _siap(n)
                 continue
-            if now - at.setdefault(n, int(now)) < WAIT_DAYS * 86400:
+            if now - at.get(n, 0) < WAIT_DAYS * 86400:
                 continue
             d = dest_dir(n)
             os.makedirs(d, exist_ok=True)
@@ -220,14 +307,9 @@ def run():
             if os.path.exists(t):
                 t += time.strftime(" %H.%M.%S")
             shutil.move(src, t)
-            arch[n] = dst
-            q.remove(n)
-            at.pop(n, None)
-            _save(ARCH, arch)
-            _save(STATE, st)
+            _siap(n, dst)
             log.info("Video dah post dipindah ke PERTAMA: %s", n)
-        _save(STATE, st)
     except Exception:
         log.exception("Pindah video dah post ke PERTAMA gagal")
     finally:
-        _lock.release()
+        _run.release()

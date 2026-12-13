@@ -90,10 +90,7 @@ def _merge(sheet, cid, f, only=None):
         return None
     if only and d.get("status") not in only:
         return None
-    d.update(f)
-    d["updated"] = now()
-    sheet.call("dset", path="gcard/" + cid, data=d)
-    return d
+    return sheet.call("dmerge", path="gcard/" + cid, patch=dict(f, updated=now())).get("doc") or dict(d, **f)   # 13 Dis: medan ni sahaja
 
 
 # ---------------------------------------------------------------- cari fail final (baca sahaja)

@@ -15,7 +15,7 @@ Worker (setiap ~10 minit, thread sendiri, 0 token):
 
 Hanya fail VIDEO yang disalin / dibuang. Gambar, VO, nota, fail projek dan folder kerja Claude kekal dalam Mac.
 Job `raw_back` salin balik dari PERTAMA (untuk START EDIT pada footage yang dah dibuang dari Mac)."""
-import json, logging, os, re, shutil, tempfile, threading, time
+import filecmp, json, logging, os, re, shutil, sys, tempfile, threading, time
 import icloud_local
 
 log = logging.getLogger("miracikcit")
@@ -216,12 +216,21 @@ def scan(sheet, plan=None):
         plan = (sheet.call("dget", path="sync/rawplan").get("doc") or {}).get("folders") or {}
     mounted = os.path.ismount(DISK)
     state, out, now = _load(), {}, time.time()
+    try:        # Fasa 3 (9 Dis 2026, Mira): projek senyap 7 hari yang lulus semua semakan kerja; malam sahaja, pelan Studio menang (senyap.py)
+        import malam, senyap
+        if malam.ok() and not os.environ.get("SENYAP_OFF"):
+            plan = dict(plan)
+            plan.update(senyap.augment(sheet, plan, state, sys.modules[__name__], log))
+    except Exception:
+        log.exception("Fasa 3 senyap gagal (pelan Studio diteruskan tanpa projek senyap)")
     for key, pe in sorted(plan.items()):
         if not _ok_key(key) or not isinstance(pe, dict):
             continue
         root = os.path.join(BASE, key)
         files = _files(root) if os.path.isdir(root) else []
         st = state.setdefault(key, {})
+        if pe.get("senyap"):
+            st["senyap"] = True
         n, size = len(files), sum(f[1] for f in files)
         if mounted and files:
             miss = [f for f in files if not _on_disk(key, f[0], f[1])]
@@ -271,7 +280,7 @@ def scan(sheet, plan=None):
                 gone, files, n, size, cond = st["gone"], [], 0, 0, "hdonly"
             except Exception as e:
                 log.warning("Raw footage %s tak dibuang: %s", key, e)
-        if cond == "hdonly" and not hold and not st.get("workAt") and not _finals_left(key):
+        if cond == "hdonly" and not hold and not st.get("workAt") and not pe.get("senyap") and not _finals_left(key):
             try:
                 wsz, wbox = _trash_work(key)
                 st["workAt"] = int(now * 1000)
@@ -283,7 +292,7 @@ def scan(sheet, plan=None):
                     "hold": hold, "since": int(since * 1000), "gone": len(gone), "goneSize": sum(g.get("size", 0) for g in gone),
                     "trashedAt": st.get("trashedAt") or 0, "names": (pe.get("names") or [])[:12]}
     for key in list(state):                             # folder yang keluar dari pelan dan tiada rekod buang: lupakan
-        if key not in plan and not state[key].get("gone"):
+        if key not in plan and not state[key].get("gone") and not state[key].get("senyap"):
             state.pop(key)
     _save(state)
     _put(sheet, out, mounted)
@@ -454,7 +463,8 @@ def _back(sheet, key):
                     continue
                 rel = os.path.relpath(os.path.join(d, f), src_root)
                 p = os.path.join(dst_root, rel)
-                if not os.path.exists(p) or os.path.getsize(p) != os.path.getsize(os.path.join(d, f)):
+                # 13 Dis: saiz sama tak semestinya isi sama; banding isi juga, supaya versi PERTAMA yang Mira minta betul-betul dipulihkan
+                if not os.path.exists(p) or os.path.getsize(p) != os.path.getsize(os.path.join(d, f)) or not filecmp.cmp(p, os.path.join(d, f), shallow=False):
                     todo.append(rel)
         _prog.update(running=True, key=key, kind="back", done=0, total=len(todo), msg="")
         _put(sheet, (sheet.call("dget", path="sync/rawfoot").get("doc") or {}).get("folders") or {}, True)

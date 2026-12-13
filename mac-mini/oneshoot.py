@@ -129,11 +129,11 @@ def job_os_go(inp, sheet, cfg, W):
     key = ",".join(ks)
     if d.get("lastGo") == key and now() - (d.get("lastGoAt") or 0) < 10 * 60000:
         return {"dup": 1}
+    bad = []
     if "story" in ks:   # 12 Dis 2026 (Mira): Stories = Mac mini pilih sendiri dari footage (0 token), bukan sesi Claude dan tak tunggu video final
         pk = d.get("pick") or {}
 
         import stories
-        bad = []
         for sort, n in (("klip", pk.get("clip")), ("gambar", pk.get("photo"))):
             if n:
                 try:
@@ -158,7 +158,8 @@ def job_os_go(inp, sheet, cfg, W):
     hi = str(inp.get("model") or d.get("model") or "m") == "h"
     _open(W, sheet, cfg, oid, main, "One Shoot · " + name, prompt, "os-" + oid + "-" + re.sub(r"[^a-z0-9]", "", ks[0]), effort="high" if hi else "medium")
     _merge(sheet, oid, {"st": "run", "status": "Sesi dibuka", "lastGo": key, "lastGoAt": now(), "sessionAt": now(), "chat": ""})
-    return {"oneshoot": oid, "ks": ks}
+    # 13 Dis: sesi lain dah dibuka tapi Stories gagal = beritahu Studio, supaya butang Make Stories keluar semula
+    return dict({"oneshoot": oid, "ks": ks}, **({"bad": "; ".join(bad)} if bad else {}))
 
 
 def _fetch(W, sheet, f, dst):

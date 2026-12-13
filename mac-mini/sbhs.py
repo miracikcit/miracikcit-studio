@@ -1192,13 +1192,17 @@ def job_sb_hs(inp, sheet, cfg, W):
         if BUSY.get(sid):
             return {"id": sid, "busy": 1}
         BUSY[sid] = "sb_hs"
-    ctx = Ctx(sheet, W, sid)
-    cur = ctx.get()
-    cur.update({"v": 1, "title": cur.get("title") or name, "key": key, "stage": stage, "name": name, "status": "proses", "pct": 2, "step": "Mac mini terima kerja",
-                "msg": "", "t0": _now()})
-    cur.setdefault("created", _now())
-    ctx.put(cur)
-    threading.Thread(target=_sb_hs_run, args=(ctx, inp, cfg, key, stage, name, folder), daemon=True).start()
+    try:
+        ctx = Ctx(sheet, W, sid)
+        cur = ctx.get()
+        cur.update({"v": 1, "title": cur.get("title") or name, "key": key, "stage": stage, "name": name, "status": "proses", "pct": 2, "step": "Mac mini terima kerja",
+                    "msg": "", "t0": _now()})
+        cur.setdefault("created", _now())
+        ctx.put(cur)
+        threading.Thread(target=_sb_hs_run, args=(ctx, inp, cfg, key, stage, name, folder), daemon=True).start()
+    except Exception:
+        BUSY.pop(sid, None)          # 13 Dis: Sheet tak jawab sebelum kerja bermula = jangan tinggal tanda sibuk sampai restart
+        raise
     return {"id": sid}
 
 

@@ -396,7 +396,8 @@ def tick(sheet, W, down=None):
             log.exception("AirDrop VO gagal")
             aud = []
         pw = st.get("pwait")
-        ph1 = pw and all((st.get(k) or {}).get("t0", 0) <= pw["t0"] for k in ("wait", "lwait"))
+        # 13 Dis: kad yang dah tamat tempoh (cth Mac mini tertutup masa tu) tak lagi menang atas Upload pictures
+        ph1 = pw and all((st.get(k) or {}).get("t0", 0) <= pw["t0"] or now > (st.get(k) or {}).get("until", 0) for k in ("wait", "lwait"))
         if ph1:   # Codex 11 Dis: Upload pictures paling baru = ambil gambar dulu
             cand = _ph_tick(sheet, W, st, cand, now)
         cand = _listing_tick(sheet, W, st, cand, now)
@@ -406,7 +407,7 @@ def tick(sheet, W, down=None):
         moved = 0
         if w:
             # 5 Dis (Mira): memo VO yang di-AirDrop bersama footage (tiada VO menunggu) ikut masuk folder kad
-            mine = [f for f in cand + ([] if st.get("vowait") else aud) if f["at"] >= w["t0"] - 5 or (w.get("take") and f["name"] in w["take"])]
+            mine = [f for f in cand + ([] if st.get("vowait") else aud) if (f["at"] >= w["t0"] - 5 and not (st.get("pwait") and f["at"] > w["until"])) or (w.get("take") and f["name"] in w["take"])]
             folder = w["stage"] + "/" + w["name"]
             if mine:
                 try:
@@ -616,7 +617,7 @@ def _listing_tick(sheet, W, st, cand, now):
     lw = st.get("lwait")
     if not lw:
         return cand
-    mine = [f for f in cand if not f["video"] and f["at"] >= lw["t0"] - 5]
+    mine = [f for f in cand if not f["video"] and f["at"] >= lw["t0"] - 5 and not (st.get("pwait") and f["at"] > lw["until"])]
     if mine:
         try:
             folder, dest = W.listing_folder(lw["name"], lw.get("folder"))
@@ -713,8 +714,9 @@ def _ph_tick(sheet, W, st, cand, now):
         return cand
     bad = set(pw.get("bad") or [])
     # Codex 11 Dis: kad Shoot / listing yang dimulakan SELEPAS Upload pictures menang (gambar dia tak masuk Photo)
-    newer = any((st.get(k) or {}).get("t0", 0) > pw["t0"] and now <= (st.get(k) or {}).get("until", 0) for k in ("wait", "lwait"))
-    mine = [] if newer else [f for f in cand if not f["video"] and not f.get("audio") and f["at"] >= pw["t0"] - 5 and f["name"] not in bad]
+    # 13 Dis: ikut masa setiap fail sampai, jadi gambar dalam tempoh kad tu kekal untuk kad tu, yang lain untuk Photo
+    lain = [(x["t0"] - 5, x.get("until", 0)) for x in (st.get(k) or {} for k in ("wait", "lwait")) if x.get("t0", 0) > pw["t0"]]
+    mine = [f for f in cand if not f["video"] and not f.get("audio") and f["at"] >= pw["t0"] - 5 and f["name"] not in bad and not any(a <= f["at"] <= b for a, b in lain)]
     if mine:
         try:
             if not pw.get("fid"):

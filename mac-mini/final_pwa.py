@@ -18,7 +18,7 @@ Dipanggil worker.run_ed_send bila cfg "final_mode" = "script". Uji:
   python3 final_pwa.py <vid> --dry-run --payload '<json>' [--project <salinan project.json>] --out <folder scratchpad>
 Dry-run: render sebenar ke --out, tapi Sheet / Studio / pindah fail hanya DICETAK.
 """
-import argparse, json, os, re, shutil, subprocess, sys, time, urllib.request
+import threading, argparse, json, os, re, shutil, subprocess, sys, time, urllib.request
 
 HOME = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.expanduser("~/Desktop/WORK 2026/CLAUDE EDITS")
@@ -380,7 +380,7 @@ class Final:
     def sheet_plan(self, product, rows):
         """rows: [(nama video, caption)]. Pulang senarai tindakan; tiada tulis di sini."""
         if product:
-            vals = self.sheet.call("get_values", range="PRODUCTS!A1:T400")["payload"]["values"]
+            vals = self.sheet.call("get_values", range="PRODUCTS!A1:T")["payload"]["values"]
             groups = [(i + 1, str(r[1]).strip()) for i, r in enumerate(vals) if i >= 4 and len(r) > 3 and str(r[3]).strip() != ""]
             exact = [g for g in groups if nrm(g[1]) == nrm(product)]
             near = exact or [g for g in groups if nrm(g[1]) and (nrm(g[1]).startswith(nrm(product)) or nrm(product).startswith(nrm(g[1])))]
@@ -393,18 +393,8 @@ class Final:
                              "info": (f"tambah VID di bawah produk baris {start} ({near[0][1]})" if start else
                                       "produk BARU di hujung tab (2 baris, format disalin)" if i == 0 else "tambah VID di bawah produk baru")})
             return acts
-        vals = self.sheet.call("get_values", range="'NON PRODUCT'!A1:C300")["payload"]["values"]
-        last, lastno = 4, 0
-        for i, r in enumerate(vals):
-            if i >= 4 and len(r) > 1 and str(r[1]).strip():
-                last = i + 1
-                lastno = int(r[0]) if str(r[0]).strip().isdigit() else lastno
-        acts = []
-        for i, (nm, cap) in enumerate(rows):
-            row = last + 1 + i
-            acts.append({"op": "update_values", "range": f"'NON PRODUCT'!A{row}:C{row}",
-                         "values": [[str(lastno + 1 + i) if lastno else "", nm, cap]], "info": f"baris {row}"})
-        return acts
+        # 13 Dis 2026: baris kosong dipilih oleh Sheet sendiri (row_new, satu kunci), jadi tak bertindih dengan POV atau kad baru dari phone
+        return [{"op": "row_new", "name": nm, "caption": cap, "info": "NON PRODUCT, baris baru"} for nm, cap in rows]
 
     def sheet_write(self, acts):
         done = []
@@ -425,10 +415,9 @@ class Final:
                 done.append("PRODUCTS baris %s (VID %s)" % (r.get("row"), r.get("vid")))
                 getattr(self, "rowkeys", []).append({"tab": "PRODUCTS", "row": r.get("row"), "vid": str(r.get("vid") or "")})
             else:
-                self.sheet.call("update_values", range=a["range"], values=a["values"])
-                done.append("NON PRODUCT " + a["info"])
-                m = re.search(r"!A(\d+):", a["range"])
-                getattr(self, "rowkeys", []).append({"tab": "NON", "row": int(m.group(1))} if m else None)
+                r = self.sheet.call("row_new", tab="NON PRODUCT", no=1, list=[[[2, [a["name"], a["caption"]]]]])
+                done.append("NON PRODUCT baris %s" % r.get("row"))
+                getattr(self, "rowkeys", []).append({"tab": "NON", "row": int(r["row"])})
         return done
 
     # ------------------------------------------------------------ 6. fail asal
@@ -454,6 +443,19 @@ class Final:
                 dest = os.path.join(to, "%s %d" % (os.path.basename(f), n)); n += 1
             out.append((f, dest))
         return out
+
+    def masih_guna(self, folder, okv):
+        """Sebab folder footage belum boleh dipindah ('' = boleh): part dalam butang ni gagal, atau draf lain folder sama belum final."""
+        bad = [r for r in self.res_all() if not r.get("ok")]
+        if bad:
+            return "%d video belum berjaya" % len(bad)
+        try:
+            docs = self.sheet.call("pull", since=0, only="edpwa/").get("docs", [])
+        except Exception as e:
+            return "draf lain tak dapat disemak (%s)" % str(e)[:60]
+        left = [x["p"][6:] for x in docs if isinstance(x.get("d"), dict) and x["p"][6:] not in okv and x["d"].get("final") != "siap"
+                and x["d"].get("files") and str(x["d"].get("project") or "").startswith(folder + os.sep)]
+        return "%d draf lain dalam folder ni belum final" % len(left) if left else ""
 
     # ------------------------------------------------------------ jalan
     def run(self):
@@ -575,6 +577,10 @@ class Final:
             except Exception as e:
                 self.say("scan Studio gagal (tak kritikal):", e)
             for a, b in moves:
+                why = self.masih_guna(a, [p["vid"] for p in parts])   # 13 Dis: pindah hanya bila SEMUA video folder tu dah final
+                if why:
+                    self.say("Fail asal TAK dipindah:", a, "|", why)
+                    continue
                 shutil.move(a, b)
                 self.say("Fail asal dipindah:", a, "->", b)
             # 3 Dis 2026 (Mira): tiada lagi hantar folder VO ke B-Roll Picker selepas final (Picker dibuang)
@@ -610,12 +616,33 @@ class Final:
             raise
 
 
-def run(sheet, cfg, worker, vid, inp):
+_JALAN, _JLOCK = set(), threading.Lock()      # draf yang sedang dirender final
+
+
+def tempah(vid, pay):
+    """Tanda semua draf dalam butang ni sedang final. Ada yang masih jalan = ralat kepada Mira, tiada apa dimulakan."""
+    ids = {vid}
+    if pay.get("action") == "render-all" and not pay.get("combined"):
+        for e in pay.get("editors") or []:
+            i = re.sub(r"[^a-z0-9-]", "", str(e.get("vid") if isinstance(e, dict) else e).split("/")[-1].lower())
+            if i:
+                ids.add(i)
+    with _JLOCK:
+        if ids & _JALAN:
+            raise RuntimeError("Final video ni sedang jalan. Tunggu siap dulu")
+        _JALAN.update(ids)
+    return ids
+
+
+def run(sheet, cfg, worker, vid, inp, ids=()):
     """Dipanggil dalam thread oleh worker.run_ed_send (final_mode = script)."""
     try:
         Final(sheet, cfg, worker, vid, inp).run()
     except Exception:
         pass   # status error dah ditulis
+    finally:
+        with _JLOCK:
+            _JALAN.difference_update(ids)
 
 
 def main():

@@ -182,7 +182,9 @@ def main():
     s = json.dumps(cur)
     if len(s) > 48000:
         sys.exit("Senarai fail terlalu panjang untuk satu doc (%d aksara)" % len(s))
-    call("dset", path="edpwa/" + vid, data=cur)
+    # 13 Dis: gabung medan yang fail ni ubah sahaja; tanda final / cover / tajuk yang ditulis phone masa upload berjalan kekal
+    mine = ("created", "title", "dir", "files", "updated", "n", "status", "folders", "project")
+    call("dmerge", path="edpwa/" + vid, patch={k: cur[k] for k in mine if k in cur}, **{"del": ["msg"]})
     print(f"Editor PWA sedia: {title}\n{len(files)} fail ({up} dimuat naik, {time.time() - t0:.0f} s)\n{APP_URL}{vid}")
 
 

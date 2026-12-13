@@ -552,6 +552,17 @@ def _clean(folder):
     _trash(_wd(folder), "Enhance ")
 
 
+def _nama_cc(i, name):
+    """13 Dis: nama projek CapCut unik. Dua projek yang namanya jadi sama selepas dipotong dulu kongsi satu nama, jadi draf pertama terbuang."""
+    base = "ENHANCE " + re.sub(r"[^\w .&+-]", "", name)[:50].strip()
+    used = {(x.get("d") or {}).get("proj") for k, x in _load().items() if k != i and isinstance(x, dict)}
+    out, n = base, 1
+    while out in used:
+        n += 1
+        out = "%s %d" % (base, n)
+    return out
+
+
 def job_enh_go(inp, sheet, cfg, W):
     import sbhs
     key, stage, name, folder, i = _ctx(inp, sheet, W)
@@ -565,7 +576,7 @@ def job_enh_go(inp, sheet, cfg, W):
         raise RuntimeError("Warna tak dikenali")
     t = now()
     d = {"id": i, "key": key, "stage": stage, "name": name, "product": str(inp.get("product") or cur.get("product") or ""), "col": col, "colName": COL[col][0],
-         "proj": "ENHANCE " + re.sub(r"[^\w .&+-]", "", name)[:50].strip(), "cut": 0 if inp.get("cut") == 0 else 1, "st": "prep", "pct": 1, "step": "Starting", "msg": "", "t0": t, "created": cur.get("created") or t, "updated": t}
+         "proj": cur.get("proj") if cur.get("key") == key and cur.get("proj") else _nama_cc(i, name), "cut": 0 if inp.get("cut") == 0 else 1, "st": "prep", "pct": 1, "step": "Starting", "msg": "", "t0": t, "created": cur.get("created") or t, "updated": t}
     _set(sheet, i, d)
     _idx(i)
     _spawn(i, _prep, sheet, cfg, W)

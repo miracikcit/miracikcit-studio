@@ -143,12 +143,58 @@ def rc_cli(cli):
 
 
 # ---------------------------------------------------------------- Sheet API
+_baca = threading.local()     # rekod terakhir yang dibaca oleh thread ni: {laluan: (masa, json)}
+
+
+def _beza(a, b, path, out):
+    """Medan yang berubah dari a ke b, sama macam diff() dalam js/runtime.js: objek dibanding sampai 4 tingkat, senarai = satu nilai."""
+    for k, y in b.items():
+        k = str(k)
+        if k not in a:
+            out.append([path + [k], y])
+        elif a[k] != y:
+            if isinstance(a[k], dict) and isinstance(y, dict) and len(path) < 3:
+                _beza(a[k], y, path + [k], out)
+            else:
+                out.append([path + [k], y])
+    for k in a:
+        if k not in b:
+            out.append([path + [k]])
+    return out
+
+
 class Sheet:
     def __init__(self, cfg):
         self.url, self.key = cfg["sheet_url"].strip(), cfg["key"].strip()
         self.lock = threading.Lock()
 
     def call(self, action, **kw):
+        """13 Dis 2026: baca -> ubah -> simpan (dget kemudian dset laluan sama, thread sama) hanya hantar medan yang BERUBAH, supaya
+        perubahan Mira di phone pada medan lain tak tertimpa. Simpan tanpa baca dulu = rekod penuh macam biasa."""
+        st = _baca.__dict__.setdefault("d", {})
+        if action == "dset":
+            was = st.pop(kw.get("path"), None)
+            if was and isinstance(kw.get("data"), dict) and time.time() - was[0] < 900:
+                try:
+                    new = json.loads(json.dumps(kw["data"]))
+                    ops = _beza(json.loads(was[1]), new, [], [])
+                    if not ops:
+                        return {"ok": True, "same": 1}
+                    r = (self._call("put2", writes=[{"p": kw["path"], "ops": ops}]).get("res") or [{}])[0]
+                    if r.get("u"):
+                        return {"ok": True, "u": r["u"]}
+                    if r.get("e"):
+                        raise RuntimeError(str(r["e"]))
+                except (TypeError, ValueError):
+                    pass          # tak boleh dibanding: hantar penuh
+        out = self._call(action, **kw)
+        if action == "dget" and isinstance(out.get("doc"), dict):
+            if len(st) > 40:
+                st.clear()
+            st[kw.get("path")] = (time.time(), json.dumps(out["doc"]))
+        return out
+
+    def _call(self, action, **kw):
         body = json.dumps(dict(kw, key=self.key, action=action)).encode("utf-8")
         req = urllib.request.Request(self.url, data=body, headers={"Content-Type": "application/json"})
         with self.lock:
@@ -524,10 +570,22 @@ def load_finals():
 
 
 def save_finals(d):
-    tmp = FINALS_STATE + ".tmp"
+    tmp = FINALS_STATE + ".tmp%d" % os.getpid()
     with open(tmp, "w") as fh:
         json.dump(d, fh)
     os.replace(tmp, FINALS_STATE)
+
+
+def finals_edit(fn):
+    """13 Dis 2026: ubah finals.json SATU rekod dalam satu kunci (baca semula, ubah, simpan). Dulu upload dan Settled
+    masing-masing simpan seluruh senarai, jadi ID Drive yang dah dibuang boleh hidup semula. Kunci fail: kemas_malam.py proses lain."""
+    import fcntl
+    with open(FINALS_STATE + ".lock", "w") as lk:
+        fcntl.flock(lk, fcntl.LOCK_EX)
+        d = load_finals()
+        r = fn(d)
+        save_finals(d)
+        return r
 
 
 def finals_sync(sheet):
@@ -555,7 +613,7 @@ def _finals_run(sheet):
                 try:
                     sheet.call("dtrash", id=rec["old"])
                     rec.pop("old", None)
-                    save_finals(state)
+                    finals_edit(lambda d, fn=fn: d.get(fn, {}).pop("old", None))
                 except Exception:
                     pass
         for fn in sorted(names, key=lambda n: -names[n].st_mtime):
@@ -571,15 +629,15 @@ def _finals_run(sheet):
             fid = drive_upload(sheet, os.path.join(tp, fn), parent, progress=up)
             # 3 Dis: rekod versi baru sebelum pindah versi lama ke Trash.
             state[fn] = {"id": fid, "size": st.st_size, "mtime": int(st.st_mtime)}
-            save_finals(state)
+            new = dict(state[fn])
+            finals_edit(lambda d: d.__setitem__(fn, dict(new)))
             old = (rec or {}).get("id")
             if old and old != fid:
                 try:
                     sheet.call("dtrash", id=old)
                 except Exception:
                     log.exception("Final lama tak dapat dipindah ke Trash: %s", fn)
-                    state[fn]["old"] = old   # 3 Dis: cuba lagi pusingan seterusnya
-                    save_finals(state)
+                    finals_edit(lambda d: d.setdefault(fn, dict(new)).update(old=old))   # 3 Dis: cuba lagi pusingan seterusnya
             sheet.call("dset", path="sync/finalsup", data={"name": "", "pct": 100, "queue": todo, "done": fn, "at": int(time.time() * 1000)})
             _scan_last["t"] = 0
             log.info("Final dimuat naik ke Drive: %s", fn)
@@ -590,7 +648,7 @@ def _finals_run(sheet):
             except Exception:
                 pass
             del state[fn]
-            save_finals(state)
+            finals_edit(lambda d, fn=fn: d.pop(fn, None))
             _scan_last["t"] = 0
             log.info("Final dibuang dari Drive: %s", fn)
     except Exception:
@@ -1009,7 +1067,7 @@ def push_scan(sheet, force=False):
     try:
         import posted, malam
         if malam.ok():
-            posted.run()   # video dah post menunggu PERTAMA disambung (6 Dis: 2-4 pagi sahaja, cakera tidur siang)
+            posted.run(sheet)   # video dah post menunggu PERTAMA disambung (6 Dis: 2-4 pagi sahaja, cakera tidur siang)
     except Exception:
         log.exception("posted.run gagal")
     finals_sync(sheet)
@@ -2219,7 +2277,8 @@ def run_ed_send(inp, sheet, cfg):
         # FINAL skrip (26 Nov): langkah sama macam prompt FINAL PWA di bawah, tanpa sesi Claude; Claude hanya untuk caption
         sys.path.insert(0, HOME)
         import final_pwa
-        threading.Thread(target=final_pwa.run, args=(sheet, cfg, sys.modules[__name__], vid, inp), daemon=True).start()
+        ids = final_pwa.tempah(vid, pay)   # 13 Dis: draf yang sama sedang dirender = tolak (dulu dua final kongsi satu folder kerja)
+        threading.Thread(target=final_pwa.run, args=(sheet, cfg, sys.modules[__name__], vid, inp, ids), daemon=True).start()
         return {"opened": False, "script": True, "folder": os.path.basename(main)}
     if pay.get("action") in ("upload", "render-all") and pay.get("render") != "draft":
         # FINAL mod jimat token (Mira 2026-11-23): senarai lengkap dalam prompt, tiada baca peraturan penuh, tiada semak frame
@@ -2911,6 +2970,9 @@ def studio_jobs(sheet, cfg):
             elif j["type"] == "final_posted":   # To Publish > Settled: final ke PERTAMA, Drive dibuang (posted.py)
                 import posted
                 outp = posted.job_final_posted(inp, sheet, cfg, sys.modules[__name__])
+            elif j["type"] == "final_undo":   # 13 Dis: Undo Settled = keluar dari giliran arkib malam
+                import posted
+                outp = posted.job_final_undo(inp, sheet, cfg, sys.modules[__name__])
             elif j["type"] in ("trial_hook", "trial_clear", "trial_skip", "trial_prod", "trial_sugg"):   # Trial Reels IG: ubah hook Trial B / buang fail trial (0 token)
                 import trial
                 outp = getattr(trial, "job_" + j["type"])(inp, sheet, cfg, sys.modules[__name__])
@@ -2981,6 +3043,12 @@ def main():
             hb.start()
         try:
             jobs = sheet.call("poll", reset=first).get("jobs", [])
+            if first:
+                try:
+                    import pulih
+                    pulih.mula(sheet, cfg, sys.modules[__name__])   # 13 Dis: kerja yang tergantung masa Mac mini restart disambung sekali / ditutup
+                except Exception:
+                    log.exception("pulih gagal")
             first = False
         except Exception as e:
             log.warning("Tak dapat capai Sheet: %s", e)

@@ -36,8 +36,12 @@ if cmd == "get":
 elif cmd == "put":
     call("dset", path=sys.argv[2], data=stamp(json.loads(sys.argv[3]))); print("OK")
 elif cmd == "merge":
-    cur = call("dget", path=sys.argv[2]).get("doc") or {}
-    cur.update(json.loads(sys.argv[3])); call("dset", path=sys.argv[2], data=stamp(cur)); print("OK")
+    # 13 Dis 2026: gabung dalam Sheet (satu kunci), medan yang diberi sahaja; perubahan Mira di phone pada medan lain kekal
+    now = int(time.time() * 1000)
+    d = call("dmerge", path=sys.argv[2], patch=dict(json.loads(sys.argv[3]), updated=now)).get("doc") or {}
+    if "created" not in d:
+        call("dmerge", path=sys.argv[2], patch={"created": now})
+    print("OK")
 elif cmd == "list":        # studio.py list gaya  -> semua dokumen dalam koleksi
     col = sys.argv[2].rstrip("/") + "/"
     docs = [dict(x["d"], id=x["p"][len(col):]) for x in call("pull", since=0).get("docs", []) if x["p"].startswith(col) and x.get("d")]

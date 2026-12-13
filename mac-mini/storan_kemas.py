@@ -2,7 +2,7 @@
 """Storan Kemas (Fasa 1, 6 Dis 2026, Mira lulus "ikut semua cadangan").
 
 Kemas storan Mac mini tanpa token. launchd (com.miracikcit.storankemas) panggil
-setiap malam 2:00 pagi; skrip LANGKAU kalau larian sebenar lepas < 44 jam
+setiap malam 1:30, 2:30, 3:30 pagi; skrip LANGKAU kalau larian sebenar lepas < 44 jam
 (jadi kemas jalan setiap 2 malam).
 
 Hanya benda yang boleh dibuat semula dipindah ke Trash:
@@ -28,7 +28,7 @@ Fasa 2 (6 Dis 2026): doc Studio sync/storan + widget Storan (app Widget Mira):
   --putus <id> ok|x              keputusan Mira untuk benda besar (BESAR); ok trash = terus, ok pertama = malam
   --kosong-trash                 kosongkan Trash (KEKAL) HANYA bila Mira tekan butang
   --semak-pertama                semak kesihatan PERTAMA sekarang (biasa: 4:15 pagi, sebulan sekali)
-launchd jalan 2:00 (kemas ikut pintu 44 jam + keputusan menunggu setiap malam) dan 4:15 (semak PERTAMA).
+launchd jalan 1:30, 2:30, 3:30 (9 Dis 2026; kemas ikut pintu 44 jam + keputusan menunggu setiap malam) dan 4:15 (semak PERTAMA).
 Kerja Studio `storan` (worker.py -> job()): op refresh | putus | trash_empty.
 """
 import argparse
@@ -42,7 +42,7 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DAY = 86400
-GATE_H = 44             # langkau kalau larian sebenar lepas < 44 jam
+GATE_H = 20             # 10 Dis 2026 (Mira): cache dibuang SETIAP malam (dulu 44 jam = 2 malam)
 PURGE_DAYS = 7          # pilihan A: padam kekal folder storan-kemas-* selepas 7 hari
 IN_USE_H = 12           # apa-apa yang diubah dalam 12 jam = mungkin sedang guna, langkau
 MEDIA_EXT = {".mp4", ".mov", ".m4v", ".mkv", ".avi", ".mts", ".m2ts", ".ts", ".webm", ".mxf", ".r3d", ".insv",
@@ -65,9 +65,22 @@ def running(name):
         return True     # tak pasti = anggap sedang jalan (selamat)
 
 
+def mesej_akhir(f):
+    """Masa mesej terakhir dalam log chat. 9 Dis 2026: tarikh fail sahaja menipu (app Claude tulis semula chat lama
+    tanpa mesej baru), jadi kemas 8 dan 9 Dis tertangguh walaupun tiada chat bekerja."""
+    import calendar, re
+    with open(f, "rb") as h:
+        h.seek(0, 2)
+        h.seek(max(0, h.tell() - 400000))
+        ts = re.findall(rb'"timestamp":"(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)', h.read())
+    if not ts:
+        return os.path.getmtime(f)      # tak pasti = anggap bekerja (selamat)
+    return calendar.timegm(time.strptime(max(ts).decode(), "%Y-%m-%dT%H:%M:%S"))
+
+
 def sibuk(H):
     """Mira 6 Dis 2026: sebelum kemas / padam, pastikan tiada kerja berjalan dan app yang failnya dikemas dah tutup.
-    Pulang senarai sebab (kosong = boleh kemas). Ada sebab = kemas malam ni ditangguh ke malam esok."""
+    Pulang senarai sebab (kosong = boleh kemas). Ada sebab = cuba lagi 1:30 / 2:30 / 3:30 pagi (9 Dis 2026), kemudian malam esok."""
     L = []
     for pat, nama in (("render_draft.py", "render draf"), ("final_pwa", "render final"), ("hyperframes", "render HyperFrames"),
                       ("lipsync.py", "MuseTalk"), ("flowbot.py", "Flow"), ("aisb.py", "storyboard AI"), ("codex exec", "Codex"),
@@ -88,7 +101,8 @@ def sibuk(H):
     try:        # sesi Claude Code yang sedang bekerja (log sesi berubah dalam 10 minit lepas)
         import glob
         now = time.time()
-        if any(now - os.path.getmtime(f) < 600 for f in glob.glob(os.path.join(H, ".claude/projects/*/*.jsonl"))):
+        if any(now - os.path.getmtime(f) < 1200 and now - mesej_akhir(f) < 1200
+               for f in glob.glob(os.path.join(H, ".claude/projects/*/*.jsonl"))):
             L.append("sesi Claude sedang bekerja")
     except Exception:
         pass
@@ -116,7 +130,17 @@ def targets(H, T, chrome_closed, CT="/private/tmp/claude-%d" % os.getuid()):
     L.append(("Cache app", os.path.join(H, "Library/Caches/Homebrew/downloads"), "anak", 7, "muat turun Homebrew"))
     L.append(("Cache app", os.path.join(H, "Library/Caches/Homebrew"), "anak:portable-ruby,Cask", 7, "muat turun Homebrew"))
     L.append(("Cache app", os.path.join(H, ".npm/_cacache"), "anak", 3, "cache npm"))
-    # cache Chrome: TIDAK dalam kemas auto (6 Dis, semakan Codex): hanya melalui keputusan Mira (BESAR chrome-cache)
+    # 10 Dis 2026 (Mira: "segala cache yang tak diperlukan perlu dibuang setiap malam"): cache Chrome / WhatsApp bila app
+    # tu tertutup (Isnin 5:55 tutup_app.sh pun buang), sisa update Claude, runtime Codex. Umur 0 = semua isi.
+    if chrome_closed:
+        for prof in ("Default", "Profile 1", "Profile 2", "Profile 3"):
+            for c in ("Cache", "Code Cache"):
+                L.append(("Cache app", os.path.join(H, "Library/Caches/Google/Chrome", prof, c), "anak", 0, "cache Chrome"))
+    if not running("WhatsApp"):
+        L.append(("Cache app", os.path.join(H, "Library/Caches/net.whatsapp.WhatsApp"), "anak", 0, "cache WhatsApp"))
+    L.append(("Cache app", os.path.join(H, "Library/Caches/com.anthropic.claudefordesktop.ShipIt"), "anak:update.", 1, "sisa update app Claude"))
+    if not running("Codex") and not running("codex"):
+        L.append(("Cache app", os.path.join(H, ".cache/codex-runtimes"), "anak", 3, "runtime Codex (muat turun semula bila perlu)"))
     if not running("Codex") and not running("codex"):
         L.append(("Cache app", os.path.join(H, "Library/Caches/Codex"), "anak", 3, "cache app Codex"))
     # 3. Log Codex lama
@@ -277,8 +301,9 @@ def purge_old(state, trash, now, dry, log):
             keep[name] = ts
             continue
         own = (state.get("trash_own") or {}).get(name)
-        if own is None:                 # folder lama (sebelum rekod isi): isi = semua kecuali apa Mira tambah, tak dapat dikenal; ambil semua
-            own = _ls(d)
+        if own is None:                 # 13 Dis: tiada rekod isi = tak tahu mana milik skrip, mana yang Mira letak. Jangan padam; kekal dalam Trash
+            log("folder lama tanpa rekod isi, tak dipadam: " + name)
+            continue
         items = [os.path.join(d, n) for n in own if n and "/" not in n and n not in (".", "..")]
         size = sum(scan(x)[0] for x in items if os.path.lexists(x))
         if dry:
@@ -355,11 +380,11 @@ def lock_state(path, wait=15):
 
 
 def next_run(state, now):
-    """Larian kemas seterusnya: 2:00 pagi pertama selepas pintu 44 jam."""
+    """Larian kemas seterusnya: 1:30 pagi pertama selepas pintu 44 jam."""
     due = state.get("last_run", 0) + GATE_H * 3600
     t = max(due, now)
     lt = time.localtime(t)
-    cand = time.mktime((lt.tm_year, lt.tm_mon, lt.tm_mday, 2, 0, 0, 0, 0, -1))
+    cand = time.mktime((lt.tm_year, lt.tm_mon, lt.tm_mday, 1, 30, 0, 0, 0, -1))
     while cand < t - 60:
         cand += DAY
     return cand
@@ -862,7 +887,7 @@ def main():
     if gate_ok and a.jalan and real and not a.paksa:
         sib = sibuk(H)
         if sib:
-            log("tangguh kemas ke malam esok, masih ada kerja / app jalan: " + ", ".join(sib))
+            log("tangguh kemas ke cubaan seterusnya (1:30, 2:30, 3:30 pagi), masih ada kerja / app jalan: " + ", ".join(sib))
             state["tangguh"] = {"at": now, "sebab": sib[:6]}
             save(a.state, state)
             gate_ok = False

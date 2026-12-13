@@ -616,7 +616,7 @@ def sweep(sheet, docs):
         done = d.get("st") == "buang" or (d.get("st") == "posted" and now() - (d.get("postedAt") or now()) > 24 * 3600e3)
         if not done:
             continue
-        ids = {it.get(k) for it in d.get("items") or [] for k in ("drive", "blank") if it.get(k)} | {x for x in d.get("old") or [] if x}
+        ids = {it.get(k) for it in d.get("items") or [] for k in ("drive", "blank", "Lf", "ov") if it.get(k)} | {x for x in d.get("old") or [] if x}
         for fid in ids:
             try:
                 sheet.call("dtrash", id=fid)

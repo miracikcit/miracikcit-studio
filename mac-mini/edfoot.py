@@ -589,7 +589,7 @@ def _add(inp, sheet, cfg, W, vid, doc):
     data = json.load(open(os.path.join(pdir, "data.json")))
     t0 = _vdur(W, proxy)
     pw, ph = _vsize(W, proxy) or (M.W, M.H)   # 30 Nov: ikut saiz proxy sedia ada (projek lama 240x426, baru 360x640); saiz berbeza buat concat gagal
-    tmp = tempfile.mkdtemp(prefix="edfoot-")
+    tmp, tukar = tempfile.mkdtemp(prefix="edfoot-"), False
     try:
         args, fc = [ffmpeg, "-v", "error", "-y", "-i", proxy], []
         fc.append(f"[0:v]trim=duration={t0:.3f},setpts=PTS-STARTPTS,fps=24,format=yuv420p[v0]")
@@ -644,6 +644,10 @@ def _add(inp, sheet, cfg, W, vid, doc):
         strip = os.path.join(tmp, "strip.jpg")
         subprocess.run([ffmpeg, "-v", "error", "-y", "-i", outp, "-vf", f"fps=4,scale=48:85,tile=40x{-(-strip_n * 4 // 40)}", "-frames:v", "1", "-q:v", "6", strip], check=True, timeout=600)
         shutil.copy(proxy, os.path.join(tmp, "proxy.old.mp4"))   # salinan keselamatan sampai semua siap
+        for f in ("strip.jpg", "data.json"):
+            if os.path.isfile(os.path.join(pdir, f)):
+                shutil.copy(os.path.join(pdir, f), os.path.join(tmp, "old." + f))
+        tukar = True
         shutil.move(outp, proxy)
         shutil.move(strip, os.path.join(pdir, "strip.jpg"))
         data["bin"] = (data.get("bin") or []) + new
@@ -654,6 +658,12 @@ def _add(inp, sheet, cfg, W, vid, doc):
                            capture_output=True, text=True, timeout=3600)
         if r.returncode != 0:
             raise RuntimeError("upload: " + (r.stderr or r.stdout)[-200:])
+    except Exception:
+        if tukar:                  # 13 Dis: upload gagal = pulangkan fail asal, supaya Cuba lagi tak tambah klip yang sama dua kali
+            for a, b in (("proxy.old.mp4", "proxy.mp4"), ("old.strip.jpg", "strip.jpg"), ("old.data.json", "data.json")):
+                if os.path.isfile(os.path.join(tmp, a)):
+                    shutil.copy(os.path.join(tmp, a), os.path.join(pdir, b))
+        raise
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     if inp.get("ss") is not None:   # p95: gambar scene dah tak perlu

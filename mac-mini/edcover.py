@@ -314,7 +314,8 @@ def auto(sheet, cfg, W, p, name, say=print):
     if not clips:
         raise RuntimeError("Tiada footage asal untuk cover")
     pin = _pin(sheet.call("dget", path="edcov/" + p["vid"]).get("doc") or {}, clips)
-    tmp = tempfile.mkdtemp(prefix="edcover-")
+    os.makedirs(COVER, exist_ok=True)
+    tmp = tempfile.mkdtemp(prefix="edcover-", dir=COVER)
     try:
         shots = pick(design._python(cfg), _ffmpeg(W), clips, pin, tmp, say)
         gs = gset_for(sheet, ed, p.get("project"))
@@ -335,42 +336,80 @@ def auto(sheet, cfg, W, p, name, say=print):
         prev = {}
     sheet.call("dset", path="design/" + cid, data=base)
 
-    def work():
-        try:
-            sh = W.Sheet(cfg)   # sambungan sendiri: sambungan final masih dipakai untuk Sheet / Studio
-            folder = sh.call("dpath", base="studio", path=["DESIGN", "COVER FRAMES"], share=True)["id"]
-            photos = []
-            for s in shots:
-                fid = W.drive_upload(sh, s["path"], folder, name="%s_%s" % (cid[3:40], s["name"]))
-                photos.append({"id": fid + "~i", "name": s["name"], "star": bool(s["star"]), "path": s["path"]})   # ~i = gambar Drive (studioFileUrl)
-            cur = sh.call("dget", path="design/" + cid).get("doc") or base
-            cur["photos"] = [{"id": x["id"], "name": x["name"], "star": x["star"]} for x in photos]
-            sh.call("dset", path="design/" + cid, data=cur)
-            design.run({"id": cid, "title": base["title"], "photos": photos, "opts": jopts, "seed": seed}, sh, cfg, W)
-            W.log.info("Cover auto siap: %s", name)
-            stale = [x.get("id") for x in prev.get("photos") or []]
-            for o in [prev.get("out") or {}] + (prev.get("old") or []):
-                stale += (o.get("slides") or []) + [o.get("preview"), o.get("thumb")]
-            for fid in dict.fromkeys(str(x).split("~")[0] for x in stale if x):
-                try:
-                    sh.call("dtrash", id=fid)
-                except Exception:
-                    pass
-        except Exception as e:
-            W.log.warning("Cover auto gagal (%s): %s", name, e)
-            try:
-                cur = W.Sheet(cfg).call("dget", path="design/" + cid).get("doc") or base
-                if cur.get("status") != "done":
-                    cur.update(status="error", err=("Cover tak dapat dibuat: " + str(e))[:200], msg="")
-                    W.Sheet(cfg).call("dset", path="design/" + cid, data=cur)
-            except Exception:
-                pass
-        finally:
-            shutil.rmtree(tmp, ignore_errors=True)
-
-    th = threading.Thread(target=work, daemon=True)
+    # 13 Dis: kerja disimpan atas cakera sampai siap, supaya restart Mac mini di tengah jalan boleh sambung (sambung())
+    json.dump({"cid": cid, "name": name, "base": base, "prev": prev, "shots": shots, "jopts": jopts, "n": 0}, open(os.path.join(tmp, "kerja.json"), "w"), ensure_ascii=False, default=float)
+    th = threading.Thread(target=_kerja, args=(cfg, W, tmp), daemon=True)
     th.start()
     return th
+
+
+COVER = os.path.join(HOME, "cache", "cover")
+
+
+def _kerja(cfg, W, tmp):
+    """Muat naik gambar calon dan buat cover (thread sendiri)."""
+    import design
+    try:
+        k = json.load(open(os.path.join(tmp, "kerja.json")))
+        cid, name, base, prev, shots, jopts = (k[x] for x in ("cid", "name", "base", "prev", "shots", "jopts"))
+    except Exception:
+        shutil.rmtree(tmp, ignore_errors=True)
+        return
+    try:
+        sh = W.Sheet(cfg)   # sambungan sendiri: sambungan final masih dipakai untuk Sheet / Studio
+        folder = sh.call("dpath", base="studio", path=["DESIGN", "COVER FRAMES"], share=True)["id"]
+        photos = []
+        for s in shots:
+            fid = W.drive_upload(sh, s["path"], folder, name="%s_%s" % (cid[3:40], s["name"]))
+            photos.append({"id": fid + "~i", "name": s["name"], "star": bool(s["star"]), "path": s["path"]})   # ~i = gambar Drive (studioFileUrl)
+        cur = sh.call("dget", path="design/" + cid).get("doc") or base
+        cur["photos"] = [{"id": x["id"], "name": x["name"], "star": x["star"]} for x in photos]
+        sh.call("dset", path="design/" + cid, data=cur)
+        design.run({"id": cid, "title": base["title"], "photos": photos, "opts": jopts, "seed": base["seed"]}, sh, cfg, W)
+        W.log.info("Cover auto siap: %s", name)
+        stale = [x.get("id") for x in prev.get("photos") or []]
+        for o in [prev.get("out") or {}] + (prev.get("old") or []):
+            stale += (o.get("slides") or []) + [o.get("preview"), o.get("thumb")]
+        for fid in dict.fromkeys(str(x).split("~")[0] for x in stale if x):
+            try:
+                sh.call("dtrash", id=fid)
+            except Exception:
+                pass
+    except Exception as e:
+        W.log.warning("Cover auto gagal (%s): %s", name, e)
+        try:
+            sh2 = W.Sheet(cfg)
+            cur = sh2.call("dget", path="design/" + cid).get("doc") or base
+            if cur.get("status") != "done":
+                cur.update(status="error", err=("Cover tak dapat dibuat: " + str(e))[:200], msg="")
+                sh2.call("dset", path="design/" + cid, data=cur)
+        except Exception:
+            pass
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def sambung(cfg, W):
+    """Masa worker mula: cover yang terputus dibuat semula SEKALI. Pulang senarai id design yang disambung."""
+    ids = []
+    for x in sorted(os.listdir(COVER)) if os.path.isdir(COVER) else []:
+        d = os.path.join(COVER, x)
+        try:
+            k = json.load(open(os.path.join(d, "kerja.json")))
+            if k.get("n") or not all(os.path.isfile(s["path"]) for s in k["shots"]):
+                raise ValueError("dah dicuba / gambar tiada")
+            k["n"] = 1
+            json.dump(k, open(os.path.join(d, "kerja.json"), "w"), ensure_ascii=False)
+            ids.append((k["cid"], d))
+        except Exception:
+            shutil.rmtree(d, ignore_errors=True)
+
+    def semua():
+        for _, d in ids:
+            _kerja(cfg, W, d)
+    if ids:
+        threading.Thread(target=semua, daemon=True).start()
+    return [c for c, _ in ids]
 
 
 def _test(argv):

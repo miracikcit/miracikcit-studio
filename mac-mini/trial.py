@@ -629,7 +629,7 @@ def work(sheet, W=None):
                     _trash(out)
                 os.replace(tmp_out, out)
                 fid = ""
-                if not NOUP:
+                if not NOUP and not _skip(eid):
                     _set(sheet, eid, k, st="upload", pct=0, file=os.path.basename(out))
                     last = {"t": 0}
 
@@ -640,6 +640,10 @@ def work(sheet, W=None):
                     fid = W.drive_upload(sheet, out, _parent(sheet), progress=prog)
                 _set(sheet, eid, k, st="ready", pct=100, file=os.path.basename(out), drive=fid,
                      h=hook_of(e, k) if k != "zoom" else None, at=int(time.time() * 1000), tries=0)
+                if _skip(eid):     # 13 Dis: Mira tekan Skip masa render / upload masih jalan = hasil ni pun dibuang
+                    put(sheet, eid, purge_step(sheet, eid, k) or (load() or {}).get(eid))
+                    log("dibuang, Skip ditekan masa kerja", eid, k)
+                    break
                 _today_n()
                 _run["dn"] += 1
                 log("siap", eid, k)
@@ -650,6 +654,11 @@ def work(sheet, W=None):
                     t = (load()[eid]["steps"].get(k) or {}).get("tries", 0) + 1
                 _set(sheet, eid, k, st="error", err=str(ex)[:200], tries=t)
                 log("gagal", eid, k, ex)
+
+
+def _skip(eid):
+    with _lock:
+        return bool(((load() or {}).get(eid) or {}).get("skipAll"))
 
 
 def _set(sheet, eid, k, **kw):
@@ -864,15 +873,15 @@ if __name__ == "__main__" and sys.argv[1:2] != ["buka"]:   # ujian: python3 tria
 
 def _purge_all(sheet, eid):
     ch = None
-    for k in STEPS:
-        ch = purge_step(sheet, eid, k) or ch
-    with _lock:
+    with _lock:                  # 13 Dis: tanda DULU, supaya render yang siap masa pembuangan ni pun nampak Skip dan buang hasilnya
         st = load() or {}
         e = st.get(eid)
         if e and not e.get("skipAll"):
             e["skipAll"] = True
             save(st)
             ch = e
+    for k in STEPS:
+        ch = purge_step(sheet, eid, k) or ch
     return ch
 
 

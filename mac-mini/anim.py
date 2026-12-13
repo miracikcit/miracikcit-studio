@@ -169,19 +169,11 @@ def _frac(s):
 
 
 if __name__ == "__main__":
-    import urllib.request
     CFG = json.load(open(os.path.join(HOME, "config.json")))
 
-    class S:   # sama dengan studio.call (studio.py jalankan CLI sendiri bila diimport, jadi tak diimport)
-        def call(self, action, **kw):
-            body = json.dumps(dict(kw, key=CFG["key"], action=action)).encode()
-            req = urllib.request.Request(CFG["sheet_url"], data=body, headers={"Content-Type": "application/json"})
-            with urllib.request.urlopen(req, timeout=60) as r:
-                out = json.loads(r.read().decode())
-            if not out.get("ok"):
-                sys.exit("Gagal: " + str(out.get("error")))
-            return out
-    a, sh = sys.argv[1:], S()
+    sys.path.insert(0, HOME)
+    import worker   # 13 Dis: sambungan worker hantar medan yang berubah sahaja (perubahan Mira di phone kekal)
+    a, sh = sys.argv[1:], worker.Sheet(CFG)
 
     def opt(k, d=""):
         return a[a.index(k) + 1] if k in a and a.index(k) + 1 < len(a) else d

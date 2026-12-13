@@ -390,7 +390,6 @@ def _scan_best(sheet, up, st):
         if not files or time.time() - os.path.getmtime(full) < 120:   # tunggu Claude habis salin
             continue
         s = slug(name)
-        st["best"][name] = {"slug": s, "status": "semak"}
         pid = sheet.call("dpath", base="studio", path=["FOOTAGE", "PREVIEW", name], share=True)["id"]
         out = []
         with tempfile.TemporaryDirectory(prefix="ft-") as tmp:
@@ -405,6 +404,8 @@ def _scan_best(sheet, up, st):
                                        "folder": "TO HARD DRIVE/" + name, "files": out, "clips": str(len(out)), "status": "semak",
                                        "source": "best", "tags": prev.get("tags") or [], "moved": prev.get("moved", False),
                                        "size": sum(x["size"] for x in out)})
+        # 13 Dis: ditanda SELEPAS kad betul-betul ada. Gagal di tengah = imbasan seterusnya cuba lagi (dulu hilang terus dari senarai semakan)
+        st["best"][name] = {"slug": s, "status": "semak"}
         log.info("Klip terbaik untuk disemak: %s (%d fail)", name, len(out))
 
 
