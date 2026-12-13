@@ -7,7 +7,7 @@
 const GS_BUILT=[
  ['halus','Halus + Tebal',[['Poppins',300,0,'#fff',.47],['Poppins',800,0,'#fff',.68],['Poppins',300,0,'#fff',.43]]],
  ['pastel','Italic + Pastel',[['Instrument Serif',400,1,'#fff',.5],['Poppins',800,0,'#f6a8d8',.65],['Poppins',800,0,'#f7e27c',.58]]],
- ['butter','Butter + Italic',[['Poppins',800,0,'#fbf3a6',.67],['Instrument Serif',400,1,'#fbf3a6',.8],['Poppins',500,0,'#fff',.26]]],
+ ['butter','Butter + Italic',[['Poppins',800,0,'#fff',.67],['Instrument Serif',400,1,'#fbf3a6',.8],['Poppins',800,0,'#fff',.34]]],
  ['sign','Sans + Tandatangan',[['Poppins',800,0,'#fff',.7],['Mrs Saint Delafield',400,0,'#fff',1.05],['Libre Caslon Text',400,0,'#fff',.32]]]];
 const GS_TXT=['perah mop','tak payah','baldi pun'];
 const gsLoaded=new Set();
