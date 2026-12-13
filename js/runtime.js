@@ -7,6 +7,7 @@
   const lsGet = (k, d) => { try { const v = localStorage.getItem(LS(k)); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
   const lsSet = (k, v) => { try { localStorage.setItem(LS(k), JSON.stringify(v)); return true; } catch (e) { return false; } };
   let CODE = location.hostname === 'localhost' ? 'mac-mini-dev' : lsGet('code', '');   // localhost: devserver.py tambah kunci worker
+  let srvV = 0;   /* versi skrip Sheet sesi ni: 2 = put2 (medan berubah sahaja, rekod ditolak tak menyekat), row_write, row_new */
   const err = (code, message) => Object.assign(new Error(message || code), { code });
 
   async function call(action, body, opt) {
@@ -17,6 +18,8 @@
         body: JSON.stringify(Object.assign({ action, code: CODE }, body || {})), redirect: 'follow' });
     } catch (e) { throw err('unavailable'); }
     let j; try { j = await r.json(); } catch (e) { throw err('unavailable'); }
+    if (j.v) srvV = j.v;
+    if (j.tok) { CODE = j.tok; lsSet('code', j.tok); }   /* 13 Dis 2026: peranti simpan token, bukan kod Mira */
     if (!j.ok) { if (j.auth && !(opt && opt.noAuth)) { lsSet('code', ''); location.reload(); } throw err('tool_error', j.error); }
     return j;
   }
@@ -24,7 +27,16 @@
   /* ---------------- data store ---------------- */
   const cache = lsGet('cache', {});          // path -> data
   let since = lsGet('since', 0);
-  let outbox = lsGet('outbox', []);          // [{p,d}]
+  let outbox = lsGet('outbox', []);          // [{p, d, i}] rekod penuh | [{p, ops, i}] medan yang berubah sahaja (13 Dis 2026)
+  const rid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  outbox.forEach(w => { if (!w.i) w.i = rid(); });
+  /* 13 Dis 2026: rekod edit video (edx/, sepertiga simpanan phone) TAK disimpan dalam cache Studio. App Editor ambil rekod video yang dibuka
+     sahaja (Studio.scope dipanggil ed-boot.js sebelum ready) dan simpan salinannya dalam kunci sendiri 'ed:<awalan>', 4 video terakhir. */
+  const isEd = p => p.startsWith('edx/');
+  let scope = '', edc = {};
+  const box = p => isEd(p) ? edc : cache;
+  Object.keys(cache).forEach(p => { if (isEd(p)) delete cache[p]; });
+  const gone = new Set();                    // id tulisan yang tab ni dah hantar / ganti; tulisan tab lain dalam storan tak disentuh
   const colSubs = {}, docSubs = {};
   /* 24 Nov 2026 (Fasa 1A): storan phone (localStorage ~5 MB) boleh penuh. Dulu kegagalan ditelan senyap: edit nampak disimpan tapi hilang.
      Sekarang: outbox (edit belum dihantar) disimpan DULU. `since` hanya maju bila cache berjaya disimpan (kalau tak, device terlepas doc).
@@ -42,12 +54,20 @@
     el.textContent = level === 'err' ? 'Storan phone penuh. Edit BELUM selamat: jangan tutup app, pastikan ada internet sampai tulisan ni hilang.'
       : 'Storan phone hampir penuh. Edit selamat, tapi Studio perlukan internet bila dibuka semula.';
   }
+  /* dua tab Studio: giliran tab lain yang belum dihantar dikekalkan (dulu tab kedua menimpa giliran tab pertama) */
+  const saveOut = () => { const mine = new Set(outbox.map(w => w.i)); const lain = lsGet('outbox', []).filter(w => w.i && !mine.has(w.i) && !gone.has(w.i)); return lsSet('outbox', lain.concat(outbox.map(w => ({ p: w.p, d: w.d, ops: w.ops, i: w.i })))); };
+  /* had storan: iPhone / Safari ~2.62 juta aksara, Chrome dua kali ganda */
+  const LIM = /Chrome\//.test(navigator.userAgent) ? 5242880 : 2621440;
+  function storage() { let n = 0; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); n += k.length + (localStorage.getItem(k) || '').length; } } catch (e) {} return { used: n, limit: LIM, pct: Math.round(n / LIM * 100) }; }
+  const saveEd = () => { if (!scope || !Object.keys(edc).length) return;
+    const K = 'ed:' + scope; if (lsSet(K, edc)) { const L = lsGet('edlru', []).filter(x => x !== K); L.unshift(K); L.splice(4).forEach(x => { try { localStorage.removeItem(LS(x)); } catch (e) {} }); lsSet('edlru', L); return; }
+    lsGet('edlru', []).forEach(x => { if (x !== K) try { localStorage.removeItem(LS(x)); } catch (e) {} }); lsSet(K, edc) || (() => { try { localStorage.removeItem(LS(K)); } catch (e) {} })(); };
   const persist = () => {
-    let o = lsSet('outbox', outbox);
+    let o = saveOut(); saveEd();
     if (o && lsSet('cache', cache)) { lsSet('since', since); storeWarn(''); return; }
     try { localStorage.removeItem(LS('cache')); } catch (e) {}
     lsSet('since', 0);                       // lancar seterusnya: tarik semua doc semula
-    if (!o) o = lsSet('outbox', outbox);
+    if (!o) o = saveOut();
     storeWarn(!o && outbox.length ? 'err' : 'warn');
   };
   const colOf = p => p.split('/').slice(0, -1).join('/');
@@ -58,10 +78,12 @@
       try { cb({ docs }); } catch (e) { console.error(e); }
     });
   }
-  function emitDoc(p) { (docSubs[p] || []).forEach(cb => { try { cb({ exists: cache[p] != null, data: () => cache[p] == null ? undefined : JSON.parse(JSON.stringify(cache[p])) }); } catch (e) { console.error(e); } }); }
+  function emitDoc(p) { const C = box(p); (docSubs[p] || []).forEach(cb => { try { cb({ exists: C[p] != null, data: () => C[p] == null ? undefined : JSON.parse(JSON.stringify(C[p])) }); } catch (e) { console.error(e); } }); }
   function apply(p, d) {
-    if (d == null ? cache[p] == null : cache[p] != null && JSON.stringify(cache[p]) === JSON.stringify(d)) return;   // 9 Dis 2026: doc tak berubah = tiada emit (dulu setiap tarikan lukis semula skrin)
-    if (d == null) delete cache[p]; else cache[p] = d; emitCol(colOf(p)); emitDoc(p); }
+    if (isEd(p) && !(scope && p.startsWith(scope))) return;
+    const C = box(p);
+    if (d == null ? C[p] == null : C[p] != null && JSON.stringify(C[p]) === JSON.stringify(d)) return;   // 9 Dis 2026: doc tak berubah = tiada emit (dulu setiap tarikan lukis semula skrin)
+    if (d == null) delete C[p]; else C[p] = d; emitCol(colOf(p)); emitDoc(p); }
 
   let pulling = false, flushing = false, firstPull = null;
   let pullOk = false, pulledRes; const pulled = new Promise(r => { pulledRes = r; });   // editor PWA tunggu tarikan pertama
@@ -70,7 +92,10 @@
     if (pulling) return; pulling = true;
     try {
       await flush();
-      const j = await call('pull', { since });
+      const first = !pullOk, ed = scope && first ? call('pull', { since: 0, only: scope }) : null;   // kali pertama: rekod video ni diambil serentak dengan data lain
+      if (ed) ed.catch(() => {});
+      const j = await call('pull', scope && !first ? { since } : { since, skip: ['edx/'] });
+      if (ed) j.docs = j.docs.filter(x => !isEd(x.p)).concat((await ed).docs.filter(x => x.p.startsWith(scope)).map(x => ({ p: x.p, d: x.d, u: 0 })));
       const pending = new Set(outbox.map(w => w.p));
       j.docs.forEach(x => { if (!pending.has(x.p)) apply(x.p, x.d); since = Math.max(since, x.u); });
       const kick = j.docs.length > 0 || !pullOk;
@@ -84,15 +109,46 @@
     try {
       await null;   // Fasa 1A: tunggu semua tulisan serentak (cth keping ~c0.. + kepala doc editor) masuk outbox, supaya dihantar dalam SATU panggilan
       while (outbox.length) {
-        const batch = outbox.slice(0, 40);
-        await call('put', { writes: batch });
-        outbox = outbox.filter(w => !batch.includes(w)); persist();   // buang HANYA yang dah dihantar (tulisan baru ke doc sama semasa menunggu kekal dalam giliran)
+        const batch = outbox.slice(0, 40), one = {}; batch.forEach(w => { w._f = 1; });
+        let res = null;
+        try {
+          if (srvV < 2) await call('check', {});   // tahu versi skrip Sheet dulu; skrip lama = rekod penuh macam dulu
+          if (srvV >= 2) res = (await call('put2', { writes: batch.map(w => w.ops ? { p: w.p, ops: w.ops } : { p: w.p, d: w.d }) })).res || [];
+          else { const ws = batch.filter(w => !w.ops || box(w.p)[w.p] != null).map(w => ({ p: w.p, d: w.ops ? box(w.p)[w.p] : w.d }));   // medan sahaja tapi salinan penuh tiada = jangan hantar kosong (kosong = padam)
+            if (ws.length) await call('put', { writes: ws }); }
+        } finally { batch.forEach(w => { delete w._f; }); }
+        const bad = [], full = [];
+        if (res) batch.forEach((w, i) => { const r = res[i] || {};
+          if (r.miss) { if (!one[w.p] && box(w.p)[w.p] != null) { one[w.p] = 1; full.push({ p: w.p, d: JSON.parse(JSON.stringify(box(w.p)[w.p])), i: rid() }); } }   // rekod tiada dalam Sheet: hantar penuh
+          else if (r.e) bad.push({ p: w.p, e: r.e, at: Date.now() }); });
+        batch.forEach(w => gone.add(w.i));
+        outbox = full.concat(outbox.filter(w => !batch.includes(w))); persist();   // buang HANYA yang dah dihantar (tulisan baru ke doc sama semasa menunggu kekal dalam giliran)
+        if (bad.length) { lsSet('outbad', lsGet('outbad', []).concat(bad).slice(-20)); if (window.toast) window.toast('Satu rekod tak dapat disimpan: ' + bad[0].e); }
       }
     } finally { flushing = false; }
   }
+  /* 13 Dis 2026: hantar medan yang berubah sahaja, supaya phone dan Mac boleh ubah kad yang sama tanpa hilang. Banding dengan salinan terakhir.
+     Objek dibanding sampai 4 tingkat; senarai (array) = satu nilai. Rekod edit video kekal dihantar penuh (kepingnya mesti sepadan). */
+  const obj = x => x !== null && typeof x === 'object' && !Array.isArray(x);
+  function diff(a, b, path, out) {
+    Object.keys(b).forEach(k => { const x = a[k], y = b[k]; if (y === undefined) return;
+      if (!(k in a)) out.push([path.concat(k), y]);
+      else if (JSON.stringify(x) === JSON.stringify(y)) return;
+      else if (obj(x) && obj(y) && path.length < 4) diff(x, y, path.concat(k), out);
+      else out.push([path.concat(k), y]); });
+    Object.keys(a).forEach(k => { if (b[k] === undefined) out.push([path.concat(k)]); });
+    return out;
+  }
+  const under = (a, b) => b.length <= a.length && b.every((k, i) => a[i] === k);   // laluan a duduk di bawah b
   function write(p, d) {
+    const C = box(p), old = C[p], ops = !isEd(p) && obj(old) && obj(d) ? diff(old, d, [], []) : null, k = outbox.map(w => w.p === p && !w._f).lastIndexOf(true), pend = k >= 0 ? outbox[k] : null;
     apply(p, d);
-    outbox = outbox.filter(w => w.p !== p); outbox.push({ p, d }); persist();
+    if (ops && !ops.length && !outbox.some(w => w.p === p)) return Promise.resolve();   // tiada apa berubah
+    const w = { p, i: rid() };
+    if (!ops || (pend && !pend.ops)) w.d = d == null ? d : JSON.parse(JSON.stringify(d));
+    else w.ops = JSON.parse(JSON.stringify((pend ? pend.ops.filter(o => !ops.some(n => under(o[0], n[0]))) : []).concat(ops)));
+    if (pend) { gone.add(pend.i); outbox.splice(k, 1); }
+    outbox.push(w); persist();
     return flush().catch(e => { setNet(e.code === 'unavailable' ? 'offline' : 'err'); });
   }
   const db = {
@@ -104,7 +160,7 @@
     },
     doc(p) {
       return {
-        onSnapshot(cb) { (docSubs[p] = docSubs[p] || []).push(cb); if (Object.keys(cache).length || firstPull === 'done') setTimeout(() => emitDoc(p), 0); return () => { docSubs[p] = (docSubs[p] || []).filter(f => f !== cb); }; },   /* 3 Dis: batal langganan sebenar (editor baca doc setiap 5 s; dulu langganan bertimbun) */
+        onSnapshot(cb) { (docSubs[p] = docSubs[p] || []).push(cb); if (Object.keys(cache).length || Object.keys(edc).length || firstPull === 'done') setTimeout(() => emitDoc(p), 0); return () => { docSubs[p] = (docSubs[p] || []).filter(f => f !== cb); }; },   /* 3 Dis: batal langganan sebenar (editor baca doc setiap 5 s; dulu langganan bertimbun) */
         set(d) { return write(p, d); },
         delete() { return write(p, null); },
         pending() { return outbox.some(w => w.p === p); }   /* 3 Dis: tulisan doc ni belum sampai ke Sheet (Tapis tunggu ini sebelum suruh Mac mini baca) */
@@ -267,8 +323,10 @@
         try {
           if (fresh) await call('setup', { code: v }, { noAuth: true });
           await call('check', {}, { noAuth: true });
-          lsSet('code', v); box.remove(); resolve();
-        } catch (e) { CODE = ''; document.getElementById('gMsg').textContent = e.code === 'unavailable' ? 'Tiada internet. Cuba lagi.' : 'Kod salah. Cuba lagi.'; }
+          lsSet('code', CODE); box.remove(); resolve();
+        } catch (e) {
+          if (fresh && /dah wujud/.test(String(e.message))) { fresh = false; return go(); }   /* kod dicipta di peranti lain semasa skrin ni terbuka */
+          CODE = ''; document.getElementById('gMsg').textContent = e.code === 'unavailable' ? 'Tiada internet. Cuba lagi.' : /Terlalu banyak/.test(String(e.message)) ? e.message : 'Kod salah. Cuba lagi.'; }
       };
       document.getElementById('gGo').onclick = go;
       document.getElementById('gCode').onkeydown = e => { if (e.key === 'Enter') go(); };
@@ -279,6 +337,8 @@
     ready: () => gate().then(() => { firstPull = 'started'; pull().then(() => { firstPull = 'done'; pulledRes(pullOk); Object.keys(colSubs).forEach(emitCol); Object.keys(docSubs).forEach(emitDoc); }); }),
     lock() { lsSet('code', ''); location.reload(); },
     pulled,
+    scope(pre) { scope = pre; edc = lsGet('ed:' + pre, {}) || {}; },   /* app Editor: awalan rekod video yang dibuka, sebelum ready() */
+    storage, srv: () => srvV,
     fresh: () => pullOk && !pulling,   /* 3 Dis 2026: true bila data dah ditarik dari Sheet sesi ni (bukan cache phone) dan tiada tarikan sedang berjalan */
     afterPull: f => { afterPull.push(f); },
   };

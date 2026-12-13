@@ -1,5 +1,5 @@
 /* Simpan app dalam phone supaya boleh dibuka tanpa internet. Data sendiri disimpan oleh runtime.js. */
-const V = '2026.12.13-6';
+const V = '2026.12.13-7';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-180.png'];
 const SHELL = 'studio-' + V, SC = self.registration.scope, NET_MS = 3000;
 /* Fasa 1B: precache shell Studio + editor. Senarai fail dibaca dari HTML sendiri (index.html guna ?v=<versi>, editor.html guna ?v=<hash isi>),
@@ -18,7 +18,9 @@ async function precache() {
   await Promise.all([...urls].map(grab));   // selebihnya: cuba sebaik mungkin
 }
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(precache()); });   // versi baru terus aktif (editor PWA perlukan laluan terbaru)
-self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== SHELL && (!k.startsWith('ed-') || k === 'ed-mk1')).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
+/* 13 Dis 2026: buang HANYA cangkerang versi lama. Video yang dah diambil ke phone (ready-vid, trial-vid, vo-prev, ed-*) kekal bila Studio update.
+   Cangkerang versi sebelum ini disimpan satu pusingan: halaman lama yang masih terbuka dapat fail versinya sendiri bila internet putus */
+self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k === 'ed-mk1' || (k.startsWith('studio-') && k !== SHELL && k !== ks.filter(x => x.startsWith('studio-') && x !== SHELL).pop())).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 
 /* ---- Editor reel PWA: editor/v/<id>/<fail> dihidang dari Google Drive (manifest dari ed-boot.js), disimpan dalam cache phone ----
    Media v2 (3 Dis 2026, Mira: "footage masuk editor lambat, dah play lama tapi gambar tak keluar").
@@ -362,7 +364,7 @@ function netFirst(e, req, key, o) {
   e.waitUntil(net.catch(() => {}));
   const cached = async () => {
     const c = await open;
-    return (await c.match(key)) || (o.same && await c.match(key, { ignoreSearch: true })) || (o.nav && await c.match(SC + o.nav)) || null;   // index.html hanya untuk navigasi
+    return (await c.match(key)) || (o.same && await caches.match(key)) || (o.same && await c.match(key, { ignoreSearch: true })) || (o.nav && await c.match(SC + o.nav)) || null;   // index.html hanya untuk navigasi
   };
   return new Promise((res, rej) => {
     let done = false;

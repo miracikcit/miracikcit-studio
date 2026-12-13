@@ -64,8 +64,9 @@ function ldr(txt,pct){return `<span class="pill" style="--pc:var(--c)"><i class=
 const JOB_EST={nota:160,skrip:160,skripvo:60,rasa:45,skfix:35,plan_make:240,plan_fix:40};
 const JB_DONE={};
 let JBS=null;
-function jbAll(){if(!JBS){try{JBS=JSON.parse(localStorage.getItem('jbRun')||'{}')||{}}catch(e){JBS={}}}return JBS}
-function jbSave(){try{localStorage.setItem('jbRun',JSON.stringify(JBS||{}))}catch(e){}}
+/* 13 Dis 2026: `p` (sedang disemak) hanya dalam memori. Dulu ia ikut tersimpan, jadi lepas app dibuka semula tiada siapa bertanya dan loader sangkut 95% */
+function jbAll(){if(!JBS){try{JBS=JSON.parse(localStorage.getItem('jbRun')||'{}')||{}}catch(e){JBS={}}Object.values(JBS).forEach(j=>{if(j)delete j.p})}return JBS}
+function jbSave(){try{localStorage.setItem('jbRun',JSON.stringify(JBS||{},(k,v)=>k==='p'?undefined:v))}catch(e){}}
 const jbOf=key=>jbAll()[key]||null;
 function jbPct(j){if(!j)return 0;if(!j.rs)return Math.min(8,2+Math.floor((Date.now()-j.t0)/30000));return Math.max(9,Math.min(95,9+Math.round((Date.now()-j.rs)/1000/(j.est||90)*86)))}
 function jbTxt(j){return !j?'':!j.rs?'Menunggu giliran Mac mini'+(j.q>1?' · '+j.q+' kerja beratur':''):(j.lab||'Mac mini sedang buat')}

@@ -67,6 +67,7 @@
   const lt = k => { LT[k] = Math.round(performance.now()) - LT.t0; };
   const dbReady = (async () => {
     if (!VID) throw err('novid', 'Link editor tiada id video.');
+    if (Studio.scope) Studio.scope('edx/' + VID + '~');   // 13 Dis 2026: rekod edit video ni sahaja, bukan semua video
     await Studio.ready(); lt('rdy');
     pullOk = await Studio.pulled; lt('pull');
     base = await orig('db');
