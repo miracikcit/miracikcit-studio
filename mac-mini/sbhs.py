@@ -176,8 +176,39 @@ def cap_pick(st, ci, folder, n):
         return st, ci
     i = sum(map(ord, os.path.basename(str(folder or "").rstrip("/")))) + n
     f = CAP_F[i % len(CAP_F)]
-    st = dict(st, capStyle=CAP_S[i % len(CAP_S)], capFont={"f": f[0], "w": f[1], "z": f[2]}, capPin=1)
+    st = dict(st, sus=1, capStyle=CAP_S[i % len(CAP_S)], capFont={"f": f[0], "w": f[1], "z": f[2]}, capPin=1)
     return st, (dict(ci, capSize=1) if st["capStyle"] == "bigbold" else ci)   # Big bold dah 2.1x
+
+
+def sus_kw(words, clips=None, offs=None):
+    """Template highlight SUSUNAN (Mira 13 Dis 2026): kata kunci selang satu jadi frasa sampai 3 perkataan (template berselang-seli, style.sus);
+    yang lain kekal highlight dalam caption (hlx.cap). Pulang (words, hlx). Masa sebenar video = ikut klip kalau ada."""
+    def vt(w):
+        if clips is None:
+            return w["s"]
+        for c in clips:
+            o = offs.get(c["file"])
+            if o is not None and o + c["in"] <= w["s"] < o + c["out"]:
+                return c["t"] + w["s"] - o - c["in"]
+        return None
+    ks = sorted((vt(w), i) for i, w in enumerate(words) if w.get("hl") and vt(w) is not None)
+    hlx, last, big = {}, -9.0, True
+    taken = {i for _, i in ks}
+    for t, i in ks:
+        if not big or t - last < 3.0 or t < 2.0:
+            hlx[str(i)] = {"cap": 1}
+            big = True
+            continue
+        j = i
+        while j > 0 and i - j < 2 and j - 1 not in taken:
+            a, b = words[j - 1], words[j]
+            ta = vt(a)
+            if ta is None or b["s"] - a["e"] > 0.3 or not -0.05 <= vt(b) - ta < 1.5 or re.search(r"[.?!,]$", a["t"]):
+                break
+            j -= 1
+            words[j]["hl"] = 1
+        last, big = t, False
+    return words, hlx
 
 
 def gs_default(ctx, folder):
@@ -1684,6 +1715,7 @@ def _ok_vo(ctx, plan, folder, v, k, pi, hs):
         c = re.sub(r"[^\w]", "", str(w.get("t") or "")).lower()
         if c in kw:
             w["hl"] = 1
+    wj["words"], hlx = sus_kw(wj.get("words") or [])
     json.dump(wj, open(os.path.join(ed, "words.json"), "w"), ensure_ascii=False)
     _, fp = _ff(ctx.W)
     dur = float(subprocess.run([fp, "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", os.path.join(ed, "vo_cut.m4a")],
@@ -1707,7 +1739,7 @@ def _ok_vo(ctx, plan, folder, v, k, pi, hs):
     acc = "@" + v["acc"]
     Pj = {"title": "Edit %s %s · %s · HARD · faceless VO" % (plan["short"], k, acc), "src": os.path.relpath(folder, ed), "vo": "vo_cut.m4a", "words": "words.json",
           "hook": vp["hooks"][0]["text"], "clips": clips, "pool": pool, "handle": 1.0, "stickers": [title],
-          "zooms": [{"t": 0.05, "z": 1.12, "k": "punch"}], "capInit": {"capMode": "single", "capSize": 1.6, "hlPlace": "cap", "hlMode": "manual"},
+          "zooms": [{"t": 0.05, "z": 1.12, "k": "punch"}], "capInit": {"capMode": "single", "capSize": 1.6, "hlPlace": "cap", "hlMode": "manual", "hlx": hlx},
           "style": gs_default(ctx, folder), "series": {"part": pi + 1, "total": len(hs)}, "kind": "hs"}
     if plan.get("photos"):
         Pj["photos"] = plan["photos"]
@@ -1737,14 +1769,15 @@ def _ok_talk(ctx, plan, folder, v, k, pi, hs, hi, sb, part):
     P = json.load(open(pj))
     vp = v["plan"]
     words, offs = _words_for(plan, folder, [c["file"] for c in P["clips"]], set(vp["kw"]))
+    kwt = [w["s"] - offs[c["file"]] - c["in"] + c["t"] for c in cl for w in words
+           if w.get("hl") and offs.get(c["file"]) is not None and offs[c["file"]] + c["in"] <= w["s"] < offs[c["file"]] + c["out"]]
+    words, hlx = sus_kw(words, cl, offs)
     json.dump({"words": words}, open(os.path.join(ed, "words.json"), "w"), ensure_ascii=False)
     acc = "@" + v["acc"]
     zooms = [{"t": 0.05, "z": 1.12, "k": "punch"}]
     for n, c in enumerate(cl[1:], 1):   # setiap cut dalam shot sama tukar skala (100 % <-> 112-118 %)
         if n % 2 == 1 and c["t"] > 2.5:
             zooms.append({"t": round(c["t"] + 0.05, 2), "z": 1.14, "k": "push" if n % 4 == 1 else "punch"})
-    kwt = [w["s"] - offs[c["file"]] - c["in"] + c["t"] for c in cl for w in words
-           if w.get("hl") and offs.get(c["file"]) is not None and offs[c["file"]] + c["in"] <= w["s"] < offs[c["file"]] + c["out"]]
     for t in sorted(kwt)[1::3][:3]:   # zoom ringkas pada kata kunci
         if t > 3 and all(abs(t - z["t"]) > 1.8 for z in zooms):
             zooms.append({"t": round(t - 0.1, 2), "z": 1.16, "k": "punch"})
@@ -1754,7 +1787,7 @@ def _ok_talk(ctx, plan, folder, v, k, pi, hs, hi, sb, part):
     P.update(title="Edit %s %s · %s · HARD%s" % (plan["short"], k, acc, " · TikTok sahaja" if v.get("ttOnly") else ""),
              hook=h["text"], talk=True, offsets=offs, words="words.json", zooms=zooms,
              stickers=[title] + [s for s in P.get("stickers", []) if not s.get("end")],
-             capInit={"capMode": "single", "capSize": 1.6, "hlPlace": "cap", "hlMode": "manual"}, style=gs_default(ctx, folder),
+             capInit={"capMode": "single", "capSize": 1.6, "hlPlace": "cap", "hlMode": "manual", "hlx": hlx}, style=gs_default(ctx, folder),
              series={"part": pi + 1, "total": len(hs)}, kind="hs")
     P["style"], P["capInit"] = cap_pick(P["style"], P["capInit"], folder, pi)
     if plan.get("photos"):
