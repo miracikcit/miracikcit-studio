@@ -9,7 +9,7 @@ const alBtn=(act,id,lab,solid)=>`<button type="button" class="btn sm${solid?' so
 
 /* 1. baris merah */
 const PG_T={jadual:n=>(n>2?n:'Two')+' videos, same time',pov:n=>(n>2?n:'Two')+' POV in one day',kad:()=>'Two videos share one card',gantung:()=>'Work has not finished',had:()=>'A record is almost full',kod:()=>'Mac mini code is not saved',rosak:()=>'Night check did not finish'};
-const PG_TAB={edpwa:'to-edit',sb:'to-edit',vo:'vo',vosplit:'vo',design:'design',stories:'threads',pov:'pov',gaya:'inspiration',carousel:'threads',ftap:'to-edit',items:'links'};
+const PG_TAB={edpwa:'to-edit',sb:'to-edit',vo:'vo',vosplit:'vo',design:'ready',stories:'threads',pov:'pov',gaya:'inspiration',carousel:'threads',ftap:'to-edit',items:'links'};
 const pgDay=d=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(d||'');return m?(+m[3])+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+m[2]-1]:''};
 /* masih benar sekarang? baris Sheet: sekurang-kurangnya dua masih pada tarikh (dan masa + akaun) yang sama dan belum post. Rekod: belum berubah sejak disemak */
 function pgStill(o,at){

@@ -56,19 +56,6 @@ const cpWhen=(a,b)=>a.date.localeCompare(b.date)||(a.time||'').localeCompare(b.t
 const cpType=o=>o.type==='idea'?'Idea Creative':o.kind;
 const cpTone=o=>o.type==='gambar'?'gambar':o.kind==='Jualan'?'jualan':'creative';
 
-function cpHome(){
-  const m=cpFeaturedMonth(),[n,,review]=pl2Counts(pl2Doc(m)),today=cpToday();
-  const monday=addDays(today,-((pl2Day(today).getDay()+6)%7));
-  const reels=cpReels(parseSheet());
-  const occupied=new Set([...reels,...cpPhotos(),...cpIdeas(reels,true)].filter(o=>cpIG(o,'miracikcit')).map(o=>o.date));
-  const empty=Array.from({length:7},(_,i)=>addDays(monday,i)).filter(d=>!occupied.has(d)).length;
-  return `<button type="button" class="card glass cp-home" data-act="go" data-id="plans">
-    <strong>CREATIVE PLANS${review?'<i class="cp-review" aria-hidden="true"></i>':''}</strong>
-    <span>${pl2Name(m)} · ${n} idea · ${review} tunggu semak</span>
-    <span>Grid @miracikcit: ${empty} hari kosong minggu ni</span>
-  </button>`;
-}
-
 function cpCalendar(){
   const today=cpToday(),month=ui.cpMonth||today.slice(0,7),day=ui.cpDay||today;
   const groups=parseSheet(),reels=cpReels(groups),byDay=new Map();

@@ -90,7 +90,3 @@ A.stMakeAsk=()=>{const L=stProjList();
     <div class="btns" style="margin-top:12px"><button class="btn" data-act="closeModal">Close</button></div>`)};
 A.stMakeGo=el=>{const key=el.dataset.x;if(typeof A.closeModal==='function')A.closeModal();
   jobGo('story:auto:'+key,'story_auto',{key,manual:1},{est:70,lab:'Mac mini is picking photos'}).then(()=>toast('Mac mini is picking photos (about a minute)')).catch(e=>{const m=String(e&&e.message||e).slice(0,140);stfPut(key,{m,at:Date.now()});toast('Mac mini could not make it: '+m.slice(0,90));render(true)})};
-
-/* F: kad Home */
-function stHomeCard(){try{const L=stBy('semak').filter(stIsPh),n=L.length;if(!n)return '';const one=n===1&&stEditable(L[0])?L[0]:null;
-    return `<button type="button" class="card glass trhome sthome" data-act="${one?'stEdit':'pp2StGo'}" data-id="${one?esc(one.id):''}"><span class="trdot big" aria-hidden="true">${n}</span><span class="trtag">Stories</span><strong>${n} Story to approve</strong><em>${one?'Tap to open it in the Photo editor':'Tap to open Photo › Drafts'}</em></button>`}catch(e){return ''}}

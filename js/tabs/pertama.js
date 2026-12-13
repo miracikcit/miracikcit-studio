@@ -7,14 +7,17 @@ const ptGB=b=>{const g=(+b||0)/1073741824;return g>=1000?(g/1000).toFixed(2)+' T
 const ptImg=(id,w)=>'https://lh3.googleusercontent.com/d/'+encodeURIComponent(id)+'=w'+(w||1600);
 const ptBusy=d=>d&&['scan','copy','move'].includes(d.status);
 const ptProg=d=>ptBusy(d)?`<div style="margin:8px 0">${ldr(d.msg||'Sedang berjalan',d.pct)}</div>`:d&&d.status==='error'?`<p class="meta" style="color:var(--bad);margin:8px 0">${esc(d.msg||'Gagal')}</p>`:'';
-const PT_SEGS=[['gambar','Gambar iPhone'],['peta','Peta PERTAMA'],['photos','Pulangkan PHOTOS'],['kembar','Fail kembar'],['w23','WORK 2023']];
+const PT_SEGS=[['peta','Map'],['photos','Return PHOTOS'],['kembar','Duplicates'],['w23','WORK 2023']];
 const PT_TAG={k:['Keluarga','#C46A86'],w:['Kerja','#5A7FA8'],b:['Buang','#9A8C7A'],s:['Biar','#B8ABA0']};
 
-V.pertama=()=>{const seg=PT_SEGS.some(s=>s[0]===ui.ptSeg)?ui.ptSeg:'gambar';const map=ptDoc('map');
+/* 14 Dis 2026 (Mira, kemas Home): Footage library + kad Storan masuk sini. 4 kumpulan; Footage dan Hard disk ada baris kedua. */
+const PT_TOP=[['gambar','iPhone photos'],['footage','Footage'],['hd','Hard disk'],['storage','Storage']];
+const ptSub=(L,seg,act)=>`<div class="seg ptsub">${L.map(([k,l])=>`<button type="button" class="${seg===k?'on':''}" data-act="${act}" data-x="${k}">${l}</button>`).join('')}</div>`;
+V.pertama=()=>{const q=ui.ptSeg,hd=PT_SEGS.some(s=>s[0]===q),top=hd?'hd':PT_TOP.some(s=>s[0]===q)?q:'gambar',sub=hd?q:'peta';const map=ptDoc('map');
   const disk=map&&map.total?`<span class="pill" style="--pc:var(--ok)">PERTAMA ${Math.round(map.used/map.total*100)}% · ${ptGB(map.used)} / ${ptGB(map.total)}</span>`:'';
-  return head('Gambar iPhone dan hard disk PERTAMA',disk)+`<div class="seg" style="margin-bottom:14px;max-width:100%;overflow-x:auto">${PT_SEGS.map(([k,l])=>`<button type="button" class="${seg===k?'on':''}" data-act="ptSeg" data-x="${k}" style="white-space:nowrap">${l}</button>`).join('')}</div>`+
-   (seg==='gambar'?ptGambar():seg==='peta'?ptPeta():seg==='kembar'?ptKembar():ptPlan(seg))};
-A.ptSeg=el=>{ui.ptSeg=el.dataset.x;render()};
+  return head('Photos, footage and hard disk',disk)+`<div class="seg pttop">${PT_TOP.map(([k,l])=>`<button type="button" class="${top===k?'on':''}" data-act="ptSeg" data-x="${k}">${l}</button>`).join('')}</div>`+
+   (top==='gambar'?ptGambar():top==='footage'?ftLibView():top==='storage'?storeHome():ptSub(PT_SEGS,sub,'ptSeg')+(sub==='peta'?ptPeta():sub==='kembar'?ptKembar():ptPlan(sub)))};
+A.ptSeg=el=>{ui.ptSeg=el.dataset.x;render(true)};
 A.ptJob=async el=>{const type=el.dataset.j,inp=JSON.parse(el.dataset.inp||'{}'),key=type+(el.dataset.inp||'');if(!window.studioJob){toast('Perlu sambungan Studio');return}
   ui.ptRun=ui.ptRun||{};if(ui.ptRun[key])return;ui.ptRun[key]=1;render();
   try{const r=await studioJob(type,inp,5*60000);toast(r&&r.started===false?'Mac mini sedang buat kerja ni':el.dataset.ok||'Mac mini mula')}

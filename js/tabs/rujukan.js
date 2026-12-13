@@ -10,7 +10,7 @@ const rjSeg=()=>{const s=ui.inSeg||'set';return s==='board'||s==='rasa'||s==='re
 function rjSegs(){const s=rjSeg();const b=(k,l)=>`<button type="button" class="${s===k||(k==='dump'&&s==='resipi')?'on':''}" data-act="inSeg" data-x="${k}">${l}</button>`;
   return `<div class="seg crseg" style="margin:0 0 14px">${b('font','Font')}${b('set','Set')}${b('dump','Rujukan')}</div>`}
 V.inspiration=()=>{const s=rjSeg();   /* Fasa 5 D (11 Dis): Resipi reel dibuang, 'resipi' = Rujukan */
-  return head('Semua yang kau suka')+rjSegs()+(s==='font'&&typeof rakView==='function'?rakView():s==='set'||s==='font'?gsView():rjDump())};
+  return head('Semua yang kau suka')+rjSegs()+(s==='font'&&typeof rakView==='function'?rakView():s==='set'||s==='font'?gsView():rjDump()+rjStickerCard())};
 
 function rjDump(){const imgs=S.inspo.slice().sort((a,b)=>(b.created||0)-(a.created||0));
   return `${gcView()}
@@ -78,7 +78,7 @@ A.rjImg=()=>{if(!ASSETS){toast('Upload tak tersedia di sini');return}pickFile('i
 A.rjTag=async()=>{const items=S.inspo.filter(i=>i.asset&&!i.tagged).slice(0,12).map(i=>({id:i.id,asset:i.asset}));if(!items.length)return;
   try{await rjTagReq(items);toast('Mac mini sedang susun '+items.length+' gambar')}catch(e){toast('Tak dapat hantar ke Mac mini')}};
 
-/* Sticker PNG untuk templat Comel: dipapar dalam Kit Design (design.js), dulu Gaya > Templat */
+/* Sticker PNG untuk templat Comel: dipapar bawah Gaya › Rujukan (14 Dis 2026; dulu skrin Design) */
 function rjStickerCard(){return `<div class="card glass" style="margin-top:14px"><b style="font-weight:500">Sticker PNG kau</b>
      <p class="meta" style="margin:4px 0 10px">${(S.sync.stickers||{}).n?S.sync.stickers.n+' sticker dalam Mac mini. ':''}PNG berlatar lutsinar (reben, bunga, beruang) untuk templat Comel.</p>
      <button class="btn sm" data-act="rjStk"${ui.rjStk?' disabled':''}>${ui.rjStk?'<i class="spin"></i>'+esc(ui.rjStk):IC.up+'Upload PNG'}</button> ${tok(0)}</div>`}

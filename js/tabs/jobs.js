@@ -37,15 +37,15 @@ function jobForm(j,paid){const nx=jobNext(j);const left=nx?daysTo(nx.date):null;
       ${paid?`<p class="eyebrow" style="margin-top:6px">Details client (untuk invoice dan resit)</p>${f('clientName','Nama client / syarikat')}${ta('clientAddress','Alamat client',3)}${f('clientContact','Email / telefon client')}
        <div class="btns" style="margin-bottom:12px"><button class="btn sm" data-act="jobPdf" data-id="${j.id}" data-x="invoice">Invoice PDF</button><button class="btn sm" data-act="jobPdf" data-id="${j.id}" data-x="receipt">Resit PDF</button></div>`:''}
       <div class="btns" style="justify-content:space-between"><button class="btn sm bad" data-act="jobDel" data-id="${j.id}">${IC.trash}Delete</button><div class="btns"><button class="btn" data-act="closeModal">Batal</button><button class="btn solid tab" data-act="jobSave" data-id="${j.id}">Save</button></div></div></div>`}
-A.jobEdit=el=>{const j=get('jobs',el.dataset.id);if(j)modal(jobForm(j,j.paid!==false),TAB.jobs.c)};
+A.jobEdit=el=>{const j=get('jobs',el.dataset.id);if(j)modal(jobForm(j,j.paid!==false),TAB.links.c)};
 A.jobAdd=()=>{ui.jadd={files:[],text:'',busy:false};jobAddModal()};
 function jobAddModal(){const m=ui.jadd;
   modal(`<h2>Tambah dari screenshot</h2><p class="meta" style="margin-top:-4px">Screenshot chat Shopee / TikTok, WhatsApp, email atau brief. Mac mini baca dan tentukan sendiri ${tok(TOK.jobparse,'Claude baca screenshot')}: job berbayar masuk Paid, sample / kupon / barter masuk Non paid dan Shoot (dengan harga, tugasan dan deadline).</p>
    <button class="jdrop" type="button" data-act="jaPick"${m.busy?' disabled':''}>${IC.up}<span><b>${m.files.length?m.files.length+' gambar dipilih':'Pilih screenshot'}</b><span class="meta" style="display:block">Boleh pilih beberapa gambar sekali (sampai 6)</span></span></button>
    <label class="f"><span>Atau tampal teks chat / nota</span><textarea class="inp" id="jaT" rows="4" placeholder="Brief, harga, tarikh...">${esc(m.text)}</textarea></label>
-   <div class="btns" style="justify-content:space-between"><button class="btn" data-act="jaManual">Isi sendiri</button><button class="btn solid tab" data-act="jaRead"${m.busy?' disabled':''}>${m.busy?'<i class="spin"></i>'+esc(m.busy):'Baca & isi'}</button></div>`,TAB.jobs.c)}
+   <div class="btns" style="justify-content:space-between"><button class="btn" data-act="jaManual">Isi sendiri</button><button class="btn solid tab" data-act="jaRead"${m.busy?' disabled':''}>${m.busy?'<i class="spin"></i>'+esc(m.busy):'Baca & isi'}</button></div>`,TAB.links.c)}
 A.jaPick=()=>{ui.jadd.text=($('#jaT')||{}).value||'';pickFile('image/*',fs=>{ui.jadd.files=fs.slice(0,6);jobAddModal()},true)};
-A.jaManual=()=>{closeModal();if(ui.prSeg==='sample'){smpForm({},{},'Sample baru');return}const j=save('jobs',{brand:'',paid:true,status:'Baru',no:nextJobNo(true)},true);modal(jobForm(j,true),TAB.jobs.c)};
+A.jaManual=()=>{closeModal();if(ui.prSeg==='sample'){smpForm({},{},'Sample baru');return}const j=save('jobs',{brand:'',paid:true,status:'Baru',no:nextJobNo(true)},true);modal(jobForm(j,true),TAB.links.c)};
 A.jaRead=async()=>{const m=ui.jadd;m.text=($('#jaT')||{}).value||'';if(!m.files.length&&!m.text.trim()){toast('Pilih screenshot atau tampal teks dulu');return}
   if(m.files.length&&!ASSETS){toast('Upload tak tersedia di sini');return}const ids=[];
   try{for(let i=0;i<m.files.length;i++){m.busy='Upload '+(i+1)+'/'+m.files.length;jobAddModal();ids.push((await ASSETS.upload(m.files[i])).id)}
@@ -61,7 +61,7 @@ function chatApply(x){const lines2=v=>Array.isArray(v)?v.join('\n'):String(v||''
   if(x.kind==='sample'){const it=chatSample(x);go('links');render(true);smpForm(it,null,'Semak sample');toast('Dibaca. Semak dan tekan Simpan');return it}
   const j=save('jobs',{paid:true,status:'Baru',no:nextJobNo(true),review:true,brand:x.brand||x.product||'',fee:x.fee||'',draftDate:toYmd(x.draftDate),postDate:toYmd(x.postDate),submitDate:toYmd(x.submitDate),
     notes:x.description||'',deliverables:lines2(x.deliverables),requirements:lines2(x.requirements||x.tasks),contact:x.contact||'',clientName:x.clientName||''},true);
-  go('links');render(true);modal(jobForm(j,true),TAB.jobs.c);toast('Paid job diisi. Semak dan tekan Save');return j}
+  go('links');render(true);modal(jobForm(j,true),TAB.links.c);toast('Paid job diisi. Semak dan tekan Save');return j}
 function chatSample(x){const today=ymd(nowMY());const title=String(x.product||x.brand||'Sample').trim();const days=+x.daysAfterReceive||0;
   const postBy=toYmd(x.postDate)||toYmd(x.submitDate)||ymdAdd(today,days||7);const plat=['shopee','tiktok','whatsapp'].includes(x.plat)?x.plat:'shopee';
   const tasks=(Array.isArray(x.tasks)?x.tasks.join('\n'):String(x.tasks||x.deliverables||'')).trim();

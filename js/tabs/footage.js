@@ -7,10 +7,10 @@ const gb=b=>b?(b/1073741824>=1?(b/1073741824).toFixed(1)+' GB':Math.round(b/1048
 /* Klip terbaik lepas final yang tunggu Mira semak (Home + Edit › Klip terbaik) */
 const ftBest=()=>S.footage.filter(f=>f.status==='semak'||f.status==='backup');
 function thumbImg(id,extra){return id?`<img src="${esc(dThumb(id))}" alt="" loading="lazy" referrerpolicy="no-referrer"${extra||''}>`:'<span class="noth"></span>'}
-V.footage=()=>{const seg=['stok','disk'].includes(ui.ftSeg)?ui.ftSeg:'all';   /* 28 Nov: Semua footage jadi utama */
-  const segs=[['all','Semua footage'],['disk','B-roll & ruang'],['stok','Stok klip']];
-  return head('Footage library',`<button class="btn sm" data-act="go" data-id="to-edit">${IC.back||'←'} Edit</button>`)+`<div class="seg" style="margin-bottom:14px;max-width:100%;overflow-x:auto">${segs.map(([k,l])=>`<button type="button" class="${seg===k?'on':''}" data-act="ftSeg" data-x="${k}" style="white-space:nowrap">${l}</button>`).join('')}</div>`+
-    (seg==='stok'?ftNotes()+ftStokView():seg==='disk'?ftNotes()+ftDiskView():ftAllView())};
+/* 14 Dis 2026 (Mira): tab Footage library digabung ke PERTAMA (pertama.js, kumpulan Footage) */
+const FT_SEGS=[['all','All footage'],['disk','B-roll & space'],['stok','Clip stock']];
+function ftLibView(){const seg=FT_SEGS.some(s=>s[0]===ui.ftSeg)?ui.ftSeg:'all';
+  return ptSub(FT_SEGS,seg,'ftSeg')+(seg==='stok'?ftNotes()+ftStokView():seg==='disk'?ftNotes()+ftDiskView():ftAllView())}
 A.ftSeg=el=>{ui.ftSeg=el.dataset.x;render(true)};
 /* 28 Nov (Mira): "senang aku tengok kedudukan footage aku sekarang". Satu senarai SEMUA footage dalam Mac + PERTAMA:
    di mana (Mac sahaja / Mac + PERTAMA / PERTAMA sahaja) dan status (Dalam edit / Belum published / Published, dibuang dalam N hari).

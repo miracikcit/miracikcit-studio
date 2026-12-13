@@ -118,7 +118,3 @@ JB_DONE.pov_go=k=>{if(ui.pvN)delete ui.pvN[k.slice(4)];toast('Claude session ope
 JB_DONE.pov_ok=()=>toast('Sent to To Publish. The video reaches Drive in a few minutes');
 document.addEventListener('change',e=>{const i=e.target.closest&&e.target.closest('input[data-pvsong]');if(!i)return;const d=get('pov',i.dataset.pvsong);if(d&&(d.song||'')!==i.value.trim()){save('pov',Object.assign({},d,{song:i.value.trim()}),true);toast('Song link saved')}});
 
-/* Kad Home, tepat di bawah kad YouTube (Mira 7 Dis: jangan besar di atas) */
-function pvHomeCard(){if(!(S.pov||[]).length)return '';const s=pvBy('semak').length,i=pvBy('idea').length,q=pvBy('giliran').length,b=pvBy('buat')[0],n=pvWait();
-  return `<button type="button" class="card glass ythome pvhome" data-act="go" data-id="pov">${n?`<span class="ytdot big" aria-hidden="true">${n}</span>`:''}<span class="yttag">POV</span><strong>${s?s+' video tunggu kau lulus':i?i+' idea untuk disemak':'Semua dah disemak'}</strong>
-    <span class="ythst"><span><b>${s}</b>semak</span><span><b>${i}</b>idea</span><span><b>${q}</b>giliran</span></span>${b?`<em>Claude buat: ${esc(b.f)} · ${+b.pct||0}%</em>`:''}</button>`}

@@ -48,8 +48,4 @@ V.tests=()=>{const L=tsAll(),o=ui.tsOpen&&L.find(d=>d.id===ui.tsOpen);
 A.tsOpen=el=>{ui.tsOpen=el.dataset.id;render(true);window.scrollTo(0,0)};
 A.tsBack=()=>{ui.tsOpen=null;render(true);window.scrollTo(0,0)};
 
-/* Kad Home, di bawah kad POV (kecil, sama rupa). Tekan = senarai. */
-function tsHomeCard(){const L=tsAll();if(!L.length)return '';const run=L.filter(d=>(d.st||'run')==='run'),w=L.filter(d=>d.st==='wait'),due=run.filter(tsDue).length,nx=tsSort(run.filter(d=>d.due&&!tsDue(d)))[0];
-  return `<button type="button" class="card glass ythome tshome" data-act="tsHome">${due?`<span class="ytdot big" aria-hidden="true">${due}</span>`:''}<span class="yttag">Tests &amp; Reports</span><strong>${due?due+' report dah sampai tarikh':run.length?run.length+' ujian sedang jalan':'Tiada ujian sedang jalan'}</strong>
-    <span class="ythst"><span><b>${run.length}</b>running</span><span><b>${w.length}</b>waiting for you</span><span><b>${L.filter(d=>d.st==='done'||d.st==='stop').length}</b>finished</span></span>${nx?`<em>Next: ${esc(nx.t)} · ${esc(tsDay(nx.due))}</em>`:''}</button>`}
 A.tsHome=()=>{ui.tsOpen=null;location.hash='tests'};

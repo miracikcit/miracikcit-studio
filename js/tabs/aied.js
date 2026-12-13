@@ -71,14 +71,6 @@ function aiFlowSec(d,s){const F=d.flow||[];if(!F.length)return '';const im=k=>(d
       ${f.prompt?`<details><summary class="meta">Prompt</summary><small>${esc(f.prompt)}</small></details>`:''}</span>
      <span class="ai-yn" style="display:flex;flex-direction:column;gap:6px"><button type="button" class="btn sm${st==='ok'?' solid':''}" style="--bc:${AI_C}" data-act="aiFlow" data-id="${d.id}" data-k="${f.k}" data-v="ok" aria-label="Lulus klip ${esc(f.k)}">✓</button><button type="button" class="btn sm${st==='x'?' solid bad':''}" data-act="aiFlow" data-id="${d.id}" data-k="${f.k}" data-v="x" aria-label="Tolak klip ${esc(f.k)}">${IC.x}</button></span></div>`}).join('')}</section>`}
 
-/* Kad Home (bawah kotak Photo Editor) */
-function aiHome(){const c=aiCounts(),b=typeof bkCounts==='function'?bkCounts():{left:0,prod:0};c.img+=b.left;c.n+=b.prod;if(!c.n)return '';
-  const line=c.img?`${c.img} gambar tunggu kau`:c.sb?`${c.sb} storyboard tunggu lulus`:'Semua dah lulus';
-  return `<div class="hbox glass aibox" role="button" tabindex="0" style="--c:${AI_C}" data-act="go" data-id="aied" aria-label="Open AI EDITOR">
-   <span class="ait"><i class="peic">${IC.aied}</i><span><span class="l">AI EDITOR</span><span class="pes">Old video + AI face</span></span></span>
-   <span class="aist"><b>${c.n}</b><small>produk</small></span>
-   <span class="ailn${c.img||c.sb?' due':''}">${c.img||c.sb?'<i></i>':''}${esc(line)}</span></div>`}
-
 V.aied=()=>{const u=aiUi();if((u.tab==='bank'||u.tab==='track')&&typeof bkView==='function')return bkView();const d=u.open&&get('aied',u.open);if(d&&(d.lines||[]).length&&(d.vids||[]).length)return aiDetail(d);   /* rekod separuh siap (tiada video) belum boleh dibuka */
   const L=aiList();
   return head('Old videos become AI videos')+(typeof bkSeg==='function'&&bkList().length?bkSeg('')+bkQueue():'')+`<p class="meta ai-intro">Pilih gambar AI, hook dan ayat untuk setiap produk. Kerja edit tetap dalam app Editor.</p>`+

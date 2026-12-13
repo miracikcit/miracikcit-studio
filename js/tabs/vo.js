@@ -54,7 +54,7 @@ function voReview(d){const segs=d.take.segs||[],gap=d.gap||'tiada';let lastG=-1;
     <div class="btns" style="margin-top:14px"><button class="btn" data-act="voPlayAll" data-id="${esc(d.id)}">▶ Dengar semua</button><button class="btn solid tab" data-act="voSave" data-id="${esc(d.id)}">${IC.check}HANTAR</button></div></div>`}
 /* home: kad VO perlu dirakam (ganti peringatan harian) */
 function voAlert(){const l=voPending();if(!l.length)return '';
-  return hpCard('vo',l.length,'VO','perlu dirakam',l.slice(0,4).map(d=>hpRow('🎙',d.kind==='faceless'&&d.title?d.title:d.sub||d.id,d.target?d.target+' saat':'',voPill(d),{'data-act':'voOpenHome','data-id':d.id})).join('')+(l.length>4?`<p class="meta" style="margin:6px 0 0">+${l.length-4} lagi</p>`:''),'Buka VO','bad')}
+  return hpCard('vo',l.length,'VO','to record',l.slice(0,4).map(d=>hpRow('🎙',d.kind==='faceless'&&d.title?d.title:d.sub||d.id,d.target?d.target+' seconds':'',hmEn(voPill(d)),{'data-act':'voOpenHome','data-id':d.id})).join('')+(l.length>4?`<p class="meta" style="margin:6px 0 0">+${l.length-4} more</p>`:''),'Open VO','bad')}
 A.voOpenHome=el=>{ui.voOpen=el.dataset.id;go('vo')};
 A.voOpen=el=>{ui.voOpen=el.dataset.id;render(true);window.scrollTo(0,0)};
 A.voBack=()=>{if(voRec.mr||VR.on){toast('Tekan FINAL atau Batal dulu');return}ui.voOpen=null;render(true)};

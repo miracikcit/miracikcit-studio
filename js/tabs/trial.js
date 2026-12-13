@@ -330,24 +330,16 @@ function trNext7(){if(!S.trials.length)return '';const today=ymd(nowMY()),end=ad
     ${show.map(row).join('')||'<div class="tyr emp"><span class="tym"><b style="color:var(--muted)">No trial reels this week</b></span></div>'}
     ${!all?`<button type="button" class="trn7more" data-act="trN7">+ ${L.length-8} more this week · View all</button>`:''}${later?`<p class="trn7m">${later} more after this week.</p>`:''}</div>`}
 A.trN7=()=>{ui.trN7=1;render(true)};
+/* Trial yang perlu Mira untuk 'Your turn' di Home: hook nak approve, view dah boleh dibaca, post gagal */
+function trTurn(){if(!S.trials.length)return {ap:0,vd:0,bad:0};const VW=get('trauto','views')||{},st=trStat(),set=trSet();
+  return {ap:trNeedAp().length,vd:(+set.viewsReq||0)>(+VW.okAt||0)?0:trViewsDue(),bad:S.trials.some(t=>TR_KEYS.some(k=>trIg(t,k).st==='error'&&!trPosted(t,k)&&!trStep(t.id,k).skip))||Object.keys(st.stop||{}).length?1:0}}
 /* Cip: tab To Publish (atas) dan kad Home */
 function trHomeChip(){if(!S.trials.length)return '';const set=trSet();const st=trStat();
   const auto=set.on&&SCHED_ACC.some(a=>((st.conn||{})[a]||{}).ok);if(!auto)return '';
   const bad=S.trials.some(t=>TR_KEYS.some(k=>trIg(t,k).st==='error'&&!trPosted(t,k)&&!trStep(t.id,k).skip))||Object.keys(st.stop||{}).length;
   return (bad?`<button type="button" class="tpchip w" data-act="trGo">Trial post failed</button>`:'')
     +`<button type="button" class="tpchip trchip" data-act="trPause">${set.paused?'▶ Resume trials':'❚❚ Pause trials'}</button>`}
-/* Kad Trial Reels di Home (3 Dis 2026, Mira): bulat merah bernombor = trial hari ni yang belum post. Hilang bila semua dah post. */
-function trHomeCard(){if(!S.trials.length)return '';let x='';try{const vd=trViewsDue(),set=trSet(),VW=get('trauto','views')||{},ap=trNeedAp().length;
-    const asked=(+set.viewsReq||0)>(+VW.okAt||0);
-    if(vd&&!asked||ap)x=`<button type="button" class="card glass trhome" data-act="trBankGo"><span class="trdot big" aria-hidden="true">${(vd&&!asked?vd:0)+ap}</span><span class="trtag">Trial Reels</span><strong>${[ap?ap+' hook to approve':'',vd&&!asked?vd+' trial views ready to read':''].filter(Boolean).join(' · ')}</strong><em>Tap to open Bank › Trial</em></button>`}catch(e){}
-  return trHomeCard0()+x}
 A.trBankGo=()=>{go('ready');setTimeout(()=>{ui.tpSeg='bank';ui.tpBank='tr';ui.trApO=1;render(true);window.scrollTo(0,0)},300)};
-function trHomeCard0(){let n=0,done=0,nx=null;
-  try{n=trDue().length;const today=ymd(nowMY());const P=trPlan().filter(o=>o.k!=='feed90'&&!o.skip);done=P.filter(o=>o.posted&&o.date===today).length;nx=P.find(o=>!o.posted&&o.date>today)||null}catch(e){}
-  /* 3 Dis malam (Mira: "pastikan ada di home"): kad SENTIASA ada di Home. Bulat merah hanya bila ada yang belum post. */
-  if(trOff())return `<button type="button" class="card glass trhome ok" data-act="trGo"><span class="trtag">Trial Reels</span><strong>Posting berhenti</strong><em>${trBank().filter(o=>o.ok).length} dalam bank · tekan untuk Start semula</em></button>`;
-  if(n)return `<button type="button" class="card glass trhome" data-act="trGo"><span class="trdot big" aria-hidden="true">${n}</span><span class="trtag">Trial Reels</span><strong>${n} belum post hari ni</strong><em>Tekan untuk senarai hari ni</em></button>`;
-  return `<button type="button" class="card glass trhome ok" data-act="trGo"><span class="trtag">Trial Reels</span><strong>${done?'Semua '+done+' trial hari ni dah post ✓':'Tiada trial hari ni'}</strong><em>${nx?'Seterusnya: '+esc(tpDayLbl(nx.date)):'Tekan untuk tengok kad trial'}</em></button>`}
 A.trGo=()=>{if(trOff()){A.trBankGo();return}tpGoSeg('trtoday')};
 /* Post ke IG: salin caption + buka helaian kongsi DALAM ketikan yang sama (tiada await sebelum share) */
 A.trIg=async el=>{const key=el.dataset.id;const [id,k]=key.split('|');const t=S.trials.find(x=>x.id===id);const q=t&&trvOf(key,trFile(t,k));if(!t||!q||!q.file){render(true);return}

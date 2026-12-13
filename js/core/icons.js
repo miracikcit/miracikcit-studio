@@ -27,7 +27,6 @@ const IC={
 IC.pertama=P('<rect x="3.5" y="6" width="17" height="12" rx="2"/><path d="M7 14.5h3"/><circle cx="16.5" cy="12" r="1.2"/>');
 IC.play=P('<path d="M8 5.5v13l10.5-6.5z"/>');
 IC.aied=P('<rect x="4" y="3.5" width="16" height="17" rx="3"/><circle cx="12" cy="10" r="3"/><path d="M7 17.5c1.2-2 3-3 5-3s3.8 1 5 3"/><path d="M17.5 3.5l1 -1.5M19.5 6l1.5-.5"/>');   /* 4 Dis: AI EDITOR */
-IC.lagi=P('<circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/>');   /* 3 Dis: ikon Lagi = tiga titik (lakaran A3) */
 IC.insight=P('<path d="M4 20h16"/><rect x="5.5" y="12" width="3" height="6" rx="1"/><rect x="10.5" y="8" width="3" height="10" rx="1"/><rect x="15.5" y="4.5" width="3" height="13.5" rx="1"/>');
 IC.youtube=P('<rect x="3" y="6" width="18" height="12" rx="3.5"/><path d="M10.5 9.5v5l4.2-2.5z"/>');   /* 5 Dis 2026: tab YouTube */
 IC.guides=P('<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5z"/><path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H13v16h5.5a1.5 1.5 0 0 0 1.5-1.5z"/><path d="M7 8h1.5M15.5 8H17"/>');   /* 9 Dis 2026: tab Shoot Guides */
@@ -37,16 +36,17 @@ IC.reference=P('<path d="M6.5 3.5h11v17L12 16.5l-5.5 4z"/><path d="M9.5 8h5M9.5 
 IC.pov=P('<path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z"/><circle cx="12" cy="12" r="2.8"/>');   /* 7 Dis 2026: tab POV */
 IC.plans=P('<rect x="4.5" y="4.5" width="15" height="15" rx="2"/><path d="M9.5 4.5v15m5-15v15m-10-10h15m-15 5h15"/>');
 const TABS_=[
- ['home','Home','#9A4F5D'],['ideas','Ideas','#C29A3C'],['links','Confirmed Projects','#5A8FB5'],['to-shoot','Shoot','#CF8A55'],['shot','Shot','#C2666A'],['to-edit','Edit','#8676BE'],
- ['ready','To Publish','#8A6A52'],['published','Published','#6B5548'],['caption','Caption','#B0704F'],['threads','Photo & Stories','#7A5C6E'],['jobs','Jobs','#A8763E'],
- ['editor','Editor','#9C6396'],['footage','Footage library','#9A8C7A'],['inspiration','Gaya','#4E3A2E'],['transcribe','Transcribe','#8C6A4F'],['media-kit','Media Kit','#B0937B'],['design','Design','#B5677A'],['vo','VO','#B5546B'],['plans','Creative Plans','#9A4F5D'],['insight','Insight','#6E6A9E'],['youtube','YouTube','#C4302B'],['pov','POV','#2F6F78'],['tests','Tests & Reports','#7C6A3E'],['guides','Shoot Guides','#2F7D32'],['kit','Kit Mira','#A65A41'],['reference','Reference','#8C6A4F'],['pertama','PERTAMA & Gambar','#7A6A8C'],['aied','AI EDITOR','#5E7F6E'],['kalendar','Kalendar','#B07A3C'],['lagi','More','#9A8C7A']
+ ['home','Home','#9A4F5D'],['ideas','Ideas','#C29A3C'],['links','Confirmed Projects','#5A8FB5'],['to-shoot','Shoot','#CF8A55'],['to-edit','Edit','#8676BE'],
+ ['ready','To Publish','#8A6A52'],['published','Published','#6B5548'],['caption','Caption','#B0704F'],['threads','Photo & Stories','#7A5C6E'],
+ ['editor','Editor','#9C6396'],['inspiration','Gaya','#4E3A2E'],['transcribe','Transcribe','#8C6A4F'],['media-kit','Media Kit','#B0937B'],['vo','VO','#B5546B'],['plans','Creative Plans','#9A4F5D'],['insight','Insight','#6E6A9E'],['youtube','YouTube','#C4302B'],['pov','POV','#2F6F78'],['tests','Tests & Reports','#7C6A3E'],['guides','Shoot Guides','#2F7D32'],['kit','Kit Mira','#A65A41'],['reference','Reference','#8C6A4F'],['pertama','PERTAMA & Gambar','#7A6A8C'],['aied','AI EDITOR','#5E7F6E'],['kalendar','Kalendar','#B07A3C']
 ].map(([k,l,c])=>({k,l,c,ic:IC[k==='vo'?'mic':k.replace('-','')]||IC.plus}));
 const NAV=['home','to-shoot','to-edit','threads','ready'];   /* 11 Dis 2026 (Mira, menu B, lakaran 7KZ7Agcs68dg7j8C29vYbm): HOME | SHOOT | VIDEO | PHOTO | POST. VIDEO = tab Edit (kad projek, BUKAN app Editor), PHOTO = Photo post, POST = To Publish. Lagi = butang More di penjuru atas Home */
+/* 14 Dis 2026 (Mira, lakaran 6XGfgjL7dFbQc9WhvFT6oa): tiada More langsung; semua alat = petak kecil di Home (home.js HM_TOOLS). Tab Shot, Jobs, Design, Footage library dibuang (Footage + Storan dalam PERTAMA). */
 const NAVI={home:'home','to-shoot':'shoot','to-edit':'video',threads:'photo',ready:'post'};   /* 11 Dis 2026 (Mira pilih Doodle, CODEX GAMBAR/2026-12-11 Ikon menu tab/c-doodle.png): ikon menu bawah img/nav/*.webp */
 const NAVL={'to-edit':'Video',threads:'Photo',ready:'Post'};   /* label pendek menu bawah sahaja; nama tab di tempat lain kekal */   /* 3 Dis malam (Mira): Home, Shoot, Edit, To Publish + Lagi; Projects dalam Lagi */   /* 3 Dis 2026 (Mira, lakaran A3): 5 tab; Edit, VO, Editor, Published, Insight dalam Lagi + kad Home */   /* 28 Nov: Insight (data sosmed) dalam menu bawah */   /* 23 Nov: Ideas dalam Lagi, VO antara Shoot dan Edit */
 const navLabel=l=>l.replace('Ready to Publish','Ready').replace('Confirmed Projects','Projects');
 const TAB=Object.fromEntries(TABS_.map(t=>[t.k,t]));
-const STAGE_TAB={ideas:'ideas',toshoot:'to-shoot',shot:'shot',toedit:'to-edit',ready:'ready',published:'published'};
+const STAGE_TAB={ideas:'ideas',toshoot:'to-shoot',shot:'to-edit',toedit:'to-edit',ready:'ready',published:'published'};
 const FCOL={'01':'#9A4F5D','02':'#9C6396','03':'#5A8FB5','04':'#CF8A55','05':'#5E8C6A'};
 const FOLDERS=['01. HARD SELL','02. SOFT SELL VO','03. VLOG & RUMAH','04. MASAK','05. CREATIVE'];   /* 6 Dis 2026: 06. AI sengaja TIADA di sini (video AI tak di-shoot; projek dibuat skrip AI) */   /* 5 Dis 2026 (Mira): 05. CREATIVE = video bukan Hard Sell */   /* 29 Nov 2026: 17 folder jadi 5 */
 const ACCOUNTS=['miracikcit','miracikcitjuga','bondamiracikcit'];

@@ -55,7 +55,6 @@ function todoList(){const td=ymd(nowMY()),L=[];
   /* susunan: posting hari ni ikut masa dulu (Mira: "publish video hari ni"), kemudian shoot / deadline (lewat dulu), yang siap di bawah */
   const ord=o=>(o.done?'2':/reel|trial|photo/.test(o.k)?'0':'1')+(o.late?'0':'1')+(o.t||'99:99');
   return L.sort((a,b)=>ord(a).localeCompare(ord(b)))}
-const TODO_IC={enh:'CapCut',story:'Stories',storyap:'Stories',reel:'Reels',trial:'Trial IG',yt:'YouTube',pov:'POV',photo:'Gambar',shoot:'Shoot',proj:'Deadline',ai:'Video AI'};
 function todoOpen(){if(ui.todoOpen==null){try{ui.todoOpen=localStorage.getItem('ms:todoOpen')==='1'}catch(e){ui.todoOpen=false}}return ui.todoOpen}
 /* 6 Dis 2026: salinan senarai ke sync/todo untuk widget Maskot di Mac mini (collector baca dengan studio.py get, 0 token).
    Ditulis hanya bila Sheet dah dimuat (senarai lengkap) dan isinya berubah. */
@@ -77,29 +76,43 @@ let TODO_DEEP=null;
 try{const u=new URL(location.href),k=u.searchParams.get('todo');if(k){TODO_DEEP={k,tt:u.searchParams.get('tt')||'',tn:+u.searchParams.get('tn')||0,at:0};
   ['todo','tt','tn'].forEach(x=>u.searchParams.delete(x));history.replaceState(null,'',u.pathname+u.search+u.hash)}}catch(e){}
 function todoDeep(L){const D=TODO_DEEP;if(!D)return;try{if(!sheetView())return}catch(e){return}
-  if(!D.at){D.at=Date.now();setTimeout(()=>{if(TODO_DEEP===D){TODO_DEEP=null;toast('Task tu dah tiada dalam To Do hari ni')}},10000)}
+  if(!D.at){D.at=Date.now();setTimeout(()=>{if(TODO_DEEP===D){TODO_DEEP=null;toast('That task is no longer in Your turn')}},10000)}
   let n=-1;const i=L.findIndex(o=>o.k===D.k&&o.title===D.tt&&++n===D.tn);if(i<0||L[i].done)return;
   TODO_DEEP=null;ui.todoL=L;setTimeout(()=>A.todoGo({dataset:{id:String(i)}}),0)}
-function todoHome(){let L=[];try{L=todoList()}catch(e){}todoSync(L);todoDeep(L);const n=L.filter(o=>!o.done).length,open=todoOpen(),D=new Date();
-  const hd=`<button type="button" class="tdhd" data-act="todoTog" aria-expanded="${open}" aria-controls="tdpad"><b class="tdn${n?'':' zero'}">${n}</b>
-    <span class="tdtt"><strong>To Do</strong><em>${n?n+' task'+(n>1?'s':'')+' to settle today':L.length?'All settled today':'No tasks today'}</em></span><i class="tdch" aria-hidden="true">${IC.next}</i></button>`;
-  if(!open)return `<div class="card glass tdc">${hd}</div>`;
-  /* 8 Dis 2026 (Mira lulus lakaran v7): kerja sejenis digabung jadi satu baris dengan kiraan, SELURUH baris boleh ditekan (tiada butang DO NOW besar),
-     dan ia buka tempat yang betul: post = To Publish › Today, approve = To Publish › Bank. Yang dah siap dilipat di bawah. Senarai penuh (ui.todoL / sync/todo) tak berubah. */
-  ui.todoL=L;const X=L.map((o,i)=>({o,i})),openX=X.filter(x=>!x.o.done),doneX=X.filter(x=>x.o.done),used=new Set(),R=[];
-  const names=xs=>[...new Set(xs.map(x=>String(x.o.title).replace(/^Post /,'').replace(/ · VID.*$/,'')))].slice(0,3).join(', ')+(xs.length>3?' …':'');
-  const grp=(f,k,title,sub,seg,id,bank)=>{const xs=openX.filter(x=>!used.has(x.i)&&f(x.o));if(xs.length<2)return;xs.forEach(x=>used.add(x.i));
-    R.push({at:xs[0].i,html:`<li class="tdl grp${xs.some(x=>x.o.late)?' late':''}"><button type="button" class="tdgo" data-act="todoGrp" data-seg="${seg}" data-id="${id||''}" data-x="${bank||''}"><span class="tdtx"><span class="tdk">${k}${xs[0].o.t?' · '+timeLbl(xs[0].o.t):''}</span><b>${esc(title(xs))}</b><i>${esc(sub(xs))}</i></span><span class="tdct">${xs.length}</span></button></li>`})};
-  const isAp=o=>(o.k==='yt'&&o.go==='youtube')||o.k==='pov'||o.k==='storyap'||(o.k==='ai'&&/^(Approve storyboard|Press Make storyboard|Mark ✓ images|Luluskan|Tekan Buat|Tanda gambar)/.test(o.title));
-  grp(o=>o.k==='reel','Reels',xs=>'Post '+xs.length+' videos',names,'today','');
-  grp(o=>o.k==='trial','Trial IG',xs=>'Post '+xs.length+' Trial IG',names,'today','trtoday');
-  grp(o=>o.k==='yt'&&o.go==='ready','YouTube',xs=>'Post '+xs.length+' YouTube Shorts',()=>'opens To Publish › Today','today','yttoday');
-  grp(isAp,'Approve',xs=>{const n=k=>xs.filter(x=>x.o.k===k).length;return 'Approve: '+[n('ai')?n('ai')+' Video AI':'',n('yt')?'YouTube Shorts':'',n('pov')?n('pov')+' POV':'',n('storyap')?n('storyap')+' Stories':''].filter(Boolean).join(', ')},()=>'opens To Publish › Bank','bank','','');
-  openX.filter(x=>!used.has(x.i)).forEach(({o,i})=>R.push({at:i,html:`<li class="tdl${o.late?' late':''}"><button type="button" class="tdgo" data-act="todoGo" data-id="${i}" aria-label="Open: ${esc(o.title)}"><span class="tdtx"><span class="tdk">${TODO_IC[o.k]||''}${o.t?' · '+timeLbl(o.t):''}</span><b>${esc(o.title)}</b>${o.sub?`<i>${esc(o.sub)}</i>`:''}</span><span class="tdch2" aria-hidden="true">›</span></button></li>`}));
-  R.sort((a,b)=>a.at-b.at);
-  const dn=doneX.length?`<details class="tddn"><summary>Done today · ${doneX.length}</summary><ol class="tdlist">${doneX.map(({o})=>`<li class="tdl done"><span class="tdbox" aria-hidden="true">${IC.check}</span><span class="tdtx"><span class="tdk">${TODO_IC[o.k]||''}${o.t?' · '+timeLbl(o.t):''}</span><b>${esc(o.title)}</b></span></li>`).join('')}</ol></details>`:'';
-  return `<div class="card glass tdc on">${hd}<div class="tdpad" id="tdpad"><p class="tddate">${esc(HARI[D.getDay()])}, ${D.getDate()} ${BULAN[D.getMonth()]}</p>
-    ${R.length?`<ol class="tdlist">${R.map(r=>r.html).join('')}</ol>`:L.length?'<p class="tdnone">All done for today ♡</p>':'<p class="tdnone">Tiada kerja bertarikh hari ni. Rehat sikit ♡</p>'}${dn}</div></div>`}
+/* ---------- YOUR TURN (14 Dis 2026, Mira lulus P1; ganti kad To Do + kad merah YouTube, POV, Tests, Trial, Stories, AI) ----------
+   Satu senarai di atas Home. Kerja sejenis = satu baris dengan kiraan; tertutup = 3 baris pertama, "Show all" = semua + Done today.
+   Merah = hari ni / lewat, kuning = menunggu bila-bila. todoList() dan doc sync/todo (widget Maskot) TAK berubah; terjemahan di sini sahaja.
+   Tiada tick manual: baris hilang sendiri bila kerja dibuat. */
+const TD_EN=[[/^Draf · /,'Draft · '],[/^Flow gagal · /,'Flow failed · '],[/^Semak video POV · /,'Check POV video · ']];
+const tdEn=t=>TD_EN.reduce((o,[a,b])=>o.replace(a,b),String(t||''));
+function todoRows(L){const X=L.map((o,i)=>({o,i})).filter(x=>!x.o.done),used=new Set(),R=[],pl=(n,w)=>n+' '+(n>1?w.replace(/ory$/,'orie')+'s':w);
+  const put=(at,c,t,r,act,d)=>R.push({at,c,t,r,act,d:d||{}});
+  const grp=(f,c,title,right,act,d)=>{const xs=X.filter(x=>!used.has(x.i)&&f(x.o));if(!xs.length)return;xs.forEach(x=>used.add(x.i));const one=xs.length===1,o=xs[0].o,late=xs.some(x=>x.o.late||/tertunggak/.test(x.o.sub||''));
+    put(xs[0].i,c,title(xs.length,o),(late?'late':'')||(right||(o.t?timeLbl(o.t):'today')),one&&!d.one?'todoGo':act,one&&!d.one?{id:xs[0].i}:d)};
+  const nm=o=>String(o.title).replace(/^Post (gambar )?/,'').replace(/^YouTube Short · /,'').replace(/^Stories · /,'');
+  const post=(k,w,seg,id)=>grp(o=>o.k===k&&o.go==='ready','r',(n,o)=>n>1?'Post '+pl(n,w)+' today':'Post '+nm(o)+(k==='reel'?'':' · '+w),'','todoGrp',{seg,id});
+  post('reel','video','today','');post('trial','Trial Reel','today','trtoday');post('yt','YouTube Short','today','yttoday');post('photo','photo post','today','');post('story','Story','today','sttoday');
+  grp(o=>o.k==='storyap','y',n=>n+(n>1?' Stories':' Story')+' to approve','Stories','pp2StGo',{one:1});
+  grp(o=>o.k==='pov','y',n=>pl(n,'POV video')+' to check','POV','go',{one:1,id:'pov'});
+  X.forEach(x=>{if(x.o.k==='yt'&&x.o.go==='youtube')used.add(x.i)});   /* diganti kiraan penuh di bawah */
+  grp(o=>o.k==='ai','y',(n,o)=>n>1?n+' AI videos need you':tdEn(o.title),'AI Editor','go',{id:'aied'});
+  X.filter(x=>!used.has(x.i)).forEach(({o,i})=>{const smp=o.k==='proj'&&/^Akhir post sample/.test(o.sub||''),dl=/lewat (\d+) hari/.exec(o.sub||'');
+    put(i,o.k==='enh'?'y':'r',smp?o.title.split(/\s+/).slice(0,3).join(' ')+' sample due':tdEn(o.title),dl?dl[1]+(dl[1]==='1'?' day late':' days late'):o.k==='enh'?'CapCut':o.t?timeLbl(o.t):'today','todoGo',{id:i})});
+  /* yang dulu kad merah sendiri */
+  const T=f=>{try{f()}catch(e){}};
+  T(()=>{const P=(S.ytplan||[]).filter(y=>!y.done&&!y.skip&&!ytOk(y)),fx=P.filter(y=>y.fix).length,n=P.length,soon=ytNeedOk().length;if(n)put(90,soon?'r':'y',[n-fx?pl(n-fx,'Short')+' to check':'',fx?fx+(n-fx?'':' Short'+(fx>1?'s':''))+' to fix':''].filter(Boolean).join(' · '),'YouTube','ytHome',{x:'youtube'})});
+  T(()=>(S.ytlong||[]).filter(d=>d.st==='clips'||d.st==='export').forEach(d=>put(91,'y',d.name+(d.st==='clips'?': finish in CapCut':': ready to post'),'YouTube','tdYtLong')));
+  T(()=>{const n=pvBy('idea').length;if(n)put(92,'y',pl(n,'POV idea')+' to check','POV','go',{id:'pov'})});
+  T(()=>{const t=trTurn();if(t.bad)put(-1,'r','Trial post failed','Trial','trGo');if(t.ap)put(93,'r',pl(t.ap,'trial hook')+' to approve','Trial','trBankGo');if(t.vd)put(94,'y',t.vd+' trial view'+(t.vd>1?'s':'')+' ready to read','Trial','trBankGo')});
+  T(()=>{const n=ftBest().length;if(n)put(95,'y',pl(n,'best clip set')+' to check','Video','teSeg',{x:'best'})});
+  T(()=>{const L=tsAll(),d=L.filter(tsDue).length,w=L.filter(x=>x.st==='wait').length;if(d||w)put(96,'y',[d?pl(d,'test report')+' due':'',w?(d?w:pl(w,'test'))+' waiting for you':''].filter(Boolean).join(' · '),'Tests','tsHome')});
+  return R.sort((a,b)=>(a.c!=='r')-(b.c!=='r')||a.at-b.at)}   /* merah dulu */
+A.tdYtLong=()=>{ui.ytSeg='long';go('youtube')};
+function todoHome(){let L=[];try{L=todoList()}catch(e){}todoSync(L);todoDeep(L);ui.todoL=L;const R=todoRows(L),n=R.length,open=todoOpen(),cutN=n>4&&!open,done=L.filter(o=>o.done);
+  const row=r=>`<button type="button" class="tnr" data-act="${r.act}"${Object.entries(r.d).filter(([k])=>k!=='one').map(([k,v])=>` data-${k}="${esc(v)}"`).join('')}><u class="${r.c}" aria-hidden="true"></u><span>${esc(r.t)}</span><em${/late/.test(r.r)?' class="late"':''}>${esc(r.r)}</em></button>`;
+  const dn=open&&done.length?`<p class="tndn">Done today · ${done.length}</p>${done.map(o=>`<div class="tnr dn"><i aria-hidden="true">${IC.check}</i><span>${esc(tdEn(o.title))}</span></div>`).join('')}`:'';
+  return `<p class="hsec">Your turn${n?' · '+n:''}</p><div class="card glass tnbox">${n?(cutN?R.slice(0,3):R).map(row).join(''):`<p class="meta" style="margin:0;padding:8px 4px">All done for today ♡</p>`}${dn}
+    ${n>4||done.length?`<button type="button" class="tnr more" data-act="todoTog" aria-expanded="${open}"><span>${open?'Show less':n>4?'Show all '+n:'Done today · '+done.length}</span><i class="${open?'up':''}">${IC.chev}</i></button>`:''}</div>`}
 /* baris gabungan: buka To Publish pada segmen yang betul, kemudian tatal ke kotak berkenaan */
 A.todoGrp=el=>{ui.tpSeg=el.dataset.seg;ui.tpBank=el.dataset.x||'';const id=el.dataset.id;
   const f=n=>{const c=id&&document.getElementById(id);if(c){c.scrollIntoView({block:'start'});return}if(!id){window.scrollTo(0,0);return}if(n<20)setTimeout(()=>f(n+1),250)};
@@ -119,5 +132,5 @@ A.todoGo=el=>{const o=(ui.todoL||[])[+el.dataset.id];if(!o)return;
   const keep=n=>setTimeout(()=>{const c=find();if(!c)return;const r=c.getBoundingClientRect();
     if(r.top<60||r.bottom>innerHeight-90)c.scrollIntoView({block:'center'});if(n<4)keep(n+1)},700);
   /* 5 Dis 2026 (Mira: butang deadline tak jalan): kad dalam <details> tertutup dibuka dulu; phone lambat lukis = tunggu sampai ~8 s */
-  const f=(n)=>{const c=find();if(c){let d=c.parentElement;while(d){if(d.tagName==='DETAILS')d.open=true;d=d.parentElement}tpFlash(c);keep(0);return}if(n===12)render(true);if(n<32)setTimeout(()=>f(n+1),250);else toast('Kad tak jumpa. Cuba tatal dalam tab ni')};
+  const f=(n)=>{const c=find();if(c){let d=c.parentElement;while(d){if(d.tagName==='DETAILS')d.open=true;d=d.parentElement}tpFlash(c);keep(0);return}if(n===12)render(true);if(n<32)setTimeout(()=>f(n+1),250);else toast('Card not found. Try scrolling in this tab')};
   if(location.hash.replace('#','')===o.go){render(true);setTimeout(()=>f(0),150)}else{go(o.go);setTimeout(()=>f(0),450)}};

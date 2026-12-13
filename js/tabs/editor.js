@@ -4,18 +4,18 @@
    Yang tinggal dalam fail ni: kad Home Editor, edPublished, dan COVER REEL AUTO di bawah. */
 /* Kad Home 'Edit sendiri' (2026-11-22): pilih folder footage, Mac mini sediakan editor tanpa Claude (job ed_new, 0 token). Design ikut kad Home rbox. */
 /* 13 Dis 2026: video yang masih dibuka dalam app Editor, syarat SAMA dengan senarai app Editor (ed-list.js items): belum final, tak disorok, ralat < 2 hari. Kotak Editor Home guna ini juga (dulu guna tracker lama, keluar projek yang dah siap / dibuang). */
-const edOpenL=()=>(S.edpwa||[]).filter(e=>e.final!=='siap'&&!e.hidden&&(e.status!=='error'||Date.now()-(e.updated||0)<2*864e5)).sort((a,b)=>(b.updated||0)-(a.updated||0));
-const edOpenN=e=>{const w=String(e.title||e.id).replace(/^Edit\s+/i,'').trim().split(/\s+/);return (w.length>3?w.slice(0,2).concat(w[w.length-1]):w).join(' ')};
-const edOpenS=e=>{const d=e.draft||{};return e.status==='proses'?[Math.round(e.pct||0)+'%','var(--warn)']:e.status==='error'?['Ralat','var(--bad)']:d.status==='proses'?['Render','var(--warn)']:d.id?['Draf','var(--ok)']:['Edit','var(--c)']};
+/* 14 Dis 2026 (Mira): projek DIBUANG dan ujian (TRIAL / ZZ / UJIAN, pada tajuk atau folder) tak dikira dalam Home */
+const edTest=e=>[e.title].concat(String(e.dir||'').split('/CLAUDE EDITS/').pop().split('/')).some(x=>/^\W*(?:Edit\s+)?(?:TRIAL|ZZ|UJIAN|DIBUANG)(?![a-z])/i.test(String(x||'')))||/\bDIBUANG\b/.test(String(e.title||'')+' '+String(e.status||''));
+const edOpenL=()=>(S.edpwa||[]).filter(e=>e.final!=='siap'&&!e.hidden&&!edTest(e)&&(e.status!=='error'||Date.now()-(e.updated||0)<2*864e5)).sort((a,b)=>(b.updated||0)-(a.updated||0));
 function edSelfHome(){
   /* 26 Nov (Mira): dulu kad "Edit sendiri". Sekarang senarai SEMUA video dalam app Editor (belum final / published), pautan terus ke
      app Editor (editor/?app=1), bukan tab Editor Studio. */
   const L=edOpenL();
-  const row=e=>{const d=e.draft||{};const [pill,col]=e.status==='proses'?['Disediakan '+Math.round(e.pct||0)+'%','var(--warn)']:e.status==='error'?['Ralat','var(--bad)']:d.status==='proses'?['Render draf','var(--warn)']:d.id?['Draf sedia','var(--ok)']:['Sedia edit','var(--c)'];
+  const row=e=>{const d=e.draft||{};const [pill,col]=e.status==='proses'?['Preparing '+Math.round(e.pct||0)+'%','var(--warn)']:e.status==='error'?['Error','var(--bad)']:d.status==='proses'?['Rendering draft','var(--warn)']:d.id?['Draft ready','var(--ok)']:['Ready to edit','var(--c)'];
     const ok=e.status!=='proses'&&e.status!=='error';
-    return hpRow(agoFmt(e.updated||e.created||Date.now()),e.title||e.id,e.status==='error'?String(e.msg||'').slice(0,60):e.src==='sendiri'?'Edit sendiri':'Dari Claude',hpPill(pill,col),ok?{href:EDAPP+'&v='+encodeURIComponent(e.id),'data-act':'edGo','data-u':EDAPP+'&v='+encodeURIComponent(e.id)}:null)};
-  return hpCard('editor',L.length,'Editor','video sedang diedit · tekan untuk buka',L.slice(0,5).map(row).join('')+(L.length>5?`<p class="meta" style="margin:6px 0 0">+${L.length-5} lagi</p>`:'')||'<p class="meta" style="margin:4px 0 0">Tiada video dalam Editor.</p>','')
-    .replace(/<\/div>$/,`<a class="ccmore hpmore" href="${EDAPP}" data-act="edGo" style="text-decoration:none">Semua video dan New Video ${IC.next}</a></div>`)}
+    return hpRow(hmAgo(e.updated||e.created||Date.now()),e.title||e.id,e.status==='error'?String(e.msg||'').slice(0,60):e.src==='sendiri'?'My own edit':'From Claude',hpPill(pill,col),ok?{href:EDAPP+'&v='+encodeURIComponent(e.id),'data-act':'edGo','data-u':EDAPP+'&v='+encodeURIComponent(e.id)}:null)};
+  return hpCard('editor',L.length,'Editor','videos being edited · tap to open',L.slice(0,5).map(row).join('')+(L.length>5?`<p class="meta" style="margin:6px 0 0">+${L.length-5} more</p>`:'')||'<p class="meta" style="margin:4px 0 0">No videos in the Editor.</p>','')
+    .replace(/<\/div>$/,`<a class="ccmore hpmore" href="${EDAPP}" data-act="edGo" style="text-decoration:none">All videos and New Video ${IC.next}</a></div>`)}
 
 /* 2026-11-23 (Mira): projek yang semua videonya dah published (Sheet settled) tak keluar lagi dalam tab Editor */
 function edPublished(e){if((e.parts||[]).some(p=>!/siap/i.test(p.status||'')))return false;const nm=[e.name,String(e.folder||'').split('/')[1],String(e.folder||'').split('/').pop()].filter(x=>x&&nrm(x).length>=4);return nm.some(n=>isPublishedName(n))}

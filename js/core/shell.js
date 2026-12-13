@@ -7,17 +7,17 @@ const EDAPP='https://miracikcit.github.io/miracikcit-studio/editor/?app=1';   /*
    Studio (standalone): helaian "tekan ikon Editor di Home Screen" + Copy link. Dalam browser biasa: tab baru. */
 const edStandalone=()=>!!(navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches));
 
-function route(){let h=location.hash.slice(1);if(h==='gaya'||h==='resipi')h='inspiration';if(h==='lab')h='media-kit';if(h==='inspire')h='inspiration';if(h==='products')h='links';if(h==='b-roll'||h==='broll')h='footage';if(h==='jobs')h='links';if(h==='editor')h='home';   /* 12 Dis 2026: tab Editor Studio dibuang */ui.view=TAB[h]?h:'home';render(true);window.scrollTo(0,0)}
+function route(){let h=location.hash.slice(1);if(h==='gaya'||h==='resipi')h='inspiration';if(h==='lab')h='media-kit';if(h==='inspire')h='inspiration';if(h==='products')h='links';if(h==='b-roll'||h==='broll'||h==='footage'){h='pertama';ui.ptSeg='footage'}if(h==='jobs')h='links';if(h==='shot')h='to-edit';if(h==='design')h='threads';if(h==='editor'||h==='lagi')h='home';   /* 12 Dis 2026: tab Editor Studio dibuang */ui.view=TAB[h]?h:'home';render(true);window.scrollTo(0,0)}
 window.addEventListener('hashchange',route);
 function render(force){dataBump();
   if(!force&&window.plHold){renderPending=true;return}   /* 3 Dis: Photo Editor sedang seret slide, sync tunggu jari lepas */
   const ae=document.activeElement;
   if(!force&&ae&&ae.closest&&ae.closest('#main')&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)&&ae.type!=='checkbox'){renderPending=true;return}
   renderPending=false;const t=TAB[ui.view];
-  const nv=NAV.includes(ui.view)?ui.view:ui.view==='shot'?'to-edit':'';   /* 11 Dis: tab luar menu (More dan isinya) = tiada butang menu menyala */
-  $('#nav').innerHTML=NAV.map(k=>TAB[k]).map(v=>`<a href="${v.k==='editor'?EDAPP:'#'+v.k}"${v.k==='editor'?' data-act="edGo"':''} class="${nv===v.k?'on':''}" style="--c:${v.c}"${nv===v.k&&(NAV.includes(ui.view)||ui.view==='shot')?' aria-current="page"':''}>${NAVI[v.k]?`<img class="navi" src="img/nav/${NAVI[v.k]}.webp" alt="" width="32" height="32">`:v.ic}<span>${NAVL[v.k]||navLabel(v.l)}</span>${v.k==='to-edit'&&typeof teMeN==='function'&&teMeN()?`<b class="navb" aria-label="${teMeN()} waiting for you">${teMeN()}</b>`:''}</a>`).join('');
+  const nv=NAV.includes(ui.view)?ui.view:'';   /* tab luar menu = tiada butang menu menyala */
+  $('#nav').innerHTML=NAV.map(k=>TAB[k]).map(v=>`<a href="${v.k==='editor'?EDAPP:'#'+v.k}"${v.k==='editor'?' data-act="edGo"':''} class="${nv===v.k?'on':''}" style="--c:${v.c}"${nv===v.k?' aria-current="page"':''}>${NAVI[v.k]?`<img class="navi" src="img/nav/${NAVI[v.k]}.webp" alt="" width="32" height="32">`:v.ic}<span>${NAVL[v.k]||navLabel(v.l)}</span>${v.k==='to-edit'&&typeof teMeN==='function'&&teMeN()?`<b class="navb" aria-label="${teMeN()} waiting for you">${teMeN()}</b>`:''}</a>`).join('');
   const on=$('#nav a.on');if(on&&force)on.scrollIntoView({inline:'center',block:'nearest'});
-  const d=new Date();$('#today').textContent=HARI[d.getDay()]+', '+d.getDate()+' '+BULAN[d.getMonth()];
+  const d=new Date();$('#today').textContent=TP_DOW[d.getDay()]+', '+d.getDate()+' '+TP_MON[d.getMonth()];
   const m=$('#main');m.style.setProperty('--c',t.c);
   /* 6 Dis 2026: satu render = Sheet / jadual dikira SEKALI (dulu schedPlan 8x, sheetView 1000x+ setiap render; iPhone beku) */
   window.__rm={};try{m.innerHTML=banner()+V[ui.view]();AFTER[ui.view]&&AFTER[ui.view]()}finally{window.__rm=null}
@@ -31,9 +31,9 @@ addEventListener('touchstart',()=>{touchOn=true},{passive:true,capture:true});
 addEventListener('touchend',()=>{touchOn=false},{passive:true,capture:true});addEventListener('touchcancel',()=>{touchOn=false},{passive:true,capture:true});
 addEventListener('scroll',()=>{scrollAt=Date.now()},{passive:true});
 function banner(){
-  if(mode==='local')return `<div class="banner glass">Disimpan pada peranti ni sahaja buat masa ni. Semak internet supaya data sync.</div>`;
-  if(mode==='slow')return `<div class="banner glass">Masih menyambung. Perubahan terbaru mungkin belum nampak.</div>`;
-  if(mode==='error')return `<div class="banner glass">Tak dapat capai data tersimpan. Perubahan sekarang mungkin tak disimpan.</div>`;
+  if(mode==='local')return `<div class="banner glass">Saved on this device only for now. Check your internet so it can sync.</div>`;
+  if(mode==='slow')return `<div class="banner glass">Still connecting. The latest changes may not show yet.</div>`;
+  if(mode==='error')return `<div class="banner glass">Could not reach your saved data. Changes now may not be saved.</div>`;
   return ''}
 $('#main').addEventListener('focusout',()=>{if(renderPending)setTimeout(()=>{const ae=document.activeElement;if(renderPending&&!(ae&&ae.closest&&ae.closest('#main')&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)))render()},250)});
 const head=(sub,right)=>{const t=TAB[ui.view];return `<div class="head"><div><p class="eyebrow">${esc(sub||'')}</p><h1>${t.l}</h1></div><div class="btns">${right||''}</div></div>`};
