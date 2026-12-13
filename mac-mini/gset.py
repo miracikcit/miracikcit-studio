@@ -50,8 +50,9 @@ Peraturan:
 - "box" = kotak baris tu sebagai pecahan lebar dan tinggi gambar (0 hingga 1), ketat pada huruf.
 - "size" = tinggi huruf baris tu berbanding baris "b" dalam peratus (b = 100).
 - "cands" = TIGA fon Google Fonts yang paling hampir dengan rupa huruf, yang paling hampir dulu. Nama keluarga mesti tepat macam di fonts.google.com
-  (contoh: Poppins, Fredoka, Anton, League Gothic, Instrument Serif, Playfair Display, Caveat, Reenie Beanie, Patrick Hand SC, Allura,
-  Mrs Saint Delafield, Josefin Sans, Outfit, Montserrat, Libre Caslon Text, Gloock, Permanent Marker, Plus Jakarta Sans). "w" = ketebalan
+  (contoh: Poppins, Anton, League Gothic, Instrument Serif, Playfair Display, Caveat, Patrick Hand SC, Allura,
+  Josefin Sans, Outfit, Libre Caslon Text, Gloock, Plus Jakarta Sans; JANGAN cadang Permanent Marker, Montserrat, Nunito,
+  Londrina Solid, Reenie Beanie, Fredoka, Mrs Saint Delafield: Mira dah buang). "w" = ketebalan
   yang fon tu ada (100 hingga 900). "i" = 1 kalau italic.
 - "caption" = DUA fon untuk sari kata kecil yang sepadan dengan gaya tajuk dan senang dibaca.
 - "color" = warna huruf baris tu (anggaran; warna tepat akan diambil dari piksel).

@@ -175,15 +175,15 @@ def gs_default(ctx, folder):
         cs = str(card.get("s") or "").strip() if card.get("status") == "aktif" else ""
         sid = (cs if cs not in ("", "*") else "") or st.get("gsStar") or ((st.get("gsFold") or {}).get(m.group(1)) if m else "") or ""
         if not sid:
-            return {"font": "mont"}
+            return {"font": "pop"}
         doc = ctx.sheet.call("dget", path="gsets/" + sid[2:]).get("doc") if sid.startswith("u-") else None
         got = gs_style(sid, doc)
         star = str(st.get("gsStar") or "")
         if got is None and star and star != sid:   # set kad dah dipadam = guna set bintang (Codex 11 Dis)
             got = gs_style(star, ctx.sheet.call("dget", path="gsets/" + star[2:]).get("doc") if star.startswith("u-") else None)
-        return got or {"font": "mont"}
+        return got or {"font": "pop"}
     except Exception:
-        return {"font": "mont"}
+        return {"font": "pop"}
 
 
 class Ctx:

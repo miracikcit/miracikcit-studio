@@ -201,7 +201,7 @@ ref_*.jpg (rujukan) dan REQUEST.md (nota Mira). Kerja dalam folder ni ({home}).
    "editor" = preset Style Board Editor untuk kit ni, guna id editor SEDIA ADA sahaja (render_draft.py tak perlu ubah):
    {{"pal":..,"font":..,"capStyle":..,"trans":..,"punch":true/false,"titlePos":"top"/"left","titleOutline":false,"titleFx":..,"capFx":..}}
    pal: brand butter rose terra olive krim putih tanah sage pink lilac bathgarden aerocool kathwi tjean
-   font: campur paper luxe italic marker viral retro scriptt bigb pop caslon mont serif gothic h1 h2 h3 h4 caveat
+   font: campur luxe italic viral retro scriptt bigb pop caslon serif gothic h1 caveat
    capStyle: biasa bigbold script hl bigkey underline paper kotak pill karaoke   trans: cut dip flash push paper whip zoomin
    titleFx/capFx: land fade rise slam heavy sling hop drop tumble roll type. Pilih yang paling dekat dengan rupa kit.
 5. Kalau ada clone repo miracikcit-studio dalam Mac ni, salin design_kits.py dan font baru ke mac-mini/ dan commit
@@ -389,7 +389,7 @@ def run_stk_save(inp, sheet, cfg, W):
 
 # ---------------------------------------------------------------- Font kit dalam enjin render Editor
 FONT_PROMPT = """Mira nak tulisan dalam video Editor guna font Kit Gaya yang sama dengan Design (bukan anggaran).
-Font kit ada dalam {home}/fonts (Chewy, Caveat, Fredoka, Playfair Display, DM Sans) dan senarai kit dalam {home}/design_kits.py.
+Font kit ada dalam {home}/fonts (Chewy, Caveat, Playfair Display, DM Sans) dan senarai kit dalam {home}/design_kits.py.
 
 1. Cari sumber enjin Editor dan render: ~/.claude/assets/reel-page-template (src editor + render_draft.py + build_editor.py).
    Kalau tiada, berhenti dan beritahu Mira.

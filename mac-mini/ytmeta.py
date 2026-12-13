@@ -266,7 +266,7 @@ def _font(src):
                 return f, g.get("c")
     except Exception:
         pass
-    for f in ("Mira Berus", "Permanent Marker"):
+    for f in ("Mira Berus", "Caveat"):
         p = gsfont.ttf(f, 400)
         if p:
             return p, None

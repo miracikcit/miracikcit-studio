@@ -6,8 +6,8 @@
    Font Mira sendiri dimuat dari fonts/own.css; font lain dari Google (gsFont). Tambah font baru = Claude daftar dalam fonts/index.json. */
 const RK_SW=[['t','Tajuk'],['c','Caption'],['h','Highlight'],['g','Gambar']];
 /* font asal Photo Editor dipadan TEPAT dengan satu entri rak (kunci "<font>|<berat>|<italic>"), supaya suis setiap berat berasingan */
-const RK_TD={chewy:'Chewy|400|0',fredoka:'Fredoka|700|0',patrick:'Patrick Hand|400|0',gochi:'Gochi Hand|400|0',caveat:'Caveat|500|0',jost:'Jost|500|0',fraunces:'Fraunces|600|1'};   /* Hiasan (thdeco.js TD_FACE) */
-const RK_PL={'Instrument Serif':'Instrument Serif|400|0','Fraunces':'Fraunces|600|1','Caveat':'Caveat|700|0','Patrick Hand':'Patrick Hand|400|0','Gochi Hand':'Gochi Hand|400|0','Chewy':'Chewy|400|0','Fredoka':'Fredoka|700|0','Jost':'Jost|500|0','Helvetica Neue':'Helvetica Neue|500|0'};   /* Gaya aku (pelay.js PL_FAM) */
+const RK_TD={chewy:'Chewy|400|0',patrick:'Patrick Hand|400|0',gochi:'Gochi Hand|400|0',caveat:'Caveat|500|0',jost:'Jost|500|0',fraunces:'Fraunces|600|1'};   /* Hiasan (thdeco.js TD_FACE) */
+const RK_PL={'Instrument Serif':'Instrument Serif|400|0','Fraunces':'Fraunces|600|1','Caveat':'Caveat|700|0','Patrick Hand':'Patrick Hand|400|0','Gochi Hand':'Gochi Hand|400|0','Chewy':'Chewy|400|0','Jost':'Jost|500|0','Helvetica Neue':'Helvetica Neue|500|0'};   /* Gaya aku (pelay.js PL_FAM) */
 const rkAll=()=>window.RAK_BASE||[];
 const rkKey=Q=>Q.f+'|'+Q.w+'|'+(Q.i?1:0);
 const rkSw=Q=>{const s=((S.settings&&S.settings.rak)||{})[rkKey(Q)];return typeof s==='string'?s:Q.d||''};

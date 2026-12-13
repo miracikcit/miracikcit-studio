@@ -7,7 +7,7 @@
 const PL_LAY={free:'Photo',cover:'Cover',step:'Steps',pair:'Compare',grid:'Grid',text:'Text',cta:'CTA'};
 const PL_F={s:['Serif',"400 SZpx 'Instrument Serif',Georgia,serif"],h:['Tangan',"700 SZpx Caveat,'Bradley Hand',cursive"],n:['Sans',"500 SZpx 'Helvetica Neue',Helvetica,Arial,sans-serif"]};
 /* Gaya aku (Fasa B): fon setiap peranan (s tajuk, h tulisan tangan, n tulisan kecil), latar, warna tulisan, tag akaun. settings/main.plGaya */
-const PL_FAM={'Instrument Serif':"400 SZpx 'Instrument Serif',Georgia,serif",'Fraunces':"italic 600 SZpx Fraunces,Georgia,serif",'Caveat':"700 SZpx Caveat,'Bradley Hand',cursive",'Patrick Hand':"400 SZpx 'Patrick Hand',cursive",'Gochi Hand':"400 SZpx 'Gochi Hand',cursive",'Chewy':"400 SZpx Chewy,cursive",'Fredoka':"700 SZpx Fredoka,sans-serif",'Jost':"500 SZpx Jost,sans-serif",'Helvetica Neue':"500 SZpx 'Helvetica Neue',Helvetica,Arial,sans-serif"};
+const PL_FAM={'Instrument Serif':"400 SZpx 'Instrument Serif',Georgia,serif",'Fraunces':"italic 600 SZpx Fraunces,Georgia,serif",'Caveat':"700 SZpx Caveat,'Bradley Hand',cursive",'Patrick Hand':"400 SZpx 'Patrick Hand',cursive",'Gochi Hand':"400 SZpx 'Gochi Hand',cursive",'Chewy':"400 SZpx Chewy,cursive",'Jost':"500 SZpx Jost,sans-serif",'Helvetica Neue':"500 SZpx 'Helvetica Neue',Helvetica,Arial,sans-serif"};
 const PL_GDEF={s:'Instrument Serif',h:'Caveat',n:'Helvetica Neue',bg:'#f1ede6',ink:'#1d1b22',tag:'@miracikcit'};
 const PL_SLOT={s:'Title',h:'Hand',n:'Small'};
 const plGaya=()=>Object.assign({},PL_GDEF,(S.settings&&S.settings.plGaya)||{});

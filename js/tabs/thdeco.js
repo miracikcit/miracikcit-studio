@@ -5,10 +5,10 @@
 const TD_P=30;
 const TD_COL=[['Pink','#ff7fae'],['Kuning','#ffd45c'],['Biru','#8fc4f5'],['Hijau','#9ed6a4'],['Ungu','#c7a8ff'],['Putih','#ffffff']];
 const TD_STY={pink:{l:'Outline',c:0},dot:{l:'Bertitik',c:1},nota:{l:'Nota',c:0},pastel:{l:'Pastel',c:2}};
-const TD_FONT={pink:"400 SZpx Chewy,'Arial Rounded MT Bold',sans-serif",dot:"700 SZpx Fredoka,'Arial Rounded MT Bold',sans-serif",
+const TD_FONT={pink:"400 SZpx Chewy,'Arial Rounded MT Bold',sans-serif",dot:"800 SZpx Poppins,'Arial Rounded MT Bold',sans-serif",
   nota:"400 SZpx 'Patrick Hand','Comic Sans MS',cursive",pastel:"400 SZpx 'Gochi Hand','Comic Sans MS',cursive"};
 /* 27 Nov (Mira): font boleh dipilih (deco.font); kosong = font asal gaya tu. Semua dah dimuat dalam index.html. */
-const TD_FACE={chewy:['Chewy',"400 SZpx Chewy,'Arial Rounded MT Bold',sans-serif"],fredoka:['Fredoka',"700 SZpx Fredoka,'Arial Rounded MT Bold',sans-serif"],patrick:['Patrick',"400 SZpx 'Patrick Hand','Comic Sans MS',cursive"],gochi:['Gochi',"400 SZpx 'Gochi Hand','Comic Sans MS',cursive"],caveat:['Caveat',"500 SZpx Caveat,'Bradley Hand',cursive"],jost:['Jost',"600 SZpx Jost,system-ui,sans-serif"],fraunces:['Fraunces',"italic 600 SZpx Fraunces,Georgia,serif"]};
+const TD_FACE={chewy:['Chewy',"400 SZpx Chewy,'Arial Rounded MT Bold',sans-serif"],patrick:['Patrick',"400 SZpx 'Patrick Hand','Comic Sans MS',cursive"],gochi:['Gochi',"400 SZpx 'Gochi Hand','Comic Sans MS',cursive"],caveat:['Caveat',"500 SZpx Caveat,'Bradley Hand',cursive"],jost:['Jost',"600 SZpx Jost,system-ui,sans-serif"],fraunces:['Fraunces',"italic 600 SZpx Fraunces,Georgia,serif"]};
 const tdFontOf=(deco,sz)=>((deco.font&&TD_FACE[deco.font]?TD_FACE[deco.font][1]:TD_FONT[deco.style])).replace('SZ',sz);
 const TD_SZ={pink:[36,19],dot:[36,17],nota:[29,16],pastel:[24,19]};
 const TD_SH={star:'M0-10 2.9-3.1 10-3.1 4.3 1.2 6.2 8.1 0 4-6.2 8.1-4.3 1.2-10-3.1-2.9-3.1Z',spark:'M0-10C1-3 3-1 10 0 3 1 1 3 0 10-1 3-3 1-10 0-3-1-1-3 0-10Z',

@@ -28,7 +28,6 @@ FONTS = os.path.join(HERE, "fonts")
 FONT_FILES = {
     "chewy": ("Chewy-Regular.ttf", None),
     "caveat": ("Caveat[wght].ttf", "Bold"),
-    "fredoka": ("Fredoka[wdth,wght].ttf", "Bold"),
     "serif": ("PlayfairDisplay[wght].ttf", "Bold"),
     "serif_i": ("PlayfairDisplay-Italic[wght].ttf", "Italic"),
     "sans": ("DMSans[opsz,wght].ttf", "Medium"),
@@ -36,7 +35,7 @@ FONT_FILES = {
 }
 KITS = {   # "editor" = preset Style Board Editor (id editor sedia ada, supaya render_draft.py render sama)
     "doodle":  {"name": "Tajuk doodle", "formats": ["carousel", "single", "cover"],
-                "editor": {"pal": "brand", "font": "h3", "capStyle": "script", "trans": "cut", "punch": True, "titlePos": "top",
+                "editor": {"pal": "brand", "font": "scriptt", "capStyle": "script", "trans": "cut", "punch": True, "titlePos": "top",
                            "titleOutline": False, "titleFx": "drop", "capFx": "hop"}},
     "comel":   {"name": "Sticker comel", "formats": ["carousel", "single", "cover"],
                 "editor": {"pal": "pink", "font": "caveat", "capStyle": "pill", "trans": "paper", "punch": False, "titlePos": "top",
@@ -491,15 +490,15 @@ def slide_fullbleed(st, i, ph, kit, rng, title="", sub="", text="", safe=None):
             draw_rich(img, L, size, W * 0.08, ty, W * 0.84, fill=WHITE, shadow=0.4)
     else:  # comel
         if has_title:
-            L, size = fit_rich(title, ("fredoka", None), W * 0.84, sh * 0.2, 120, 60, 1.0, max_lines=2)
+            L, size = fit_rich(title, ("chewy", None), W * 0.84, sh * 0.2, 120, 60, 1.0, max_lines=2)
             bx = draw_rich(img, L, size, W * 0.08, ty, W * 0.84, fill=PINK, stroke=max(6, size // 11),
                            stroke_fill=WHITE, lead=1.0, shadow=0.25)
             ty = bx[3] + 4
             if sub:
-                L2, s2 = fit_rich(sub, ("fredoka", None), W * 0.6, 70, 44, 30)
+                L2, s2 = fit_rich(sub, ("chewy", None), W * 0.6, 70, 44, 30)
                 draw_rich(img, L2, s2, W * 0.2, ty + 4, W * 0.6, fill=(120, 96, 104), stroke=5, stroke_fill=WHITE)
         elif text:
-            L, size = fit_rich(text, ("fredoka", None), W * 0.8, sh * 0.14, 64, 36)
+            L, size = fit_rich(text, ("chewy", None), W * 0.8, sh * 0.14, 64, 36)
             draw_rich(img, L, size, W * 0.1, ty, W * 0.8, fill=PINK, stroke=6, stroke_fill=WHITE)
     # hiasan di ruang kosong sekitar orang (elak muka)
     hx = (sb[0] + sb[2]) / 2 if sb else W / 2
