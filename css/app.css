@@ -2656,3 +2656,5 @@ button.tyst.trgo{border:0;font:inherit;font-size:11px;font-weight:700;padding:6p
 
 /* 14 Dis 2026 (Mira): Add footage pada baris Projects + keadaan AirDrop di bawah baris */
 .sgs .go.gic.gup{width:54px;min-height:54px;height:68px;margin-right:-4px}.sgs .go.gic.gup img{width:54px;height:54px}.sgr:has(.gup) .sgtx small{-webkit-line-clamp:3}.sgair{padding:0 12px 10px}.sgair.out{border-left:5px solid var(--kc,#D6C4B6)}
+/* 14 Dis 2026 (Mira): sticker UPLOAD VO di kanan jalur bawah baris */
+.sgvo{display:flex;align-items:center;gap:10px}.sgvl{flex:1;min-width:0}.sgvl>.meta{margin:0}.sgvs{margin-top:6px}.sgvs:first-child{margin-top:0}.sgvo .gic.gup{flex:none;width:68px;height:68px;border:0;background:none;padding:0;margin:0;cursor:pointer}.sgvo .gic.gup img{width:68px;height:68px;display:block;filter:drop-shadow(0 2px 3px rgba(110,90,78,.18))}.sgvo .gic.gup:active{transform:scale(.94)}

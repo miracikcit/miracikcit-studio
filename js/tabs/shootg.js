@@ -46,6 +46,30 @@ const sgUpIt=it=>sgIc('upload','Add footage','fuOpen',it.id).replace('go gic','g
 function sgAir(r){const k=r.fk||'',[st,...n]=k.split('/'),id=r.it?r.it.id:k?airRowId(st,n.join('/')):'';if(!id)return '';const d=get('footin',k?airRowId(st,n.join('/')):id)||get('footin',id),age=d?Date.now()-(d.at||0):0;
   const on=(ui.fuUp||{})[id]||d&&((d.status==='tunggu'&&Date.now()<(d.until||0))||(d.status==='proses'&&age<3*36e5)||((d.status==='sedia'||d.status==='error')&&age<15*6e4));
   const h=(on?fuStat0({id:d?d.id:id,folder:''}):'')+(k?edExtraBar(k):'');return h?`<div class="sgair">${h}</div>`:''}
+/* 14 Dis (Mira): projek yang perlukan VO (dalam senarai VO, atau Soft sell) = sticker UPLOAD VO terus pada baris. Satu memo panjang cukup: AirDrop / fail dari iPhone / VO dalam folder -> aliran vosplit sedia ada (Mac mini pecahkan).
+   Soft sell belum ada kad VO = kad dibuat bila Mira pilih cara hantar, bukan bila tekan sticker. Dibuang / siap = tiada sticker. */
+function sgVoD(k,c){if(!k)return null;const [st,...n]=k.split('/'),sub=n.join('/');let L=[];try{L=voAll()}catch(e){}
+  const d=L.find(v=>v.folder===st&&v.sub===sub);if(d)return d.status==='buang'||d.status==='siap'?null:d;
+  if(c!=='soft')return null;const id=voId(sub);return get('vo',id)?null:{id,folder:st,sub,status:'perlu',points:[],_new:1}}
+function sgVoSt(d){const x=vsDoc(d.id),up=VS.up[d.id],id=esc(d.id),bar=(t,p,r)=>`<div class="stbar" style="--c:var(--warn)"><div class="stt"><span><i class="spin"></i> ${t}</span><span>${r||Math.round(p)+'%'}</span></div><div class="stg"><i style="width:${Math.max(3,p)}%"></i></div></div>`;
+  if(up)return bar('Uploading VO '+up.i+'/'+up.n,up.pct||0);if(!x)return '';
+  if(vsAirWait(x)){const age=Date.now()-(x.at||0),no=`<button type="button" class="airx" data-act="vsAirCancel" data-id="${id}">Cancel</button>`;
+    if(!x.ack&&age>40000)return `<p class="meta" style="color:var(--bad);margin:0">Mac mini has not answered. Do not AirDrop yet. <button type="button" class="airx" data-act="vsAirNew" data-id="${id}">Try again</button> · ${no}</p>`;
+    const l=Math.max(1,Math.ceil((x.until-Date.now())/6e4));return x.ack?bar('Mac mini ready · AirDrop the VO now',l/30*100,l+' min · '+no):bar('Telling Mac mini',Math.min(95,age/400))}
+  if(vsBusy(x))return bar(x.status==='cadang'?'Claude is splitting the VO':x.status==='potong'?'Cutting the VO':'Mac mini is listening to the VO',+x.pct||1);
+  if(x.status==='error')return `<p class="meta" style="color:var(--bad);margin:0">VO did not work: ${esc(String(x.err||'').slice(0,90))}</p>`;
+  if(x.status==='semak')return `<button class="btn sm solid tab" data-act="sgVoD" data-id="${id}">Check VO</button>`;return ''}
+function sgVoRow(r){const c=r.c==='soft'||r.it&&r.it.vo?'soft':r.c,d=sgVoD(r.fk,c);if(!d)return '';const x=vsDoc(d.id),busy=!!VS.up[d.id]||vsAirWait(x)||vsBusy(x),st=sgVoSt(d);
+  return {st,bt:busy?'':`<button class="go gic gup" data-act="sgVoUp" data-id="${esc(r.fk)}" data-x="${c}" aria-label="Upload VO" title="Upload VO"><img src="img/nav/t-upload-vo.webp" alt="" width="64" height="64"></button>`}}
+function sgBox(r){const a=r.k==='r'||r.k==='j'?'':sgAir(r),v=r.k==='s'||r.k==='e'?sgVoRow(r):'';if(!v)return a;
+  const body=(a?a.replace(/^<div class="sgair">|<\/div>$/g,''):'')+(v.st?`<div class="sgvs">${v.st}</div>`:'');
+  return `<div class="sgair sgvo"><div class="sgvl">${body||'<p class="meta">Needs a VO. One long recording is enough.</p>'}</div>${v.bt}</div>`}
+A.sgVoUp=el=>{const k=el.dataset.id,d=sgVoD(k,el.dataset.x);if(!d)return;const at=`data-id="${esc(k)}" data-x="${esc(el.dataset.x)}"`,au=voFolderAud(d);
+  const o=(m,ic,t,s)=>`<button type="button" class="fuo" data-act="sgVoGo" ${at} data-m="${m}"><i>${ic}</i><span><b>${t}</b><small>${s}</small></span></button>`;
+  modal(`<h2>Upload VO</h2><p class="meta">${esc(d.sub)} · one long recording for all videos. The Mac mini splits it.</p><div class="fuos">${o('air',IC.next,'AirDrop to Mac mini','From Voice Memos. Fastest at home.')}${o('up',IC.up,'Choose a file on this iPhone','Save the memo to Files first.')}${au.length===1?o('dir',IC.footage,'Use the VO in the folder',esc(au[0])):''}</div>
+    <p class="meta">Over 2 minutes, Claude suggests the split (uses tokens). Under 2 minutes uses none.</p><div class="btns" style="justify-content:flex-end"><button class="btn" data-act="closeModal">Close</button></div>`)};
+A.sgVoGo=el=>{const d=sgVoD(el.dataset.id,el.dataset.x);if(!d)return;voEnsure(d);const t={dataset:{id:d.id}},m=el.dataset.m;
+  if(m==='air')A.vsAirOpen(t);else if(m==='up')A.vsUpOpen(t);else{closeModal();A.vsFolderGo({dataset:{id:d.id,x:voFolderAud(d)[0]}})}};
 /* baru = folder projek dibuat (born, worker.py) -> kad dibuat -> folder berubah */
 const sgT=(it,x)=>(x&&x.born)||(it&&+it.created)||(x&&x.mtime)||0;
 function sgRows0(){const out=[],seen=new Set(),vk=sgVoKeys(),sf=new Set();let F=[];try{F=toEditFolders()}catch(e){}
@@ -70,10 +94,10 @@ function sgRows0(){const out=[],seen=new Set(),vk=sgVoKeys(),sf=new Set();let F=
 function sgStarred(it){const a=it.stageAt||{};return it.stage==='toshoot'||!!(a.toshoot&&!(a.ideas>a.toshoot))}
 function sgRow(r){const col=SG_CAT[r.c][1];
   const sum=`<span class="sgtx"><b>${esc(r.n)}</b><small>${sgTag(r.c)}${esc(r.st)}</small></span>${r.btn}${r.k==='s'?`<span class="ic chev sgch">${IC.chev}</span>`:''}`;
-  if(r.k!=='s')return `<div class="sgr" style="--kc:${col}"><div class="sgs">${sum}</div>${sgAir(r)}</div>`;
+  if(r.k!=='s')return `<div class="sgr" style="--kc:${col}"><div class="sgs">${sum}</div>${sgBox(r)}</div>`;
   const it=r.it,open=ui.sgOpen===r.id;
   const cats=Object.keys(SG_CAT).map(k=>`<button type="button" class="${r.c===k?'on':''}" data-act="sgSetCat" data-id="${it.id}" data-x="${k}">${SG_CAT[k][0]}</button>`).join('');
-  return `<details class="sgr" style="--kc:${col}" data-sg="${esc(r.id)}"${open?' open':''}><summary class="sgs">${sum}</summary>${open?`<div class="sgo"><div class="seg sgcat">${cats}</div>${isJob(it)?jobCard(it):creCard(it)}</div>`:''}</details>${open?'':sgAir(r).replace('"sgair"','"sgair out" style="--kc:'+col+'"')}`}
+  return `<details class="sgr" style="--kc:${col}" data-sg="${esc(r.id)}"${open?' open':''}><summary class="sgs">${sum}</summary>${open?`<div class="sgo"><div class="seg sgcat">${cats}</div>${isJob(it)?jobCard(it):creCard(it)}</div>`:''}</details>${open?'':sgBox(r).replace('"sgair','"sgair out').replace('">','" style="--kc:'+col+'">')}`}
 A.sgSetCat=el=>{const it=get('items',el.dataset.id);if(!it)return;const c=el.dataset.x;save('items',Object.assign({},it,{cat:c,kind:c==='hard'?'job':it.sample||it.jobId?'job':'creative'}));toast(SG_CAT[c][0])};
 A.sgEdit=el=>{const k=el.dataset.id;if(k){ui.edSeg=fno(k)==='01'?'hs':/\/POV /i.test(k)?'pov':'cre';ui.edSegPick=1}go('to-edit')};
 A.sgVo=el=>{const it=get('items',el.dataset.id);if(!it)return;tsVoSync(it,true);ui.voOpen=voId(tsVoRef(it).sub);ui.sgTab='vo';render(true);scrollTo(0,0)};
