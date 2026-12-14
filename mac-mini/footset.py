@@ -697,7 +697,21 @@ def cmd(c, sheet, W):
     pindah(g["paths"], key, W, sheet, "mira", g["name"])
     if g["dir"]:
         _buang_kosong(g["dir"])
+    if op == "put" and c.get("cat") == "soft":             # dari widget; Studio buat kadnya sendiri (footset.js JB_DONE)
+        _soft(sheet, key)
     return {"key": key}
+
+
+def _soft(sheet, key):
+    """14 Dis (Mira): Soft sell = folder 05. CREATIVE + kad projek berlabel soft."""
+    now = int(time.time() * 1000)
+    old = next(((p, d) for p, d in _docs["d"].items() if p.startswith("items/") and d.get("folder") == key), None)
+    if old:
+        sheet.call("dmerge", path=old[0], patch={"cat": "soft", "updated": now})
+        return
+    i = "cfs%d" % now
+    sheet.call("dset", path="items/" + i, data={"id": i, "title": key.split("/", 1)[1], "kind": "creative", "cat": "soft", "stage": "toedit", "folder": key,
+                                               "created": now, "updated": now, "stageAt": {"toedit": now}, "src": {"type": "text", "text": ""}})
 
 
 def _keluar(key, names, folder, W, sheet, mid=None):
