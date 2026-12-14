@@ -827,7 +827,7 @@ def scan_folders():
             full = os.path.join(base, fn, sub)
             if os.path.isdir(full) and not sub.startswith("."):
                 clips, images, _, mt = _walk_stats(full)
-                it = {"name": sub, "clips": clips, "images": images, "mtime": mt}
+                it = {"name": sub, "clips": clips, "images": images, "mtime": mt, "born": int(getattr(os.stat(full), "st_birthtime", 0) * 1000)}   # 14 Dis: tarikh folder dibuat, Projects susun yang baru di atas
                 try:   # 5 Dis (Mira): VO yang dia letak terus dalam folder projek (bukan VO-n.wav hasil pecah)
                     aud = sorted(a for a in os.listdir(full) if a.lower().endswith((".m4a", ".mp3", ".wav", ".aac", ".caf"))
                                  and not a.startswith(".") and not re.match(r"^VO(-\d+)?\.wav$", a, re.I))

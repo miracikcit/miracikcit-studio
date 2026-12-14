@@ -2653,3 +2653,6 @@ button.tyst.trgo{border:0;font:inherit;font-size:11px;font-weight:700;padding:6p
 .sgid .sgs .go{font-size:10.5px;padding:7px 9px}
 .jbtot{display:flex;gap:10px;padding:12px 14px;margin:0 0 10px}.jbtot span{flex:1;min-width:0;font-size:11px;color:var(--muted)}.jbtot b{display:block;font-size:22px;font-weight:400;color:var(--ink);font-variant-numeric:tabular-nums}
 .sgs .sgch{margin-left:-2px}
+
+/* 14 Dis 2026 (Mira): Add footage pada baris Projects + keadaan AirDrop di bawah baris */
+.sgs .go.gic.gup{width:54px;min-height:54px;height:68px;margin-right:-4px}.sgs .go.gic.gup img{width:54px;height:54px}.sgr:has(.gup) .sgtx small{-webkit-line-clamp:3}.sgair{padding:0 12px 10px}.sgair.out{border-left:5px solid var(--kc,#D6C4B6)}

@@ -39,31 +39,41 @@ function sgVoKeys(){const m=new Map();try{voPending().forEach(d=>{if(d.folder&&d
 function sgMoney(it){const j=it.jobId&&get('jobs',it.jobId),out=[];if(j&&j.fee)out.push('Paid RM '+rm2(j.fee));else if(it.paid&&it.paid!==true)out.push('Paid RM '+it.paid);else if(j&&j.paid===false)out.push('Collab · no pay');if(it.sample&&it.sample.price)out.push('Product RM '+it.sample.price);return out.join(' · ')}
 /* Semua baris Projects (pk = idea: tunjuk di Ideas, bukan di sini; wk = senarai TO SHOOT). k: s = kad Shoot (boleh buka), e = folder tab Edit, r = siap (To Publish), j = paid job tanpa kad */
 function sgRows(){const m=rmScope();return m.sgR||(m.sgR=sgRows0())}
+/* 14 Dis (Mira): butang Add footage terus pada baris yang dah ada footage / dalam Video (dulu hanya Video › ⋯ › Add footage). Folder ada = AirDrop terus ke folder tu (airMore); kad tanpa folder = borang fuOpen.
+   Final siap = tiada butang. Keadaan AirDrop keluar di bawah baris yang sama (sgAir). */
+const sgUp=k=>{const [st,...n]=k.split('/');return `<button class="go gic gup" data-act="airMore" data-x="${esc(st)}" data-n="${esc(n.join('/'))}" aria-label="Add footage" title="Add footage"><img src="img/nav/t-upload.webp" alt="" width="54" height="54"></button>`};
+const sgUpIt=it=>sgIc('upload','Add footage','fuOpen',it.id).replace('go gic','go gic gup');
+function sgAir(r){const k=r.fk||'',[st,...n]=k.split('/'),id=r.it?r.it.id:k?airRowId(st,n.join('/')):'';if(!id)return '';const d=get('footin',k?airRowId(st,n.join('/')):id)||get('footin',id),age=d?Date.now()-(d.at||0):0;
+  const on=(ui.fuUp||{})[id]||d&&((d.status==='tunggu'&&Date.now()<(d.until||0))||(d.status==='proses'&&age<3*36e5)||((d.status==='sedia'||d.status==='error')&&age<15*6e4));
+  const h=(on?fuStat0({id:d?d.id:id,folder:''}):'')+(k?edExtraBar(k):'');return h?`<div class="sgair">${h}</div>`:''}
+/* baru = folder projek dibuat (born, worker.py) -> kad dibuat -> folder berubah */
+const sgT=(it,x)=>(x&&x.born)||(it&&+it.created)||(x&&x.mtime)||0;
 function sgRows0(){const out=[],seen=new Set(),vk=sgVoKeys(),sf=new Set();let F=[];try{F=toEditFolders()}catch(e){}
   byStage('toshoot').concat(byStage('shot')).forEach(it=>{seen.add(it.id);let fo=null;try{fo=edFolderOf(it,F)}catch(e){}const fk=fo?fo.key:String(it.folder||'').includes('/')?it.folder:'';if(fk)sf.add(fk);const vp=it.vo&&!sgVoHas(it)||vk.has(fk);const c=sgCat(it),jb=it.jobId&&get('jobs',it.jobId),pb=it.sample&&it.sample.postBy?'post by '+dmy(it.sample.postBy):jb&&jb.postDate?'post by '+dmy(jb.postDate):it.shootDate?'shoot '+dmy(it.shootDate):'';
     const fc=sbtOn(it)?sbtList(it).every(b=>footCountF(b.folder)>0):footCount(it)>0;let st,btn;
     if(it.media==='gambar'){st='Photo post idea';btn=`${sgIc('photo-post','Make photo post','insPhoto',it.id)}`}
     else if(fc&&vp){st='Footage in · waiting for VO';btn=vk.has(fk)?`${sgIc('vo','Record VO','sgVoD',vk.get(fk).id)}`:`${sgIc('vo','Record VO','sgVo',it.id)}`}
     else if(fc){st='Footage in · ready to edit';btn=`${sgIc('start-edit','Start edit','tsToEdit',it.id)}`}
+    if(fc&&it.media!=='gambar')btn=sgUpIt(it)+btn;
     else{st='No footage yet';btn=sgIc('upload','Upload footage','fuOpen',it.id)}
-    out.push({k:'s',id:it.id,it,c,n:it.title||'Untitled',st:[st,pb,sgMoney(it)].filter(Boolean).join(' · '),btn,o:fc&&vp?1:fc?2:3,pk:sgParked(it,fo),wk:!fc&&it.media!=='gambar'&&!it.hasFoot})});
+    out.push({k:'s',id:it.id,it,c,n:it.title||'Untitled',st:[st,pb,sgMoney(it)].filter(Boolean).join(' · '),btn,fk,t:sgT(it,fo),pk:sgParked(it,fo),wk:!fc&&it.media!=='gambar'&&!it.hasFoot})});
   try{const {own,loose}=edSplit(F),sh=sbtShares(),rdy=byStage('ready');
     F.filter(x=>!sf.has(x.key)&&!rdy.some(r=>nrm(r.title)===nrm(x.name)||itMatch(r,x.name))&&fno(x.stage)!=='06'&&!HELPER_DIR.test(x.name)&&(!isPublishedName(x.name)||multiKey(x.key))&&!sh.has(x.key)).forEach(x=>{const it=own.get(x.key);if(it)seen.add(it.id);
       const c=it?sgCat(it):fno(x.stage)==='01'?'hard':'creative',e=edFor(x.key,x.name),vo=vk.get(x.key);
       const st=vo?'Waiting for VO':e?(e.final?'Final ready':e.status||'Editing'):'Footage in · ready to edit';
-      out.push({k:'e',id:x.key,it,c,n:(it&&it.title)||x.name,st:[st,(x.clips||0)+' clips'].join(' · '),pk:!!it&&sgParked(it),wk:!!it&&sgStarred(it)&&sgParked(it),btn:vo?`${sgIc('vo','Record VO','sgVoD',vo.id)}`:`${e?sgIc(!e.final&&/draf|semak|render/i.test(e.status||'')?'draft':'open-video','Open in Video tab','sgEdit',x.key):sgIc('start-edit','Start edit','sgEdit',x.key)}`,o:vo?1:2})});
-    loose.forEach(it=>{if(seen.has(it.id))return;seen.add(it.id);out.push({k:'e',id:it.id,it,c:sgCat(it),n:it.title||'Untitled',st:'In Video tab · no footage in folder',pk:sgParked(it),wk:sgStarred(it)&&sgParked(it),btn:`${sgIc('open-video','Open in Video tab','sgEdit','')}`,o:2})})}catch(e){}
-  byStage('ready').forEach(it=>{if(seen.has(it.id)||isPublishedName(it.title))return;out.push({k:'r',id:it.id,it,c:sgCat(it),n:it.title||'Untitled',st:['Video ready',sgMoney(it)].filter(Boolean).join(' · '),btn:`${sgIc('post','Open in Post tab','go','ready')}`,o:0})});
-  S.jobs.filter(j=>!jobDone(j)&&!S.items.some(it=>it.jobId===j.id)).forEach(j=>out.push({k:'j',id:j.id,c:'hard',n:j.brand||j.no||'Job',st:[j.paid===false?'Collab · no pay':'Paid job · RM '+(rm2(j.fee)||'0'),j.postDate?'post by '+dmy(j.postDate):''].filter(Boolean).join(' · '),btn:`<button class="go" data-act="sgJobCard" data-id="${esc(j.id)}">Make shoot card</button>`,o:3}));
-  return out.sort((a,b)=>a.o-b.o)}
+      out.push({k:'e',id:x.key,it,c,n:(it&&it.title)||x.name,st:[st,(x.clips||0)+' clips'].join(' · '),pk:!!it&&sgParked(it),wk:!!it&&sgStarred(it)&&sgParked(it),fk:x.key,t:sgT(it,x),btn:(e&&e.final?'':sgUp(x.key))+(vo?`${sgIc('vo','Record VO','sgVoD',vo.id)}`:`${e?sgIc(!e.final&&/draf|semak|render/i.test(e.status||'')?'draft':'open-video','Open in Video tab','sgEdit',x.key):sgIc('start-edit','Start edit','sgEdit',x.key)}`)})});
+    loose.forEach(it=>{if(seen.has(it.id))return;seen.add(it.id);out.push({k:'e',id:it.id,it,c:sgCat(it),n:it.title||'Untitled',st:'In Video tab · no footage in folder',pk:sgParked(it),wk:sgStarred(it)&&sgParked(it),t:sgT(it),btn:sgUpIt(it)+sgIc('open-video','Open in Video tab','sgEdit','')})})}catch(e){}
+  byStage('ready').forEach(it=>{if(seen.has(it.id)||isPublishedName(it.title))return;out.push({k:'r',id:it.id,it,c:sgCat(it),n:it.title||'Untitled',st:['Video ready',sgMoney(it)].filter(Boolean).join(' · '),t:sgT(it),btn:`${sgIc('post','Open in Post tab','go','ready')}`})});
+  S.jobs.filter(j=>!jobDone(j)&&!S.items.some(it=>it.jobId===j.id)).forEach(j=>out.push({k:'j',id:j.id,c:'hard',n:j.brand||j.no||'Job',st:[j.paid===false?'Collab · no pay':'Paid job · RM '+(rm2(j.fee)||'0'),j.postDate?'post by '+dmy(j.postDate):''].filter(Boolean).join(' · '),btn:`<button class="go" data-act="sgJobCard" data-id="${esc(j.id)}">Make shoot card</button>`,t:+j.created||+j.at||0}));
+  return out.sort((a,b)=>(b.t||0)-(a.t||0))}   /* 14 Dis (Mira): yang baru paling atas */
 /* idea yang pernah dibintang sebelum borang dibuka */
 function sgStarred(it){const a=it.stageAt||{};return it.stage==='toshoot'||!!(a.toshoot&&!(a.ideas>a.toshoot))}
 function sgRow(r){const col=SG_CAT[r.c][1];
   const sum=`<span class="sgtx"><b>${esc(r.n)}</b><small>${sgTag(r.c)}${esc(r.st)}</small></span>${r.btn}${r.k==='s'?`<span class="ic chev sgch">${IC.chev}</span>`:''}`;
-  if(r.k!=='s')return `<div class="sgr" style="--kc:${col}"><div class="sgs">${sum}</div></div>`;
+  if(r.k!=='s')return `<div class="sgr" style="--kc:${col}"><div class="sgs">${sum}</div>${sgAir(r)}</div>`;
   const it=r.it,open=ui.sgOpen===r.id;
   const cats=Object.keys(SG_CAT).map(k=>`<button type="button" class="${r.c===k?'on':''}" data-act="sgSetCat" data-id="${it.id}" data-x="${k}">${SG_CAT[k][0]}</button>`).join('');
-  return `<details class="sgr" style="--kc:${col}" data-sg="${esc(r.id)}"${open?' open':''}><summary class="sgs">${sum}</summary>${open?`<div class="sgo"><div class="seg sgcat">${cats}</div>${isJob(it)?jobCard(it):creCard(it)}</div>`:''}</details>`}
+  return `<details class="sgr" style="--kc:${col}" data-sg="${esc(r.id)}"${open?' open':''}><summary class="sgs">${sum}</summary>${open?`<div class="sgo"><div class="seg sgcat">${cats}</div>${isJob(it)?jobCard(it):creCard(it)}</div>`:''}</details>${open?'':sgAir(r).replace('"sgair"','"sgair out" style="--kc:'+col+'"')}`}
 A.sgSetCat=el=>{const it=get('items',el.dataset.id);if(!it)return;const c=el.dataset.x;save('items',Object.assign({},it,{cat:c,kind:c==='hard'?'job':it.sample||it.jobId?'job':'creative'}));toast(SG_CAT[c][0])};
 A.sgEdit=el=>{const k=el.dataset.id;if(k){ui.edSeg=fno(k)==='01'?'hs':/\/POV /i.test(k)?'pov':'cre';ui.edSegPick=1}go('to-edit')};
 A.sgVo=el=>{const it=get('items',el.dataset.id);if(!it)return;tsVoSync(it,true);ui.voOpen=voId(tsVoRef(it).sub);ui.sgTab='vo';render(true);scrollTo(0,0)};
