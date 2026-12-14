@@ -2628,3 +2628,15 @@ button.tyst.trgo{border:0;font:inherit;font-size:11px;font-weight:700;padding:6p
 .hct:focus-visible,.tnr:focus-visible{outline-offset:-2px}
 @media (min-width:700px){.hmt{padding-top:13px;padding-bottom:12px}.hcgrid{grid-template-columns:repeat(3,minmax(0,190px));justify-content:center}}
 .pttop{margin-bottom:10px}.ptsub{margin-bottom:12px;max-width:100%;overflow-x:auto}.ptsub button{white-space:nowrap}
+/* 14 Dis 2026: gambar kecil setiap klip (footset.js) */
+.fsd{margin:2px 0 12px}.fsd>summary{list-style:none;cursor:pointer;font-size:12.5px;color:var(--muted);min-height:32px;display:flex;align-items:center;gap:6px}.fsd>summary::-webkit-details-marker{display:none}.fsd>summary b{font-weight:500;color:var(--ink)}.fsd>summary::after{content:"";margin-left:auto;width:7px;height:7px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:rotate(45deg) translate(-2px,-2px)}.fsd[open]>summary::after{transform:rotate(225deg) translate(-2px,-2px)}
+.fsg{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));grid-auto-flow:dense;gap:5px}
+.fsv{position:relative;aspect-ratio:3/4;border:0;padding:0;border-radius:8px;background:var(--tile) no-repeat;overflow:hidden;cursor:pointer;min-width:0}
+.fsv i,.fsv u{position:absolute;bottom:3px;font:500 10px/1 var(--font);font-style:normal;text-decoration:none;border-radius:5px;padding:3px 4px;font-variant-numeric:tabular-nums}.fsv i{right:3px;background:rgba(30,24,20,.74);color:#fff}.fsv u{left:3px;background:rgba(255,255,255,.93);color:var(--ink)}
+.fsv.on{outline:2.5px solid var(--rose);outline-offset:-1px}.fsv:focus-visible{outline:2px solid #C98F66;outline-offset:2px}
+.fsv.gap{background:none;border:1.5px dashed var(--bad);display:grid;place-items:center;text-align:center;font-size:10.5px;line-height:1.25;color:#A93F3C;cursor:default}
+.fsw{margin:4px 0 8px;font-size:12.5px;color:#A93F3C}.fsg+.fsw{margin:8px 0 0}
+.fs1{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 0 6px;font-size:12.5px;min-height:36px}.fs1 span{min-width:0;overflow-wrap:anywhere}
+.fsr{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.fsr .btn{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.fsb{--c:var(--rose);margin:14px 0}.fsb h3{margin:4px 0}.fsb .meta{margin:0 0 10px}.fsp{height:6px;border-radius:9px;background:var(--tile);overflow:hidden;margin-top:8px}.fsp i{display:block;height:100%;background:var(--rose);border-radius:9px;transition:width .4s}

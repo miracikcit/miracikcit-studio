@@ -2076,6 +2076,8 @@ def run_edit_now(inp, sheet, cfg):
     import enhance
     if enhance.live(sheet, key):
         raise RuntimeError("Enhance belum siap untuk projek ni. Tunggu, atau tekan Skip retouch dulu")
+    import footset
+    footset._mula[key] = time.time()                 # 14 Dis: folder ni ditutup mulai sekarang, klip lewat = Batch baru
     ed_id = "ed-f-" + re.sub(r"[^a-z0-9]+", "", key.lower())[:40]
     # 2026-11-25 (Mira): START EDIT dari Published = VIDEO BARU dari footage sama. Setiap pusingan ada tracker sendiri.
     try:
@@ -2920,7 +2922,11 @@ def studio_jobs(sheet, cfg):
                     if cid:
                         _edit_cids.append(cid)
                         del _edit_cids[:-50]
-                    outp = run_edit_now(inp, sheet, cfg)
+                    import footset            # 14 Dis: klip kamera projek ni masih disalin = sesi dibuka sendiri bila habis
+                    outp = footset.tahan(inp, sheet, cfg, sys.modules[__name__]) or run_edit_now(inp, sheet, cfg)
+            elif j["type"] == "fs_cmd":   # 14 Dis: folder FOOTAGE dari Studio: masuk projek / gabung / keluarkan klip / undo (footset.py, 0 token)
+                import footset
+                outp = footset.job(inp, sheet, sys.modules[__name__])
             elif j["type"] == "nv_go":   # 14 Dis: Make New Video (newvid.py): daftar projek, sesi mula sendiri lepas Mira siap Filter / Enhance
                 import newvid
                 outp = newvid.job_nv_go(inp, sheet, cfg, sys.modules[__name__])
@@ -3110,6 +3116,11 @@ def main():
             airdrop.quick(sheet, sys.modules[__name__])   # AirDrop dalam Downloads -> folder kad (thread sendiri)
         except Exception as e:
             log.warning("airdrop gagal: %s", e)
+        try:
+            import footset
+            footset.quick(sheet, sys.modules[__name__])   # 14 Dis: folder FOOTAGE di Desktop + kamera -> folder projek (thread sendiri, 0 token)
+        except Exception as e:
+            log.warning("footset gagal: %s", e)
         try:
             import pov
             pov.quick(sheet, cfg, sys.modules[__name__])   # 7 Dis: satu klip POV seminggu dari idea yang Mira lulus (buka sesi Claude)

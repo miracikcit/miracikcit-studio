@@ -296,7 +296,10 @@ async function esRun(e){ui.edNow=Object.assign({},ui.edNow,{[e.key]:'Buka sesi..
   for(let k=0;k<3&&!id;k++){try{id=(await studioCall('job_add',{type:'edit_now',input})).id}catch(x){last=x;if(x&&x.code!=='unavailable')break;await new Promise(r=>setTimeout(r,1500*(k+1)))}}
   const fail=(msg,info)=>{ui.edErr=Object.assign({},ui.edErr,{[e.key]:{msg,info:!!info,e}})};
   try{if(!id){fail('EDIT NOW tak sampai ke Mac mini: '+(last&&last.code==='unavailable'?'internet putus. Semak WiFi / data, kemudian Cuba lagi.':String((last&&(last.message||last.code))||'semak internet').slice(0,80)));return}
-    await window.studioWait(id,3*60000);toast('Sesi Claude dibuka di Mac mini. Buka app Claude di phone untuk kawal')}
+    const ro=await window.studioWait(id,3*60000);
+    /* 14 Dis: klip kamera masih disalin ke folder ni = Mac mini tunggu habis, kemudian buka sesi sendiri (footset.tahan) */
+    if(ro&&ro.wait){fail('Clips are still copying ('+ro.wait+'%). The session opens by itself when they are all in.',1);const b=Object.assign({},ui.edNow);delete b[e.key];ui.edNow=b;render();return}
+    toast('Sesi Claude dibuka di Mac mini. Buka app Claude di phone untuk kawal')}
   catch(x){if(x&&x.code==='timeout'){fail('Dah dihantar. Mac mini sibuk dengan kerja lain, sesi dibuka sendiri bila lapang.',1);ui.edNow=Object.assign({},ui.edNow,{[e.key]:'Dalam giliran Mac mini'});render();return}
     fail('Mac mini tak dapat buka sesi: '+String((x&&(x.message||x.code))||'gagal').slice(0,100))}
   const b=Object.assign({},ui.edNow);delete b[e.key];ui.edNow=b;render()}

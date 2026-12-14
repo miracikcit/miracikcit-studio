@@ -21,7 +21,7 @@ function teMeN(){try{const m=rmScope();if(m.teMe==null)m.teMe=teRowsAll().filter
 V['to-edit']=()=>{const te=S.sync.toedit;let rows=teRowsAll();
   const off=macOff();const cnt={};rows.forEach(r=>{r.seg=edSegOf(r);cnt[r.seg]=(cnt[r.seg]||0)+1});const seg=edSegGet(cnt),all=rows.length,segL=ED_SEGS.find(x=>x[0]===seg)[1];rows=rows.filter(r=>r.seg===seg);
   if(ui.teSeg==='best')return head('Best clips after final')+teSegs()+ftBestView();
-  return head(te?'Folders synced '+fmtD(te.syncedAt):'Not synced yet',`<button type="button" class="mnvb" data-act="nvOpen" aria-label="Make new video"><img src="img/ted/make-new.webp" alt="" width="41" height="48"></button>`)+teSegs()+mkfCards()+bfCards()+airHome()+shotList()+edSegBar(seg,cnt)+teView(rows,segL,te,off)};
+  return head(te?'Folders synced '+fmtD(te.syncedAt):'Not synced yet',`<button type="button" class="mnvb" data-act="nvOpen" aria-label="Make new video"><img src="img/ted/make-new.webp" alt="" width="41" height="48"></button>`)+teSegs()+mkfCards()+bfCards()+airHome()+fsHome()+shotList()+edSegBar(seg,cnt)+teView(rows,segL,te,off)};
 /* 11 Dis 2026 (Mira: "serabut, tak ada indicator betul"; lakaran 1 artifact Jyu11yGk5KPY7i4AQh94ZM, perkara 1-8): kad besar diganti baris lipat gaya To Post
    (tyr / tpm), dikumpul ikut giliran: Your turn · Claude working · Not started. Tarikh akhir = nombor di kiri, petak langkah FT · SB · DR · FN,
    guna Claude = bulat warna sahaja (teDots tukar tok() / pvLv dalam tab ni), One Shoot = 5 langkah + bar petak ikut jenis video, Mac mini = titik kecil. */
@@ -171,7 +171,7 @@ function teSplit(h,nobig){const t=document.createElement('template');t.innerHTML
 function teRow(r,off){const e=r.ed,busy=ui.edNow&&ui.edNow[r.key],tu=r.tu,sid=sbIdOf(r.key),id='te-'+sid,d=r.d,act=osAct(r),stt=teStarted(r,e),f1=teF1(r,e),os=typeof osOn==='function'&&osOn(r);
   const dl=!d?'<span class="tyt tedl">–</span>':`<span class="tyt tedl${d.left<=3?' red':d.left<=7?' amb':''}" title="${esc(teRx(r.t||'',TE_SUB))}">${Math.abs(d.left)}<small>${d.left<0?'late':d.left===0?'today':d.left===1?'day':'days'}</small></span>`;
   const b=r.kind==='f'?sbtInfo(r.key):null;
-  const sub=[r.kind==='r'?'New video #'+r.round:'',b?'Batch '+b.n+'/'+b.total:'',tu.t||String(r.sub||'').split(' · ').slice(1).join(' · ')].filter(Boolean).map(x=>teRx(x,TE_SUB)).join(' · ');
+  const sub=[r.kind==='r'?'New video #'+r.round:'',b?'Batch '+b.n+'/'+b.total:'',tu.t||String(r.sub||'').split(' · ').slice(1).join(' · ').replace(/^\d+ klip/,m=>(r.kind==='f'&&fsCnt(fsOf(r.key)))||m)].filter(Boolean).map(x=>teRx(x,TE_SUB)).join(' · ');
   const vo=voStepOn(r)&&typeof voState==='function'?voState(r):null,od=os?get('oneshoot',sid):null,osRun=act&&od.st==='run',jk='os:'+sid;
   /* 11 Dis malam (Mira): Filter footage = langkah pertama. Belum siap = butang edit berkunci (kelabu). Dah ada sesi (Filter dilangkau sebab chat terus) = butang Filter kelabu. Filter = 0 token. */
   const lockB=h=>String(h).replace(/<button class="btn sm([^"]*)"(?![^>]*disabled)/g,(m,c)=>`<button class="btn sm${c.replace(/ solid| tab/g,'')}" disabled aria-disabled="true" title="${stt?'Not needed, edit already started':'Filter footage first'}"`);
@@ -194,7 +194,7 @@ function teRow(r,off){const e=r.ed,busy=ui.edNow&&ui.edNow[r.key],tu=r.tu,sid=sb
   /* 12 Dis 2026 (Mira): butang Filter footage di baris bawah = sticker FILTER kecil */
   sp.small=sp.small.replace(/<button([^>]*data-u="[^"]*[?&;](?:amp;)?ft=[^"]*"[^>]*)>[\s\S]*?<\/button>/,(m,at)=>`<button${at.replace(/\s*class="[^"]*"/,' class="testf"')} aria-label="Filter footage"><img src="img/ted/sq-ft.webp" alt="" height="34"></button>`);
   const osf=teOsFlow(r,e),noF=/ensteps|data-act="enOpen"/.test(en)||osRun||act,hasCur=teStepL(r,e).L.some(x=>!x[1]),flow=osf||(noF?'':teFlowStk(r,e,hasCur?sp.big:''));if(!osf&&!noF&&hasCur)sp.big='';
-  const body=flow+(sp.big?`<div class="tebig">${sp.big}</div>`:'')+(vids?`<div class="tevs">${vids}</div>`:'')+box+en+nvBox(r,e)
+  const body=fsStrip(r)+flow+(sp.big?`<div class="tebig">${sp.big}</div>`:'')+(vids?`<div class="tevs">${vids}</div>`:'')+box+en+nvBox(r,e)
     +`<div class="btns tem tesm">${sp.small}${voMic(r)}${more}</div>`+(air?`<details class="tefold"${/class="spin"|baki \d|min left/.test(air)?' open':''}><summary>Footage</summary>${air}</details>`:'')+edErrBox(r)+(e&&edDead(e)?'':edNote(r,e))+tipRep(e);
   return `<details class="tyr tpm ter k-${TE_K[r.seg]||'c'}" data-td="${esc(id)}"${(ui.tdO||{})[id]?' open':''}><summary>${dl}<span class="tym"><b>${esc(r.title||r.name)}</b><span>${esc(sub)}</span></span><span class="tpm-r"><span class="tytx ${tu.k==='me'?'me':tu.k==='run'?'run':'any'}">${tu.k==='me'?'Your turn':tu.k==='run'?'Working':'Start'}</span>${teSteps(r,e)}</span></summary><div class="tebd">${teDots(body)}</div></details>`}
 function teView(rows,segL,te,off){rows.forEach(r=>{r.tu=teTurn(r,r.ed)});const q=S.sync.macq,bz=!off&&q&&q.busy&&Date.now()-(q.at||0)<20*60000;
