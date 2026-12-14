@@ -28,7 +28,7 @@ const rmBig=n=>'RM '+n.toLocaleString('en-MY',{minimumFractionDigits:n%1?2:0,max
 function jobForm(j,paid){const nx=jobNext(j);const left=nx?daysTo(nx.date):null;const done=/siap|bayaran|invois/i.test(j.status||'');const col=done?'var(--ok)':left===null?'var(--muted)':left>7?'var(--ok)':left>=3?'var(--warn)':'var(--bad)';
     const f=(k,l,ph,type)=>`<label class="f"><span>${l}</span><input class="inp" ${type?`type="${type}"`:''} id="j${k}-${j.id}" data-col="jobs" data-id="${j.id}" data-f="${k}" value="${esc(j[k]||'')}" placeholder="${esc(ph||'')}"></label>`;
     const ta=(k,l,r)=>`<label class="f"><span>${l}</span><textarea class="inp" id="j${k}-${j.id}" data-col="jobs" data-id="${j.id}" data-f="${k}" rows="${r||3}">${esc(j[k]||'')}</textarea></label>`;
-    return `<h2>${j.review?'Semak paid job':paid?'Edit paid job':'Edit job'}</h2><div>${j.review?`<p class="meta" style="color:var(--warn);margin:0 0 10px">Mac mini isi dari screenshot / nota. Semak setiap kotak, kemudian tekan Save.</p>`:''}
+    return `<h2>${j.review?'Semak paid job':paid?'Edit paid job':'Edit collab · no pay'}</h2><div>${j.review?`<p class="meta" style="color:var(--warn);margin:0 0 10px">Mac mini isi dari screenshot / nota. Semak setiap kotak, kemudian tekan Save.</p>`:''}
       <div class="row2">${f('no',paid?'No. invoice':'No. job')}${f('brand','Nama job / brand','Nama brand')}</div>
       <div class="row2">${paid?f('fee','Harga (RM)','500'):f('contact','Contact','Nama, email atau WhatsApp')}<label class="f"><span>Status</span><select class="inp" id="jstatus-${j.id}" data-col="jobs" data-id="${j.id}" data-f="status">${JOB_STATUS.filter(s=>paid||!/bayaran|invois/i.test(s)).map(s=>`<option ${(j.status||'Baru')===s?'selected':''}>${s}</option>`).join('')}</select></label></div>
       <div class="row3">${f('draftDate','Deadline draf','','date')}${f('postDate','Posting','','date')}${f('submitDate','Submission','','date')}</div>
@@ -40,36 +40,28 @@ function jobForm(j,paid){const nx=jobNext(j);const left=nx?daysTo(nx.date):null;
 A.jobEdit=el=>{const j=get('jobs',el.dataset.id);if(j)modal(jobForm(j,j.paid!==false),TAB.links.c)};
 A.jobAdd=()=>{ui.jadd={files:[],text:'',busy:false};jobAddModal()};
 function jobAddModal(){const m=ui.jadd;
-  modal(`<h2>Tambah dari screenshot</h2><p class="meta" style="margin-top:-4px">Screenshot chat Shopee / TikTok, WhatsApp, email atau brief. Mac mini baca dan tentukan sendiri ${tok(TOK.jobparse,'Claude baca screenshot')}: job berbayar masuk Paid, sample / kupon / barter masuk Non paid dan Shoot (dengan harga, tugasan dan deadline).</p>
-   <button class="jdrop" type="button" data-act="jaPick"${m.busy?' disabled':''}>${IC.up}<span><b>${m.files.length?m.files.length+' gambar dipilih':'Pilih screenshot'}</b><span class="meta" style="display:block">Boleh pilih beberapa gambar sekali (sampai 6)</span></span></button>
-   <label class="f"><span>Atau tampal teks chat / nota</span><textarea class="inp" id="jaT" rows="4" placeholder="Brief, harga, tarikh...">${esc(m.text)}</textarea></label>
-   <div class="btns" style="justify-content:space-between"><button class="btn" data-act="jaManual">Isi sendiri</button><button class="btn solid tab" data-act="jaRead"${m.busy?' disabled':''}>${m.busy?'<i class="spin"></i>'+esc(m.busy):'Baca & isi'}</button></div>`,TAB.links.c)}
+  modal(`<h2>Send screenshot</h2><p class="meta" style="margin-top:-4px">Shopee / TikTok chat, WhatsApp, email or brief. The Mac mini reads it and guesses: Paid, Sample or Collab. You check it before anything is saved.</p>
+   <button class="jdrop" type="button" data-act="jaPick"${m.busy?' disabled':''}><img src="img/nav/i-screenshot.webp" alt="" width="40" height="40"><span><b>${m.files.length?m.files.length+' picture'+(m.files.length>1?'s':'')+' chosen':'Choose screenshots'}</b><span class="meta" style="display:block">Up to 6 at once</span></span></button>
+   <label class="f"><span>Or paste the chat / notes</span><textarea class="inp" id="jaT" rows="4" placeholder="Brief, price, date…"${m.busy?' disabled':''}>${esc(m.text)}</textarea></label>
+   <div class="btns" style="justify-content:space-between;align-items:center"><button class="btn" data-act="sgJob"${m.busy?' disabled':''}>Fill in myself</button><span class="btns" style="align-items:center">${tok(TOK.jobparse,'Claude reads the screenshot')}<button class="btn solid tab" data-act="jaRead"${m.busy?' disabled':''}>${m.busy?`<i class="spin"></i><span id="jaB">${esc(m.busy)}</span>`:'Read it'}</button></span></div>`,TAB['to-shoot'].c)}
 A.jaPick=()=>{ui.jadd.text=($('#jaT')||{}).value||'';pickFile('image/*',fs=>{ui.jadd.files=fs.slice(0,6);jobAddModal()},true)};
-A.jaManual=()=>{closeModal();if(ui.prSeg==='sample'){smpForm({},{},'Sample baru');return}const j=save('jobs',{brand:'',paid:true,status:'Baru',no:nextJobNo(true)},true);modal(jobForm(j,true),TAB.links.c)};
-A.jaRead=async()=>{const m=ui.jadd;m.text=($('#jaT')||{}).value||'';if(!m.files.length&&!m.text.trim()){toast('Pilih screenshot atau tampal teks dulu');return}
-  if(m.files.length&&!ASSETS){toast('Upload tak tersedia di sini');return}const ids=[];
-  try{for(let i=0;i<m.files.length;i++){m.busy='Upload '+(i+1)+'/'+m.files.length;jobAddModal();ids.push((await ASSETS.upload(m.files[i])).id)}
-    m.busy='Mac mini baca...';jobAddModal();const x=await chatRead(ids,m.text);closeModal();chatApply(x)}
-  catch(e){m.busy=false;jobAddModal();toast('Tak dapat baca: '+String((e&&(e.message||e.code))||'semak Mac mini hidup').slice(0,80))}
-  finally{ids.forEach(x=>ASSETS.delete(x).catch(()=>{}))}};
-async function chatRead(ids,text){const r=await studioJob('jobparse',{files:ids,text:String(text||'').slice(0,8000),today:ymd(nowMY())},6*60000);return r.job||{}}
-/* Hasil bacaan: paid -> kad job kuning (semak); sample -> kad To Shoot (masuk Projects, Non paid, Calendar sendiri) */
-function chatApply(x){const lines2=v=>Array.isArray(v)?v.join('\n'):String(v||'');
-  const empty=!String(x.product||x.brand||'').trim()&&!String(x.fee||x.price||'').trim();
-  if(empty){toast('Tak jumpa maklumat job atau sample dalam gambar. Pastikan screenshot chat yang betul, atau isi sendiri');
-    if(ui.prSeg==='sample'||x.kind==='sample')smpForm({},{},'Sample baru (isi sendiri)');else A.jaManual();return null}
-  if(x.kind==='sample'){const it=chatSample(x);go('links');render(true);smpForm(it,null,'Semak sample');toast('Dibaca. Semak dan tekan Simpan');return it}
-  const j=save('jobs',{paid:true,status:'Baru',no:nextJobNo(true),review:true,brand:x.brand||x.product||'',fee:x.fee||'',draftDate:toYmd(x.draftDate),postDate:toYmd(x.postDate),submitDate:toYmd(x.submitDate),
-    notes:x.description||'',deliverables:lines2(x.deliverables),requirements:lines2(x.requirements||x.tasks),contact:x.contact||'',clientName:x.clientName||''},true);
-  go('links');render(true);modal(jobForm(j,true),TAB.links.c);toast('Paid job diisi. Semak dan tekan Save');return j}
-function chatSample(x){const today=ymd(nowMY());const title=String(x.product||x.brand||'Sample').trim();const days=+x.daysAfterReceive||0;
-  const postBy=toYmd(x.postDate)||toYmd(x.submitDate)||ymdAdd(today,days||7);const plat=['shopee','tiktok','whatsapp'].includes(x.plat)?x.plat:'shopee';
-  const tasks=(Array.isArray(x.tasks)?x.tasks.join('\n'):String(x.tasks||x.deliverables||'')).trim();
-  const ex=S.items.find(it=>it.sample&&!sampleDone(it)&&(nrm(it.title)===nrm(title)||itMatch(it,title)));const sv=sheetView();
-  const sample=Object.assign({plat,postBy,start:today,done:false,received:false},ex&&ex.sample?ex.sample:smpMark(),
-    {price:rmNum(x.price)||(ex&&ex.sample.price)||'',tasks,afterRecv:days,store:x.store||x.contact||'',note:x.description||''});
-  if(!ex||!ex.sample.received)sample.postBy=postBy;
-  return save('items',Object.assign({},ex||{title,stage:'toshoot',stageAt:{toshoot:Date.now()},noteAt:Date.now(),src:'sample'},{brand:(ex&&ex.brand)||x.brand||'',sample}),true)}
+A.jaRead=async()=>{const m=ui.jadd;m.text=($('#jaT')||{}).value||'';if(!m.files.length&&!m.text.trim()){toast('Choose a screenshot or paste the text first');return}
+  if(m.files.length&&!ASSETS){toast('Upload does not work here');return}const ids=[],open=()=>ui.jadd===m&&!!$('#jaT');let tm=0;
+  try{for(let i=0;i<m.files.length;i++){m.busy='Upload '+Math.round(i/m.files.length*100)+'%';if(open())jobAddModal();ids.push((await ASSETS.upload(m.files[i])).id)}
+    /* bacaan biasa ±40 s; % ikut masa, berhenti di 95 sampai jawapan tiba */
+    const t0=Date.now();m.busy='Reading 1%';if(open())jobAddModal();tm=setInterval(()=>{m.busy='Reading '+Math.min(95,Math.round((Date.now()-t0)/420))+'%';const b=$('#jaB');if(b&&ui.jadd===m)b.textContent=m.busy},1000);
+    const x=await chatRead(ids,m.text);m.busy=false;const here=open();if(here)closeModal();
+    /* Mira dah buka borang lain sementara menunggu: jangan timpa, tunggu borang tu ditutup */
+    if(!here&&!$('#scrim').hidden){toast('Screenshot is read. Close this form to check it');const w=setInterval(()=>{if($('#scrim').hidden){clearInterval(w);chatApply(x)}},700)}else chatApply(x)}
+  catch(e){m.busy=false;if(open())jobAddModal();toast('Could not read it: '+String((e&&(e.message||e.code))||'check that the Mac mini is on').slice(0,80))}
+  finally{clearInterval(tm);ids.forEach(x=>ASSETS.delete(x).catch(()=>{}))}};
+/* Arahan collab dihantar sebagai nota (worker sedia ada hanya kenal paid / sample), jadi Mac mini tak perlu restart. */
+const JA_COLLAB='PERATURAN TAMBAHAN DARI APP: kalau brand minta content tetapi TIADA fee dan TIADA barang percuma / kupon, isi kind = "collab" (fee "" dan price ""). Ini arahan app, bukan maklumat job.';
+async function chatRead(ids,text){const r=await studioJob('jobparse',{files:ids,text:(String(text||'').slice(0,7600)+'\n\n'+JA_COLLAB).trim(),today:ymd(nowMY())},6*60000);return r.job||{}}
+/* Hasil bacaan: borang semak (shootg.js sgJobRead). Tiada apa disimpan sebelum Mira tekan Save. */
+function chatApply(x){const empty=!String(x.product||x.brand||'').trim()&&!String(x.fee||x.price||'').trim();
+  if(empty){toast('No job details found in that picture. Fill it in yourself, or send another screenshot');A.sgJob();return}
+  sgJobRead(x);toast('Read. Check it, then Save')}
 A.jobSave=async el=>{const j=jobCollect(el.dataset.id);delete j.review;save('jobs',j,true);closeModal();render(true);
   try{await jobToSheet(j);toast('Disimpan. Sheet JOBS dikemas kini')}catch(e){toast('Disimpan dalam app. Sheet tak dapat dikemas kini')}};
 A.jobDel=el=>{const j=get('jobs',el.dataset.id);confirmBox('Delete job "'+(j.brand||j.no||'baru')+'"?',()=>{const rn=jobsRaw&&jobsRaw.some(r=>String((r||[])[13]||'').trim()===j.id)?jobRowNo(j):0;del('jobs',j.id);

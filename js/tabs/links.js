@@ -26,7 +26,7 @@ function products(sv){const gs=sv?sv.groups.filter(g=>g.tab==='PRODUCTS'):[];
   return [...extra.values(),...out].map(p=>Object.assign(p,{d:prodDone(p.its,p.eds,p.g,sv)}))}
 function prodInfo(p,sv){if(!p.g){const it=p.its[0];return esc([it.brand,it.stage==='toshoot'&&it.shootDate?'shoot '+fmtD(Date.parse(it.shootDate)):'',p.eds[0]?'Editor: '+p.eds[0].status:''].filter(Boolean).join(' · '))}
   const n=p.g.rows.length,pub=p.g.rows.filter(r=>isSettled(r)||isPub(r)).length;return n?`${n} video · ${pub} dah published`:''}
-/* Bahagian Produk Sheet dalam tab Projects */
+/* Bahagian Products in Sheet dalam Projects › Jobs */
 function prodSheetView(){const sv=sheetView();
   if(!sv)return sheetNote()+prodPipeline(products(null).filter(p=>!p.its.every(i=>i.sample)));
   const all=products(sv);const gs=sv.groups.filter(g=>g.tab==='PRODUCTS');const pm=new Map(all.filter(p=>p.g).map(p=>[p.g,p]));
@@ -44,7 +44,6 @@ function prodSheetView(){const sv=sheetView();
     <div class="list" style="margin-top:12px">${done.map(g=>`<details class="col pubrow"><summary><div class="rowh" style="align-items:center"><span class="bigno" style="font-size:18px;min-width:30px">${esc(g.no)}</span><div style="flex:1;min-width:0"><strong>${esc(g.name)}</strong></div><span class="ic chev">${IC.chev}</span></div></summary><div style="margin-top:10px">${body(g,1)}</div></details>`).join('')}</div></details>`:''}
   ${extra.length?`<p class="eyebrow" style="margin-top:22px">Link dari nota, belum dalam sheet · ${extra.length}</p><div class="list">${extra.map(it=>`<div class="card glass"><div class="rowh"><div><h3>${esc(it.title)}</h3><div class="meta">${esc(it.shopee)}</div></div><button class="btn icon sm" data-act="copy" data-x="${esc(it.shopee)}" aria-label="Copy">${IC.copy}</button></div></div>`).join('')}</div>`:''}`};
 const prodPipeline=list=>list.length?`<p class="eyebrow" style="margin-top:6px">Dalam proses, belum masuk sheet · ${list.length}</p><div class="list" style="margin-bottom:8px">${list.map(p=>`<div class="card glass"><h3>${esc(p.name)}</h3>${timeline(p.d,prodInfo(p),p.its[0]?'s|'+p.its[0].id:'')}${p.its[0]?linkRow(p.its[0]):''}</div>`).join('')}</div>`:'';
-AFTER.links=()=>{const d=document.querySelector('details[data-pubgrp]');if(d)d.addEventListener('toggle',()=>{ui.pubOpen=d.open})};
 /* Baris link di bawah slider: dari kad To Shoot (auto sync ke Sheet bila produk dah masuk Sheet) */
 function linkRow(it){const b=(u,l,cls)=>u?`<a class="btn sm solid ${cls}" href="${esc(u)}" target="_blank" rel="noopener">${IC.ext}${l}</a><button type="button" class="btn icon sm" data-act="copy" data-x="${esc(u)}" aria-label="Copy link ${l}">${IC.copy}</button>`:'';
   return `<div class="btns" style="margin-top:10px;gap:6px">${b(it.shopee,'Shopee','shopee')}${b(it.tiktok,'TikTok','tt')}${!it.shopee||!it.tiktok?`<button class="btn sm" data-act="smpLink" data-id="${it.id}">${IC.plus}${it.shopee||it.tiktok?'Link lain':'Link'}</button>`:''}</div>`}

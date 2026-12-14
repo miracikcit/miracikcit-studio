@@ -251,7 +251,7 @@ A.gyRenameOk=el=>{const n=$('#gyRn').value.trim();if(!n){toast('Isi nama');retur
 /* Guna template (dari kad): pilih projek dalam folder library tu, kemudian skrin Edit Style dengan template dah dipilih */
 A.gyUse=el=>{const g=get('gaya',el.dataset.id);const f=csFoldOf(g);const L=toEditFolders().filter(x=>!isPublishedName(x.name)&&!HELPER_DIR.test(x.name)&&(f==='*'||!f||fno(x.stage)===f));
   modal(`<h2>Guna template "${esc(g.name||'')}"</h2><p class="meta" style="margin:0 0 12px">Pilih projek dalam ${esc(csFoldName(f))}.</p>
-    ${L.length?`<div class="rspick">${L.map(x=>`<button type="button" class="rsfold" data-act="esOpen" data-id="${esc(x.key)}" data-x="${esc(x.stage)}" data-n="${esc(x.name)}" data-k="${esc(g.id)}"><b>${esc(x.name)}</b><span class="meta">${esc(fno(x.stage))} · ${x.clips||0} klip</span></button>`).join('')}</div>`:`<div class="empty">Tiada projek dalam folder ni. Upload footage dari tab Shoot dulu.</div>`}
+    ${L.length?`<div class="rspick">${L.map(x=>`<button type="button" class="rsfold" data-act="esOpen" data-id="${esc(x.key)}" data-x="${esc(x.stage)}" data-n="${esc(x.name)}" data-k="${esc(g.id)}"><b>${esc(x.name)}</b><span class="meta">${esc(fno(x.stage))} · ${x.clips||0} klip</span></button>`).join('')}</div>`:`<div class="empty">Tiada projek dalam folder ni. Upload footage dari tab Projects dulu.</div>`}
     <div class="btns" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-act="closeModal">Batal</button></div>`)};
 
 /* ---------- EDIT STYLE: keluar bila tekan EDIT NOW. Hanya style dalam library folder utama projek tu. ---------- */

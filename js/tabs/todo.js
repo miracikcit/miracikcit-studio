@@ -38,8 +38,8 @@ function todoList(){const td=ymd(nowMY()),L=[];
       go:'ready',ids:['pp-'+o.p.id+'-'+o.i]})})}catch(e){}
   /* 4. Shoot bertarikh hari ni (kad Shoot) */
   /* dah dipindah keluar dari Shoot hari ni = ditanda siap */
-  try{S.items.filter(it=>it.shootDate===td&&it.stage!=='ideas').forEach(it=>add({k:'shoot',title:'Shoot '+(it.title||'video'),sub:isJob(it)?'Job':'Creative',done:it.stage!=='toshoot',
-    go:'to-shoot',tab:isJob(it)?'job':'creative',ids:['tsc-'+it.id]}))}catch(e){}
+  try{S.items.filter(it=>it.shootDate===td&&it.stage!=='ideas').forEach(it=>{const pk=sgParked(it);add({k:'shoot',title:'Shoot '+(it.title||'video'),sub:isJob(it)?'Job':'Creative',done:it.stage!=='toshoot',
+    go:pk?'ideas':'to-shoot',tab:isJob(it)?'job':'creative',ids:pk?['idr-'+it.id]:['tsc-'+it.id]})})}catch(e){}
   /* 4 Dis: app Editor tak boleh baca Sheet, jadi senarai sample yang deadline dah selesai (smpMet) disimpan dalam sync/smpmet; ditulis hanya bila berubah dan Sheet dah dimuat */
   try{if(sheetView()&&S.items.length){const ids=S.items.filter(it=>it.sample&&it.sample.postBy&&!it.sample.done&&smpMet(it)).map(it=>it.id).sort().join(',');if(localStorage.getItem('ms:smpmet')!==ids){localStorage.setItem('ms:smpmet',ids);saveDoc('sync/smpmet',{ids:ids?ids.split(','):[],at:Date.now()})}}}catch(e){}
   /* 5. Deadline hari ni / lewat: akhir post sample, tarikh paid job (kad Projects) */
@@ -50,8 +50,8 @@ function todoList(){const td=ymd(nowMY()),L=[];
       go:nx?'ready':'links',ids:nx?['rv-'+nx.tab+'-'+nx.row,'pc-'+it.id]:['pc-'+it.id]})})}catch(e){}
   /* langkah job dikira siap ikut status (Draf dihantar = Draf siap, Siap post = Posting / Submission siap) */
   const JSTEP={draftDate:2,postDate:3,submitDate:3,deadline:5};
-  try{S.jobs.filter(j=>j.paid!==false).forEach(j=>JDATES.forEach(([k,l])=>{if(j[k]!==td)return;const done=jobDone(j)||jobStep(j)>=(JSTEP[k]||5);
-    add({k:'proj',title:l+' · '+(j.brand||j.no||'Paid job'),sub:'Paid job · hari ni',done,go:'links',ids:['pc-'+j.id]})}))}catch(e){}
+  try{S.jobs.forEach(j=>JDATES.forEach(([k,l])=>{if(j[k]!==td)return;const done=jobDone(j)||jobStep(j)>=(JSTEP[k]||5);
+    add({k:'proj',title:l+' · '+(j.brand||j.no||'Job'),sub:(j.paid===false?'Collab':'Paid job')+' · hari ni',done,go:'links',ids:['pc-'+j.id]})}))}catch(e){}
   /* susunan: posting hari ni ikut masa dulu (Mira: "publish video hari ni"), kemudian shoot / deadline (lewat dulu), yang siap di bawah */
   const ord=o=>(o.done?'2':/reel|trial|photo/.test(o.k)?'0':'1')+(o.late?'0':'1')+(o.t||'99:99');
   return L.sort((a,b)=>ord(a).localeCompare(ord(b)))}
@@ -121,7 +121,8 @@ A.todoTog=()=>{ui.todoOpen=!todoOpen();try{localStorage.setItem('ms:todoOpen',ui
 /* DO NOW: buka tab kad tu, cari kad pertama yang wujud, tatal ke tengah dan kelip (sama macam tpFlash) */
 A.todoGo=el=>{const o=(ui.todoL||[])[+el.dataset.id];if(!o)return;
   /* buka segmen yang betul dan kosongkan carian / penapis supaya kad tak tersorok */
-  if(o.go==='links'){ui.prMain='job';ui.prSeg='all';if(ui.q)ui.q.pr='';try{localStorage.setItem('ms:prMain','job')}catch(e){}}
+  if(o.go==='links'){ui.prSeg='all';if(ui.q)ui.q.pr=''}
+  if(o.go==='ideas'){ui.idV=false;ui.sgOpen=String((o.ids||[])[0]||'').replace(/^idr-/,'')}
   if(o.go==='youtube')ui.ytSeg='shorts';
   if(o.go==='to-shoot')sgOpenCard(String((o.ids||[])[0]||'').replace(/^tsc-/,''));
   if(o.go==='to-edit'&&/^en-/.test((o.ids||[])[0]||'')){ui.edSeg='hs';ui.edSegPick=1;ui.teSeg='';(ui.tdO=ui.tdO||{})['te-'+o.ids[0].slice(3)]=true}   /* Enhance = projek Hard Sell sahaja: buka segmen + baris projek tu */

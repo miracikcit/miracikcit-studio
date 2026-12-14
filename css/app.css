@@ -1111,7 +1111,7 @@ button.sellb.on.h:not(.sellg *){border-radius:999px}
 .prsub{margin:0 0 14px;align-items:center}.prsub .pbf{min-height:30px;padding:5px 12px}.prsub .pbf.sheet{margin-left:auto;border-style:dashed}
 .prsub .pbf.on{background:var(--c);border-color:var(--c)}
 .prcre{gap:6px;margin:0 0 12px;flex-wrap:nowrap}
-.kchip.cre{background:#F1DDE1;color:#9A4F5D}
+.kchip.cre{background:#F1DDE1;color:#9A4F5D}.kchip.col{background:#E2E7DA;color:#5C6B3F}
 .tl .s span{display:block;padding:0 1px;hyphens:manual;-webkit-hyphens:manual}
 .tl.tlgo .s{background:none;border:0;margin:0;padding:3px 0 4px;font-family:inherit;font-size:9px;cursor:pointer;border-radius:10px;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 .tl.tlgo .s:before{top:11px}
@@ -2300,7 +2300,7 @@ body:has(.pd) .nav{display:none}
 .wkcam:active{transform:scale(.92) rotate(-4deg)}.wkcam img{width:56px;height:56px;object-fit:contain;filter:drop-shadow(0 2px 3px rgba(80,50,30,.18))}
 .wkcam i{position:absolute;top:-2px;right:-4px;min-width:20px;height:20px;border-radius:10px;background:#b5524f;color:#fff;font:600 11px/20px var(--sans,inherit);font-style:normal;text-align:center;padding:0 5px;border:2px solid #fff}
 .head:has(.wkcam){flex-wrap:nowrap}.head:has(.wkcam)>div:first-child{min-width:0;flex:1 1 0}.head:has(.wkcam)>.btns{flex:none;flex-wrap:nowrap;gap:6px}
-.head:has(.wkcam) .eyebrow{white-space:nowrap;display:block;overflow:hidden;text-overflow:ellipsis}
+.head:has(.wkcam) .eyebrow{display:block;letter-spacing:.14em;line-height:1.3}
 .wkpop{border:0;padding:0;margin:0;background:none}
 .wkph{align-items:flex-start}.wkph>span{display:flex;flex-direction:column}.wkph b{font-weight:400;font-size:18px;letter-spacing:.14em;text-transform:uppercase}
 /* TAB EDIT lakaran 1 (11 Dis 2026): baris lipat gaya To Post, kumpulan giliran, bulat guna Claude, penunjuk One Shoot */
@@ -2640,3 +2640,16 @@ button.tyst.trgo{border:0;font:inherit;font-size:11px;font-weight:700;padding:6p
 .fsr{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .fsr .btn{max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .fsb{--c:var(--rose);margin:14px 0}.fsb h3{margin:4px 0}.fsb .meta{margin:0 0 10px}.fsp{height:6px;border-radius:9px;background:var(--tile);overflow:hidden;margin-top:8px}.fsp i{display:block;height:100%;background:var(--rose);border-radius:9px;transition:width .4s}
+/* 14 Dis 2026: setiap tab satu tujuan (lakaran 3 artifact 1yiezBwPsPue5D7TmxRB3B): sticker New, baris ideas parked, bintang Ideas, Jobs */
+.sgpark{display:flex;align-items:center;gap:8px;width:100%;margin:0 0 10px;padding:6px 12px;min-height:44px;font:inherit;font-size:13px;text-align:left;color:var(--ink);background:rgba(255,255,255,.7);border:1px dashed #B08A2E;border-radius:14px;cursor:pointer}
+.sgpark span{flex:1;min-width:0}.sgpark b{font-weight:600}.sgpark img{width:26px;height:26px;flex:none}.sgpark svg{width:15px;height:15px;flex:none;color:var(--muted)}
+.sgnew{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 8px;padding:10px 12px;min-height:72px;font:inherit;text-align:left;color:var(--ink);background:rgba(255,255,255,.8);border:1px solid var(--line);border-radius:16px;cursor:pointer}
+.sgnew img{width:52px;height:52px;object-fit:contain;flex:none;filter:drop-shadow(0 2px 3px rgba(80,50,30,.18))}.sgnew>span:first-of-type{flex:1;min-width:0}
+.sgnew b{display:block;font-size:15px;font-weight:500}.sgnew small{display:block;font-size:12.5px;line-height:1.35;color:var(--muted)}.sgnew u{display:block;margin-top:3px;text-decoration:none;font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:600;color:var(--rose)}
+.sgnew:active,.sgpark:active{transform:scale(.985)}.sgnew:focus-visible,.sgpark:focus-visible,.sgstar:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
+.sgstar{flex:none;width:40px;height:44px;margin:-4px 0 -4px -6px;padding:0;border:0;background:none;display:grid;place-items:center;cursor:pointer}
+.sgstar img{width:28px;height:28px;filter:grayscale(1) brightness(1.5);opacity:.42;transition:transform .15s}.sgstar.on img{filter:none;opacity:1}.sgstar:active img{transform:scale(.85)}
+.sgid .sgtx b{white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.25}.sgid .sgtx small{-webkit-line-clamp:1}.sgid[open] .sgtx b{-webkit-line-clamp:unset}.sgid[open] .sgtx small{display:none}
+.sgid .sgs .go{font-size:10.5px;padding:7px 9px}
+.jbtot{display:flex;gap:10px;padding:12px 14px;margin:0 0 10px}.jbtot span{flex:1;min-width:0;font-size:11px;color:var(--muted)}.jbtot b{display:block;font-size:22px;font-weight:400;color:var(--ink);font-variant-numeric:tabular-nums}
+.sgs .sgch{margin-left:-2px}

@@ -1,5 +1,5 @@
 /* ---------- shell ---------- */
-function go(v){location.hash=v}
+function go(v){if(v==='links'){ui.sgTab='jobs';v='to-shoot';if(location.hash==='#to-shoot'){route();return}}location.hash=v}
 const EDAPP='https://miracikcit.github.io/miracikcit-studio/editor/?app=1';   /* 27 Nov, Mira: butang Editor bawa ke APP EDITOR sendiri (luar Studio), bukan tab Studio */
 /* 27 Nov malam (Mira, WAJIB, "JANGAN BAGI ULANG"): SEMUA butang Editor dalam Studio guna data-act="edGo", JANGAN href terus ke editor/.
    Punca dulu terbuka DALAM Studio: manifest Studio scope "./" termasuk editor/, jadi di iPhone link ke editor/ dari app Studio
@@ -7,7 +7,7 @@ const EDAPP='https://miracikcit.github.io/miracikcit-studio/editor/?app=1';   /*
    Studio (standalone): helaian "tekan ikon Editor di Home Screen" + Copy link. Dalam browser biasa: tab baru. */
 const edStandalone=()=>!!(navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches));
 
-function route(){let h=location.hash.slice(1);if(h==='gaya'||h==='resipi')h='inspiration';if(h==='lab')h='media-kit';if(h==='inspire')h='inspiration';if(h==='products')h='links';if(h==='b-roll'||h==='broll'||h==='footage'){h='pertama';ui.ptSeg='footage'}if(h==='jobs')h='links';if(h==='shot')h='to-edit';if(h==='design')h='threads';if(h==='editor'||h==='lagi')h='home';   /* 12 Dis 2026: tab Editor Studio dibuang */ui.view=TAB[h]?h:'home';render(true);window.scrollTo(0,0)}
+function route(){let h=location.hash.slice(1);if(h==='gaya'||h==='resipi')h='inspiration';if(h==='lab')h='media-kit';if(h==='inspire')h='inspiration';if(h==='b-roll'||h==='broll'||h==='footage'){h='pertama';ui.ptSeg='footage'}if(h==='links'||h==='jobs'||h==='products'){ui.sgTab='jobs';try{localStorage.setItem('ms:sgTab','jobs')}catch(e){}h='to-shoot';history.replaceState(null,'','#to-shoot')}if(h==='shot')h='to-edit';if(h==='design')h='threads';if(h==='editor'||h==='lagi')h='home';   /* 12 Dis 2026: tab Editor Studio dibuang */ui.view=TAB[h]?h:'home';render(true);window.scrollTo(0,0)}
 window.addEventListener('hashchange',route);
 function render(force){dataBump();
   if(!force&&window.plHold){renderPending=true;return}   /* 3 Dis: Photo Editor sedang seret slide, sync tunggu jari lepas */

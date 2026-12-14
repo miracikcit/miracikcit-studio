@@ -13,7 +13,7 @@ async function loadCal(){if(!MCP){calState='off';return}if(!calEvents.length)cal
 let calAutoBusy=false;
 async function autoCal(){if(calAutoBusy||mode!=='live'||calState!=='ok'||!MCP)return;calAutoBusy=true;const td=ymd(nowMY());
   const want=[];activeSamples().forEach(it=>want.push({ref:'smp-'+it.id,date:it.sample.postBy,title:'Akhir post: '+it.title,acc:it.account||''}));
-  S.jobs.filter(j=>j.paid!==false&&!/bayaran/i.test(j.status||'')).forEach(j=>[['draftDate','Draf'],['postDate','Posting'],['submitDate','Submission']].forEach(([k,l])=>{if(j[k])want.push({ref:'job-'+j.id+'-'+k,date:j[k],title:l+': '+(j.brand||j.no||'Job'),acc:''})}));
+  S.jobs.filter(j=>!/bayaran/i.test(j.status||'')&&!(j.paid===false&&jobDone(j))).forEach(j=>[['draftDate','Draf'],['postDate','Posting'],['submitDate','Submission']].forEach(([k,l])=>{if(j[k])want.push({ref:'job-'+j.id+'-'+k,date:j[k],title:l+': '+(j.brand||j.no||'Job'),acc:''})}));
   let n=0;
   try{for(const w of want.filter(x=>x.date>=td)){if(n>=8)break;const ex=calEvents.find(e=>e.note.includes('Ref: '+w.ref));if(ex&&ex.date===w.date)continue;
       const nx=new Date(w.date+'T00:00:00');nx.setDate(nx.getDate()+1);
@@ -73,19 +73,19 @@ const hmAgo=t=>{const m=Math.round((Date.now()-t)/6e4);return m<1?'just now':m<6
 const hmTry=(f,d)=>{try{return f()}catch(e){return d}};
 const hmSvg=s=>String(s||'');
 /* petak kerja: [tindakan, id, nombor, label, baris kecil, merah?, ikon] */
-function hmWork(sv,L){const soon=byStage('toshoot').filter(it=>{const d=(it.sample&&!smpMet(it)&&it.sample.postBy)||it.shootDate;return /^\d{4}-\d\d-\d\d$/.test(d||'')&&daysTo(d)<=7}).length;
+function hmWork(sv,L){const SH=byStage('toshoot').filter(it=>!hmTry(()=>sgParked(it),false)),soon=SH.filter(it=>{const d=(it.sample&&!smpMet(it)&&it.sample.postBy)||it.shootDate;return /^\d{4}-\d\d-\d\d$/.test(d||'')&&daysTo(d)<=7}).length;
   const me=teMeN()+byStage('shot').length,ph=hmTry(()=>stBy('semak').length,0),post=L.filter(o=>!o.done&&o.go==='ready'&&/^(reel|trial|yt|photo|story)$/.test(o.k)).length;
   const P=projItems().filter(o=>!o.done),due=P.filter(o=>{if(o.kind==='sample'&&smpMet(o.it))return false;const d=o.kind==='sample'?(o.it.sample||{}).postBy:(jobNext(o.j)||{}).date;return d&&daysTo(d)<=3}).length;
   const vo=voPending().length,E=edOpenL(),dr=E.filter(e=>(e.draft||{}).id).length,nav=k=>`<img src="img/nav/${k}.webp" alt="" width="26" height="26">`;
-  const T=[['go','to-shoot',byStage('toshoot').length,'Shoot',soon?soon+' this week':'',soon,nav('shoot')],['go','to-edit',me,'Video',me?'your turn':'',me,nav('video')],['go','threads',ph,'Photo',ph?'to approve':'',ph,nav('photo')],['hmPost','',post,'Post',post?'today':'',post,nav('post')],
-    ['go','links',P.length,'Projects',due?due+' due':'',due,IC.links],['go','vo',vo,'VO',vo?'to record':'',vo,nav('vo')],['edGo','',E.length,'Editor',dr?dr+' draft'+(dr>1?'s':''):'',0,'<img class="edl0" src="img/edapp/logo.webp" alt="" width="22" height="22">'],['go','published',publishedEntries(sv).length,'Published','',0,IC.published]];
+  const T=[['hpShoot','to-shoot',SH.length,'Projects',soon?soon+' this week':'',soon,nav('shoot')],['go','to-edit',me,'Video',me?'your turn':'',me,nav('video')],['go','threads',ph,'Photo',ph?'to approve':'',ph,nav('photo')],['hmPost','',post,'Post',post?'today':'',post,nav('post')],
+    ['go','links',P.length,'Jobs',due?due+' due':'',due,IC.links],['go','vo',vo,'VO',vo?'to record':'',vo,nav('vo')],['edGo','',E.length,'Editor',dr?dr+' draft'+(dr>1?'s':''):'',0,'<img class="edl0" src="img/edapp/logo.webp" alt="" width="22" height="22">'],['go','published',publishedEntries(sv).length,'Published','',0,IC.published]];
   return `<p class="hsec">Work</p><div class="hm4">${T.map(([a,id,n,l,sub,hot,ic])=>`<button type="button" class="hmt glass${hot?' me':''}${n?'':' z'}" data-act="${a}"${id?` data-id="${id}"`:''} style="--c:${(TAB[id]||TAB[a==='edGo'?'editor':'ready']).c}"><span class="hmi">${ic}</span><b>${n}</b><span class="l">${l}</span><i>${esc(sub)}</i></button>`).join('')}</div>`}
 A.hmPost=()=>{ui.tpSeg='today';ui.tpDay='';go('ready');setTimeout(()=>scrollTo(0,0),60)};
 /* petak alat: [id, label, ikon, kiraan(), jenis]; jenis 1 = kiraan merah (tunggu Mira), 0 = kiraan biasa */
 const HM_TOOLS=[
  ['Video tools',[['youtube','YouTube','youtube',()=>(S.ytplan||[]).filter(y=>!y.done&&!y.skip&&!ytOk(y)).length,1],['pov','POV','pov',()=>pvWait(),1],['aied','AI Editor','aied',()=>{const c=aiCounts(),b=typeof bkCounts==='function'?bkCounts():{left:0};return c.img+b.left},1],['plans','Plans','plans',()=>pl2Counts(pl2Featured())[2],1],
   ['kalendar','Shoot cal','kalendar',()=>kalItems().filter(it=>it.shootDate&&it.shootDate>=ymd(nowMY())).length,0],['guides','Guides','guides'],['kit','Kit Mira','kit'],['tests','Tests','tests',()=>tsAll().filter(d=>tsDue(d)||d.st==='wait').length,1]]],
- ['Ideas & style',[['ideas','Ideas','ideas',()=>byStage('ideas').length,0],['inspiration','Gaya','inspiration'],['caption','Caption','caption'],['reference','Reference','reference']]],
+ ['Ideas & style',[['ideas','Ideas','ideas',()=>sgIdeaL().length,0],['inspiration','Gaya','inspiration'],['caption','Caption','caption'],['reference','Reference','reference']]],
  ['Files & records',[['pertama','PERTAMA','pertama'],['insight','Insight','insight',()=>insAge(insDoc())>=28?'!':0,1],['transcribe','Transcribe','transcribe'],['media-kit','Media Kit','mediakit']]]];
 const hmTools=()=>HM_TOOLS.map(([t,L])=>`<p class="hsec">${esc(t)}</p><div class="hm4">${L.map(([k,l,ic,f,red])=>{const n=f?hmTry(f,0):0;return `<button type="button" class="hmt tool glass" data-act="go" data-id="${k}" style="--c:${TAB[k].c}"><span class="hmi">${IC[ic]}</span><span class="l">${l}</span>${n?`<em class="${red?'r':''}" aria-label="${red?n+' waiting for you':n}">${n}</em>`:''}</button>`}).join('')}</div>`).join('');
 /* kad lama dilipat satu baris; isinya dilukis hanya bila dibuka */
@@ -97,7 +97,7 @@ function hmDetails(sv){const G=parseSheet(),F=[];const add=(k,n,t,b,tab,hot)=>F.
     if(n)add('pub',n,'To Publish',homePub,'ready');add('sch',em,'Posting Schedule',schedHome,'ready',em)}
   const vo=voPending().length,P=projItems().filter(o=>!o.done),E=edOpenL().length,s=byStage('toshoot').length;
   if(vo)add('vo',vo,'VO',voAlert,'vo',1);
-  if(P.length)add('proj',P.length,'Projects',()=>hpCard('links',P.length,'Projects','',P.sort((a,b)=>String(a.date).localeCompare(String(b.date))).slice(0,4).map(projHp).join('')+(P.length>4?`<p class="meta" style="margin:6px 0 0">+${P.length-4} more</p>`:''),'Open Projects'),'links');
+  if(P.length)add('proj',P.length,'Jobs',()=>hpCard('links',P.length,'Jobs','',P.sort((a,b)=>String(a.date).localeCompare(String(b.date))).slice(0,4).map(projHp).join('')+(P.length>4?`<p class="meta" style="margin:6px 0 0">+${P.length-4} more</p>`:''),'Open Jobs'),'links');
   if(E)add('ed',E,'Editor',edSelfHome,'editor');
   if(s)add('shoot',s,'To Shoot',shootHome,'to-shoot');
   return F.length?`<p class="hsec">Details</p><div class="hmfs">${F.join('')}</div>`:''}
@@ -129,7 +129,7 @@ function hpCard(k,num,title,sub,body,more,tone){return `<div class="card glass t
 function hpRow(left,name,sub,right,attrs){return `<${attrs&&attrs.href?'a':'button type="button"'} class="hprow hpx" ${attrs?Object.entries(attrs).map(([k,v])=>`${k}="${esc(v)}"`).join(' '):''}><span class="tm">${left}</span><span class="nm"><b>${esc(name)}</b>${sub?`<i>${esc(sub)}</i>`:''}</span>${right||''}</${attrs&&attrs.href?'a':'button'}>`}
 const hpPill=(t,c)=>`<span class="pill" style="--pc:${c}">${esc(t)}</span>`;
 function projHp(o){const st=hmEn(JSTEPS[o.step+1]||'Done');if(o.kind==='sample'&&smpMet(o.it))return hpRow('✓',o.name,'Sample · deadline met',hpPill(st,'var(--ok)'),{'data-act':'go','data-id':'links'});const d=o.kind==='sample'?(o.it.sample||{}).postBy:(jobNext(o.j)||{}).date;const left=d?daysTo(d):null;const col=left===null?'var(--muted)':left>7?'var(--ok)':left>=3?'var(--warn)':'var(--bad)';
-  return hpRow(hmLeft(left),o.name,o.kind==='sample'?'Sample':'Paid job',hpPill(o.kind==='sample'?st:hmEn((jobNext(o.j)||{}).label||'Job'),col),{'data-act':'go','data-id':'links'})}
+  return hpRow(hmLeft(left),o.name,o.kind==='sample'?'Sample':o.kind==='collab'?'Collab':'Paid job',hpPill(o.kind==='sample'?st:hmEn((jobNext(o.j)||{}).label||'Job'),col),{'data-act':'go','data-id':'links'})}
 /* 27 Nov (Mira): tracker storan; sejak 14 Dis 2026 dalam PERTAMA › Storage (pertama.js): Mac mini, iCloud, Google Drive, PERTAMA. Data sync/storage (Mac mini, iCloud dari brctl sejak 3 Dis). 0 token. */
 function storeHome(){const st=S.sync.storage||{},G=1073741824,d=st.disk||null;
   const sz=b=>{const g=b/G;return g>=1000?(g/1000).toFixed(2)+' TB':g>=10?Math.round(g)+' GB':g.toFixed(1)+' GB'};
@@ -180,8 +180,8 @@ A.hpShoot=()=>{sgOpenCard();go('to-shoot')};
 function shootHome(){const key=it=>it.sample?it.sample.postBy:String(it.shootDate||'9');const L=byStage('toshoot').sort((a,b)=>key(a).localeCompare(key(b)));
   const row=it=>{const d=it.sample?it.sample.postBy:it.shootDate,left=/^\d{4}-\d\d-\d\d$/.test(String(d||''))?daysTo(d):null;
     const col=left===null?'var(--muted)':left>7?'var(--ok)':left>=3?'var(--warn)':'var(--bad)';
-    return hpRow(hmLeft(left),it.title||'Untitled',[isJob(it)?'Job':'Creative',footCount(it)?'has footage':''].filter(Boolean).join(' · '),hpPill(left===null?'No date':left<0?'Late':left<=2?'Soon':'Shoot',col),{'data-act':'go','data-id':'to-shoot'})};
-  return hpCard('to-shoot',L.length,'To Shoot','nearest date first',L.slice(0,5).map(row).join('')+(L.length>5?`<p class="meta" style="margin:6px 0 0">+${L.length-5} more</p>`:'')||'<p class="meta" style="margin:4px 0 0">Nothing waiting to be shot.</p>','Open Shoot','bad')}
+    return hpRow(hmLeft(left),it.title||'Untitled',[isJob(it)?'Job':'Creative',footCount(it)?'has footage':''].filter(Boolean).join(' · '),hpPill(left===null?'No date':left<0?'Late':left<=2?'Soon':'Shoot',col),{'data-act':'sgAt','data-id':it.id})};
+  return hpCard('to-shoot',L.length,'To Shoot','nearest date first',L.slice(0,5).map(row).join('')+(L.length>5?`<p class="meta" style="margin:6px 0 0">+${L.length-5} more</p>`:'')||'<p class="meta" style="margin:4px 0 0">Nothing waiting to be shot.</p>','Open Projects','bad')}
 A.go=el=>{try{const u=tabUse(),k=el.dataset.id;u[k]=(u[k]||0)+1;localStorage.setItem('tabUse',JSON.stringify(u))}catch(e){}go(el.dataset.id)};
 /* Folder di Mac mini diimbas sendiri oleh worker setiap 5 minit. Butang ni minta imbasan sekarang. */
 /* item siap render: fail muncul dalam 00. SIAP POST -> pindah sendiri ke Ready */

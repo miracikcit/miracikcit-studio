@@ -35,8 +35,9 @@ IC.kit=P('<path d="M5 4h14v13l-3-1.5L13 17l-3-1.5L7 17l-2-1z"/><path d="M9 2.5h6
 IC.reference=P('<path d="M6.5 3.5h11v17L12 16.5l-5.5 4z"/><path d="M9.5 8h5M9.5 11.5h5"/>');   /* 12 Dis 2026: tab Reference */
 IC.pov=P('<path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z"/><circle cx="12" cy="12" r="2.8"/>');   /* 7 Dis 2026: tab POV */
 IC.plans=P('<rect x="4.5" y="4.5" width="15" height="15" rx="2"/><path d="M9.5 4.5v15m5-15v15m-10-10h15m-15 5h15"/>');
+/* 14 Dis 2026 (Mira, lakaran 3): tab Shoot = Projects; `links` (Jobs) kini sub tab di dalamnya, hash #links dihantar ke situ (shell.js). */
 const TABS_=[
- ['home','Home','#9A4F5D'],['ideas','Ideas','#C29A3C'],['links','Confirmed Projects','#5A8FB5'],['to-shoot','Shoot','#CF8A55'],['to-edit','Edit','#8676BE'],
+ ['home','Home','#9A4F5D'],['ideas','Ideas','#C29A3C'],['links','Jobs','#5A8FB5'],['to-shoot','Projects','#CF8A55'],['to-edit','Edit','#8676BE'],
  ['ready','To Publish','#8A6A52'],['published','Published','#6B5548'],['caption','Caption','#B0704F'],['threads','Photo & Stories','#7A5C6E'],
  ['editor','Editor','#9C6396'],['inspiration','Gaya','#4E3A2E'],['transcribe','Transcribe','#8C6A4F'],['media-kit','Media Kit','#B0937B'],['vo','VO','#B5546B'],['plans','Creative Plans','#9A4F5D'],['insight','Insight','#6E6A9E'],['youtube','YouTube','#C4302B'],['pov','POV','#2F6F78'],['tests','Tests & Reports','#7C6A3E'],['guides','Shoot Guides','#2F7D32'],['kit','Kit Mira','#A65A41'],['reference','Reference','#8C6A4F'],['pertama','PERTAMA & Gambar','#7A6A8C'],['aied','AI EDITOR','#5E7F6E'],['kalendar','Kalendar','#B07A3C']
 ].map(([k,l,c])=>({k,l,c,ic:IC[k==='vo'?'mic':k.replace('-','')]||IC.plus}));
@@ -44,7 +45,7 @@ const NAV=['home','to-shoot','to-edit','threads','ready'];   /* 11 Dis 2026 (Mir
 /* 14 Dis 2026 (Mira, lakaran 6XGfgjL7dFbQc9WhvFT6oa): tiada More langsung; semua alat = petak kecil di Home (home.js HM_TOOLS). Tab Shot, Jobs, Design, Footage library dibuang (Footage + Storan dalam PERTAMA). */
 const NAVI={home:'home','to-shoot':'shoot','to-edit':'video',threads:'photo',ready:'post'};   /* 11 Dis 2026 (Mira pilih Doodle, CODEX GAMBAR/2026-12-11 Ikon menu tab/c-doodle.png): ikon menu bawah img/nav/*.webp */
 const NAVL={'to-edit':'Video',threads:'Photo',ready:'Post'};   /* label pendek menu bawah sahaja; nama tab di tempat lain kekal */   /* 3 Dis malam (Mira): Home, Shoot, Edit, To Publish + Lagi; Projects dalam Lagi */   /* 3 Dis 2026 (Mira, lakaran A3): 5 tab; Edit, VO, Editor, Published, Insight dalam Lagi + kad Home */   /* 28 Nov: Insight (data sosmed) dalam menu bawah */   /* 23 Nov: Ideas dalam Lagi, VO antara Shoot dan Edit */
-const navLabel=l=>l.replace('Ready to Publish','Ready').replace('Confirmed Projects','Projects');
+const navLabel=l=>l.replace('Ready to Publish','Ready');
 const TAB=Object.fromEntries(TABS_.map(t=>[t.k,t]));
 const STAGE_TAB={ideas:'ideas',toshoot:'to-shoot',shot:'to-edit',toedit:'to-edit',ready:'ready',published:'published'};
 const FCOL={'01':'#9A4F5D','02':'#9C6396','03':'#5A8FB5','04':'#CF8A55','05':'#5E8C6A'};

@@ -116,10 +116,10 @@ function pl2Detail(){
     <div class="card glass pl2-note"><b>Kenapa (dari Insight)</b><p>${esc(i.why||'')}</p></div>
     <div class="card glass pl2-note"><b>Hook cadangan</b><p>${esc(i.hook||'')}</p><div class="pl2-tags">${(i.fmt||[]).map(x=>`<span class="insch">${esc(x)}</span>`).join('')}</div></div>
     <label class="f"><span>Tukar tarikh</span><input type="date" class="inp" data-pl2-date="${esc(i.k)}" value="${esc(i.date)}" ${locked}></label>
-    ${i.st==='ok'?`<p class="meta">Dah lulus dan jadi kad dalam Shoot › Creative. Ubah tajuk / isi pada kad tu.</p>`:`<label class="f"><span>Nak tukar? Tulis sini</span><textarea class="inp" rows="2" data-draft="${esc(draft)}" placeholder="Nota untuk Claude" ${running?'disabled':''}>${esc(ui.draft[draft]??i.note??'')}</textarea></label>
+    ${i.st==='ok'?`<p class="meta">Dah lulus dan jadi kad berbintang dalam tab Ideas. Ubah tajuk / isi pada kad tu.</p>`:`<label class="f"><span>Nak tukar? Tulis sini</span><textarea class="inp" rows="2" data-draft="${esc(draft)}" placeholder="Nota untuk Claude" ${running?'disabled':''}>${esc(ui.draft[draft]??i.note??'')}</textarea></label>
     <div class="pl2-actions">${running||pl2Retry(key,'Idea gagal ditukar','pl2Fix',i.k,1)||pl2Button('pl2Fix',i.k,(i.fix==='jalan'?'Cuba lagi':'✎ Tukar')+pl2Token(1),'',locked)}</div>`}
     ${i.st==='ok'&&get('items',i.item)?'':`<div class="pl2-actions">${i.st==='ok'?'':pl2Button('pl2Drop',i.k,'✕ Buang','bad',locked)}
-      ${pl2Button('pl2Approve',i.k,i.st==='ok'?'✓ Buat semula kad Shoot':'✓ Lulus','solid tab',locked)}</div>`}
+      ${pl2Button('pl2Approve',i.k,i.st==='ok'?'✓ Buat semula kad':'✓ Lulus','solid tab',locked)}</div>`}
   </section>`;
 }
 

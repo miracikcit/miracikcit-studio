@@ -14,7 +14,10 @@ const NV_FOOT=[['air','AirDrop to Mac mini','At home. Fastest for big clips','Cr
 const nvLv=(l,n)=>pvLv(l,n).replace('Guna Claude','Uses Claude');
 const nvNew=()=>({title:'',out:['reel'],type:'cre',prod:'',dir:'',foot:'air',src:''});
 const nvDraft=()=>{try{const d=JSON.parse(localStorage.getItem('nvDraft')||'null');return d?Object.assign(nvNew(),d):nvNew()}catch(e){return nvNew()}};
-const nvDraftSave=()=>{try{if(ui.nv)localStorage.setItem('nvDraft',JSON.stringify(ui.nv));else localStorage.removeItem('nvDraft')}catch(e){}};
+/* 14 Dis 2026: pintu kedua dan ketiga ke borang yang sama: sticker New dalam Projects (nvOpen) dan Add footage pada idea (nvFromIdea).
+   u.idea = id kad idea: kad tu yang dipakai, draf borang biasa tak disentuh. */
+function nvFromIdea(it){ui.nv=Object.assign(nvNew(),{title:String(it.title||'').slice(0,60),dir:it.ins?'':String(it.details||'').trim().slice(0,NV_MAX),idea:it.id});modal(nvBody(),TAB['to-edit'].c)}
+const nvDraftSave=()=>{if(ui.nv&&ui.nv.idea)return;try{if(ui.nv)localStorage.setItem('nvDraft',JSON.stringify(ui.nv));else localStorage.removeItem('nvDraft')}catch(e){}};
 const nvStage=t=>fuMains().find(n=>n.startsWith(t==='hs'?'01.':'05.'))||(t==='hs'?'01. HARD SELL':'05. CREATIVE');
 const nvName=t=>fuSafe(String(t||'').trim()||'-').replace(/^[. ]+|[. ]+$/g,'').slice(0,50).trim();
 const nvTyOf=u=>u.out.includes('reel')?u.type:'cre';
@@ -64,23 +67,25 @@ A.nvGo=el=>{const u=ui.nv;if(!u)return;if(u.out.join()==='photo'){closeModal();g
   if(pov)name=('POV '+name).slice(0,60).trim();
   if(u.foot==='mac'){stage=u.src.split('/')[0];name=u.src.split('/').slice(1).join('/')}
   const key=stage+'/'+name,id=sbIdOf(key),same=k=>String(k||'').toLowerCase()===key.toLowerCase();
-  if(u.foot!=='mac'&&(get('newvid',id)||get('editor',id)||get('ftap',id)||fuFolders().some(o=>same(o.v)||sbIdOf(o.v)===id)||S.items.some(x=>same(x.folder)))){toast('There is already a project with this name. Change the title');return}
+  if(u.foot!=='mac'&&(get('newvid',id)||get('editor',id)||get('ftap',id)||fuFolders().some(o=>same(o.v)||sbIdOf(o.v)===id)||S.items.some(x=>x.id!==u.idea&&same(x.folder)))){toast('There is already a project with this name. Change the title');return}
   const dir=u.dir.trim().slice(0,NV_MAX),vo=reel&&!pov&&dir.includes(NV_CHIP[1][1]),pr=prod?S.products.find(p=>nrm(p.name)===nrm(prod)):null,now=Date.now();
   let item='';
   if(pov){item='pov-q'+(nrm(title).replace(/[^a-z0-9]+/g,'').slice(0,20)||'cepat')+'-'+now.toString(16).slice(-6);
-    save('pov',{id:item,f:name.replace(/^POV /i,''),t:'',song:'',note:dir.slice(0,800),src:u.foot==='mac'?key:'',quick:1,st:'footage',created:now},true)}
-  else{const old=u.foot==='mac'?S.items.find(x=>x.folder===key):null;   /* folder yang dah ada kad = guna kad tu */
-    const it=save('items',Object.assign({kind:ty==='hs'?'job':'creative',cat:ty==='hs'?'hard':'creative'},old||{},{title:old?old.title:title,stage:'toedit',folder:key,stageAt:Object.assign({},old&&old.stageAt,{toedit:now})},vo?{vo:true}:{}),true);item=it.id;if(vo)tsVoSync(it,false)}
+    save('pov',{id:item,f:name.replace(/^POV /i,''),t:'',song:'',note:dir.slice(0,800),src:u.foot==='mac'?key:'',quick:1,st:'footage',created:now},true);
+    const im=u.idea&&get('items',u.idea);if(im)save('items',Object.assign({},im,{pov:item,povK:key}),true)}   /* idea keluar dari Ideas bila klip POV sampai (sgPov) */
+  else{const im=u.idea?get('items',u.idea):null,old=(u.foot==='mac'?S.items.find(x=>x.folder===key):null)||im;   /* folder yang dah ada kad = guna kad tu */
+    const it=save('items',Object.assign({kind:ty==='hs'?'job':'creative',cat:ty==='hs'?'hard':'creative'},old||{},{title:old&&old!==im?old.title:title,stage:'toedit',folder:key,stageAt:Object.assign({},old&&old.stageAt,{toedit:now})},old===im&&im&&ty==='hs'?{kind:'job',cat:'hard'}:{},vo?{vo:true}:{}),true);item=it.id;if(im&&old!==im)save('items',Object.assign({},im,{stage:'ideas',into:it.id}),true);   /* folder dah ada kad sendiri: idea digabung ke kad tu (hilang dari Ideas, keluar semula kalau kad tu dibuang) */
+    if(vo)tsVoSync(it,false)}
   const d=save('newvid',{id,key,stage,name,title,out:u.out.slice(),type:ty,dir,prod,pid:pr?pr.id:'',vo:vo?1:0,voId:vo?voId(name):'',item,foot:u.foot,created:now},true);
   if(u.foot==='mac'&&(S.sync.toeditmarks||{}).hidden&&S.sync.toeditmarks.hidden[key]){const m=Object.assign({},S.sync.toeditmarks,{hidden:Object.assign({},S.sync.toeditmarks.hidden)});delete m.hidden[key];S.sync.toeditmarks=m;saveDoc('sync/toeditmarks',m)}
-  const foot=u.foot;ui.nv=null;nvDraftSave();closeModal();
+  const foot=u.foot;ui.nv=null;if(!u.idea)nvDraftSave();closeModal();
   ui.edSeg=pov?'pov':edSegOf({stage,name});ui.edSegPick=1;ui.tdO=Object.assign({},ui.tdO,{['te-'+id]:1,['te-'+sbIdOf(item)]:1});render(true);
   /* POV sahaja = kad Quick POV yang jaga semuanya; yang lain didaftar di Mac mini */
   if(!pov||u.out.length>1)nvReg(pov?Object.assign({},d,{out:d.out.filter(x=>x!=='reel')}):d);
   if(foot==='up')nvPick(item,stage,name);
   else if(foot==='air')nvAir(item,stage,name).then(()=>render(true)).catch(e=>toast('Mac mini did not answer: '+nvErr(e)+'. Press AirDrop in the card'));
   else toast(foot==='later'?'Saved. Add footage from the card any time':pov?'Saved. Press Send on the card':'Saved');
-  if(pov)go('pov')};
+  if(pov)go('pov');else if(ui.view!=='to-edit')go('to-edit')};   /* dibuka dari Projects / Ideas: kad dan status footage ada di tab Video */
 
 /* ---- upload dari iPhone: phone → Drive (osUp, sambung bila putus) → Mac mini (job foot_in). Senarai yang dah naik disimpan dalam phone:
         app tertutup di tengah jalan = yang dah naik tetap dihantar bila Studio dibuka semula. ---- */
