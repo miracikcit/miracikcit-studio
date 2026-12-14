@@ -907,17 +907,27 @@ def quick(sheet, W):
     for x in _load().get("edit") or []:
         _tunggu(x, sheet, W.load_cfg(), W, "%s/%s" % (x.get("stage"), x.get("name")))
 
+    baru = {"d": None}
+
+    def hantar():                                          # thread sendiri: upload gambar ke Drive ~20 s satu projek, widget dan butang Mira tak boleh menunggu
+        while True:
+            time.sleep(EVERY)
+            d = baru["d"]
+            if d is None:
+                continue
+            try:
+                studio(sheet, W, d)
+            except Exception as e:
+                log.warning("Footset: Studio belum dikemas kini (%s)", str(e)[:100])
+                time.sleep(20)
+
     def loop():
         while True:
             try:
-                d = tick(sheet, W)
-                try:
-                    studio(sheet, W, d)
-                except Exception as e:
-                    log.warning("Footset: Studio belum dikemas kini (%s)", str(e)[:100])
-                    time.sleep(20)
+                baru["d"] = tick(sheet, W)
             except Exception:
                 log.exception("Footset tick gagal")
                 time.sleep(20)
             time.sleep(EVERY)
     threading.Thread(target=loop, daemon=True).start()
+    threading.Thread(target=hantar, daemon=True).start()
