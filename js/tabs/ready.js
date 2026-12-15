@@ -19,12 +19,17 @@ function tpVid(r,multi,inToday){const sv=sheetView(),G=sv.groups||parseSheet()||
    <div class="tpv1">${chk(exc,'schExc',k,'Excluded')}${tpLine(k,v,late)}${f?(f.drive?vidBtn(f,rm.downloaded,rmKey(r)):''):`<button type="button" class="tpvb off" data-act="rowFileMissing" aria-label="Video file not ready">❌</button>`}${sh?`<button type="button" class="btn sm shopee tpsl" data-act="copy" data-x="${esc(sh)}">Shopee</button>`:''}${multi||inToday?chk(!!rm.settled,'settle',rmKey(r),'Settled'):''}</div>
    <div class="tptitle">${r.vid?'VID '+esc(r.vid)+' · ':''}${esc(noEmoji(String(r.caption).split('\n')[0]))}${done?` <span class="pill">All posted</span>`:''}</div>
    <div class="tpv2">${exc||!v.acc?'':tpAcc(v.acc)}${tpTag(tpKind(r,f))}${exc?'':tpMoved(r,v)}${!exc&&!done&&tpMoved(r,v)?`<button type="button" class="btn sm tpnow" data-act="postNow">Post now</button>`:''}${f&&!f.drive?dlBtn(f,rm.downloaded,rmKey(r),'dl'):''}</div>
-   ${tpPovLine(r,v)}${typeof cvBlock==='function'?cvBlock(f):''}${rpBlock(r,v,f)}</div>`}
+   ${tpPovLine(r,v)}${bdLine(r)}${typeof cvBlock==='function'?cvBlock(f):''}${rpBlock(r,v,f)}</div>`}
 /* 15 Dis 2026 (Mira, Lakaran 2 no. 6): POV tunggu video asal Settled. Suis POV only = Studio tersilap padan, jalan terus */
 function tpPovLine(r,v){const rm=get('readymeta',rmKey(r))||{};if(!v.wait&&!rm.povOnly)return '';
   return `<div class="rpx povw">${v.wait?`Tunggu <b>${esc(v.wait)}</b>. POV ni dapat slot selepas video tu Settled.`:'POV only: dapat slot tanpa tunggu video asal.'} ${chk(!!rm.povOnly,'povOnly',rmKey(r),'POV only')}</div>`}
 /* 15 Dis 2026 (Mira, Lakaran 2 no. 7): video terlepas slot = Post now. Sama macam tekan butang platform yang menyala (seterusnya) */
 A.postNow=el=>{const c=el.closest('.tpv'),b=c&&c.querySelector('.rpb.nx');if(b)b.click();else toast('Open the platforms below to post')};
+/* 15 Dis 2026 (Mira, Lakaran 2 no. 12): topik TikTok Bonda untuk satu projek (semua video projek tu). Tiada topik = tak ke Bonda */
+function bdLine(r){if(isAiRow(r)||tpIsPov(r,null))return '';const k=projKey(r,parseSheet()||[]),t=bdMap()[k]||'';
+  return `<div class="rpx bdl"><span class="bdh">Bonda</span>${['',...BD_TOP].map(x=>`<button type="button" class="bdt" data-act="bdTag" data-id="${esc(k)}" data-x="${x}" aria-pressed="${t===x}">${x||'None'}</button>`).join('')}<small>Projek 2 video ke atas: satu video ke TikTok Bonda.</small></div>`}
+A.bdTag=el=>{const m=Object.assign({},bdMap()),k=el.dataset.id,x=el.dataset.x;if((m[k]||'')===x)return;if(x)m[k]=x;else delete m[k];saveSettings({bonda:m});dataBump();render(true);
+  toast(x?'Bonda topic: '+x:'Removed from Bonda');setTimeout(()=>autoSched(true),800)};
 A.povOnly=el=>{const id=el.dataset.id,rm=get('readymeta',id)||{id};save('readymeta',Object.assign({},rm,{povOnly:!rm.povOnly}));dataBump();render();setTimeout(()=>autoSched(true),800)};
 V.ready=()=>{const sv=sheetView();const items=appReady(sv);
   if(!sv)return head('Sheet CONTENT 2026')+sheetNote()+lsChoice()+itemReady(items);
@@ -38,7 +43,7 @@ V.ready=()=>{const sv=sheetView();const items=appReady(sv);
   const allG=sv.groups||parseSheet()||[];
   /* 6 Dis 2026 (Mira): video AI kumpulan sendiri, kotak hijau berasingan di bawah kad biasa */
   /* 10 Dis 2026: Overview · Schedule · Bank · To Post (tpseg.js; lakaran 4 gabung Approval ke Bank) */
-  const seg=tpSegGet();const T=tpTodayData(allG,plan);const left=SCHED_ACC.reduce((n,a)=>n+T[a].rows.filter(o=>!o.empty&&!o.fin).length,0);stWantSync(sv);
+  const seg=tpSegGet();const T=tpTodayData(allG,plan);const left=SCHED_ACCV().reduce((n,a)=>n+T[a].rows.filter(o=>!o.empty&&!o.fin).length,0);stWantSync(sv);
   const noCard=fresh.filter(({f,g})=>!(f.sr&&srRow(f.sr,allG))&&!(g&&sv.ready.some(x=>x.group.tab===g.tab&&x.group.start===g.start)));   /* 10 Dis (Mira "ini apa?"): video yang dah ada baris Sheet sendiri (termasuk yang dah Settled) BUKAN tanpa kad */
   const apN=(()=>{try{return tpTurnN(sv)}catch(e){return 0}})();
   const bar=tpSegBar({today:left,bank:apN,bankRed:1,cards:groups.length});

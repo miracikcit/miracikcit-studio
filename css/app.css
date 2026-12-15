@@ -2689,3 +2689,13 @@ button.tyst.fxset{border:0;font:inherit;font-size:11px;font-weight:700;padding:6
 .tpsv .svr .rpk{flex:0 0 auto}
 .tpsv .svn{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.tpsv .svn b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tpsv .svn small{font-size:11px;opacity:.8}
 .tpsv .svo{flex:0 0 auto;min-width:64px;text-align:center}
+/* 15 Dis 2026 (Lakaran 2 no. 12): TikTok Bonda */
+.tpacb{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:#B98A2E;color:#fff;font-style:normal;font-size:10px;font-weight:800;flex:0 0 auto}
+.tpac.b{background:#B98A2E}.tpac.b .tpacb{background:#fff;color:#B98A2E}.tpac.big .tpacb{width:22px;height:22px;font-size:12px}
+i.tpm-a.tpacb{width:16px;height:16px;font-size:9px}
+.tybox.b{--acc:#B98A2E}.tpwho.b{color:#B98A2E}
+.rpx.bdl{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.rpx.bdl .bdh{font-weight:700;color:#B98A2E;margin-right:2px}
+.rpx.bdl .bdt{border:1px solid #B98A2E55;background:#fff;border-radius:999px;padding:3px 10px;font:inherit;font-size:12px;cursor:pointer;min-height:28px}
+.rpx.bdl .bdt[aria-pressed="true"]{background:#B98A2E;color:#fff;border-color:#B98A2E}
+.rpx.bdl small{flex-basis:100%;font-size:11px;opacity:.8}

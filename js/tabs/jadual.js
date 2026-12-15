@@ -139,18 +139,18 @@ const tpChips=(r,v,X)=>`<div class="tpck">${plRoute(r,v,X).map(p=>`<button type=
 function tpCounts(plan,groups,X){const M=rmScope();if(M&&M.tc&&groups===M.ps)return M.tc;const by={};
   const add=(d,k,on)=>{if(!d)return;const c=by[d]||(by[d]={});const o=c[k]||(c[k]=[0,0]);o[1]++;if(on)o[0]++};
   (groups||[]).forEach(g=>g.rows.forEach(r=>{const v=plan.get(schKey(r));if(!v||!v.date||v.status==='Excluded')return;const st=v.status==='Posted';
-    plRoute(r,v,X).forEach(p=>{if(!p.none)add(p.d,(p.a==='shopee'?'s':p.a==='miracikcit'?'m':p.a==='abgwah'?'w':'j')+p.pl,st||tpOn(r,p.i))})}));
+    plRoute(r,v,X).forEach(p=>{if(!p.none)add(p.d,(p.a==='shopee'?'s':p.a==='miracikcit'?'m':p.a==='abgwah'?'w':p.a===BONDA?'b':'j')+p.pl,st||tpOn(r,p.i))})}));
   (S.ytplan||[]).forEach(y=>{if(!y.skip&&y.date)add(y.date,'myt',!!y.done)});
   if(M&&groups===M.ps)M.tc=by;return by}
 const tpTot=c=>Object.values(c||{}).reduce((a,o)=>[a[0]+o[0],a[1]+o[1]],[0,0]);
 /* Papan kira satu hari: akaun x platform, "dah / sasaran". Sasaran = bilangan slot hari tu (TT 4 + 4, IG / FB @miracikcitjuga 4, creative + YT @miracikcit) */
-function tpBoard(date,C){const c=C[date]||{},sl=schedSlots(date),n=(a,k)=>sl.filter(s=>s.a===a&&(!k||s.k===k)).length,nm=n('miracikcit'),nc=n('miracikcit','C'),nmj=n('miracikcit','J'),njj=n('miracikcitjuga','J'),na=n('miracikcitjuga','A');
+function tpBoard(date,C){const c=C[date]||{},sl=schedSlots(date),n=(a,k)=>sl.filter(s=>s.a===a&&(!k||s.k===k)).length,nm=n('miracikcit'),nc=n('miracikcit','C'),nmj=n('miracikcit','J'),njj=n('miracikcitjuga','J'),na=n('miracikcitjuga','A'),nb=n(BONDA);
   /* 15 Dis 2026 (Lakaran 2): TT juga = 4 hard sell + 1 AI; IG / FB juga = 4 + 2 hard sell miracikcit + 2 AI */
-  const need={mtt:nm,mig:nc,mfb:nc,myt:1,jtt:njj+(na?1:0),jig:njj+nmj+na,jfb:njj+nmj+na,wtt:na};let miss=0;
+  const need={mtt:nm,mig:nc+nb,mfb:nc+nb,myt:1,btt:nb,jtt:njj+(na?1:0),jig:njj+nmj+na,jfb:njj+nmj+na,wtt:na};let miss=0;
   const cell=(k,pl,who)=>{const o=c[k]||[0,0],nd=need[k]||0,t=Math.max(o[1],nd);if(!t)return `<div class="tpbc na" aria-label="${who} ${TP_SH[pl]}: none">–</div>`;if(o[1]<nd)miss+=nd-o[1];
     return `<div class="tpbc${o[0]>=t?' full':''}${o[1]<nd?' low':''}" style="--pc:var(--${TP_COL[pl]});--p:${Math.round(o[0]/t*100)}%" aria-label="${who} ${TP_SH[pl]}: ${o[0]} of ${t} posted${o[1]<nd?', '+(nd-o[1])+' empty':''}">${o[0]}/${t}<i></i></div>`};
   const ps=['tt','ig','fb','yt'];
-  const rows=[['m','miracikcit'],['j','miracikcitjuga']].concat(na?[['w','abgwah']]:[]).map(([a,n])=>tpWho(n)+ps.map(p=>(a==='j'&&p==='yt')||(a==='w'&&p!=='tt')?`<div class="tpbc na">–</div>`:cell(a+p,p,'@'+n)).join('')).join('');   /* 15 Dis: baris TikTok abgwah & miracikcit (Video AI) */
+  const rows=[['m','miracikcit'],['j','miracikcitjuga']].concat(nb?[['b',BONDA]]:[]).concat(na?[['w','abgwah']]:[]).map(([a,n])=>tpWho(n)+ps.map(p=>(a==='j'&&p==='yt')||((a==='w'||a==='b')&&p!=='tt')?`<div class="tpbc na">–</div>`:cell(a+p,p,'@'+n)).join('')).join('');   /* 15 Dis: baris TikTok abgwah & miracikcit (Video AI) */
   const sv=cell('ssv','sv','Shopee Video');const t=tpTot(c);
   return `<div class="tpb glass" id="tpboard"><div class="tpbh"><span class="eyebrow">${esc(tpDayLbl(date))}</span><b>${t[0]} / ${t[1]} posts${miss?` <small>· ${miss} empty</small>`:''}</b></div>
    <div class="tpbg"><span></span>${ps.map(p=>`<span class="hd" style="--pc:var(--${TP_COL[p]})">${TP_SH[p]}</span>`).join('')}${rows}</div>
@@ -160,7 +160,7 @@ const tpDayLbl=d=>{const x=new Date(d+'T00:00:00');const t=ymd(nowMY());return (
 const TP_SV=['SV',3,'sv'];
 const tpFin=o=>o.v.status==='Posted'||tpDone(o.r);
 const tpMoved=(r,v)=>{const rm=get('readymeta',rmKey(r))||{};const d=v.moved||(rm.moved&&rm.movedTo===v.date?rm.moved:'');return d?`<span class="pill tpmv">Missed ${esc(tpDayLbl(d).replace(/^.*· /,''))} · moved</span>`:''};
-const tpWho=a=>`<span class="tpwho ${a==='miracikcitjuga'?'j':'m'}">@${esc(a||'no account')}</span>`;
+const tpWho=a=>`<span class="tpwho ${a==='miracikcitjuga'?'j':a===BONDA?'b':'m'}">@${esc(a||'no account')}</span>`;
 /* Baris masa dalam kad posting (ganti schLine dalam To Publish) */
 function tpLine(k,v,late){if(v.status==='Excluded')return `<span class="pill">Post anytime · not counted</span>`;
   const when=v.date?`${tpDayLbl(v.date).replace(/ · /,' ').replace(/^(Today|Tomorrow) \w+ \d+ \w+/,'$1').replace('Tomorrow','Tmrw').replace(/ (\d+) \w+$/,' $1')} · ${timeLbl(v.time)}`:'No slot yet';

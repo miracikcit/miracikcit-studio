@@ -10,7 +10,7 @@ const tpSegGet=()=>ui.tpSeg==='approval'?'bank':TP_SEGS.some(s=>s[0]===ui.tpSeg)
 A.tpSeg=el=>{const k=el.dataset.id;ui.tpSeg=k;ui.tpBank='';if(k==='cards')ui.tpCardDay='';if(k==='today')ui.tpDay='';render(true);window.scrollTo(0,0)};
 A.tpBankGo=el=>{ui.tpSeg='bank';ui.tpBank=el.dataset.id||'';render(true);window.scrollTo(0,0)};
 /* akaun = gambar profil + nama (coklat = miracikcit, maroon = miracikcitjuga) */
-const tpAcc=(a,big)=>{const j=a==='miracikcitjuga';return `<span class="tpac ${j?'j':'m'}${big?' big':''}"><img src="icons/acc-${j?'j':'m'}.jpg" alt="" width="18" height="18">${esc(a||'no account')}</span>`};
+const tpAcc=(a,big)=>{if(a===BONDA)return `<span class="tpac b${big?' big':''}"><i class="tpacb" aria-hidden="true">B</i>${esc(a)}</span>`;const j=a==='miracikcitjuga';return `<span class="tpac ${j?'j':'m'}${big?' big':''}"><img src="icons/acc-${j?'j':'m'}.jpg" alt="" width="18" height="18">${esc(a||'no account')}</span>`};
 const tpIsPov=(r,f)=>isPovRow(r)||!!(f&&(S.pov||[]).some(d=>d.final&&d.final===f.name));
 const tpKind=(r,f)=>isAiRow(r)?['ai','VIDEO AI']:r.tab==='NON'?(tpIsPov(r,f)?['p','POV']:['c','CREATIVE']):['h','HARD SELL'];
 const tpTag=k=>`<i class="tptg ${k[0]}">${k[1]}</i>`;
@@ -42,10 +42,10 @@ A.tpStreamSw=el=>{const k=el.dataset.id;if(k==='tr'){A.trPostSw();return}if(k===
 
 /* ---------- SCHEDULE: senarai post satu hari ---------- */
 function tpDayData(G,plan,d){const slots=schedSlots(d),sv=sheetView();const out={};
-  SCHED_ACC.forEach(a=>{out[a]={rows:[],done:0,total:0}});
+  SCHED_ACCV().forEach(a=>{out[a]={rows:[],done:0,total:0}});
   G.forEach(g=>g.rows.forEach(r=>{const v=plan.get(schKey(r));if(!v||v.date!==d||v.status==='Excluded'||v.free||!out[v.acc])return;const fin=v.status==='Posted'||tpDone(r);
     out[v.acc].rows.push({r,v,g,fin,pa:v.status==='Posted'||tpPostedAll(r),f:sv?rowFile(r,sv):null})}));
-  SCHED_ACC.forEach(a=>{const o=out[a];const used=new Set(o.rows.map(x=>x.v.time));
+  SCHED_ACCV().forEach(a=>{const o=out[a];const used=new Set(o.rows.map(x=>x.v.time));
     slots.filter(s=>s.a===a&&!used.has(s.t)).forEach(s=>o.rows.push({empty:1,v:{time:s.t},k:s.k}));
     o.rows.sort((x,y)=>String(x.v.time||'').localeCompare(String(y.v.time||'')));o.total=o.rows.filter(x=>!x.empty||!tpSlotOff(x.k)).length;o.done=o.rows.filter(x=>x.fin).length});
   return out}
@@ -54,20 +54,20 @@ const tpTm=t=>{const m=String(timeLbl(t)).match(/^(.*?)(am|pm)$/)||[0,timeLbl(t)
 const tpSchSel=()=>{const t=ymd(nowMY());return ui.tpDay&&ui.tpDay>=t&&ui.tpDay<=addDays(t,75)?ui.tpDay:t}   /* 13 Dis: Photo posts boleh dijadual sampai 70 hari; dulu kad lebih 13 hari balik ke hari ini */;
 A.tpTodo=el=>{ui.tpTodo=el.dataset.id==='1';render(true)};
 function tpSchedule(sv,plan,G,vid){const td=ymd(nowMY()),d=tpSchSel(),off=dayDiff(td,d)>=7?7:0,D=tpDayData(G,plan,d),todo=!!ui.tpTodo;ui.tdO=ui.tdO||{};
-  const left=SCHED_ACC.reduce((n,a)=>n+D[a].rows.filter(o=>!o.empty&&!o.fin).length,0);
+  const left=SCHED_ACCV().reduce((n,a)=>n+D[a].rows.filter(o=>!o.empty&&!o.fin).length,0);
   const row=o=>{if(o.empty){if(todo)return '';const of=tpSlotOff(o.k);return `<div class="tyr emp${of?' off':''}">${tpTm(o.v.time)}<span class="tym"><b>${of?'Free slot':'Empty slot'}</b><span>${of?(o.k==='C'?'Creative':'Hard sell')+' is OFF in Bank':'needs '+(o.k==='C'?'a creative':'a hard sell')+' video'}</span></span></div>`}
     if(todo&&o.fin)return '';const r=o.r,id='rv-'+r.tab+'-'+r.row,k=tpKind(r,o.f);
     const sm=`${tpTm(o.v.time)}<span class="tym"><b>${esc(o.g.name)}${r.vid?' · VID '+esc(r.vid):''}</b><span>${tpTag(k)}${esc(tpHook(r))}</span></span><span class="tyst ${o.fin?'ok':'todo'}">${o.pa?'✓ Posted':o.fin?'✓ Scheduled':'To schedule'}</span>`;
     const open=!!ui.tdO[id];
     return `<details class="tyr k-${k[0]}${o.fin?' fin':''}" data-td="${id}"${open?' open':''}><summary>${sm}</summary>${o.fin&&o.pa?`<p class="tynote">All platforms posted. Press Settled when you are done with this video.</p>`:''}${vid(o)}</details>`};
-  const box=a=>{const o=D[a],L=o.rows.filter(x=>!x.empty&&!x.fin).length,h=o.rows.map(row).join('');return `<div class="tybox ${a==='miracikcitjuga'?'j':'m'}"><div class="tygh">${tpAcc(a,1)}<span class="tyw">${a==='miracikcitjuga'?'hard sell · Video AI':'hard sell · creative · POV'}</span><span class="tyn${L?'':' ok'}">${L?L+' left':'Done ✓'}</span></div>${h||`<div class="tyr emp done"><span class="tym"><b>${o.rows.length?'Nothing left to schedule here':'No slots on this day'}</b></span></div>`}</div>`};
+  const box=a=>{const o=D[a],L=o.rows.filter(x=>!x.empty&&!x.fin).length,h=o.rows.map(row).join('');return `<div class="tybox ${a==='miracikcitjuga'?'j':a===BONDA?'b':'m'}"><div class="tygh">${tpAcc(a,1)}<span class="tyw">${a==='miracikcitjuga'?'hard sell · Video AI':a===BONDA?'kids · parenting · cooking':'hard sell · creative · POV'}</span><span class="tyn${L?'':' ok'}">${L?L+' left':'Done ✓'}</span></div>${h||`<div class="tyr emp done"><span class="tym"><b>${o.rows.length?'Nothing left to schedule here':'No slots on this day'}</b></span></div>`}</div>`};
   const isT=d===td,ph=typeof ppPlanC==='function'?ppPlanC():[],phD=ph.filter(o=>o.date===d);
   const phH=phD.length&&typeof ppCard==='function'?`<div class="tybox pp"><div class="tygh"><span class="tpac pph">Photo posts</span><span class="tyw">carousel / photo</span><span class="tyn">${phD.length}</span></div><div class="pp-list typp">${phD.map(ppCard).join('')}</div></div>`:'';
   const ext=isT?(typeof stTodayBox==='function'?stTodayBox():'')+(typeof ytToday==='function'?ytToday(sv):'')+(typeof trToday==='function'?trToday():''):'';
   return `<div class="tpcal glass"><div class="tpgrid">${tpCal(plan,G,'tpDay',d,off)}</div></div>
    <div class="tyday"><b>${esc(tpDayLbl(d))}</b><span class="${left?'':'ok'}">${left?left+' to schedule':'All scheduled ✓'}</span></div>
    <div class="tptog"><button type="button" class="tpf" data-act="tpTodo" data-id="0" aria-pressed="${!todo}">All</button><button type="button" class="tpf" data-act="tpTodo" data-id="1" aria-pressed="${todo}">To schedule only</button></div>
-   ${box('miracikcit')}${box('miracikcitjuga')}${ext}${phH}${typeof ppWait==='function'?ppWait(ph):''}`}
+   ${box('miracikcit')}${box('miracikcitjuga')}${bdOn()?box(BONDA):''}${ext}${phH}${typeof ppWait==='function'?ppWait(ph):''}`}
 document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.dataset&&d.dataset.td)(ui.tdO=ui.tdO||{})[d.dataset.td]=d.open},true);
 
 /* ---------- OVERVIEW: 14 hari, satu petak setiap slot ---------- */
@@ -307,7 +307,7 @@ function tpMini(o,vid,first){const r=o.r,v=o.v,g=o.g,id='rv-'+r.tab+'-'+r.row,k=
     if(!stH)st=['sch',nOn+' of '+L.length]}
   const lk=g.shopee?'':g.tab==='PRODUCTS'?(first?`<div class="btns tpm-lk"><input class="inp" id="rs-${g.start}" data-lk="${g.start}|s" placeholder="Paste Shopee link here" inputmode="url"><button class="btn solid shopee" data-act="lkSave" data-id="${g.start}">Save</button></div>`:`<div class="btns tpm-lk">${lkBtn('','p|'+g.start)}</div>`):`<div class="btns tpm-lk">${lkBtn('','n|'+rmKey(r))}</div>`;
   const all=first&&o.gk&&o.gk.length>1?`<div class="btns tpm-lk tpm-all">${chk(o.gk.every(x=>(get('readymeta',x)||{}).settled),'settleG',o.gk.join(','),'Settled · all '+o.gk.length+' videos of '+esc(g.name))}</div>`:'';
-  return `<details class="tyr tpm tpc k-${k[0]}${fin?' fin':''}"${first?` id="rg-${g.tab}-${g.start}"`:''} data-td="${id}" data-q="${esc((g.name+' '+tpHook(r)).toLowerCase())}"${(ui.tdO||{})[id]?' open':''}><summary>${o.t||v.time?tpTm(o.t||v.time):'<span class="tyt">–</span>'}<span class="tym"><b>${v.acc?`<img class="tpm-a ${j?'j':'m'}" src="icons/acc-${j?'j':'m'}.jpg" alt="${j?'miracikcitjuga':'miracikcit'}" width="16" height="16">`:''}${esc(g.name)}${r.vid?' · VID '+esc(r.vid):''}</b><span>${tpTag(k)}${sub}</span></span><span class="tpm-r">${stH||`<span class="tyst ${st[0]}">${st[1]}</span>`}<span class="tpm-pd">${L.map(p=>`<i class="${tpOn(r,p.i)?'d':''}">${TP_SH[p.pl]}</i>`).join('')}</span></span></summary>${fin&&pa?`<p class="tynote">All platforms posted. Press Settled when you are done with this video.</p>`:''}${vid(o)}${lk}${all}</details>`}
+  return `<details class="tyr tpm tpc k-${k[0]}${fin?' fin':''}"${first?` id="rg-${g.tab}-${g.start}"`:''} data-td="${id}" data-q="${esc((g.name+' '+tpHook(r)).toLowerCase())}"${(ui.tdO||{})[id]?' open':''}><summary>${o.t||v.time?tpTm(o.t||v.time):'<span class="tyt">–</span>'}<span class="tym"><b>${v.acc?`${v.acc===BONDA?'<i class="tpm-a tpacb" aria-label="bondamiracikcit">B</i>':`<img class="tpm-a ${j?'j':'m'}" src="icons/acc-${j?'j':'m'}.jpg" alt="${j?'miracikcitjuga':'miracikcit'}" width="16" height="16">`}`:''}${esc(g.name)}${r.vid?' · VID '+esc(r.vid):''}</b><span>${tpTag(k)}${sub}</span></span><span class="tpm-r">${stH||`<span class="tyst ${st[0]}">${st[1]}</span>`}<span class="tpm-pd">${L.map(p=>`<i class="${tpOn(r,p.i)?'d':''}">${TP_SH[p.pl]}</i>`).join('')}</span></span></summary>${fin&&pa?`<p class="tynote">All platforms posted. Press Settled when you are done with this video.</p>`:''}${vid(o)}${lk}${all}</details>`}
 function tpMiniList(O,vid,day){const seen=new Set(),by=new Map(),key=o=>o.d+'|'+(o.t||o.v.time||'')+'|'+(o.v.acc||'');
   O.forEach(o=>{o.d=day||(o.v.status==='Excluded'?'~x':o.v.date||'~')});
   O.slice().sort((a,b)=>key(a).localeCompare(key(b))).forEach(o=>{if(!by.has(o.d))by.set(o.d,[]);by.get(o.d).push(o)});

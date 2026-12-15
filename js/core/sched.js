@@ -24,11 +24,21 @@ const isAiRow=r=>!!r&&(/abangwah/i.test((r.acc||[]).join(' ')+' '+((r.sch||{}).a
 const accDesig=r=>isAiRow(r)?'miracikcitjuga':r.tab==='NON'?'miracikcit':SCHED_ACC.includes(r.acc[0])?r.acc[0]:'';   /* akaun yang ditulis dalam Sheet (bukan pilihan auto) */
 const SCHED_MIN_BATCH=3;   /* sekurang-kurangnya 3 video produk sama setiap akaun dalam satu batch */
 const SCHED_SS=SCHED_DEF.slice().sort((x,y)=>x.t.localeCompare(y.t));
-const schedSlots=date=>{const s=((S.settings||{}).sched||{}).slots;if(Array.isArray(s)&&s.length)return s.slice().sort((x,y)=>x.t.localeCompare(y.t));return SCHED_SS};
+/* 15 Dis 2026 (Mira, Lakaran 2 no. 12): TikTok Bonda. Lorong 2 petang = creative, 9 malam = hard sell, topik Kids / Parenting / Cooking (settings.bonda: kunci projek → topik).
+   Projek bertopik yang ada 2 video ke atas: SATU video ke Bonda, selebihnya akaun biasa. IG / FB video Bonda di @miracikcit (sampai 4 sehari bersama 2 creative).
+   Lorong Bonda hanya wujud bila ada sekurang-kurangnya satu projek bertopik. */
+const BONDA='bondamiracikcit',BD_TOP=['Kids','Parenting','Cooking'];
+const bdMap=()=>((S.settings||{}).bonda)||{};
+const bdOn=()=>Object.values(bdMap()).some(Boolean);
+const SCHED_BD=[{t:'14:00',a:BONDA,k:'C'},{t:'21:00',a:BONDA,k:'J'}];
+const SCHED_SSB=SCHED_SS.concat(SCHED_BD).sort((x,y)=>x.t.localeCompare(y.t));
+const SCHED_ACCV=()=>bdOn()?SCHED_ACC.concat([BONDA]):SCHED_ACC;
+const bdTopic=r=>!r||isAiRow(r)||isPovRow(r)?'':bdMap()[projKey(r,parseSheet()||[])]||'';
+const schedSlots=date=>{const s=((S.settings||{}).sched||{}).slots;if(Array.isArray(s)&&s.length)return s.slice().sort((x,y)=>x.t.localeCompare(y.t));return bdOn()?SCHED_SSB:SCHED_SS};
 /* slot (tarikh, masa, akaun) masih wujud dan jenisnya padan dengan video? Tidak = video Auto dapat slot baru */
 /* 8 Dis 2026 (Mira): POV = @miracikcit sahaja, ganti SATU slot hard sell (4 pm dulu) pada hari ada POV, bukan slot creative */
 const isPovRow=r=>!!r&&r.tab==='NON'&&/^POV\b/i.test(String((r.group||{}).name||''));
-const slotFit=(r,x)=>isAiRow(r)?x.k==='A'&&x.a==='miracikcitjuga':isPovRow(r)?x.k==='J'&&x.a==='miracikcit':r.tab==='NON'?x.k==='C'&&x.a==='miracikcit':x.k==='J';
+const slotFit=(r,x)=>x.a===BONDA?(!!bdTopic(r)&&(x.k==='C'?r.tab==='NON':r.tab==='PRODUCTS')):isAiRow(r)?x.k==='A'&&x.a==='miracikcitjuga':isPovRow(r)?x.k==='J'&&x.a==='miracikcit':r.tab==='NON'?x.k==='C'&&x.a==='miracikcit':x.k==='J';
 const schedSlotOk=(r,s)=>schedSlots(s.date).some(x=>x.t===s.time&&x.a===s.acc&&slotFit(r,x));
 const timeLbl=t=>{const m=String(t||'').match(/^(\d{1,2}):(\d{2})/);if(!m)return t||'';let h=+m[1];const ap=h>=12?'pm':'am';h=h%12||12;return h+(m[2]!=='00'?':'+m[2]:'')+ap};
 const schKey=r=>r.tab+'|'+r.row;
@@ -128,6 +138,7 @@ function schedPlan0(groups,now){now=now||nowMY();const today=ymd(now),nowT=pad(n
   /* 6 Dis 2026 (Mira): produk yang deadline sample dah sampai (postBy <= esok) dan belum ada video dipost = video PERTAMA
      masuk slot paling awal yang ada, tolak video Auto lain ke belakang. Tetap / Scheduled tak disentuh. */
   const rowsOf=new Map();rows.forEach(r=>{const p=pkey(r);if(p){if(!rowsOf.has(p))rowsOf.set(p,[]);rowsOf.get(p).push(r)}});
+  const pkN=new Map(),bdUsed=new Set();rows.forEach(r=>{const k=pk(r);pkN.set(k,(pkN.get(k)||0)+1);if(r.sch.acc===BONDA&&!/^excluded$/i.test(r.sch.status||''))bdUsed.add(k)});   /* Bonda: satu video setiap projek (batch 2+) */
   rowsOf.forEach((rs,p)=>{const pr=schedPrio(rs[0].group);if(pr>addDays(today,1))return;
     if(rs.some(r=>isSettled(r)||r.sched.some(Boolean)))return;
     const cand=rs.filter(r=>!/^excluded$/i.test(r.sch.status)&&!out.has(schKey(r))||keep.includes(r));if(!cand.length)return;
@@ -201,6 +212,11 @@ function schedPlan0(groups,now){now=now||nowMY();const today=ymd(now),nowT=pad(n
     /* 9 Dis + 15 Dis 2026 (Mira, Lakaran 2): produk yang BELUM PERNAH post jalan dulu, kemudian deadline sample.
        Pusingan 1: satu produk sehari (akaun yang banyak slot kosong dulu); 2: slot jualan yang masih kosong = video kedua produk sama di akaun lain.
        Pusingan 1 + 2 = projek tak berturut hari pada akaun sama. Pusingan 3 + 4 = isi juga walaupun berturut (stok tinggal satu produk), tetap sekali sehari setiap akaun. */
+    /* 15 Dis (Lakaran 2 no. 12): Bonda 2 petang (creative) + 9 malam (hard sell). Projek bertopik, 2 video ke atas, satu sahaja ke Bonda */
+    slots.filter(x=>x.a===BONDA&&free(x)).forEach(s=>{const ok=r=>slotFit(r,s)&&(pkN.get(pk(r))||0)>=2&&!bdUsed.has(pk(r))&&!near(r,BONDA,date);let r=null;
+      if(s.k==='C'){const i=creQ.findIndex(ok);if(i>=0)r=creQ.splice(i,1)[0]}
+      else for(const q of [...Q.values()].filter(q=>q.rows.length).sort((a,b)=>a.prio.localeCompare(b.prio)||(a.g.start-b.g.start))){const i=q.rows.findIndex(ok);if(i>=0){r=q.rows.splice(i,1)[0];q.started=true;break}}
+      if(r){bdUsed.add(pk(r));put(r,Object.assign(base(r),{date,time:s.t,acc:BONDA,status:'Auto'}))}});
     const freeJ=a=>slots.filter(x=>x.k==='J'&&x.a===a&&free(x)).length;
     const candAll=[...Q.values()].filter(q=>q.rows.length).sort((a,b)=>(a.started-b.started)||a.prio.localeCompare(b.prio)||(a.g.start-b.g.start));
     for(const [pass,strict] of [[1,1],[2,1],[1,0],[2,0]])for(const q of candAll){const p=q.p;
@@ -267,7 +283,7 @@ function prodPlan(now){now=now||nowMY();const today=ymd(now);const groups=parseS
   const plan=schedPlan(groups,now),W=schedWarn(plan,groups,now);
   const cap={},cre={};for(let d=0;d<75;d++){const date=addDays(today,d);cap[date]={};SCHED_ACC.forEach(a=>cap[date][a]=0);cre[date]=0}
   for(let d=0;d<75;d++){const date=addDays(today,d);const nowT=pad(now.getHours())+':'+pad(now.getMinutes());
-    schedSlots(date).forEach(s=>{if(d===0&&s.t<=nowT)return;let used=false;plan.forEach(v=>{if(v.date===date&&v.time===s.t&&v.acc===s.a&&!v.free)used=true});if(used)return;if(s.k==='C')cre[date]++;else if(s.k==='J')cap[date][s.a]++})}
+    schedSlots(date).forEach(s=>{if(d===0&&s.t<=nowT)return;let used=false;plan.forEach(v=>{if(v.date===date&&v.time===s.t&&v.acc===s.a&&!v.free)used=true});if(used)return;if(s.k==='C')cre[date]++;else if(s.k==='J'&&cap[date][s.a]!=null)cap[date][s.a]++})}
   const isVO=it=>it.mode==='vo'||/^0[23]\.|VO|VLOG/i.test(String(it.folder||''));
   const due=it=>it.sample&&it.sample.postBy||it.postDate||'';
   const up=S.items.filter(it=>['toshoot','shot','toedit'].includes(it.stage));
@@ -321,6 +337,7 @@ function plRoute(r,v,X){v=v||{};const hs=r.tab!=='NON',a=v.acc||'',L=[];
   /* 15 Dis 2026 (Mira, Lakaran 2): Video AI = TikTok abgwah & miracikcit (satu akaun) + IG / FB @miracikcitjuga; slot 9am juga TikTok @miracikcitjuga (tick readymeta.tj, i 8) */
   if(isAiRow(r)){L.push({pl:'tt',i:0,l:'TT abgwah',a:'abgwah',d:v.date||''});if(v.time===AI_TJ||(get('readymeta',rmKey(r))||{}).tj)L.push({pl:'tt',i:8,l:'TT juga',a:'miracikcitjuga',d:v.date||''});
     [['ig',1,'IG'],['fb',2,'FB']].forEach(([pl,i,l])=>L.push({pl,i,l,a:'miracikcitjuga',d:v.date||''}))}
+  else if(a===BONDA){L.push({pl:'tt',i:0,l:'TT Bonda',a:BONDA,d:v.date||''});[['ig',1,'IG'],['fb',2,'FB']].forEach(([pl,i,l])=>L.push({pl,i,l,a:'miracikcit',d:v.date||''}))}   /* 15 Dis: Bonda = TikTok Bonda, IG / FB @miracikcit */
   else if(schedXNeed(r,v)){const x=(X&&X.get(schKey(r)))||{none:1};L.push({pl:'tt',i:0,l:'TikTok',a,d:v.date||''});
     [['ig',1,'IG'],['fb',2,'FB']].forEach(([pl,i,l])=>L.push({pl,i,l,a:'miracikcitjuga',d:x.date||'',t:x.time||'',x:1,none:!x.date&&!r.sched[i]}))}
   else [['tt',0,'TikTok'],['ig',1,'IG'],['fb',2,'FB']].forEach(([pl,i,l])=>L.push({pl,i,l,a,d:v.date||''}));
