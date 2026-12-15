@@ -100,6 +100,8 @@ function todoRows(L){const X=L.map((o,i)=>({o,i})).filter(x=>!x.o.done),used=new
     put(i,o.k==='enh'?'y':'r',smp?o.title.split(/\s+/).slice(0,3).join(' ')+' sample due':tdEn(o.title),dl?dl[1]+(dl[1]==='1'?' day late':' days late'):o.k==='enh'?'CapCut':o.t?timeLbl(o.t):'today','todoGo',{id:i})});
   /* yang dulu kad merah sendiri */
   const T=f=>{try{f()}catch(e){}};
+  /* 15 Dis 2026 (Mira, Lakaran 2 no. 4): kad dah mula tapi belum Settled. Bulat merah di Home sahaja, tiada notifikasi luar */
+  T(()=>{const sv=sheetView();const n=sv?sv.ready.filter(rowStarted).length:0;if(n)put(-0.5,'r','Finish posting · '+pl(n,'video'),'started','todoGrp',{seg:'cards',id:'tpfin'})});
   T(()=>{const P=(S.ytplan||[]).filter(y=>!y.done&&!y.skip&&!ytOk(y)),fx=P.filter(y=>y.fix).length,n=P.length,soon=ytNeedOk().length;if(n)put(90,soon?'r':'y',[n-fx?pl(n-fx,'Short')+' to check':'',fx?fx+(n-fx?'':' Short'+(fx>1?'s':''))+' to fix':''].filter(Boolean).join(' · '),'YouTube','ytHome',{x:'youtube'})});
   T(()=>(S.ytlong||[]).filter(d=>d.st==='clips'||d.st==='export').forEach(d=>put(91,'y',d.name+(d.st==='clips'?': finish in CapCut':': ready to post'),'YouTube','tdYtLong')));
   T(()=>{const n=pvBy('idea').length;if(n)put(92,'y',pl(n,'POV idea')+' to check','POV','go',{id:'pov'})});
@@ -114,7 +116,7 @@ function todoHome(){let L=[];try{L=todoList()}catch(e){}todoSync(L);todoDeep(L);
   return `<p class="hsec">Your turn${n?' · '+n:''}</p><div class="card glass tnbox">${n?(cutN?R.slice(0,3):R).map(row).join(''):`<p class="meta" style="margin:0;padding:8px 4px">All done for today ♡</p>`}${dn}
     ${n>4||done.length?`<button type="button" class="tnr more" data-act="todoTog" aria-expanded="${open}"><span>${open?'Show less':n>4?'Show all '+n:'Done today · '+done.length}</span><i class="${open?'up':''}">${IC.chev}</i></button>`:''}</div>`}
 /* baris gabungan: buka To Publish pada segmen yang betul, kemudian tatal ke kotak berkenaan */
-A.todoGrp=el=>{ui.tpSeg=el.dataset.seg;ui.tpBank=el.dataset.x||'';const id=el.dataset.id;
+A.todoGrp=el=>{ui.tpSeg=el.dataset.seg;ui.tpBank=el.dataset.x||'';const id=el.dataset.id;if(id==='tpfin')ui.tpCardDay='';
   const f=n=>{const c=id&&document.getElementById(id);if(c){c.scrollIntoView({block:'start'});return}if(!id){window.scrollTo(0,0);return}if(n<20)setTimeout(()=>f(n+1),250)};
   if(location.hash.replace('#','')==='ready'){render(true);setTimeout(()=>f(0),150)}else{go('ready');setTimeout(()=>f(0),450)}};
 A.todoTog=()=>{ui.todoOpen=!todoOpen();try{localStorage.setItem('ms:todoOpen',ui.todoOpen?'1':'0')}catch(e){}render(true)};

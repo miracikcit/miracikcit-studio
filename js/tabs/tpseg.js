@@ -43,7 +43,7 @@ A.tpStreamSw=el=>{const k=el.dataset.id;if(k==='tr'){A.trPostSw();return}if(k===
 /* ---------- SCHEDULE: senarai post satu hari ---------- */
 function tpDayData(G,plan,d){const slots=schedSlots(d),sv=sheetView();const out={};
   SCHED_ACC.forEach(a=>{out[a]={rows:[],done:0,total:0}});
-  G.forEach(g=>g.rows.forEach(r=>{const v=plan.get(schKey(r));if(!v||v.date!==d||v.status==='Excluded'||!out[v.acc])return;const fin=v.status==='Posted'||tpDone(r);
+  G.forEach(g=>g.rows.forEach(r=>{const v=plan.get(schKey(r));if(!v||v.date!==d||v.status==='Excluded'||v.free||!out[v.acc])return;const fin=v.status==='Posted'||tpDone(r);
     out[v.acc].rows.push({r,v,g,fin,pa:v.status==='Posted'||tpPostedAll(r),f:sv?rowFile(r,sv):null})}));
   SCHED_ACC.forEach(a=>{const o=out[a];const used=new Set(o.rows.map(x=>x.v.time));
     slots.filter(s=>s.a===a&&!used.has(s.t)).forEach(s=>o.rows.push({empty:1,v:{time:s.t},k:s.k}));
@@ -298,14 +298,20 @@ A.tpFO=()=>{ui.tpFO=!ui.tpFO;if(!ui.tpFO)ui.tpPF='';render(true)};
 A.tpGridAll=()=>{ui.tpGridAll=!ui.tpGridAll;render(true)};
 function tpMini(o,vid,first){const r=o.r,v=o.v,g=o.g,id='rv-'+r.tab+'-'+r.row,k=tpKind(r,o.f),j=v.acc==='miracikcitjuga',exc=v.status==='Excluded';
   const L=rowRoute(r).filter(p=>!p.none),pa=v.status==='Posted'||tpPostedAll(r),fin=pa||tpDone(r);
-  const st=exc?['any','Anytime']:pa?['ok','✓ Posted']:fin?['sch','Scheduled']:['todo','To schedule'];
+  let st=exc?['any','Anytime']:pa?['ok','✓ Posted']:fin?['sch','Scheduled']:v.wait?['any','Waits']:['todo','To schedule'];
+  /* 15 Dis 2026 (Lakaran 2 no. 4): baris dalam Finish these = kiraan platform, Settled terus dari baris, Undo 1 minit */
+  let sub=esc(tpHook(r)),stH='';
+  if(o.fx){const nOn=L.filter(p=>tpOn(r,p.i)).length,lf=L.filter(p=>!tpOn(r,p.i)).map(p=>p.x?p.l+' juga':p.pl==='sv'?'Shopee':p.l);
+    sub=L.filter(p=>tpOn(r,p.i)).map(p=>esc(TP_SH[p.pl])+' ✓').join(' ')+(lf.length?' · left: '+esc(lf.join(', ')):' · all done');
+    stH=justSettled(r)?`<span class="tyst ok">✓ Settled</span>`:!isSettled(r)&&!lf.length?`<button type="button" class="tyst fxset" data-act="settle" data-id="${esc(rmKey(r))}">Settled</button>`:'';
+    if(!stH)st=['sch',nOn+' of '+L.length]}
   const lk=g.shopee?'':g.tab==='PRODUCTS'?(first?`<div class="btns tpm-lk"><input class="inp" id="rs-${g.start}" data-lk="${g.start}|s" placeholder="Paste Shopee link here" inputmode="url"><button class="btn solid shopee" data-act="lkSave" data-id="${g.start}">Save</button></div>`:`<div class="btns tpm-lk">${lkBtn('','p|'+g.start)}</div>`):`<div class="btns tpm-lk">${lkBtn('','n|'+rmKey(r))}</div>`;
   const all=first&&o.gk&&o.gk.length>1?`<div class="btns tpm-lk tpm-all">${chk(o.gk.every(x=>(get('readymeta',x)||{}).settled),'settleG',o.gk.join(','),'Settled · all '+o.gk.length+' videos of '+esc(g.name))}</div>`:'';
-  return `<details class="tyr tpm tpc k-${k[0]}${fin?' fin':''}"${first?` id="rg-${g.tab}-${g.start}"`:''} data-td="${id}" data-q="${esc((g.name+' '+tpHook(r)).toLowerCase())}"${(ui.tdO||{})[id]?' open':''}><summary>${o.t||v.time?tpTm(o.t||v.time):'<span class="tyt">–</span>'}<span class="tym"><b>${v.acc?`<img class="tpm-a ${j?'j':'m'}" src="icons/acc-${j?'j':'m'}.jpg" alt="${j?'miracikcitjuga':'miracikcit'}" width="16" height="16">`:''}${esc(g.name)}${r.vid?' · VID '+esc(r.vid):''}</b><span>${tpTag(k)}${esc(tpHook(r))}</span></span><span class="tpm-r"><span class="tyst ${st[0]}">${st[1]}</span><span class="tpm-pd">${L.map(p=>`<i class="${tpOn(r,p.i)?'d':''}">${TP_SH[p.pl]}</i>`).join('')}</span></span></summary>${fin&&pa?`<p class="tynote">All platforms posted. Press Settled when you are done with this video.</p>`:''}${vid(o)}${lk}${all}</details>`}
+  return `<details class="tyr tpm tpc k-${k[0]}${fin?' fin':''}"${first?` id="rg-${g.tab}-${g.start}"`:''} data-td="${id}" data-q="${esc((g.name+' '+tpHook(r)).toLowerCase())}"${(ui.tdO||{})[id]?' open':''}><summary>${o.t||v.time?tpTm(o.t||v.time):'<span class="tyt">–</span>'}<span class="tym"><b>${v.acc?`<img class="tpm-a ${j?'j':'m'}" src="icons/acc-${j?'j':'m'}.jpg" alt="${j?'miracikcitjuga':'miracikcit'}" width="16" height="16">`:''}${esc(g.name)}${r.vid?' · VID '+esc(r.vid):''}</b><span>${tpTag(k)}${sub}</span></span><span class="tpm-r">${stH||`<span class="tyst ${st[0]}">${st[1]}</span>`}<span class="tpm-pd">${L.map(p=>`<i class="${tpOn(r,p.i)?'d':''}">${TP_SH[p.pl]}</i>`).join('')}</span></span></summary>${fin&&pa?`<p class="tynote">All platforms posted. Press Settled when you are done with this video.</p>`:''}${vid(o)}${lk}${all}</details>`}
 function tpMiniList(O,vid,day){const seen=new Set(),by=new Map(),key=o=>o.d+'|'+(o.t||o.v.time||'')+'|'+(o.v.acc||'');
   O.forEach(o=>{o.d=day||(o.v.status==='Excluded'?'~x':o.v.date||'~')});
   O.slice().sort((a,b)=>key(a).localeCompare(key(b))).forEach(o=>{if(!by.has(o.d))by.set(o.d,[]);by.get(o.d).push(o)});
-  return [...by].map(([d,L])=>`<section class="tpdg">${day?'':`<p class="tpday">${d==='~x'?'Post anytime · not counted':d==='~'?'No slot yet':esc(tpDayLbl(d))} · ${L.length}</p>`}<div class="tpmbox">${L.map(o=>{const f1=!seen.has(o.g);seen.add(o.g);return tpMini(o,vid,f1)}).join('')}</div></section>`).join('')}
+  return [...by].map(([d,L])=>`<section class="tpdg">${day?'':`<p class="tpday">${d==='~x'?'Post anytime · not counted':d==='~'?(L.every(o=>o.v.wait)?'Waits for the main video':'No slot yet'):esc(tpDayLbl(d))} · ${L.length}</p>`}<div class="tpmbox">${L.map(o=>{const f1=!seen.has(o.g);seen.add(o.g);return tpMini(o,vid,f1)}).join('')}</div></section>`).join('')}
 /* boleh diseret dalam grid IG akaun `acc`? */
 const tpgMov=(r,v,acc,td)=>!!(v&&v.acc===acc&&v.date&&v.time&&v.date>=td&&/^(auto|tetap|)$/i.test(v.status||'')&&!r.sched.some(Boolean)&&!r.posted.some(Boolean)&&!schedXNeed(r,v));
 /* IG / FB hard sell slot @miracikcit yang tumpang slot @miracikcitjuga: boleh diseret selagi belum ada tick dan belum dibekukan oleh tick */
@@ -340,10 +346,14 @@ function tpPostView(sv,plan,X,groups,day,vid){const at=day?'':tpAT(),pf=day?'':(
   const chips=`<div class="tpchips2 tpat">${[['','All',O.length],['m','miracikcit',nA('m')],['j','miracikcitjuga',nA('j')]].map(([k,l,n])=>`<button type="button" class="tpf${k?' '+k:''}" data-act="tpAT" data-id="${k}" aria-pressed="${at===k}">${k?`<img src="icons/acc-${k}.jpg" alt="" width="18" height="18">`:''}${l} · ${n}</button>`).join('')}<button type="button" class="tpf tpfo" data-act="tpFO" aria-pressed="${!!fo}" aria-label="Filter by video type">${fo?'✕':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 5h16l-6 8v6l-4-2v-4z"/></svg>'}</button></div>`
     +(fo?`<div class="tpchips2">${TPM_K.map(([k,l])=>`<button type="button" class="tpf fk k-${k}" data-act="tpPF" data-id="${pf===k?'':k}" aria-pressed="${pf===k}">${l}</button>`).join('')}</div>`:'');
   /* 11 Dis 2026 (Mira): New videos = video siap render dari Editor dalam 2 hari lepas, baris sama gaya kad; lepas 2 hari hilang sendiri */
-  const NW=day?[]:O.filter(o=>o.f&&o.f.mtime&&Date.now()-o.f.mtime<2*864e5&&o.v.status!=='Excluded').sort((x,y)=>y.f.mtime-x.f.mtime);
+  /* 15 Dis 2026 (Mira, Lakaran 2 no. 4): Finish these = kad dah ada tick tapi belum Settled (+ baru Settled 1 minit). Di atas sekali, semua akaun, sampai Mira tekan Settled */
+  const FN=day?[]:O.filter(o=>rowStarted(o.r)||justSettled(o.r)).sort((x,y)=>(x.v.date||'9').localeCompare(y.v.date||'9')),fnS=new Set(FN.map(o=>o.r));
+  const fin=FN.length?`<section class="tpdg tpfin" id="tpfin"><p class="tpday">Finish these · ${FN.filter(o=>!justSettled(o.r)).length}</p><p class="tpfinn">Started but not Settled. Post the platforms left, then press Settled.</p><div class="tpmbox">${FN.map(o=>tpMini(Object.assign({},o,{fx:1}),vid,0)).join('')}</div></section>`:'';
+  const NW=day?[]:O.filter(o=>!fnS.has(o.r)&&o.f&&o.f.mtime&&Date.now()-o.f.mtime<2*864e5&&o.v.status!=='Excluded').sort((x,y)=>y.f.mtime-x.f.mtime);
   const fresh=NW.length?`<section class="tpdg tpnew2"><p class="tpday">New videos · ${NW.length}</p><div class="tpmbox">${NW.map(o=>tpMini(o,vid,0)).join('')}</div></section>`:'';
-  const list=L.length?tpMiniList(L,vid,day):`<div class="empty">${day?'No posting cards on this day.':at||pf?'No cards here. Press All.':'All videos settled.'}</div>`;
-  return {chips,fresh,grid:at?tpGrid(at,O,X):'',list,n:L.length,all:O.length}}
+  const L2=day?L:L.filter(o=>!fnS.has(o.r));
+  const list=L2.length?tpMiniList(L2,vid,day):`<div class="empty">${day?'No posting cards on this day.':at||pf?'No cards here. Press All.':'All videos settled.'}</div>`;
+  return {chips,fresh,fin,grid:at?tpGrid(at,O,X):'',list,n:L2.length,all:O.length}}
 /* seret selesai: a ke tempat b. Slot masa kekal, video yang boleh gerak bergilir.
    Baris akaun sendiri = tarikh Sheet berubah (TikTok + IG + FB ikut, status Tetap). Baris X (hard sell slot @miracikcit) = IG + FB sahaja, simpan readymeta xd / xt + xpin. */
 const tpXSave=L=>L.forEach(o=>{const rm=get('readymeta',o.id)||{id:o.id};save('readymeta',Object.assign({},rm,{xd:o.xd,xt:o.xt,xpin:o.xpin}))});

@@ -89,7 +89,10 @@ async function rowSave(tab,list,refresh=true){if(!MCP)throw {code:'off'};const [
 async function rowSave1(tab,row,sets,refresh){const x=(await rowSave(tab,[{row,sets}],refresh))[0];if(x.e)throw {code:'moved'};return x.row}
 async function sheetTick(tab,row,kind,idx){
   const t=SH[tab],raw=sheetRaw[tab];if(!raw)return;
-  const r=raw[row-1]=(raw[row-1]||[]).slice();const cur=isT(r[t[kind]+idx]);r[t[kind]+idx]=cur?'FALSE':'TRUE';dataBump();render();
+  const r=raw[row-1]=(raw[row-1]||[]).slice();const cur=isT(r[t[kind]+idx]);
+  /* 15 Dis 2026 (Lakaran 2): tick pertama = hari kad mula keluar (readymeta.startAt). Ditick sebelum hari slot = slot asal dilepaskan */
+  if(!cur){const x=(parseSheet()||[]).flatMap(g=>g.rows).find(y=>y.tab===tab&&y.row===row);if(x&&!x.sched.some(Boolean)&&!x.posted.some(Boolean)){const rm=get('readymeta',rmKey(x))||{id:rmKey(x)};if(!rm.startAt||Date.now()-rm.startAt>2*864e5)save('readymeta',Object.assign({},rm,{startAt:Date.now()}))}}
+  r[t[kind]+idx]=cur?'FALSE':'TRUE';dataBump();render();
   try{await rowSave1(tab,row,[[t[kind]+idx+1,[!cur]]]);toast('Sheet dikemas kini')}catch(e){r[t[kind]+idx]=cur?'TRUE':'FALSE';render();toast(e.code==='tool_error'?'Sheet tolak perubahan':sheetErrText(e.code))}}
 /* Link Shopee / TikTok dari kad To Shoot ke baris produk dalam Sheet (lajur C, baris kedua untuk link beli) */
 async function itemLinksToSheet(it,g){if(!MCP||!g)return;const sv=g.shopee||it.shopee||'',tv=g.tt||it.tiktok||'';if(sv===g.shopee&&tv===g.tt)return;

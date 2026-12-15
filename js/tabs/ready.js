@@ -19,10 +19,14 @@ function tpVid(r,multi,inToday){const sv=sheetView(),G=sv.groups||parseSheet()||
    <div class="tpv1">${chk(exc,'schExc',k,'Excluded')}${tpLine(k,v,late)}${f?(f.drive?vidBtn(f,rm.downloaded,rmKey(r)):''):`<button type="button" class="tpvb off" data-act="rowFileMissing" aria-label="Video file not ready">❌</button>`}${sh?`<button type="button" class="btn sm shopee tpsl" data-act="copy" data-x="${esc(sh)}">Shopee</button>`:''}${multi||inToday?chk(!!rm.settled,'settle',rmKey(r),'Settled'):''}</div>
    <div class="tptitle">${r.vid?'VID '+esc(r.vid)+' · ':''}${esc(noEmoji(String(r.caption).split('\n')[0]))}${done?` <span class="pill">All posted</span>`:''}</div>
    <div class="tpv2">${exc||!v.acc?'':tpAcc(v.acc)}${tpTag(tpKind(r,f))}${exc?'':tpMoved(r,v)}${f&&!f.drive?dlBtn(f,rm.downloaded,rmKey(r),'dl'):''}</div>
-   ${typeof cvBlock==='function'?cvBlock(f):''}${rpBlock(r,v,f)}</div>`}
+   ${tpPovLine(r,v)}${typeof cvBlock==='function'?cvBlock(f):''}${rpBlock(r,v,f)}</div>`}
+/* 15 Dis 2026 (Mira, Lakaran 2 no. 6): POV tunggu video asal Settled. Suis POV only = Studio tersilap padan, jalan terus */
+function tpPovLine(r,v){const rm=get('readymeta',rmKey(r))||{};if(!v.wait&&!rm.povOnly)return '';
+  return `<div class="rpx povw">${v.wait?`Waits for <b>${esc(v.wait)}</b>. This POV gets a slot after that video is Settled.`:'POV only: gets a slot without waiting.'} ${chk(!!rm.povOnly,'povOnly',rmKey(r),'POV only')}</div>`}
+A.povOnly=el=>{const id=el.dataset.id,rm=get('readymeta',id)||{id};save('readymeta',Object.assign({},rm,{povOnly:!rm.povOnly}));dataBump();render();setTimeout(()=>autoSched(true),800)};
 V.ready=()=>{const sv=sheetView();const items=appReady(sv);
   if(!sv)return head('Sheet CONTENT 2026')+sheetNote()+lsChoice()+itemReady(items);
-  const byG=new Map();sv.ready.forEach(r=>{if(!byG.has(r.group))byG.set(r.group,[]);byG.get(r.group).push(r)});
+  const byG=new Map();sv.ready.concat(sv.pub.filter(justSettled)).forEach(r=>{if(!byG.has(r.group))byG.set(r.group,[]);byG.get(r.group).push(r)});   /* 15 Dis: baru Settled kekal 1 minit (Undo dalam kad) */
   const groups=[...byG.entries()].map(([g,rows])=>({g,rows:rows.map(r=>({r,d:deadline(rowStart(r,sv),7)}))}));
   /* 24 Nov (Mira): jadual posting dalam kad sedia ada; kad disusun ikut slot terawal */
   const plan=schedPlan(sv.groups||parseSheet()||[]);const g1=x=>x.rows.reduce((m,{r})=>{const v=plan.get(schKey(r));return v&&v.date&&v.status!=='Excluded'&&(v.date+v.time)<m?v.date+v.time:m},'9999');
@@ -43,7 +47,7 @@ V.ready=()=>{const sv=sheetView();const items=appReady(sv);
   else{/* 11 Dis 2026 (Mira lulus lakaran 5, artifact 9xtJYWVsBPpFqYQv99JNeL): To Post = baris kecil (gaya baris Schedule) ikut hari + tab akaun dengan grid IG (tpseg.js tpPostView) */
     const X=schedX(allG,plan),day=ui.tpCardDay||'',W=tpPostView(sv,plan,X,groups,day,o=>tpVid(o.r,1,1));
     body=(day?tpCardDayBar(day,W.n)+W.list:`<label class="tpq"><span aria-hidden="true">⌕</span><input type="search" id="tpQ" value="${esc(ui.tpQ||'')}" placeholder="Search product or hook" autocomplete="off" aria-label="Search product or hook"></label>`
-    +W.chips+W.fresh+freshStrip(noCard)+lsChoice()+W.grid+`<p class="tpday" style="margin-top:6px" id="tpQn" data-n="${W.n}">${W.n<W.all?'Found '+W.n+' of '+W.all:'Posting cards · '+W.all}</p>`+W.list+`<p class="empty tpqnone" hidden>No product with that name. Check the spelling or press All.</p>`)+(day?'':`
+    +W.fin+W.chips+W.fresh+freshStrip(noCard)+lsChoice()+W.grid+`<p class="tpday" style="margin-top:6px" id="tpQn" data-n="${W.n}">${W.n<W.all?'Found '+W.n+' of '+W.all:'Posting cards · '+W.all}</p>`+W.list+`<p class="empty tpqnone" hidden>No product with that name. Check the spelling or press All.</p>`)+(day?'':`
   ${itemReady(items)}
   ${sv.unmatched.length?`<p class="eyebrow" style="margin-top:22px">In the folder, not in the Sheet · ${sv.unmatched.length}</p><div class="list">${sv.unmatched.map(f=>`<div class="card glass"><div class="rowh"><div><h3>${esc(f.name.replace(/\.(mp4|mov|m4v)$/i,'').replace(/_FINAL$/i,'').replace(/[_-]+/g,' '))}</h3><div class="meta">${esc(f.name)}</div></div><button class="btn sm" data-act="filePub" data-x="${esc(f.name)}">${IC.check}Published</button></div>${trk(deadline(f.mtime,7),'Publish within 1 week')}</div>`).join('')}</div>`:''}`);
     if(ui.tpQ)setTimeout(tpQApply,0)}
@@ -98,7 +102,7 @@ A.settle=(el,ok)=>{const id=el.dataset.id;const rm0=get('readymeta',id)||{};cons
   save('readymeta',Object.assign({},rm,{settled:on,settledAt:Date.now(),tk:on?tk:[]}));
   if(!on){toast('Undone');if(f&&window.studioJob)studioJob('final_undo',{name:f.name},120000).catch(()=>{});
     if(r&&MCP)tk.forEach(i=>{if(r.posted[i])sheetTick(r.tab,r.row,'posted',i)});return}
-  toast('Settled. Moved to Published');
+  toast('Settled. Undo stays in the card for 1 minute');setTimeout(()=>render(),SETTLE_HOLD+500);
   /* 2 Dis 2026 (Mira): video dah post -> PERTAMA, Drive dibuang. 13 Dis: malam 11:30, selepas semak masih Settled (posted.py) */
   if(f&&window.studioJob)studioJob('final_posted',{name:f.name,key:id},120000).catch(()=>{});
   if(r&&MCP)tk.forEach(i=>sheetTick(r.tab,r.row,'posted',i))};
@@ -238,22 +242,29 @@ function rpMain(r,v,f,pl,i,lbl,x){const ph=rpPhone();
   return `<button type="button" class="rpb wait" ${gd} title="Get video for ${lbl}">↓ ${lbl}</button>`}
 /* YouTube: Short yang dah dirancang tapi belum Mira lulus = "Check first" (peraturan lulus dulu, 5 Dis). Ada salinan English = fail tu, diambil bila ditekan sahaja. */
 function rpYt(r,v,f,y,x){if(y&&!y.skip&&!ytOk(y))return `<button type="button" class="rpb yt" data-act="ytCheck" title="Watch and approve this Short first">Check first</button>`;
-  const g=y&&!y.skip?ytFile(y,f):f;return rpMain(r,g===f?v:{},g,'yt',YT_I,'YouTube',x)}
+  const g=y&&!y.skip?ytFile(y,f):f;return rpMain(r,g===f?v:{},g,'yt',YT_I,'Shorts',x)}
 function rpBlock(r,v,f){
   /* 8 Dis 2026 (Mira): butang ikut laluan (plRoute, sched.js). Hard sell slot @miracikcit: IG / FB = @miracikcitjuga pada tarikh lain, ditulis DALAM kad yang sama. 12 Dis (Mira): creative + soft sell ada Shopee Video dan YouTube (hasYT; tick dalam ytplan, bukan lajur Sheet, jadi tak masuk plRoute).
      8 Dis malam (lakaran v7): platform disusun 2 x 2 (TikTok, IG, FB, Shopee terakhir), setiap satu Post · Copy · ✓ sama saiz. */
   const G=parseSheet()||[];const pls=plRoute(r,v,schedX(G,schedPlan(G)));const xp=pls.find(p=>p.x);
-  const y=hasYT(r)?ytDoc(f):null;if(hasYT(r)){const n=pls.findIndex(p=>p.pl==='sv');pls.splice(n<0?pls.length:n,0,{pl:'yt',i:YT_I,l:'YouTube',a:v.acc||''})}
+  const y=hasYT(r)?ytDoc(f):null;if(hasYT(r)){const n=pls.findIndex(p=>p.pl==='sv');pls.splice(n<0?pls.length:n,0,{pl:'yt',i:YT_I,l:'Shorts',a:v.acc||''})}   /* 15 Dis (Mira): YouTube = Shorts sahaja; video panjang Mira upload dari desktop */
   const xn=!xp?'':xp.none?`<div class="rpx">IG + FB: no empty miracikcitjuga slot in 14 days. TikTok + Shopee only for now.</div>`
     :`<div class="rpx">IG + FB go on <b>miracikcitjuga</b>. Schedule for <b>${esc(tpDayLbl(xp.d))}${xp.t?' · '+timeLbl(xp.t):''}</b></div>`;
   let ask='';
+  /* 15 Dis 2026 (Mira, Lakaran 2 no. 1): platform seterusnya menyala sendiri; semua siap = butang Settled besar di tempat sama; selepas Settled = Undo 1 minit */
+  const onP=p=>p.pl==='yt'?!!(y&&y.done):!!r.sched[p.i];const cnt=pls.filter(p=>p.pl!=='yt'&&!p.none),nOn=cnt.filter(onP).length,nx=pls.find(p=>!p.none&&!onP(p));
+  const js=justSettled(r),st=isSettled(r),all=cnt.length>0&&nOn===cnt.length;
+  const prog=cnt.length?`<div class="rpprog${all?' all':''}"><span><b>${nOn} of ${cnt.length}</b> posted${nx&&!all?' · next: '+esc(nx.x?nx.l+' juga':nx.pl==='sv'?'Shopee':nx.l):''}</span><i><s style="width:${Math.round(nOn/cnt.length*100)}%"></s></i></div>`:'';
+  const setB=js?`<div class="rpset done" role="status"><span>✓ Settled</span><button type="button" class="rps" data-act="settle" data-id="${esc(rmKey(r))}">Undo</button><small>This card closes in 1 minute</small></div>`
+    :!st&&all?`<button type="button" class="rpset" data-act="settle" data-id="${esc(rmKey(r))}">✓ Settled</button>`:'';
   const cells=pls.map(p=>{const pl=p.pl,i=p.i,lbl=p.x?p.l+' juga':pl==='sv'?'Shopee':p.l;const x=r.tab+'|'+r.row+'|'+i;const on=pl==='yt'?!!(y&&y.done):!!r.sched[i];
     const cap=`<button type="button" class="rps" data-act="cap" data-x="${r.tab}|${r.row}|${pl}" aria-label="Copy ${pl==='sv'?'hashtags':pl==='yt'?'title':'caption'} for ${lbl}">Copy</button>`;
     if(!on&&rpAskFor(x,r))ask=`<div class="rpask" role="group" aria-label="Posted to ${lbl}?"><b>Posted to ${lbl}?</b><button type="button" class="rps y" data-act="rpYes" data-x="${esc(x)}">✓ Yes</button><button type="button" class="rps" data-act="rpNo">Not yet</button><button type="button" class="rpl" data-act="cap" data-x="${r.tab}|${r.row}|${pl}">Copy caption again</button></div>`;
     /* 10 Dis 2026 (Mira): tanda posted = bulatan berwarna di KIRI butang platform (dulu kotak putih ✓ sebelah Copy: tak nampak, senang tertekan). Copy kekal di kanan. */
     if(on)return `<div class="rpc"><button type="button" class="rpk on" data-act="rpUndo" data-x="${esc(x)}" aria-pressed="true" aria-label="${lbl} posted. Tap to undo">✓</button><button type="button" class="rpb ${pl} on" data-act="rpUndo" data-x="${esc(x)}" aria-pressed="true" aria-label="${lbl} posted. Tap to undo">${lbl}</button>${cap}</div>`;
-    return `<div class="rpc"><button type="button" class="rpk" data-act="rpYes" data-x="${esc(x)}" aria-pressed="false" aria-label="Mark ${lbl} as posted"></button>${pl==='yt'?rpYt(r,v,f,y,x):rpMain(r,v,f,pl,i,lbl,x)}${cap}</div>`}).join('');
-  return `<div class="rpg rp2">${ask}${cells}${xn}</div>`}
+    const mb=pl==='yt'?rpYt(r,v,f,y,x):rpMain(r,v,f,pl,i,lbl,x);
+    return `<div class="rpc"><button type="button" class="rpk" data-act="rpYes" data-x="${esc(x)}" aria-pressed="false" aria-label="Mark ${lbl} as posted"></button>${nx===p&&!st?mb.replace('class="rpb ','class="rpb nx '):mb}${cap}</div>`}).join('');
+  return `<div class="rpg rp2">${prog}${ask}${cells}${xn}${setB}</div>`}
 /* tekan = salin caption + helaian kongsi DALAM ketikan yang sama (tiada await sebelum share, macam A.trIg) */
 A.rpPost=async el=>{const x=el.dataset.x,q=RPV[el.dataset.k];if(!q||!q.file){render(true);return}
   const [tab,row,i]=x.split('|');const h=rpFind(tab,+row);const p=rpPlOf(i);if(!h||!p)return;

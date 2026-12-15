@@ -2658,3 +2658,22 @@ button.tyst.trgo{border:0;font:inherit;font-size:11px;font-weight:700;padding:6p
 .sgs .go.gic.gup{width:54px;min-height:54px;height:68px;margin-right:-4px}.sgs .go.gic.gup img{width:54px;height:54px}.sgr:has(.gup) .sgtx small{-webkit-line-clamp:3}.sgair{padding:0 12px 10px}.sgair.out{border-left:5px solid var(--kc,#D6C4B6)}
 /* 14 Dis 2026 (Mira): sticker UPLOAD VO di kanan jalur bawah baris */
 .sgvo{display:flex;align-items:center;gap:10px}.sgvl{flex:1;min-width:0}.sgvl>.meta{margin:0}.sgvs{margin-top:6px}.sgvs:first-child{margin-top:0}.sgvo .gic.gup{flex:none;width:68px;height:68px;border:0;background:none;padding:0;margin:0;cursor:pointer}.sgvo .gic.gup img{width:68px;height:68px;display:block;filter:drop-shadow(0 2px 3px rgba(110,90,78,.18))}.sgvo .gic.gup:active{transform:scale(.94)}
+/* 15 Dis 2026 (Mira, Lakaran 2 jadual posting): butang platform seterusnya menyala, kiraan, Settled / Undo dalam kad, kotak Finish these */
+.rpprog{grid-column:1/-1;display:flex;flex-direction:column;gap:4px;font-size:11.5px;color:var(--muted);margin-bottom:2px}
+.rpprog b{color:var(--ink,#2E2723)}
+.rpprog i{display:block;height:6px;border-radius:99px;background:#E9E1DA;overflow:hidden}
+.rpprog s{display:block;height:100%;background:#9A4F5D;border-radius:99px;text-decoration:none}
+.rpprog.all s{background:#3F7F52}
+.rpb.nx{box-shadow:0 0 0 3px rgba(194,83,79,.35),0 2px 8px rgba(154,79,93,.25);font-weight:700;animation:rpnx 1.6s ease-in-out infinite}
+@keyframes rpnx{50%{box-shadow:0 0 0 5px rgba(194,83,79,.18),0 2px 8px rgba(154,79,93,.2)}}
+@media (prefers-reduced-motion:reduce){.rpb.nx{animation:none}}
+.rpset{grid-column:1/-1;font:inherit;font-size:15px;font-weight:700;height:46px;border-radius:12px;border:0;background:#3F7F52;color:#fff;cursor:pointer;margin-top:4px;box-shadow:0 3px 10px rgba(63,127,82,.3)}
+.rpset:active{transform:scale(.98)}
+.rpset.done{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-start;height:auto;padding:9px 12px;background:#E3F0E5;color:#2F6B40;box-shadow:none;cursor:default;font-size:14px}
+.rpset.done .rps{height:34px;padding:0 16px;font-weight:700;background:#fff;border:1.5px solid #2F6B40;color:#2F6B40;border-radius:9px}
+.rpset.done small{flex-basis:100%;font-weight:500;font-size:11.5px;color:#4B6B53}
+button.tyst.fxset{border:0;font:inherit;font-size:11px;font-weight:700;padding:6px 12px;border-radius:999px;background:#3F7F52;color:#fff;cursor:pointer}
+.tpfin .tpday{color:#C2534F;font-weight:700}
+.tpfinn{margin:-4px 4px 6px;font-size:12px;color:var(--muted)}
+.tpfin .tpmbox{border:2px solid rgba(194,83,79,.45)}
+.rpx.povw{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:rgba(179,76,133,.08);border-radius:10px;padding:7px 10px;margin-top:6px}
