@@ -2764,3 +2764,6 @@ img.rplg{width:32px;height:32px;border-radius:0;background:none;object-fit:conta
 .tyr .trtb .trpb:not(:has(.meta,.pill))>.trpost{flex:1.4 1 auto;background:var(--ig);color:#fff;border-color:transparent;box-shadow:0 2px 6px rgba(60,50,40,.16)}
 .tyr .trtb .trpb:not(:has(.meta,.pill))>.trsk{flex:0 0 auto;color:var(--muted)}
 .tybox.tr .tyr .trtb:has(>.trpb>.trcap){padding-left:10px}
+
+/* 15 Dis: akaun abgwah (gambar acc-w, warna ACC_CL hijau) */
+.tpac.w{background:#4E6B47}.tpm-a.w{box-shadow:0 0 0 2px #4E6B47}.tpwho.w{background:rgba(78,107,71,.18);color:#4E6B47}

@@ -162,7 +162,7 @@ const TP_SV=['SV',3,'sv'];
 const tpFin=o=>o.v.status==='Posted'||tpDone(o.r);
 /* 15 Dis 2026 (Mira, lakaran missed no. 6): label jujur. Sekali = "Missed 14 Dec"; lebih = "Missed 2× · last 14 Dec" (missInfo, sched.js) */
 const tpMoved=(r,v)=>{const m=missInfo(r,v);if(!m)return '';const d=esc(tpDayLbl(m.last).replace(/^.*· /,'').replace(/^\w+ /,''));return `<span class="pill tpmv">${m.n>1?'Missed '+m.n+'× · last '+d:'Missed '+d}</span>`};
-const tpWho=a=>`<span class="tpwho ${a==='miracikcitjuga'?'j':a===BONDA?'b':'m'}">@${esc(a||'no account')}</span>`;
+const tpWho=a=>`<span class="tpwho ${a==='miracikcitjuga'?'j':a===BONDA?'b':a==='abgwah'?'w':'m'}">@${esc(a||'no account')}</span>`;
 /* Baris masa dalam kad posting (ganti schLine dalam To Publish) */
 function tpLine(k,v,late){if(v.status==='Excluded')return `<span class="pill">Post anytime · not counted</span>`;
   const when=v.date?`${tpDayLbl(v.date).replace(/ · /,' ').replace(/^(Today|Tomorrow) \w+ \d+ \w+/,'$1').replace('Tomorrow','Tmrw').replace(/ (\d+) \w+$/,' $1')} · ${timeLbl(v.time)}`:'No slot yet';
