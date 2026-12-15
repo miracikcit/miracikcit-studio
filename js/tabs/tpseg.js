@@ -297,7 +297,7 @@ A.tpAT=el=>{ui.tpAT=el.dataset.id||'';ui.tpGridAll=0;render(true)};
 A.tpFO=()=>{ui.tpFO=!ui.tpFO;if(!ui.tpFO)ui.tpPF='';render(true)};
 A.tpGridAll=()=>{ui.tpGridAll=!ui.tpGridAll;render(true)};
 function tpMini(o,vid,first){const r=o.r,v=o.v,g=o.g,id='rv-'+r.tab+'-'+r.row,k=tpKind(r,o.f),j=v.acc==='miracikcitjuga',exc=v.status==='Excluded';
-  const L=rowRoute(r).filter(p=>!p.none),pa=v.status==='Posted'||tpPostedAll(r),fin=pa||tpDone(r);
+  const L=rowRoute(r).filter(p=>!p.none&&p.pl!=='sv'),pa=v.status==='Posted'||tpPostedAll(r),fin=pa||tpDone(r);   /* 15 Dis: Shopee dalam kotak Shopee Video, tak dikira */
   let st=exc?['any','Anytime']:pa?['ok','✓ Posted']:fin?['sch','Scheduled']:v.wait?['any','Waits']:['todo','To schedule'];
   /* 15 Dis 2026 (Lakaran 2 no. 4): baris dalam Finish these = kiraan platform, Settled terus dari baris, Undo 1 minit */
   let sub=esc(tpHook(r)),stH='';
@@ -348,7 +348,7 @@ function tpPostView(sv,plan,X,groups,day,vid){const at=day?'':tpAT(),pf=day?'':(
   /* 11 Dis 2026 (Mira): New videos = video siap render dari Editor dalam 2 hari lepas, baris sama gaya kad; lepas 2 hari hilang sendiri */
   /* 15 Dis 2026 (Mira, Lakaran 2 no. 4): Finish these = kad dah ada tick tapi belum Settled (+ baru Settled 1 minit). Di atas sekali, semua akaun, sampai Mira tekan Settled */
   const FN=day?[]:O.filter(o=>rowStarted(o.r)||justSettled(o.r)).sort((x,y)=>(x.v.date||'9').localeCompare(y.v.date||'9')),fnS=new Set(FN.map(o=>o.r));
-  const fin=FN.length?`<section class="tpdg tpfin" id="tpfin"><p class="tpday">Finish these · ${FN.filter(o=>!justSettled(o.r)).length}</p><p class="tpfinn">Started but not Settled. Post the platforms left, then press Settled.</p><div class="tpmbox">${FN.map(o=>tpMini(Object.assign({},o,{fx:1}),vid,0)).join('')}</div></section>`:'';
+  const fin=FN.length?`<section class="tpdg tpfin" id="tpfin"><p class="tpday">Finish these · ${FN.filter(o=>!justSettled(o.r)).length}</p><p class="tpfinn">Dah mula post tapi belum Settled. Post platform yang tinggal, kemudian tekan Settled.</p><div class="tpmbox">${FN.map(o=>tpMini(Object.assign({},o,{fx:1}),vid,0)).join('')}</div></section>`:'';
   const NW=day?[]:O.filter(o=>!fnS.has(o.r)&&o.f&&o.f.mtime&&Date.now()-o.f.mtime<2*864e5&&o.v.status!=='Excluded').sort((x,y)=>y.f.mtime-x.f.mtime);
   const fresh=NW.length?`<section class="tpdg tpnew2"><p class="tpday">New videos · ${NW.length}</p><div class="tpmbox">${NW.map(o=>tpMini(o,vid,0)).join('')}</div></section>`:'';
   const L2=day?L:L.filter(o=>!fnS.has(o.r));

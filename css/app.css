@@ -2679,3 +2679,13 @@ button.tyst.fxset{border:0;font:inherit;font-size:11px;font-weight:700;padding:6
 .rpx.povw{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:rgba(179,76,133,.08);border-radius:10px;padding:7px 10px;margin-top:6px}
 /* 15 Dis 2026 (Lakaran 2 no. 7): Post now pada video terlepas slot */
 .tpv2 .tpnow{margin-left:6px;padding:2px 10px;font-size:11px;font-weight:700;background:#C0392B;color:#fff;border-color:#C0392B}
+/* 15 Dis 2026 (Lakaran 2 no. 11): kotak Shopee Video harian */
+.tpsv{border:1.5px solid #EE4D2D33;border-radius:16px;padding:10px 12px;margin:0 0 12px;background:#FFF5F1}
+.tpsv .svsv{margin:6px 0 8px}.tpsv .svsv .btn{width:100%}
+.tpsv .svch{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;margin:0 0 8px;color:var(--mute,#7a6a66)}
+.tpsv .svbar{position:relative;display:flex;align-items:center;gap:8px;min-height:40px;padding:0 12px;margin:6px 0 8px;border-radius:12px;font-size:13px;background:linear-gradient(90deg,#EE4D2D33 var(--p,0%),#fff var(--p,0%))}
+.tpsv .svl{display:flex;flex-direction:column;gap:6px}
+.tpsv .svr{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid #EE4D2D1f}
+.tpsv .svr .rpk{flex:0 0 auto}
+.tpsv .svn{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.tpsv .svn b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tpsv .svn small{font-size:11px;opacity:.8}
+.tpsv .svo{flex:0 0 auto;min-width:64px;text-align:center}

@@ -22,7 +22,7 @@ function tpVid(r,multi,inToday){const sv=sheetView(),G=sv.groups||parseSheet()||
    ${tpPovLine(r,v)}${typeof cvBlock==='function'?cvBlock(f):''}${rpBlock(r,v,f)}</div>`}
 /* 15 Dis 2026 (Mira, Lakaran 2 no. 6): POV tunggu video asal Settled. Suis POV only = Studio tersilap padan, jalan terus */
 function tpPovLine(r,v){const rm=get('readymeta',rmKey(r))||{};if(!v.wait&&!rm.povOnly)return '';
-  return `<div class="rpx povw">${v.wait?`Waits for <b>${esc(v.wait)}</b>. This POV gets a slot after that video is Settled.`:'POV only: gets a slot without waiting.'} ${chk(!!rm.povOnly,'povOnly',rmKey(r),'POV only')}</div>`}
+  return `<div class="rpx povw">${v.wait?`Tunggu <b>${esc(v.wait)}</b>. POV ni dapat slot selepas video tu Settled.`:'POV only: dapat slot tanpa tunggu video asal.'} ${chk(!!rm.povOnly,'povOnly',rmKey(r),'POV only')}</div>`}
 /* 15 Dis 2026 (Mira, Lakaran 2 no. 7): video terlepas slot = Post now. Sama macam tekan butang platform yang menyala (seterusnya) */
 A.postNow=el=>{const c=el.closest('.tpv'),b=c&&c.querySelector('.rpb.nx');if(b)b.click();else toast('Open the platforms below to post')};
 A.povOnly=el=>{const id=el.dataset.id,rm=get('readymeta',id)||{id};save('readymeta',Object.assign({},rm,{povOnly:!rm.povOnly}));dataBump();render();setTimeout(()=>autoSched(true),800)};
@@ -49,7 +49,7 @@ V.ready=()=>{const sv=sheetView();const items=appReady(sv);
   else{/* 11 Dis 2026 (Mira lulus lakaran 5, artifact 9xtJYWVsBPpFqYQv99JNeL): To Post = baris kecil (gaya baris Schedule) ikut hari + tab akaun dengan grid IG (tpseg.js tpPostView) */
     const X=schedX(allG,plan),day=ui.tpCardDay||'',W=tpPostView(sv,plan,X,groups,day,o=>tpVid(o.r,1,1));
     body=(day?tpCardDayBar(day,W.n)+W.list:`<label class="tpq"><span aria-hidden="true">⌕</span><input type="search" id="tpQ" value="${esc(ui.tpQ||'')}" placeholder="Search product or hook" autocomplete="off" aria-label="Search product or hook"></label>`
-    +W.fin+W.chips+W.fresh+freshStrip(noCard)+lsChoice()+W.grid+`<p class="tpday" style="margin-top:6px" id="tpQn" data-n="${W.n}">${W.n<W.all?'Found '+W.n+' of '+W.all:'Posting cards · '+W.all}</p>`+W.list+`<p class="empty tpqnone" hidden>No product with that name. Check the spelling or press All.</p>`)+(day?'':`
+    +(typeof svBox==='function'?svBox():'')+W.fin+W.chips+W.fresh+freshStrip(noCard)+lsChoice()+W.grid+`<p class="tpday" style="margin-top:6px" id="tpQn" data-n="${W.n}">${W.n<W.all?'Found '+W.n+' of '+W.all:'Posting cards · '+W.all}</p>`+W.list+`<p class="empty tpqnone" hidden>No product with that name. Check the spelling or press All.</p>`)+(day?'':`
   ${itemReady(items)}
   ${sv.unmatched.length?`<p class="eyebrow" style="margin-top:22px">In the folder, not in the Sheet · ${sv.unmatched.length}</p><div class="list">${sv.unmatched.map(f=>`<div class="card glass"><div class="rowh"><div><h3>${esc(f.name.replace(/\.(mp4|mov|m4v)$/i,'').replace(/_FINAL$/i,'').replace(/[_-]+/g,' '))}</h3><div class="meta">${esc(f.name)}</div></div><button class="btn sm" data-act="filePub" data-x="${esc(f.name)}">${IC.check}Published</button></div>${trk(deadline(f.mtime,7),'Publish within 1 week')}</div>`).join('')}</div>`:''}`);
     if(ui.tpQ)setTimeout(tpQApply,0)}
@@ -254,10 +254,10 @@ function rpBlock(r,v,f){
     :`<div class="rpx">IG + FB go on <b>miracikcitjuga</b>. Schedule for <b>${esc(tpDayLbl(xp.d))}${xp.t?' · '+timeLbl(xp.t):''}</b></div>`;
   let ask='';
   /* 15 Dis 2026 (Mira, Lakaran 2 no. 1): platform seterusnya menyala sendiri; semua siap = butang Settled besar di tempat sama; selepas Settled = Undo 1 minit */
-  const onP=p=>p.pl==='yt'?!!(y&&y.done):p.i===8?tpOn(r,8):!!r.sched[p.i];const cnt=pls.filter(p=>p.pl!=='yt'&&!p.none),nOn=cnt.filter(onP).length,nx=pls.find(p=>!p.none&&!onP(p));
+  const onP=p=>p.pl==='yt'?!!(y&&y.done):p.i===8?tpOn(r,8):!!r.sched[p.i];const cnt=pls.filter(p=>p.pl!=='yt'&&p.pl!=='sv'&&!p.none),nOn=cnt.filter(onP).length,nx=pls.find(p=>!p.none&&p.pl!=='sv'&&!onP(p));   /* 15 Dis (Lakaran 2 no. 11): Shopee tak dikira dalam kad, ada kotak Shopee Video sendiri */
   const js=justSettled(r),st=isSettled(r),all=cnt.length>0&&nOn===cnt.length;
   const prog=cnt.length?`<div class="rpprog${all?' all':''}"><span><b>${nOn} of ${cnt.length}</b> posted${nx&&!all?' · next: '+esc(nx.x?nx.l+' juga':nx.pl==='sv'?'Shopee':nx.l):''}</span><i><s style="width:${Math.round(nOn/cnt.length*100)}%"></s></i></div>`:'';
-  const setB=js?`<div class="rpset done" role="status"><span>✓ Settled</span><button type="button" class="rps" data-act="settle" data-id="${esc(rmKey(r))}">Undo</button><small>This card closes in 1 minute</small></div>`
+  const setB=js?`<div class="rpset done" role="status"><span>✓ Settled</span><button type="button" class="rps" data-act="settle" data-id="${esc(rmKey(r))}">Undo</button><small>Kad ni tutup dalam 1 minit</small></div>`
     :!st&&all?`<button type="button" class="rpset" data-act="settle" data-id="${esc(rmKey(r))}">✓ Settled</button>`:'';
   const cells=pls.map(p=>{const pl=p.pl,i=p.i,lbl=p.x?p.l+' juga':pl==='sv'?'Shopee':p.l;const x=r.tab+'|'+r.row+'|'+i;const on=pl==='yt'?!!(y&&y.done):i===8?tpOn(r,8):!!r.sched[i];
     const cap=`<button type="button" class="rps" data-act="cap" data-x="${r.tab}|${r.row}|${pl}" aria-label="Copy ${pl==='sv'?'hashtags':pl==='yt'?'title':'caption'} for ${lbl}">Copy</button>`;
@@ -313,3 +313,37 @@ function tpQApply(){const q=String(ui.tpQ||'').trim().toLowerCase(),C=[...docume
   const z=document.querySelector('.tp .tpqnone');if(z)z.hidden=!q||n>0}
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='tpQ'){ui.tpQ=e.target.value;tpQApply()}});
 A.tpPF=el=>{ui.tpPF=el.dataset.id||'';render(true)};
+/* 15 Dis 2026 (Mira, Lakaran 2 no. 11): KOTAK SHOPEE VIDEO HARIAN (atas To Post). Hard sell + soft sell (creative yang ada link Shopee) yang harinya dah sampai
+   dan Shopee belum ditanda. Save all = ambil semua video (bar % + spinner), kemudian simpan ke Photos sekali gus atau 3 sekali (phone lambat).
+   Setiap baris: Open = salin #tag + buka page produk Shopee (pengendali a[data-rpd]), bulatan = dah post (tick Shopee). Kad video siap tanpa Shopee (tpDone). */
+const svN=n=>n+' video'+(n>1?'s':'');
+const svDay=v=>v.free?(v.live||v.date):v.date;
+function svList(){const sv=sheetView();if(!sv)return [];const G=sv.groups||parseSheet()||[],plan=schedPlan(G),td=ymd(nowMY());
+  return sv.ready.map(r=>({r,v:plan.get(schKey(r))||{},f:rowFile(r,sv)})).filter(({r,v})=>!isSettled(r)&&!r.sched[3]&&!isAiRow(r)&&v.status!=='Excluded'&&svDay(v)&&svDay(v)<=td
+    &&(r.tab==='PRODUCTS'||isUrl(String((r.group&&r.group.shopee)||'').trim()))).sort((a,b)=>((a.v.date||'')+(a.v.time||'')).localeCompare((b.v.date||'')+(b.v.time||'')))}
+const svKeys=L=>L.filter(o=>o.f&&o.f.drive).map(o=>'rv|'+o.f.drive);
+const svPct=ks=>ks.length?Math.round(ks.reduce((s,k)=>{const q=RPV[k]||{};return s+(q.file?100:(+q.pct||0))},0)/ks.length):0;
+const svBarH=ks=>`<i class="spin"></i>Getting videos · <b>${ks.filter(k=>RPV[k]&&RPV[k].file).length} of ${ks.length}</b> · ${svPct(ks)}%`;
+function svBox(){if(ui.tpCardDay)return '';const L=svList();if(!L.length)return '';const ph=rpPhone(),ks=svKeys(L),got=ks.filter(k=>RPV[k]&&RPV[k].file).length;
+  const busy=ks.some(k=>{const q=RPV[k];return (q&&(q.busy||q.want)&&!q.file)||RPQ.some(x=>x.key===k)});let save='';
+  if(ph&&ks.length){if(got===ks.length){const ch=[];for(let i=0;i<ks.length;i+=3)ch.push([i,Math.min(i+3,ks.length)]);
+      save=`<div class="btns svsv"><button type="button" class="btn solid shopee" data-act="svShare" data-a="0" data-b="${ks.length}">Save ${svN(ks.length)} to Photos</button></div>`
+        +(ks.length>3?`<div class="svch"><span>Phone lambat? Simpan 3 sekali:</span>${ch.map(([a,b])=>`<button type="button" class="btn sm" data-act="svShare" data-a="${a}" data-b="${b}">${a+1}–${b}</button>`).join('')}</div>`:'')}
+    else if(busy)save=`<div class="svbar ldbar" id="svbar" role="status" style="--p:${svPct(ks)}%">${svBarH(ks)}</div>`;
+    else save=`<div class="btns svsv"><button type="button" class="btn solid shopee" data-act="svGet">Save all · ${svN(ks.length)}</button></div>`}
+  else if(!ph)save=`<p class="tpfinn">Buka Studio dalam phone untuk simpan video ke Photos.</p>`;
+  const rows=L.map(o=>{const r=o.r,x=r.tab+'|'+r.row+'|3',u=String((r.group&&r.group.shopee)||'').trim(),k=tpKind(r,o.f);
+    const open=isUrl(u)?`<a class="btn sm shopee svo" href="${esc(u)}" target="_blank" rel="noopener" data-rpd="${esc(x)}" aria-label="Copy hashtags and open the Shopee page for ${esc(r.group.name)}">Open</a>`
+      :`<button type="button" class="btn sm svo" data-act="lkAdd" data-x="${esc(r.tab==='PRODUCTS'?'p|'+r.group.start:'n|'+rmKey(r))}">+ Link</button>`;
+    return `<div class="svr"><button type="button" class="rpk" data-act="rpYes" data-x="${esc(x)}" aria-pressed="false" aria-label="Mark Shopee as posted for ${esc(r.group.name)}"></button><span class="svn"><b>${esc(r.group.name)}</b><small>${tpTag(k)}${r.vid?' VID '+esc(r.vid):''}${o.f&&!o.f.drive?' · uploading':!o.f?' · no file yet':''}</small></span>${open}</div>`}).join('');
+  return `<section class="tpdg tpsv" id="tpsv"><p class="tpday">Shopee Video today · ${L.length}</p><p class="tpfinn">Simpan semua video ke Photos sekali, kemudian post satu-satu dari page Shopee. Tekan bulatan lepas post.</p>${save}<div class="svl">${rows}</div></section>`}
+let svT=0;
+A.svGet=()=>{const ks0=svList().filter(o=>o.f&&o.f.drive);ks0.forEach(o=>rpWant('rv|'+o.f.drive,o.f,0));const ks=svKeys(ks0);setTimeout(rpQueue,0);render(true);clearInterval(svT);
+  svT=setInterval(()=>{const b=document.getElementById('svbar'),got=ks.filter(k=>RPV[k]&&RPV[k].file).length,err=ks.some(k=>RPV[k]&&RPV[k].err&&!RPV[k].busy);
+    if(b){b.style.setProperty('--p',svPct(ks)+'%');b.innerHTML=svBarH(ks)}
+    if(got===ks.length||err||!b){clearInterval(svT);render(true);if(err)toast('One video failed. Tap Save all again');else if(got===ks.length)toast('Videos ready. Tap Save to Photos')}},700)};
+/* tekan = helaian kongsi terus (tiada await sebelum share). Banyak video sekali tak lepas = cadang 3 sekali */
+A.svShare=async el=>{const a=+el.dataset.a,b=+el.dataset.b,ks=svKeys(svList()).slice(a,b),files=ks.map(k=>RPV[k]&&RPV[k].file).filter(Boolean);
+  if(!files.length||files.length<ks.length){render(true);return}const d={files};
+  if(!navigator.canShare||!navigator.canShare(d)){toast(files.length>3?'Too many at once. Save 3 at a time':'This phone cannot share videos. Update iOS');return}
+  try{await navigator.share(d);toast('Saved. Now tap Open for each video')}catch(e){toast(e&&e.name==='AbortError'?'Cancelled':files.length>3?'Too many at once. Save 3 at a time':'Could not open the share sheet. Try again')}};

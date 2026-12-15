@@ -127,8 +127,9 @@ const TP_PL=[['TT',0,'tt'],['IG',1,'ig'],['FB',2,'fb']];
 const TP_DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],TP_MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const tpOn=(r,i)=>i===8?!!(get('readymeta',rmKey(r))||{}).tj:!!(r.sched[i]||r.posted[i]);   /* i 8 = TikTok @miracikcitjuga untuk Video AI 9am (15 Dis) */
 /* 8 Dis 2026: siap = semua platform dalam laluan video tu (plRoute, sched.js) ditanda; IG / FB tanpa slot @miracikcitjuga tak dikira */
-const tpDone=r=>rowRoute(r).filter(p=>!p.none).every(p=>tpOn(r,p.i));
-const tpLeft=r=>rowRoute(r).filter(p=>!p.none&&!tpOn(r,p.i));
+/* 15 Dis 2026 (Mira, Lakaran 2 no. 11): kad siap tanpa Shopee. Shopee Video dibuat dalam kotak harian (svBox, ready.js) */
+const tpDone=r=>rowRoute(r).filter(p=>!p.none&&p.pl!=='sv').every(p=>tpOn(r,p.i));
+const tpLeft=r=>rowRoute(r).filter(p=>!p.none&&p.pl!=='sv'&&!tpOn(r,p.i));
 const TP_SH={tt:'TT',ig:'IG',fb:'FB',sv:'SV',yt:'YT'},TP_COL={tt:'tt',ig:'ig',fb:'fb',sv:'shopee',yt:'yt'};
 const tpXd=d=>{const x=new Date(d+'T00:00:00');return x.getDate()+' '+TP_MON[x.getMonth()]};
 const tpSel=()=>{const t=ymd(nowMY());return ui.tpDay&&ui.tpDay>=t&&ui.tpDay<=addDays(t,6)?ui.tpDay:t};
