@@ -255,7 +255,7 @@ async function rpQueue(){if(rpRun||!rpPhone()||!rpLive())return;rpRun=1;
     for(let n=0;n<12&&RPQ.length;n++){const it=RPQ.shift();const q=RPV[it.key]||{};if(q.file||q.busy)continue;
       await rpGetIt(it,it.rk>2?3:1);trvShow()}
     /* buang simpanan video yang dah tiada dalam 00. SIAP POST (Settled = Drive dibuang) */
-    const sv=sheetView();if(sv&&sv.gf&&sv.gf.size&&freshData()&&window.caches){const keep=new Set([...sv.gf.values()].flat().filter(f=>f.drive).map(f=>f.drive).concat((S.ytplan||[]).filter(y=>!y.done&&!y.skip).map(y=>y.en&&y.en.drive&&!y.ms?y.en.drive:'').filter(Boolean)).map(d=>'/trv/'+encodeURIComponent(d)));
+    const sv=sheetView();if(sv&&sv.gf&&sv.gf.size&&freshData()&&window.caches){const keep=new Set([...sv.gf.values()].flat().filter(f=>f.drive).flatMap(f=>f.svd?[f.drive,f.svd]:[f.drive]).concat((S.ytplan||[]).filter(y=>!y.done&&!y.skip).map(y=>y.en&&y.en.drive&&!y.ms?y.en.drive:'').filter(Boolean)).map(d=>'/trv/'+encodeURIComponent(d)));
       Object.keys(RPV).forEach(k=>{if(!RPV[k].busy&&!keep.has('/trv/'+encodeURIComponent(k.slice(3))))delete RPV[k]});
       const c=await caches.open('ready-vid');for(const rq of await c.keys()){if(keep.size&&!keep.has(trvBase(rq.url)))await c.delete(rq)}}}
   catch(e){}rpRun=0;if(RPQ.length)setTimeout(rpQueue,0)}
@@ -379,8 +379,11 @@ function svList(){const sv=sheetView();if(!sv)return [];const G=sv.groups||parse
   const neu=all.filter(o=>!old.includes(o)&&svDay(o.v)&&svDay(o.v)<=td).sort((a,b)=>((a.v.date||'')+(a.v.time||'')).localeCompare((b.v.date||'')+(b.v.time||'')));
   if(neu.length){sn.k=sn.k.concat(neu.map(o=>rmKey(o.r)));svSnapPut(sn)}
   return old.concat(neu)}
-const svKeys=L=>L.filter(o=>o.f&&o.f.drive).map(o=>'rv|'+o.f.drive);
-const svSaved=o=>!!(o.f&&o.f.drive&&svSnap().sv.includes(o.f.drive));
+/* 15 Dis 2026: final besar (> 80 MB) ditolak helaian kongsi iOS (AbortError terus). Mac mini buat salinan kecil untuk Shopee SAHAJA
+   (sync/topost medan svd = id Drive, svz = saiz; worker.py sv_small_run). Kotak Shopee guna salinan kecil kalau ada, kalau tiada fail asal. */
+const svF=f=>f&&f.drive&&f.svd?{name:f.name,drive:f.svd,size:f.svz||0}:f;
+const svKeys=L=>L.filter(o=>o.f&&o.f.drive).map(o=>'rv|'+svF(o.f).drive);
+const svSaved=o=>{if(!o.f||!o.f.drive)return false;const L=svSnap().sv;return L.includes(svF(o.f).drive)||L.includes(o.f.drive)};
 const svPct=ks=>ks.length?Math.round(ks.reduce((s,k)=>{const q=RPV[k]||{};return s+(q.file?100:(+q.pct||0))},0)/ks.length):0;
 const svBarH=ks=>`<i class="spin"></i>Getting videos · <b>${ks.filter(k=>RPV[k]&&RPV[k].file).length} of ${ks.length}</b> · ${svPct(ks)}%`;
 function svBox(){if(ui.tpCardDay)return '';const L=svList();if(!L.length)return '';const ph=rpPhone(),T=L.filter(o=>!svSaved(o)),ks=svKeys(T),got=ks.filter(k=>RPV[k]&&RPV[k].file).length,nSaved=L.length-T.length;
@@ -399,7 +402,7 @@ function svBox(){if(ui.tpCardDay)return '';const L=svList();if(!L.length)return 
     return `<div class="svr"><button type="button" class="rpk" data-act="rpYes" data-x="${esc(x)}" aria-pressed="false" aria-label="Mark Shopee as posted for ${esc(r.group.name)}"></button><span class="svn"><b>${esc(r.group.name)}</b><small>${tpTag(k)}${r.vid?' VID '+esc(r.vid):''}${o.f&&!o.f.drive?' · uploading':!o.f?' · no file yet':svSaved(o)?' · <span class="svin">✓ in Photos</span>':''}</small></span><button type="button" class="btn sm svc" data-act="cap" data-x="${esc(r.tab+'|'+r.row+'|sv')}" aria-label="Copy Shopee caption for ${esc(r.group.name)}">Caption</button>${open}</div>`}).join('');
   return `<section class="tpdg tpsv" id="tpsv"><p class="tpday">Shopee Video today · ${L.length}</p><p class="tpfinn">Simpan semua video ke Photos sekali, kemudian post satu-satu dari page Shopee. Tekan bulatan lepas post.</p>${save}<div class="svl">${rows}</div></section>`}
 let svT=0;
-A.svGet=()=>{const ks0=svList().filter(o=>o.f&&o.f.drive&&!svSaved(o));ks0.forEach(o=>rpWant('rv|'+o.f.drive,o.f,0));const ks=svKeys(ks0);setTimeout(rpQueue,0);render(true);clearInterval(svT);
+A.svGet=()=>{const ks0=svList().filter(o=>o.f&&o.f.drive&&!svSaved(o));ks0.forEach(o=>{const f=svF(o.f);rpWant('rv|'+f.drive,f,0)});const ks=svKeys(ks0);setTimeout(rpQueue,0);render(true);clearInterval(svT);
   svT=setInterval(()=>{const b=document.getElementById('svbar'),got=ks.filter(k=>RPV[k]&&RPV[k].file).length,err=ks.some(k=>RPV[k]&&RPV[k].err&&!RPV[k].busy);
     if(b){b.style.setProperty('--p',svPct(ks)+'%');b.innerHTML=svBarH(ks)}
     if(got===ks.length||err||!b){clearInterval(svT);render(true);if(err)toast('One video failed. Tap Save all again');else if(got===ks.length)toast('Videos ready. Tap Save to Photos')}},700)};
@@ -407,4 +410,5 @@ A.svGet=()=>{const ks0=svList().filter(o=>o.f&&o.f.drive&&!svSaved(o));ks0.forEa
 A.svShare=async el=>{const ids=String(el.dataset.ids||'').split(',').filter(Boolean),ks=ids.map(i=>'rv|'+i),files=ks.map(k=>RPV[k]&&RPV[k].file).filter(Boolean);
   if(!files.length||files.length<ks.length){render(true);return}const d={files};
   if(!navigator.canShare||!navigator.canShare(d)){toast(files.length>3?'Too many at once. Save 3 at a time':'This phone cannot share videos. Update iOS');return}
-  try{await navigator.share(d);const sn=svSnap();ids.forEach(i=>{if(!sn.sv.includes(i))sn.sv.push(i)});svSnapPut(sn);render(true);toast('Saved. Now tap Open for each video')}catch(e){toast(e&&e.name==='AbortError'?'Cancelled':files.length>3?'Too many at once. Save 3 at a time':'Could not open the share sheet. Try again')}};
+  const t0=Date.now();try{await navigator.share(d);const sn=svSnap();ids.forEach(i=>{if(!sn.sv.includes(i))sn.sv.push(i)});svSnapPut(sn);render(true);toast('Saved. Now tap Open for each video')}catch(e){const fast=Date.now()-t0<700,mb=Math.round(files.reduce((a,f)=>a+(f.size||0),0)/1e6);   /* 15 Dis: tolak < 0.7 s = iPhone tolak, bukan Mira tutup */
+    toast(e&&e.name==='AbortError'&&!fast?'Cancelled':files.length>1?'iPhone could not open these '+files.length+' videos ('+mb+' MB). Save 1 at a time':'iPhone could not open this video ('+mb+' MB). Wait for the smaller Shopee copy, then try again')}};

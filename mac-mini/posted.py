@@ -235,7 +235,11 @@ def drop_drive(W, sheet, names):
     Rekod finals.json kekal (id kosong) supaya finals_sync tak upload semula."""
     n = 0
     for fn in names:
-        fid = (W.load_finals().get(fn) or {}).get("id")
+        rec = W.load_finals().get(fn) or {}
+        fid = rec.get("id")
+        if rec.get("sv"):   # 15 Dis: salinan kecil Shopee ikut dibuang
+            W._sv_drop(sheet, rec.get("sv"), fn)
+            W.finals_edit(lambda d: (d.get(fn) or {}).pop("sv", None))
         if not fid:
             continue
         try:

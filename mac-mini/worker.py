@@ -628,6 +628,7 @@ def _finals_run(sheet):
             up(0)
             fid = drive_upload(sheet, os.path.join(tp, fn), parent, progress=up)
             # 3 Dis: rekod versi baru sebelum pindah versi lama ke Trash.
+            _sv_drop(sheet, (rec or {}).get("sv"), fn)   # 15 Dis: salinan Shopee versi lama tak sah lagi
             state[fn] = {"id": fid, "size": st.st_size, "mtime": int(st.st_mtime)}
             new = dict(state[fn])
             finals_edit(lambda d: d.__setitem__(fn, dict(new)))
@@ -647,14 +648,91 @@ def _finals_run(sheet):
                     sheet.call("dtrash", id=state[fn]["id"])
             except Exception:
                 pass
+            _sv_drop(sheet, state[fn].get("sv"), fn)
             del state[fn]
             finals_edit(lambda d, fn=fn: d.pop(fn, None))
             _scan_last["t"] = 0
             log.info("Final dibuang dari Drive: %s", fn)
+        sv_small_run(sheet, tp, names)
     except Exception:
         log.exception("Sync final ke Drive gagal")
     finally:
         _finals["running"] = False
+
+
+# 15 Dis 2026 (Mira lulus): iOS tolak helaian kongsi untuk video besar (Joybos_2 116 MB = AbortError terus).
+# Final > SV_MAX dapat SALINAN KECIL untuk Shopee SAHAJA: 1080x1920, fps sama, audio kekal, H.264 dikodkan semula.
+# Fail asal (TikTok / IG / FB) tak disentuh. Salinan kecil tak masuk 00. SIAP POST: dikod dalam cache, dimuat naik
+# ke Drive TO POST FINAL/SHOPEE, rekod finals.json[fn]["sv"] = {id, size, src}; scan_folders letak "svd"/"svz" dalam
+# sync/topost. Dibuang dari Drive bila asal hilang / diganti / Settled (posted.drop_drive). Tiada ffmpeg 5:00-7:00 pagi.
+SV_MAX = 80 * 1000 * 1000
+SV_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "cache", "shopee")
+
+
+def _sv_drop(sheet, sv, fn=""):
+    if isinstance(sv, dict) and sv.get("id"):
+        try:
+            sheet.call("dtrash", id=sv["id"])
+        except Exception:
+            log.warning("Salinan Shopee tak dapat dibuang dari Drive: %s", fn)
+
+
+def sv_encode(src, out, budget=70 * 1000 * 1000):
+    """Kod semula untuk Shopee. Kadar bit dihadkan ikut tempoh supaya bawah ~70 MB; crf 21 = nampak sama di phone."""
+    ff = find_tool("ffmpeg") or "ffmpeg"
+    fp = find_tool("ffprobe") or "ffprobe"
+    dur = float(subprocess.run([fp, "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", src],
+                               capture_output=True, text=True, timeout=60).stdout.strip() or 0)
+    if dur <= 0:
+        raise RuntimeError("tempoh video tak dapat dibaca")
+    vk = int(min(10000, max(2500, budget * 8 / dur / 1000 - 192 - 150)))
+    tmp = out + ".part.mp4"
+    cmd = [ff, "-y", "-v", "error", "-i", src, "-map", "0:v:0", "-map", "0:a?", "-c:v", "libx264", "-preset", "slow",
+           "-crf", "21", "-maxrate", "%dk" % vk, "-bufsize", "%dk" % (vk * 2), "-pix_fmt", "yuv420p",
+           "-c:a", "aac", "-b:a", "192k", "-map_metadata", "0", "-movflags", "+faststart", tmp]
+    subprocess.run(cmd, check=True, timeout=3600)
+    os.replace(tmp, out)
+    return os.path.getsize(out)
+
+
+def sv_small_run(sheet, tp, names):
+    """Salinan kecil Shopee untuk final besar yang belum post. SATU fail setiap pusingan finals_sync, terbaru dulu."""
+    parent = None
+    for fn in sorted(names, key=lambda n: -names[n].st_mtime):
+        if 5 <= time.localtime().tm_hour < 7:
+            return   # restart Mac mini Isnin 6 pagi: tiada kerja berat 5-7
+        st = names[fn]
+        rec = load_finals().get(fn) or {}
+        if st.st_size <= SV_MAX or not rec.get("id") or rec.get("posted") or rec.get("size") != st.st_size:
+            continue
+        if (rec.get("sv") or {}).get("src") == st.st_size:
+            continue
+        os.makedirs(SV_DIR, exist_ok=True)
+        out = os.path.join(SV_DIR, fn.rsplit(".", 1)[0] + ".mp4")
+        try:
+            z = sv_encode(os.path.join(tp, fn), out)
+            if z >= SV_MAX or z >= st.st_size:
+                z = sv_encode(os.path.join(tp, fn), out, budget=55 * 1000 * 1000)
+            parent = parent or sheet.call("dpath", base="studio", path=["TO POST FINAL", "SHOPEE"], share=True)["id"]
+            sid = drive_upload(sheet, out, parent, name=os.path.basename(out))
+        except Exception:
+            log.exception("Salinan Shopee gagal: %s", fn)
+            continue
+        finally:
+            for p in (out, out + ".part.mp4"):
+                try:
+                    os.remove(p)
+                except OSError:
+                    pass
+        new = {"id": sid, "size": z, "src": st.st_size}
+        res = finals_edit(lambda d: (d[fn].__setitem__("sv", new), True)[1]
+                          if (d.get(fn) or {}).get("size") == st.st_size and d[fn].get("id") and not d[fn].get("posted") else False)
+        if not res:
+            _sv_drop(sheet, new, fn)   # asal berubah / dah post masa dikod
+            continue
+        _scan_last["t"] = 0
+        log.info("Salinan Shopee siap: %s %.0f MB -> %.0f MB", fn, st.st_size / 1e6, z / 1e6)
+        return   # satu fail setiap pusingan: upload final baru tak tertunggu lama
 
 
 def _listing_src(folder):
@@ -800,6 +878,9 @@ def scan_folders():
                 fr = _frows().get(fn)
                 if fr and (not fr.get("size") or fr["size"] == st.st_size):   # 5 Dis 2026: baris Sheet sebenar dari final_pwa; saiz lain = fail lain
                     rec2["sr"] = {k: fr[k] for k in ("tab", "row", "vid", "name") if fr.get(k) is not None}
+                sv = rec.get("sv") or {}
+                if drv and sv.get("id") and sv.get("src") == st.st_size:   # 15 Dis: salinan kecil Shopee (phone guna untuk Shopee sahaja)
+                    rec2["svd"], rec2["svz"] = sv["id"], sv.get("size") or 0
                 mm = re.match(r"(.+?)_(\d+)\.(mp4|mov|m4v)$", fn, re.I)
                 if mm:
                     hk = final_hooks().get(re.sub(r"[^a-z0-9]", "", mm.group(1).lower()) + "|" + mm.group(2))
