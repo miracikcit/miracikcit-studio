@@ -2738,3 +2738,7 @@ i.rpav.tpacb{width:20px;height:20px;font-size:11px}
 .tpchips2.tpat.w4{flex-wrap:wrap}
 .tpm-a.b{box-shadow:0 0 0 2px #B98A2E}
 img.rplg{width:32px;height:32px;border-radius:0;background:none;object-fit:contain;display:block;margin:0 -2px}
+/* Butang sticker kecil (15 Dis 2026, Mira: "Kecilkan"): 68/56/54 px jadi 44/42/40 px */
+.sgs .go.gic,.sgvo .gic.gup{width:44px;height:44px;min-height:44px}.sgs .go.gic img,.sgvo .gic.gup img{width:44px;height:44px}
+.sgs .go.gic.gup{width:40px;height:44px;min-height:40px;margin-right:0}.sgs .go.gic.gup img{width:40px;height:40px}
+.wkcam{width:42px;height:42px}.wkcam img{width:42px;height:42px}.wkcam i{top:-6px;right:-8px}
