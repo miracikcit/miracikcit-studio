@@ -2749,3 +2749,12 @@ img.rplg{width:32px;height:32px;border-radius:0;background:none;object-fit:conta
 
 /* 15 Dis 2026 (Mira): ikon petak Work Home 44 px, gaya kapur baru (img/nav) */
 .hm4 .hmt:not(.tool){padding:8px 4px 7px}.hm4 .hmt:not(.tool) .hmi{height:44px}.hm4 .hmt:not(.tool) .hmi img{width:44px;height:44px}
+
+/* 15 Dis 2026 (Mira): tab VO Pecahan, butang edit + dengar di KIRI (atas bawah), ayat lebih lebar; edit ejaan = kotak dalam baris, 16 px+ supaya iPhone tak zoom */
+.vsr{align-items:flex-start}
+.vsr .vsrb{display:flex;flex-direction:column;gap:4px;padding-top:4px;flex:none}
+.vsr .vsrt{grid-template-columns:38px 1fr;gap:8px}
+.vsr .vstm{display:flex;flex-direction:column;gap:2px}.vsr .vstm .vsd{padding-top:2px}
+.vsr.ed{background:rgba(255,255,255,.5);border-color:var(--c,#8a3b4a)}
+.vsr .vsre{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;padding:4px 2px 6px}
+.vsr .vsre textarea.inp{font-size:17px;line-height:1.45;min-height:110px;resize:none;padding:10px 12px}

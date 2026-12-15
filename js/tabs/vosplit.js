@@ -61,10 +61,13 @@ function vsView(d,x){const S=x.S||[],V=x.V||[],fk=+((ui.vsV||{})[d.id]||0),F=V.f
     ${sug.length>1?`<div class="btns" style="margin-top:6px"><button class="btn sm" data-act="vsSugAll" data-id="${esc(d.id)}">Guna semua</button></div>`:''}</div>`:'';
   /* semua ayat */
   const rows=S.map((s,i)=>{const ks=inV[i]||[],cut=s[3]&&!ks.length,ban=vsBanned(d,vsTxt(x,i)),on=F&&ks.includes(F.k),fx=(x.fx||{})[i]!=null;
-    return `<div class="vsr${cut?' cut':''}${on?' on':''}${ban?' ban':''}" id="vsr-${i}" style="${F?'--vc:'+vsCol(F.k):''}"><button class="vsrt" data-act="vsTap" data-id="${esc(d.id)}" data-i="${i}">
-      <span class="vsd">${ks.map(k=>`<i style="background:${vsCol(k)}" title="V${k}"></i>`).join('')}</span><small>${vsT(s[0])}${hooks.has(i)?' ⭐':''}</small>
-      <span class="vstx">${esc(vsTxt(x,i))}${fx?' <small class="meta">✎</small>':''}${cut?` <small class="meta">(${s[3]==='emm'?'emm':'ulang'})</small>`:''}${ban?` <small style="color:var(--bad)">jangan sebut: ${esc(ban)}</small>`:''}</span></button>
-      <button class="btn icon sm" data-act="vsEdit" data-id="${esc(d.id)}" data-i="${i}" aria-label="Betulkan ejaan">${IC.edit}</button><button class="btn icon sm" data-act="vsPlay1" data-id="${esc(d.id)}" data-i="${i}" aria-label="Dengar ayat">▶</button></div>`}).join('');
+    const ed=ui.vsEd&&ui.vsEd.id===d.id&&ui.vsEd.i===i;
+    /* 15 Dis 2026 (Mira): butang di KIRI supaya ayat lebih lebar; Betulkan ejaan = kotak terus dalam baris, bukan pop out */
+    if(ed)return `<div class="vsr ed" id="vsr-${i}"><div class="vsrb"><button class="btn icon sm solid tab" data-act="vsEditSave" data-id="${esc(d.id)}" data-i="${i}" aria-label="Simpan">${IC.check}</button><button class="btn icon sm" data-act="vsEditX" aria-label="Batal">${IC.x}</button></div>
+      <div class="vsre"><small class="meta">${vsT(s[0])} · betulkan tulisan (suara tak berubah)</small><textarea class="inp" id="vsE" rows="3" autocapitalize="off" autocorrect="off" spellcheck="false">${esc(ui.vsEd.t!=null?ui.vsEd.t:vsTxt(x,i))}</textarea>${fx?`<small class="meta">Asal: ${esc(s[2]||'')}</small>`:''}</div></div>`;
+    return `<div class="vsr${cut?' cut':''}${on?' on':''}${ban?' ban':''}" id="vsr-${i}" style="${F?'--vc:'+vsCol(F.k):''}"><div class="vsrb"><button class="btn icon sm" data-act="vsEdit" data-id="${esc(d.id)}" data-i="${i}" aria-label="Betulkan ejaan">${IC.edit}</button><button class="btn icon sm" data-act="vsPlay1" data-id="${esc(d.id)}" data-i="${i}" aria-label="Dengar ayat">▶</button></div><button class="vsrt" data-act="vsTap" data-id="${esc(d.id)}" data-i="${i}">
+      <span class="vstm"><small>${vsT(s[0])}${hooks.has(i)?' ⭐':''}</small><span class="vsd">${ks.map(k=>`<i style="background:${vsCol(k)}" title="V${k}"></i>`).join('')}</span></span>
+      <span class="vstx">${esc(vsTxt(x,i))}${fx?' <small class="meta">✎</small>':''}${cut?` <small class="meta">(${s[3]==='emm'?'emm':'ulang'})</small>`:''}${ban?` <small style="color:var(--bad)">jangan sebut: ${esc(ban)}</small>`:''}</span></button></div>`}).join('');
   const bank=S.map((s,i)=>i).filter(i=>!S[i][3]&&!inV[i]);
   const u=x.usage||{};
   return `<div class="card glass vsbox"><div class="rowh" style="align-items:center"><h3 style="margin:0">Pecahan VO</h3><span class="meta">memo ${vsT(x.dur)} → ${V.length} video</span></div>
@@ -100,11 +103,12 @@ A.vsMove=el=>{const x=vsX(el),k=+el.dataset.x,j=+el.dataset.i,dd=+el.dataset.d;c
 A.vsRm=el=>{const x=vsX(el),k=+el.dataset.x,j=+el.dataset.i;vsSave(x,{V:(x.V||[]).map(v=>v.k!==k?v:Object.assign({},v,{ids:v.ids.filter((_,n)=>n!==j)}))})};
 A.vsAddV=el=>{const x=vsX(el),k=(x.V||[]).reduce((m,v)=>Math.max(m,v.k),0)+1;vsSave(x,{V:(x.V||[]).concat([{k,title:'Video '+k,ids:[],why:''}])});ui.vsV=Object.assign({},ui.vsV,{[x.id]:k});render(true)};
 A.vsDelV=el=>{const x=vsX(el),k=+el.dataset.x;confirmBox('Buang V'+k+' dari pecahan? Ayat kekal dalam senarai.',()=>{vsSave(x,{V:(x.V||[]).filter(v=>v.k!==k)});ui.vsV=Object.assign({},ui.vsV,{[x.id]:0});closeModal()},'Ya, buang')};
-A.vsEdit=el=>{const x=vsX(el),i=+el.dataset.i,o=(x.S[i]||[])[2]||'';
-  modal(`<h2>Betulkan ejaan</h2><p class="meta">Ini ubah tulisan untuk caption sahaja, suara tak berubah. Perkataan yang kau betulkan masuk Kamus ejaan, jadi lain kali Mac mini betulkan sendiri.</p>
-    <textarea class="inp" id="vsE" rows="4">${esc(vsTxt(x,i))}</textarea>${(x.fx||{})[i]!=null?`<p class="meta">Asal: ${esc(o)}</p>`:''}
-    <div class="btns" style="justify-content:flex-end"><button class="btn" data-act="closeModal">Batal</button><button class="btn solid tab" data-act="vsEditSave" data-id="${esc(x.id)}" data-i="${i}">Simpan</button></div>`)};
-A.vsEditSave=el=>{const x=vsX(el),i=+el.dataset.i,t=$('#vsE').value.replace(/\s+/g,' ').trim(),fx=Object.assign({},x.fx);if(!t||t===x.S[i][2])delete fx[i];else fx[i]=t;vsSave(x,{fx});closeModal()};
+A.vsEdit=el=>{const x=vsX(el),i=+el.dataset.i;closeModal();ui.vsEd={id:x.id,i,t:null};render(true);
+  const t=$('#vsE');if(t){t.focus({preventScroll:true});const n=t.value.length;t.setSelectionRange(n,n);vsGrow(t);t.closest('.vsr').scrollIntoView({block:'center',behavior:'smooth'})}};
+function vsGrow(t){t.style.height='auto';t.style.height=t.scrollHeight+2+'px'}
+document.addEventListener('input',e=>{if(e.target.id==='vsE'&&ui.vsEd){ui.vsEd.t=e.target.value;vsGrow(e.target)}});
+A.vsEditX=()=>{ui.vsEd=null;render(true)};
+A.vsEditSave=el=>{const x=vsX(el),i=+el.dataset.i,e=$('#vsE'),t=(e?e.value:(ui.vsEd&&ui.vsEd.t)||'').replace(/\s+/g,' ').trim(),fx=Object.assign({},x.fx);ui.vsEd=null;if(!t||t===x.S[i][2])delete fx[i];else fx[i]=t;vsSave(x,{fx});render(true)};
 function vsApplySug(x,list){const fx=Object.assign({},x.fx);let n=0;
   list.forEach(s=>{const re=new RegExp('(^|[^\\p{L}\\p{N}])'+s.from.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?![\\p{L}\\p{N}])','giu');
     (x.S||[]).forEach((_,i)=>{const t=fx[i]!=null?fx[i]:x.S[i][2];const r=t.replace(re,(m,p)=>p+s.to);if(r!==t){fx[i]=r;n++}})});
