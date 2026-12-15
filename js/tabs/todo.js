@@ -95,7 +95,9 @@ function todoRows(L){const X=L.map((o,i)=>({o,i})).filter(x=>!x.o.done),used=new
   grp(o=>o.k==='storyap','y',n=>n+(n>1?' Stories':' Story')+' to approve','Stories','pp2StGo',{one:1});
   grp(o=>o.k==='pov','y',n=>pl(n,'POV video')+' to check','POV','go',{one:1,id:'pov'});
   X.forEach(x=>{if(x.o.k==='yt'&&x.o.go==='youtube')used.add(x.i)});   /* diganti kiraan penuh di bawah */
-  grp(o=>o.k==='ai','y',(n,o)=>n>1?n+' AI videos need you':tdEn(o.title),'AI Editor','go',{id:'aied'});
+  /* 15 Dis 2026 (Mira, papan Video AI E): satu baris MERAH "Video AI · n waiting for you", tekan = papan */
+  {const ai=X.filter(x=>!used.has(x.i)&&x.o.k==='ai'),st=ai.filter(x=>/^Stuck /.test(x.o.title)).length,yo=ai.length-st;
+   grp(o=>o.k==='ai','r',()=>'Video AI · '+(yo?yo+' waiting for you':'')+(yo&&st?' · ':'')+(st?st+' stuck':''),'Video AI','go',{one:1,id:'aied'})}
   X.filter(x=>!used.has(x.i)).forEach(({o,i})=>{const smp=o.k==='proj'&&/^Akhir post sample/.test(o.sub||''),dl=/lewat (\d+) hari/.exec(o.sub||'');
     put(i,o.k==='enh'?'y':'r',smp?o.title.split(/\s+/).slice(0,3).join(' ')+' sample due':tdEn(o.title),dl?dl[1]+(dl[1]==='1'?' day late':' days late'):o.k==='enh'?'CapCut':o.t?timeLbl(o.t):'today','todoGo',{id:i})});
   /* yang dulu kad merah sendiri */

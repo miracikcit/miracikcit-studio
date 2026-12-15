@@ -239,13 +239,8 @@ function bk4Turn(id,sv){const L=[];
   if(id==='st')stBy('semak').sort((a,b)=>(a.readyAt||0)-(b.readyAt||0)).forEach(d=>{const jk='story:'+d.id,fx=(ui.stFix||'')===d.id;
     L.push(bk4It(stTitle(d),stKind(d)+' · '+(d.items||[]).length+' item'+((d.items||[]).length===1?'':'s')+' '+bk4Wait(d.readyAt||d.updated),'',jbOf(jk)||fx?[]:[{l:'Approve',s:'goes to the daily slot',c:'go',a:'stOk',id:d.id},{l:'Ask Claude to fix',t:1,a:'stFix',id:d.id},{l:'Discard',s:'no replacement',c:'no',a:'stDel',id:d.id}],
       stThumbs(d)+stLines(d)+(jbOf(jk)?`<div class="btns">${jbBtn(jk,'Opening session')}</div>`:fx?`<label class="meta" for="stta">What should change?</label><textarea class="inp" id="stta" placeholder="Example: photo 2 use another scene, line 1 is too salesy"></textarea><div class="btns" style="margin-top:8px"><button class="btn solid" data-act="stFixSend" data-id="${esc(d.id)}">Send to Claude</button><button class="btn" data-act="stFixX">Cancel</button></div>`:''),'stc-'+d.id))});
-  if(id==='ai')bkBoardList().map(d=>[d,bkStage(d)]).sort((a,b)=>{const r=x=>{const i=x[1].findIndex(y=>y[0]!=='ok');return i<0?9:x[1][i][0]==='you'?0:1};return r(a)-r(b)}).forEach(([d])=>{const s=bkStage(d),i=s.findIndex(x=>x[0]!=='ok');if(i<0)return;const c=s[i][0],x=s[i][1];if(c!=='you'&&c!=='stuck')return;const jk='aidraft:'+d.id;let B=[];
-    if(i===2&&c==='you')B=[{l:'See storyboard',s:'approve or edit there',c:'go',a:'tpApOpen',id:'ai|'+d.id},{l:'Approve',s:'MuseTalk next',a:'aiOk',id:d.id},{l:'Discard',s:'no AI video',c:'no',a:'bkDropP',id:d.id}];/* 10 Dis (Mira "mana nak tengok storyboard"): butang besar = buka storyboard */
-    else if(i===2)B=[{l:'Make storyboard',t:1,c:'go',a:'bkSb',id:d.id},{l:'Discard',s:'no AI video',c:'no',a:'bkDropP',id:d.id}];
-    else if(i===4&&c==='you')B=[{l:'Check in Editor',s:'opens the Editor app',c:'go',a:'edGo',id:d.id}];
-    else if(i===4)B=jbOf(jk)?[]:[{l:'Start draft',t:1,c:'go',a:'bk4Draft',id:d.id}];
-    else B=[{l:'Open',s:'see images',a:'tpApOpen',id:'ai|'+d.id},{l:'Discard',s:'no AI video',c:'no',a:'bkDropP',id:d.id}];
-    L.push(bk4It(d.name||d.id,`<span class="bk4st ${c}">${esc(x)}</span>`+(c==='you'?' '+bk4Wait(i===2?((d.tr||{}).sb||{}).at:((d.tr||{}).draf||{}).at):''),'',B,jbOf(jk)?`<div class="btns">${jbBtn(jk,'Opening session')}</div>`:'','bka-'+d.id))});
+  /* 15 Dis 2026: giliran Video AI dari papan (aiboard.js abTurn + abStuck), sama kiraan dengan Home */
+  if(id==='ai')[].concat(abTurn(),abStuck()).forEach(o=>L.push(bk4It(o.d.name||o.d.id,`<span class="bk4st ${o.who==='you'?'you':'stuck'}">${esc(o.txt)}</span> <em class="${o.late?'old':''}">${abDayLbl(o.days)}</em>`,'',[],`<div class="btns">${abBtn(o)}</div>`,'bka-'+o.d.id)));
   if(id==='tr'){try{const Lr=get('trauto','learn'),set=trSet(),H=get('trauto','hooks')||{};if(Lr&&Lr.status==='baru'&&!(set.learnSkip||[]).includes(Lr.week)&&!(H.ok||[]).some(x=>x.week===Lr.week))L.push(bk4It('What won this week','Pick which hooks to keep','',[{l:'Open report',s:'',c:'go',a:'tpApOpen',id:'tr|learn'}]))}catch(e){}}
   return L}
 /* isi bank: video siap belum post, bergambar + tarikh slot (tekan = main di Drive) */
@@ -286,7 +281,7 @@ function tpBank(sv,plan,G){const B=bankAll(sv,plan,G),cur=B.find(b=>b.id===ui.tp
   const card=b=>{const sh=bk4Shelf(b.id,sv,plan,G),t=T[b.id],x=b.id==='hs'||b.id==='cr';
     const sw=`<button type="button" class="bksw" role="switch" aria-checked="${b.on}" data-act="tpStreamSw" data-id="${b.id}" aria-label="${esc(TP_STR[b.id][0])} on or off">${b.on?'ON':'PAUSED'}<i></i></button>`;
     return `<section class="bk4c${b.on?'':' off'}" id="bk-${b.id}" style="--c:${TP_STR[b.id][1]}"><div class="bk4h"><b>${esc(TP_STR[b.id][0])}</b>${t.length?`<span class="bk4you">${t.length} your turn</span>`:''}${sw}</div>
-     ${b.id==='ai'?`<p class="bk4l">Where every product is</p>${bk4Board()}`:`<p class="bk4l">Workflow</p>${bk4Flow(b.flow[0][1])}`}
+     ${b.id==='ai'?`<p class="bk4l">Where every product is</p>${typeof abBoard==='function'?`<button type="button" class="abbig" data-act="go" data-id="aied">Open the Video AI board · ${abAll().filter(o=>o.act&&o.i>=0).length} open, ${abYouN()} need you</button>`:bk4Board()}`:`<p class="bk4l">Workflow</p>${bk4Flow(b.flow[0][1])}`}
      ${t.length?`<p class="bk4l you">Your turn · ${t.length}</p>${t.join('')}`:''}
      <p class="bk4l">In bank · ${sh.length} ready to post${b.n?` · enough until ${esc(bkUntil(b.until))}`:''}</p>${bk4ShelfH(sh)}
      <p class="bkwhy">${esc(b.on?b.why:'Paused: nothing new is made. Finished videos can still be posted.'+(b.id==='ai'&&/stuck/.test(b.why)?' '+b.why:''))}</p>

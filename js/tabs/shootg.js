@@ -251,7 +251,7 @@ A.sjSave=async()=>{const u=ui.sgJ,x=u.x||{},f=sjKeep(),v=id=>String(f[id]||'').t
 V['to-shoot']=()=>{const t=sgTabGet(),R=sgRows().filter(r=>!r.pk),nP=R.length;let nV=0;try{nV=voPending().length}catch(e){}
   const seg=`<div class="seg sgseg">${[['proj','Videos',nP],['vo','VO',nV],['ai','AI',aiShootN()],['jobs','Jobs',projCount()]].map(([k,l,n])=>`<button type="button" class="${t===k?'on':''}" data-act="sgTab" data-id="${k}" aria-pressed="${t===k}">${l} · ${n}</button>`).join('')}</div>`;
   const right=(t==='proj'?wkCamBtn():'')+`<button class="btn icon sm" data-act="gdShoot" aria-label="Shoot guides">${IC.guides}</button><button type="button" class="wkcam" data-act="sgNew" aria-label="New project"><img src="img/nav/t-new.webp" alt="" width="56" height="56"></button>`;
-  const body=t==='vo'?sgVoView():t==='jobs'?jobsView():t==='ai'?`<div class="btns sgvob"><button class="btn sm" data-act="go" data-id="aied">Open AI EDITOR</button></div>`+aiShoot():sgProjects(R);
+  const body=t==='vo'?sgVoView():t==='jobs'?jobsView():t==='ai'?`<div class="btns sgvob"><button class="btn sm" data-act="go" data-id="aied">Open Video AI</button></div>`+aiShoot():sgProjects(R);
   if(t==='vo'&&typeof VR!=='undefined'&&VR.on)return body;   /* Fasa 3: mod rakam penuh skrin, tanpa kepala Shoot */
   return head('Has footage or a deadline',right)+seg+body};
 

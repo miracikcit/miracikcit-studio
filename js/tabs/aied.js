@@ -52,7 +52,10 @@ document.addEventListener('change',e=>{const t=e.target;if(t&&t.classList&&t.cla
 A.aiOk=el=>{const d=get('aied',el.dataset.id);if(!d)return;const s=aiSel(d.id);const dup=aiDupHook(d,s);
   if(dup){toast(`${dup[0]} dan ${dup[1]} guna hook sama. Tukar satu dulu.`);return}
   const left=(d.imgs||[]).length-aiImgDone(d,s);
-  const go=()=>{const cur=aiSel(d.id);if(aiDupHook(d,cur)){toast('Hooks overlap. Check again.');return}cur.status='lulus';cur.at=Date.now();aiSave(cur);toast('Approved. Claude continues with the draft.')};   /* Codex 4 Dis: baca pilihan terkini, bukan salinan masa dialog dibuka */
+  const go=()=>{const cur=aiSel(d.id);if(aiDupHook(d,cur)){toast('Hooks overlap. Check again.');return}cur.status='lulus';cur.at=Date.now();aiSave(cur);
+    /* F (15 Dis, Mira): terus buka storyboard seterusnya yang menunggu */
+    const nx=typeof abNextSb==='function'&&abNextSb(d.id),u=aiUi();if(nx){u.open=nx.d.id;u.v='V1';u.lapuk=false;u.ed=null;toast('Approved. Next storyboard: '+(nx.d.name||nx.d.id));setTimeout(()=>{render(true);window.scrollTo(0,0)},60)}
+    else{u.open='';toast('Approved. No more storyboards waiting.');setTimeout(()=>{render(true);window.scrollTo(0,0)},60)}};   /* Codex 4 Dis: baca pilihan terkini, bukan salinan masa dialog dibuka */
   if(left)confirmBox(`${left} gambar belum ditanda ✓ / ✕. Luluskan juga? Gambar yang tak ditanda dikira ✓.`,go,'Yes, approve');else go()};
 A.aiReopen=el=>{const s=aiSel(el.dataset.id);s.status='';s.at=Date.now();aiSave(s)};
 
@@ -71,9 +74,10 @@ function aiFlowSec(d,s){const F=d.flow||[];if(!F.length)return '';const im=k=>(d
       ${f.prompt?`<details><summary class="meta">Prompt</summary><small>${esc(f.prompt)}</small></details>`:''}</span>
      <span class="ai-yn" style="display:flex;flex-direction:column;gap:6px"><button type="button" class="btn sm${st==='ok'?' solid':''}" style="--bc:${AI_C}" data-act="aiFlow" data-id="${d.id}" data-k="${f.k}" data-v="ok" aria-label="Lulus klip ${esc(f.k)}">✓</button><button type="button" class="btn sm${st==='x'?' solid bad':''}" data-act="aiFlow" data-id="${d.id}" data-k="${f.k}" data-v="x" aria-label="Tolak klip ${esc(f.k)}">${IC.x}</button></span></div>`}).join('')}</section>`}
 
-V.aied=()=>{const u=aiUi();if((u.tab==='bank'||u.tab==='track')&&typeof bkView==='function')return bkView();const d=u.open&&get('aied',u.open);if(d&&(d.lines||[]).length&&(d.vids||[]).length)return aiDetail(d);   /* rekod separuh siap (tiada video) belum boleh dibuka */
+V.aied=()=>{const u=aiUi();if(u.tab==='track')u.tab='';if(u.tab==='bank'&&typeof bkView==='function')return bkView();const d=u.open&&get('aied',u.open);if(d&&(d.lines||[]).length&&(d.vids||[]).length)return aiDetail(d);   /* rekod separuh siap (tiada video) belum boleh dibuka */
+  if(u.tab!=='sb'&&typeof abBoard==='function')return head('Old videos become AI videos')+bkSeg('')+abBoard();   /* 15 Dis: papan Video AI = paparan utama (aiboard.js) */
   const L=aiList();
-  return head('Old videos become AI videos')+(typeof bkSeg==='function'&&bkList().length?bkSeg('')+bkQueue():'')+`<p class="meta ai-intro">Pilih gambar AI, hook dan ayat untuk setiap produk. Kerja edit tetap dalam app Editor.</p>`+
+  return head('Old videos become AI videos')+(typeof bkSeg==='function'?bkSeg('sb'):'')+`<p class="meta ai-intro">Pilih gambar AI, hook dan ayat untuk setiap produk. Kerja edit tetap dalam app Editor.</p>`+
   (L.length?`<div class="ai-list">${L.map(aiCard).join('')}</div>`:`<div class="empty">No products yet. Claude will add the first one here.</div>`)};
 
 function aiCard(d){const s=aiSel(d.id),n=(d.imgs||[]).length,dn=aiImgDone(d,s),ok=s.status==='lulus';
@@ -91,7 +95,7 @@ function aiDetail(d){const u=aiUi(),s=aiSel(d.id),ok=s.status==='lulus',L=d.line
     return `<div class="ai-ln${x?' cut':''}">${aiPlayBtn(d,l)}<span class="ai-tx"><time>${aiFmt(l.s)}</time>${aiTxtHtml(d,s,l,i,ok||x)}${vis?`<small>${esc(vis)}</small>`:''}</span>
      <button type="button" class="ai-x" data-act="aiCut" data-id="${d.id}" data-v="${v.k}" data-i="${i}" ${ok?'disabled':''} aria-label="${x?'Pulihkan ayat':'Buang ayat'}">${x?'↺':IC.x}</button></div>`};
   const off=L.map((l,i)=>[l,i]).filter(([l])=>l.off);
-  return `<div class="head"><div><p class="eyebrow"><button type="button" class="ai-bk" data-act="aiBack">‹ AI EDITOR</button></p><h1>${esc(d.name)}</h1></div>
+  return `<div class="head"><div><p class="eyebrow"><button type="button" class="ai-bk" data-act="aiBack">‹ Video AI</button></p><h1>${esc(d.name)}</h1></div>
    <div class="btns"><span class="pill" style="--pc:${ok?'var(--ok)':'var(--warn)'}">${ok?'Approve':'Waiting for you'}</span></div></div>
   <p class="meta">Suara dari rakaman raw: ${esc(d.src||'')}</p>
 

@@ -64,10 +64,9 @@ A.bkAll=el=>{const d=get('aibank',el.dataset.id);if(!d)return;const s=bkSel(d.id
 A.bkNext=el=>{const L=bkList(),i=L.findIndex(d=>d.id===el.dataset.id);const nx=L.slice(i+1).concat(L.slice(0,i+1)).find(d=>bkDone(d)<d.imgs.length);
   if(!nx){toast('All products are marked');aiUi().bk='';render(true);return}aiUi().bk=nx.id;render(true);window.scrollTo(0,0)};
 
-const bkSeg=tab=>`<div class="seg bk-seg" role="tablist">${[['','Projects'],['track','Tracker'],['bank','Image bank']].map(([x,l])=>`<button type="button" role="tab" aria-selected="${(tab||'')===x}" class="${(tab||'')===x?'on':''}" data-act="bkTab" data-x="${x}">${l}</button>`).join('')}</div>`;
+const bkSeg=tab=>`<div class="seg bk-seg" role="tablist">${[['','Board'],['sb','Storyboards'],['bank','Image bank']].map(([x,l])=>`<button type="button" role="tab" aria-selected="${(tab||'')===x}" class="${(tab||'')===x?'on':''}" data-act="bkTab" data-x="${x}">${l}</button>`).join('')}</div>`;
 
 function bkView(){const u=aiUi();const d=u.bk&&get('aibank',u.bk);if(d)return bkDetail(d);
-  if(u.tab==='track')return head('Old videos become AI videos')+bkSeg('track')+bkQueue()+bkTracker();
   const L=bkList(),c=bkCounts();
   return head('Old videos become AI videos')+bkSeg('bank')+
   `<p class="meta ai-intro">Sementara: gambar AI dari Codex untuk produk pilihan kau. Tengok video asal, kemudian ✓ atau ✕ setiap gambar. Nak tukar sesuatu? Beritahu Claude dalam chat.</p>`+
@@ -84,7 +83,7 @@ function bkCard(d){const n=d.imgs.length,dn=bkDone(d),s=bkSel(d.id),x=d.imgs.fil
    <span class="pill" style="--pc:${dn===n?'var(--ok)':'var(--warn)'}">${dn===n?'Ready':'Waiting for you'}</span></span></button>`}
 
 function bkDetail(d){const s=bkSel(d.id),dn=bkDone(d),n=d.imgs.length,f3=bkFlow3(d);
-  return `<div class="head"><div><p class="eyebrow"><button type="button" class="ai-bk" data-act="bkBack">‹ Bank gambar</button></p><h1>${esc(d.name)}</h1></div>
+  return `<div class="head"><div><p class="eyebrow"><button type="button" class="ai-bk" data-act="bkBack">‹ Image bank</button></p><h1>${esc(d.name)}</h1></div>
    <div class="btns"><span class="pill" style="--pc:${dn===n?'var(--ok)':'var(--warn)'}">${dn}/${n}</span></div></div>
   <section class="ai-sec"><h3 class="ai-h">Original video</h3>
    ${d.video?`<video class="bk-vid" data-src="${esc(d.video)}" src="${esc(blobUrl(d.video))}" controls playsinline preload="metadata"></video>
@@ -124,20 +123,10 @@ let bkVidEl=null;
 /* To Do Home (5 Dis 2026, Mira): "jangan bagi aku bazir satu hari tanpa Flow atau Muse". Kerja Mira untuk Video AI hari ni.
    Pemerhati Mac mini (bulk.py watch) tulis aibank/_hb {at} setiap 10 min; lebih 30 min = mati. */
 function aiTodo(){const L=[],add=(title,sub,pre,late)=>L.push({k:'ai',title,sub,late:!!late,go:'aied',ids:['bk-top'],pre});
-  const hb=get('aibank','_hb');if(!hb||Date.now()-(hb.at||0)>30*60e3)add('Video AI watcher stopped','Beritahu Claude "hidupkan pemerhati AI": Flow & MuseTalk tak jalan',()=>{aiUi().tab='track'},true);
-  const P=bkList();if(!P.length)return L;
-  const sbOk=d=>(get('aisel',d.id)||{}).status==='lulus'||((d.tr||{}).sb||{}).st==='lulus';
-  P.forEach(d=>{const f=(d.tr||{}).flow||{};if(f.st==='gagal')add('Flow gagal · '+d.name,(f.err||'').slice(0,80)+' · beritahu Claude',()=>{const u=aiUi();u.tab='track'},true)});
-  const q=P.filter(d=>bkOk(d).length>=bkNeed(d)&&((d.tr||{}).flow||{}).st!=='siap');
-  if(!q.length)add('Mark ✓ images for one product (2 ✓)','Flow at 10 pm has no work',()=>{const u=aiUi();u.tab='bank';u.bk=''});
-  const wait=P.filter(d=>((d.tr||{}).sb||{}).st==='tunggu'&&!sbOk(d));
-  wait.forEach(d=>add('Approve storyboard · '+d.name,'MuseTalk runs tonight after approval',()=>{const u=aiUi();u.tab='';u.open=d.id}));
-  const need=P.filter(d=>((d.tr||{}).flow||{}).st==='siap'&&!((d.tr||{}).sb||{}).st&&!bkSel(d.id).sbreq);
-  need.forEach(d=>add('Press Make storyboard · '+d.name,'Flow clips are ready',()=>{const u=aiUi();u.tab='bank';u.bk=d.id}));
-  const muse=P.filter(d=>sbOk(d)&&((d.tr||{}).muse||{}).st!=='siap');
-  if(!muse.length&&!wait.length&&!need.length)add('MuseTalk has no work tonight','Approve one product storyboard',()=>{const u=aiUi();u.tab='track'});
+  /* 15 Dis 2026: isi dari papan Video AI (abTodo, aiboard.js): giliran Mira + tersangkut > 2 hari. Pemerhati mati kekal di sini */
+  const hb=get('aibank','_hb');if(!hb||Date.now()-(hb.at||0)>30*60e3)add('Video AI watcher stopped','Tell Claude "turn on the AI watcher": Flow & MuseTalk cannot run',()=>{aiUi().tab=''},true);
+  try{if(typeof abTodo==='function')abTodo().forEach(o=>L.push(o))}catch(e){}
   return L}
-
 /* Giliran harian (6 Dis 2026, Mira): "nak Flow dan MuseTalk jalan setiap hari". Berapa produk menunggu setiap mesin. */
 function bkQueue(){const P=bkList(),T=d=>d.tr||{};
   const sbOk=d=>(get('aisel',d.id)||{}).status==='lulus'||(T(d).sb||{}).st==='lulus';

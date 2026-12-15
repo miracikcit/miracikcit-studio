@@ -2792,3 +2792,30 @@ img.rplg{width:32px;height:32px;border-radius:0;background:none;object-fit:conta
 .p14yd{flex:none;width:1px;align-self:stretch;margin:7px 1px;background:rgba(154,79,93,.25)}
 .k14.t{--kc:#5B45C4}
 .p14nav{overflow-x:auto;scrollbar-width:none}.p14nav::-webkit-scrollbar{display:none}.p14pb.tr{padding-left:10px}
+/* ---------- Papan Video AI (15 Dis 2026, aiboard.js; lakaran 56KDq5v7V2RZYWq3Bb3M8J) merah Mira · kuning Mac mini · hijau siap · kelabu terhenti ---------- */
+.abhd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px}.abhd>span{font-size:13px;color:var(--mute,#6f6470);min-width:0;flex:1}
+.absw{flex:none;display:inline-flex;align-items:center;gap:6px;font:600 12px/1 inherit;padding:7px 11px;border-radius:999px;border:1.5px solid #b3263a;background:#fbe6e9;color:#b3263a}
+.absw i{width:9px;height:9px;border-radius:50%;background:#b3263a}.absw.on{border-color:#1f7a4d;background:#dff3e7;color:#1f7a4d}.absw.on i{background:#1f7a4d}
+.abwarn{background:#fbe6e9;color:#b3263a;border-radius:12px;padding:9px 11px;font-size:13px;margin:0 0 10px}
+.abturn{background:#fbe6e9;border-radius:14px;padding:11px;display:flex;flex-direction:column;gap:8px;margin:0 0 14px}.abturn h3{margin:0;color:#b3263a;font-size:16px}
+.abturn.ok{background:#dff3e7}.abturn.ok h3{color:#1f7a4d}
+.abti{background:#fff;border-radius:11px;padding:9px 10px;display:flex;align-items:center;gap:10px}.abti>div{flex:1;min-width:0;display:flex;flex-direction:column}.abti b{font-size:14px}.abti small{font-size:12px;color:#6f6470}
+.abti.stuck{border-left:4px solid #b3263a}.abx{margin:4px 0 0;font:600 12px/1.2 inherit;letter-spacing:.04em;text-transform:uppercase;color:#b3263a}
+.abbt{flex:none;font:600 13px/1 inherit;padding:9px 12px;border-radius:9px;border:1.5px solid #b3263a;background:#fff;color:#b3263a;white-space:nowrap}.abbt.go{background:#b3263a;color:#fff}
+.abg{display:block;margin:14px 2px 6px;font:600 12px/1.2 inherit;letter-spacing:.06em;text-transform:uppercase;color:#6f6470}.abg small{display:block;margin-top:3px;font-weight:500;letter-spacing:0;text-transform:none}
+.abrow{background:#fff;border:1px solid #e2dae0;border-radius:12px;padding:9px 10px;display:flex;flex-direction:column;gap:5px;margin:0 0 7px}.abrow.late{border-color:#b3263a;box-shadow:0 0 0 1px #b3263a inset}
+.abtop{display:flex;align-items:center;justify-content:space-between;gap:8px}.abtop b{font-size:14px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.abon{flex:none;font:600 11px/1 inherit;padding:3px 8px;border-radius:99px;background:#fbf0c8;color:#8a6a00}
+.abbar,.ablab{display:grid;grid-template-columns:repeat(5,1fr);gap:3px}.abs{height:24px;border-radius:12px;border:0;padding:7px 0;background-clip:content-box!important;background-color:#e2dae0}
+.abs.ok{background:#1f7a4d}.abs.you{background:#b3263a}.abs.mac{background:#e0b400}.abs.stuck{background:repeating-linear-gradient(135deg,#8c838e 0 3px,#d6cfd7 3px 6px)}.abs.wait,.abs.off{background:#bdb4bf}
+.ablab span{font-size:9.5px;color:#6f6470;text-align:center;letter-spacing:.04em}
+.abst{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px}.abst span{min-width:0}
+.abst .w-you{color:#b3263a;font-weight:600}.abst .w-mac{color:#8a6a00}.abst .w-stuck{color:#5b5360;font-weight:600}.abst .w-wait,.abst .w-off{color:#6f6470}.abst .w-ok{color:#1f7a4d}
+.abst em,.abrow.done em{flex:none;font:600 11px/1 inherit;font-style:normal;padding:3px 8px;border-radius:99px;background:#e9e4ea;color:#5b5360}
+.abst em.you{background:#fbe6e9;color:#b3263a}.abst em.mac{background:#fbf0c8;color:#8a6a00}.abst em.late{background:#b3263a;color:#fff}.abrow.done em.ok{background:#dff3e7;color:#1f7a4d}
+.abwhy{margin:0;font-size:12px;color:#b3263a}
+.abrow.nos{font-size:13px}.abrow.nos small{color:#6f6470;font-size:12px}.abrow.done{flex-direction:row;justify-content:space-between;align-items:center}
+.abmore{display:block;width:100%;margin:0 0 7px;padding:9px;border-radius:11px;border:1px dashed #bdb4bf;background:none;font:600 13px/1 inherit;color:#5b5360}
+.ablg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:#6f6470;margin:12px 60px 24px 2px}.ablg span{display:inline-flex;align-items:center;gap:5px}.ablg i{width:12px;height:8px;border-radius:4px}
+.ablg i.you{background:#b3263a}.ablg i.mac{background:#e0b400}.ablg i.ok{background:#1f7a4d}.ablg i.stuck{background:repeating-linear-gradient(135deg,#8c838e 0 3px,#d6cfd7 3px 6px)}
+.abbig{display:block;width:100%;padding:11px;border-radius:12px;border:0;background:#5E7F6E;color:#fff;font:600 14px/1.25 inherit;margin:0 0 6px}

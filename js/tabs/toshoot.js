@@ -5,7 +5,8 @@ const jobPill=it=>it.sample?`<span class="pill" style="--pc:#5A8FB5">Sample</spa
 /* 6 Dis 2026 (Mira: "AI aku nak ada kumpulan shoot sendiri, tak nak campur Jobs dan creative"): segmen ketiga AI = Tracker AI EDITOR
    (AI tak di-shoot: Gambar → Flow → Storyboard → MuseTalk → Draf). Tekan baris = terus ke produk tu dalam AI EDITOR. */
 const aiShootN=()=>typeof bkList==='function'?bkList().length:0;
-function aiShoot(){const h=typeof bkTracker==='function'?bkTracker().replace(/data-act="bkOpen"/g,'data-act="shAiOpen"'):'<div class="empty">Belum ada produk AI.</div>';
+function aiShoot(){if(typeof abBoard==='function')return abBoard();   /* 15 Dis: papan Video AI yang sama (aiboard.js) */
+  const h=typeof bkTracker==='function'?bkTracker().replace(/data-act="bkOpen"/g,'data-act="shAiOpen"'):'<div class="empty">Belum ada produk AI.</div>';
   return `<p class="meta sh-ainote">Video AI tak perlu shoot. Setiap produk: Gambar → Flow → Storyboard → MuseTalk → Draf. Post di @miracikcitjuga dan @abangwah sahaja.</p>${h}`}
 A.shAiOpen=el=>{const u=aiUi();u.tab='track';u.bk=el.dataset.id;go('aied');window.scrollTo(0,0)};
 /* 11 Dis 2026: kad job penuh dikeluarkan jadi fungsi supaya Shoot gabung (shootg.js) boleh buka kad sama dalam baris */

@@ -83,7 +83,7 @@ function hmWork(sv,L){const SH=byStage('toshoot').filter(it=>!hmTry(()=>sgParked
 A.hmPost=()=>{ui.tpSeg='today';ui.tpDay='';go('ready');setTimeout(()=>scrollTo(0,0),60)};
 /* petak alat: [id, label, ikon, kiraan(), jenis]; jenis 1 = kiraan merah (tunggu Mira), 0 = kiraan biasa */
 const HM_TOOLS=[
- ['Video tools',[['youtube','YouTube','youtube',()=>(S.ytplan||[]).filter(y=>!y.done&&!y.skip&&!ytOk(y)).length,1],['pov','POV','pov',()=>pvWait(),1],['aied','AI Editor','aied',()=>{const c=aiCounts(),b=typeof bkCounts==='function'?bkCounts():{left:0};return c.img+b.left},1],['plans','Plans','plans',()=>pl2Counts(pl2Featured())[2],1],
+ ['Video tools',[['youtube','YouTube','youtube',()=>(S.ytplan||[]).filter(y=>!y.done&&!y.skip&&!ytOk(y)).length,1],['pov','POV','pov',()=>pvWait(),1],['aied','Video AI','aied',()=>typeof abYouN==='function'?abYouN():0,1],['plans','Plans','plans',()=>pl2Counts(pl2Featured())[2],1],
   ['kalendar','Shoot cal','kalendar',()=>kalItems().filter(it=>it.shootDate&&it.shootDate>=ymd(nowMY())).length,0],['guides','Guides','guides'],['kit','Kit Mira','kit'],['tests','Tests','tests',()=>tsAll().filter(d=>tsDue(d)||d.st==='wait').length,1]]],
  ['Ideas & style',[['ideas','Ideas','ideas',()=>sgIdeaL().length,0],['inspiration','Gaya','inspiration'],['caption','Caption','caption'],['reference','Reference','reference']]],
  ['Files & records',[['pertama','PERTAMA','pertama'],['insight','Insight','insight',()=>insAge(insDoc())>=28?'!':0,1],['transcribe','Transcribe','transcribe'],['media-kit','Media Kit','mediakit']]]];
