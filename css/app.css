@@ -2743,3 +2743,6 @@ img.rplg{width:32px;height:32px;border-radius:0;background:none;object-fit:conta
 .sgs .go.gic.gup{width:40px;height:44px;min-height:40px;margin-right:0}.sgs .go.gic.gup img{width:40px;height:40px}
 .wkcam{width:42px;height:42px}.wkcam img{width:42px;height:42px}.wkcam i{top:-6px;right:-8px}
 .sgs{flex-wrap:nowrap}.sgs .go.gic{margin:0}.sgs .sgtx{flex:1 1 auto;min-width:0}
+
+/* 15 Dis 2026 (Mira): ikon petak Work Home 44 px, gaya kapur baru (img/nav) */
+.hm4 .hmt:not(.tool){padding:8px 4px 7px}.hm4 .hmt:not(.tool) .hmi{height:44px}.hm4 .hmt:not(.tool) .hmi img{width:44px;height:44px}
