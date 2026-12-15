@@ -37,7 +37,10 @@ A.bdChg=el=>{const d=el.dataset,o=(x,h,on)=>`<button type="button" class="bdo${x
    <div class="bdos">${o('b',accAv(BONDA)+'<b>'+BONDA+'</b>',d.c==='b')}${o('m',d.a?accAv(d.a)+'<b>'+esc(d.a)+'</b>':'<b>Usual account</b> (not Bonda)',d.c==='m')}${o('x','Never send this project to Bonda',d.c==='x')}</div>`)};
 A.bdSet=el=>{const d=el.dataset,x=d.x;if(x===d.c&&x!=='m'){closeModal();return}const rm=get('readymeta',d.id)||{id:d.id},m=Object.assign({},bdMap()),m0=JSON.stringify(m);
   if(x==='x')m[d.k]='-';else{if(m[d.k]==='-')delete m[d.k];if(x==='b'&&!m[d.k]&&!bdAuto()[d.k])m[d.k]='Bonda'}
-  if(!!rm.nobd!==(x==='m')||!!rm.bd!==(x==='b'))save('readymeta',Object.assign({},rm,{nobd:x==='m',bd:x==='b'}));   /* bd = video INI yang Mira nak di Bonda (bdPin, sched.js) */
+  if(!!rm.nobd!==(x==='m')||!!rm.bd!==(x==='b'))save('readymeta',Object.assign({},rm,{nobd:x==='m',bd:x==='b'},x==='b'?{bdAt:Date.now()}:{}));   /* bd = video INI yang Mira nak di Bonda (bdPin, sched.js) */
+  /* 15 Dis 2026 (Mira pilih A, MAGIBOX VID 5): pilihan terbaru menang. Video lain projek sama yang bertanda Bonda dan TikTok belum ditick = tanda dilepas, balik ke akaun biasa */
+  let bdOld='';if(x==='b'){const G=parseSheet()||[];G.forEach(g=>(g.rows||[]).forEach(r=>{if(!r.group||rmKey(r)===d.id||projKey(r,G)!==d.k)return;const o=get('readymeta',rmKey(r))||{};
+    if(r.sched[0]&&!isSettled(r)&&(r.sch.acc===BONDA))bdOld=(g.name||'')+(r.vid?' VID '+r.vid:'');else if(o.bd&&!r.sched[0])save('readymeta',Object.assign({},o,{bd:false}))}))}
   if(JSON.stringify(m)!==m0)saveSettings({bonda:m});
   /* 15 Dis 2026 (Mira: "patut ada loader, aku dah tekan beberapa kali"): butang TikTok jadi bar % + spinner sampai jadual siap ditulis; ikon tukar disorok masa tu */
   ui.bdBusy=ui.bdBusy||{};ui.bdBusy[d.id]={to:x==='b'?BONDA:d.a||'usual account',t:Date.now()};closeModal();dataBump();render(true);
@@ -46,7 +49,7 @@ A.bdSet=el=>{const d=el.dataset,x=d.x;if(x===d.c&&x!=='m'){closeModal();return}c
     clearInterval(iv);delete ui.bdBusy[d.id];dataBump();render(true);
     let v=null,r0=null;(parseSheet()||[]).forEach(g=>g.rows.forEach(r=>{if(rmKey(r)===d.id){r0=r;v=schedPlan(parseSheet()).get(schKey(r))}}));const a=v&&v.acc||'';
     if(mode==='live'&&r0&&v&&(r0.sch.acc||'')!==a){toast('Schedule not saved yet. It updates the next time the app syncs');return}   /* Codex 15 Dis: jangan kata siap kalau Sheet belum ditulis */
-    toast(x==='b'&&a!==BONDA?'No free Bonda slot yet. This video moves when one opens':x==='x'?'This project stays off Bonda':'TikTok now on '+(a||'miracikcit')+(v&&v.date?' · '+tpDayLbl(v.date)+(v.time?' '+timeLbl(v.time):''):''))})()};
+    toast(x==='b'&&a!==BONDA?(bdOld?bdOld+' is already posted on Bonda. One video per project':'No free Bonda slot in the next 14 days. This video moves when one opens'):x==='x'?'This project stays off Bonda':'TikTok now on '+(a||'miracikcit')+(v&&v.date?' · '+tpDayLbl(v.date)+(v.time?' '+timeLbl(v.time):''):''))})()};
 const bdPct=b=>{const e=Date.now()-b.t;return Math.round(Math.max(Math.min(30,e/40),schedBusy&&schedProg?40+(schedProg.pct||0)*.5:0,Math.min(92,e/160)))};
 function bdPaint(id){const b=(ui.bdBusy||{})[id];if(!b)return;document.querySelectorAll('[data-bdp]').forEach(el=>{if(el.dataset.bdp!==id)return;const p=bdPct(b);el.style.setProperty('--p',p+'%');const t=el.querySelector('.rpst');if(t)t.innerHTML='<i class="spin"></i>Moving… '+p+'%'})}
 A.povOnly=el=>{const id=el.dataset.id,rm=get('readymeta',id)||{id};save('readymeta',Object.assign({},rm,{povOnly:!rm.povOnly}));dataBump();render();setTimeout(()=>autoSched(true),800)};

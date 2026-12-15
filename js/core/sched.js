@@ -24,7 +24,7 @@ const isAiRow=r=>!!r&&(/abangwah/i.test((r.acc||[]).join(' ')+' '+((r.sch||{}).a
 const accDesig=r=>isAiRow(r)?'miracikcitjuga':r.tab==='NON'?'miracikcit':SCHED_ACC.includes(r.acc[0])?r.acc[0]:'';   /* akaun yang ditulis dalam Sheet (bukan pilihan auto) */
 const SCHED_MIN_BATCH=3;   /* sekurang-kurangnya 3 video produk sama setiap akaun dalam satu batch */
 const SCHED_SS=SCHED_DEF.slice().sort((x,y)=>x.t.localeCompare(y.t));
-/* 15 Dis 2026 (Mira, Lakaran 2 no. 12): TikTok Bonda. Lorong 2 petang = creative, 9 malam = hard sell, topik Kids / Parenting / Cooking (settings.bonda: kunci projek → topik).
+/* 15 Dis 2026 (Mira, Lakaran 2 no. 12): TikTok Bonda. Lorong 8 pagi = creative, 12 tengah hari = hard sell (ditukar 15 Dis petang; dulu 2 petang + 9 malam), topik Kids / Parenting / Cooking (settings.bonda: kunci projek → topik).
    Projek bertopik yang ada 2 video ke atas: SATU video ke Bonda, selebihnya akaun biasa. IG / FB video Bonda di @miracikcit (sampai 4 sehari bersama 2 creative).
    Lorong Bonda hanya wujud bila ada sekurang-kurangnya satu projek bertopik. */
 const BONDA='bondamiracikcit',BD_TOP=['Kids','Parenting','Cooking'];
@@ -40,11 +40,12 @@ function bdAuto(){const M=rmScope();if(M.bdA)return M.bdA;const G=parseSheet()||
   T.forEach((x,k)=>{const t=bdHit(x.n)||(x.h.length>=2?x.h[0]:'');if(t)o[k]=t});return M.bdA=o}
 const bdProj=k=>{const m=bdMap()[k];return m==='-'?'':m||bdAuto()[k]||''};
 const bdOn=()=>{const M=rmScope();if(!('bdOn' in M)){const m=bdMap();M.bdOn=Object.values(m).some(v=>v&&v!=='-')||Object.keys(bdAuto()).some(k=>m[k]!=='-')}return M.bdOn};
-const SCHED_BD=[{t:'14:00',a:BONDA,k:'C'},{t:'21:00',a:BONDA,k:'J'}];
+/* 15 Dis 2026 petang (Mira): masa Bonda ditukar, 8 pagi = creative, 12 tengah hari = hard sell (dulu 2 petang + 9 malam). Video Auto di slot lama dapat slot baru sendiri */
+const SCHED_BD=[{t:'08:00',a:BONDA,k:'C'},{t:'12:00',a:BONDA,k:'J'}];
 const SCHED_SSB=SCHED_SS.concat(SCHED_BD).sort((x,y)=>x.t.localeCompare(y.t));
 const SCHED_ACCV=()=>bdOn()?SCHED_ACC.concat([BONDA]):SCHED_ACC;
 /* readymeta.bd = Mira pilih VIDEO INI untuk Bonda (ikon tukar): video lain projek tu tak layak selagi pin tu ada */
-function bdPin(){const M=rmScope();if(M.bdP)return M.bdP;const G=parseSheet()||[],o={};G.forEach(g=>(g.rows||[]).forEach(r=>{if(r.group&&(get('readymeta',rmKey(r))||{}).bd&&!isSettled(r)){const k=projKey(r,G);if(!o[k])o[k]=rmKey(r)}}));return M.bdP=o}
+function bdPin(){const M=rmScope();if(M.bdP)return M.bdP;const G=parseSheet()||[],o={},at={};G.forEach(g=>(g.rows||[]).forEach(r=>{if(r.group&&(get('readymeta',rmKey(r))||{}).bd&&!isSettled(r)){const k=projKey(r,G),t=+(get('readymeta',rmKey(r))||{}).bdAt||0;if(!o[k]||t>at[k]){o[k]=rmKey(r);at[k]=t}}}));return M.bdP=o}   /* 15 Dis (Mira pilih A): dua video bertanda = pilihan TERBARU (bdAt) menang */
 const bdTopic=r=>{if(!r||isAiRow(r)||isPovRow(r)||(get('readymeta',rmKey(r))||{}).nobd)return '';const k=projKey(r,parseSheet()||[]),pin=bdPin()[k];return pin&&pin!==rmKey(r)&&!r.sched[0]?'':bdProj(k)};
 /* 15 Dis 2026 (Mira tekan ⇄ pada video yang dah ada tick IG, tiada apa berubah): video yang slotnya TETAP (ada tick / Scheduled / Tetap) = akaun TikTok bertukar DI TEMPAT, tarikh + masa kekal. TikTok dah ditick = tak diusik */
 /* Codex 15 Dis: hard sell yang IG / FB dah ditick (mungkin di @miracikcitjuga) tak diusik; larangan projek ('-') menang atas pin */
@@ -257,7 +258,7 @@ function schedPlan0(groups,now){now=now||nowMY();const today=ymd(now),nowT=pad(n
     /* 9 Dis + 15 Dis 2026 (Mira, Lakaran 2): produk yang BELUM PERNAH post jalan dulu, kemudian deadline sample.
        Pusingan 1: satu produk sehari (akaun yang banyak slot kosong dulu); 2: slot jualan yang masih kosong = video kedua produk sama di akaun lain.
        Pusingan 1 + 2 = projek tak berturut hari pada akaun sama. Pusingan 3 + 4 = isi juga walaupun berturut (stok tinggal satu produk), tetap sekali sehari setiap akaun. */
-    /* 15 Dis (Lakaran 2 no. 12): Bonda 2 petang (creative) + 9 malam (hard sell). Projek bertopik, 2 video ke atas, satu sahaja ke Bonda */
+    /* 15 Dis (Lakaran 2 no. 12): Bonda 8 pagi (creative) + 12 tengah hari (hard sell). Projek bertopik, 2 video ke atas, satu sahaja ke Bonda */
     slots.filter(x=>x.a===BONDA&&free(x)).forEach(s=>{const ok=r=>slotFit(r,s)&&(pkN.get(pk(r))||0)>=2&&!bdUsed.has(pk(r))&&!near(r,BONDA,date);let r=null;
       if(s.k==='C'){const i=creQ.findIndex(ok);if(i>=0)r=creQ.splice(i,1)[0]}
       else for(const q of [...Q.values()].filter(q=>q.rows.length).sort((a,b)=>a.prio.localeCompare(b.prio)||(a.g.start-b.g.start))){const i=q.rows.findIndex(ok);if(i>=0){r=q.rows.splice(i,1)[0];q.started=true;break}}
