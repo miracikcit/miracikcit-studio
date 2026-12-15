@@ -11,7 +11,7 @@ A.tpSeg=el=>{const k=el.dataset.id;ui.tpSeg=k;ui.tpBank='';if(k==='cards')ui.tpC
 A.tpBankGo=el=>{ui.tpSeg='bank';ui.tpBank=el.dataset.id||'';render(true);window.scrollTo(0,0)};
 /* akaun = gambar profil + nama (coklat = miracikcit, maroon = miracikcitjuga) */
 /* 15 Dis: SATU tempat gambar profil akaun (butang kad, cip, pop up). Gambar Bonda = icons/acc-b.jpg bila Mira hantar (tukar ACC_PIC.bondamiracikcit) */
-const ACC_PIC={miracikcit:'m',miracikcitjuga:'j',bondamiracikcit:'b'},ACC_CL={miracikcit:'#7E5C48',miracikcitjuga:'#6B1F2B',bondamiracikcit:'#B98A2E',abgwah:'#4E6B47'};
+const ACC_PIC={miracikcit:'m',miracikcitjuga:'j',bondamiracikcit:'b',abgwah:'w'},ACC_CL={miracikcit:'#7E5C48',miracikcitjuga:'#6B1F2B',bondamiracikcit:'#B98A2E',abgwah:'#4E6B47'};
 const accAv=a=>ACC_PIC[a]?`<img class="rpav" src="icons/acc-${ACC_PIC[a]}.jpg" alt="" width="20" height="20" style="--ac:${ACC_CL[a]||'#999'}">`:`<i class="tpacb rpav" aria-hidden="true" style="background:${ACC_CL[a]||'#8A6A52'}">${esc(String(a||'?').replace(/^bonda/,'B')[0].toUpperCase())}</i>`;
 const tpAcc=(a,big)=>{if(a===BONDA)return `<span class="tpac b${big?' big':''}"><img src="icons/acc-b.jpg" alt="" width="18" height="18">${esc(a)}</span>`;const j=a==='miracikcitjuga';return `<span class="tpac ${j?'j':'m'}${big?' big':''}"><img src="icons/acc-${j?'j':'m'}.jpg" alt="" width="18" height="18">${esc(a||'no account')}</span>`};
 const tpIsPov=(r,f)=>isPovRow(r)||!!(f&&(S.pov||[]).some(d=>d.final&&d.final===f.name));
