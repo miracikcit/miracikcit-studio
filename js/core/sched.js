@@ -46,6 +46,9 @@ const SCHED_ACCV=()=>bdOn()?SCHED_ACC.concat([BONDA]):SCHED_ACC;
 /* readymeta.bd = Mira pilih VIDEO INI untuk Bonda (ikon tukar): video lain projek tu tak layak selagi pin tu ada */
 function bdPin(){const M=rmScope();if(M.bdP)return M.bdP;const G=parseSheet()||[],o={};G.forEach(g=>(g.rows||[]).forEach(r=>{if(r.group&&(get('readymeta',rmKey(r))||{}).bd&&!isSettled(r)){const k=projKey(r,G);if(!o[k])o[k]=rmKey(r)}}));return M.bdP=o}
 const bdTopic=r=>{if(!r||isAiRow(r)||isPovRow(r)||(get('readymeta',rmKey(r))||{}).nobd)return '';const k=projKey(r,parseSheet()||[]),pin=bdPin()[k];return pin&&pin!==rmKey(r)&&!r.sched[0]?'':bdProj(k)};
+/* 15 Dis 2026 (Mira tekan ⇄ pada video yang dah ada tick IG, tiada apa berubah): video yang slotnya TETAP (ada tick / Scheduled / Tetap) = akaun TikTok bertukar DI TEMPAT, tarikh + masa kekal. TikTok dah ditick = tak diusik */
+/* Codex 15 Dis: hard sell yang IG / FB dah ditick (mungkin di @miracikcitjuga) tak diusik; larangan projek ('-') menang atas pin */
+const bdAcc=(r,a)=>{if(!r||r.sched[0]||isAiRow(r)||isPovRow(r)||(r.tab!=='NON'&&(r.sched[1]||r.sched[2])))return a;const rm=get('readymeta',rmKey(r))||{},off=bdMap()[projKey(r,parseSheet()||[])]==='-';if(rm.bd&&!off)return BONDA;return a===BONDA&&(rm.nobd||off)?'miracikcit':a};
 const schedSlots=date=>{const s=((S.settings||{}).sched||{}).slots;if(Array.isArray(s)&&s.length)return s.slice().sort((x,y)=>x.t.localeCompare(y.t));return bdOn()?SCHED_SSB:SCHED_SS};
 /* slot (tarikh, masa, akaun) masih wujud dan jenisnya padan dengan video? Tidak = video Auto dapat slot baru */
 /* 8 Dis 2026 (Mira): POV = @miracikcit sahaja, ganti SATU slot hard sell (4 pm dulu) pada hari ada POV, bukan slot creative */
@@ -137,7 +140,7 @@ function schedPlan0(groups,now){now=now||nowMY();const today=ymd(now),nowT=pad(n
     /* tarikh dah lepas tanpa masa / akaun dan belum ada tick = masuk semula barisan (yang ada masa dah dialih oleh blok lorong di atas) */
     if(s.date&&s.date<today&&!tick(r)){moved.set(schKey(r),s.date);todo.push(r);return}
     if(s.date&&tick(r)){const sd=rowStartDay(r),fr=s.date>=today&&!!s.time&&sd<s.date;   /* bertick = tak dialih walaupun tarikh dah lepas (kad Finish these) */   /* 15 Dis (Mira, Lakaran 2 no. 5): ditick sebelum hari slot = keluar dulu, slot dilepaskan */
-      put(r,Object.assign(base(r),{date:s.date,time:s.time,acc:s.acc,status:/^auto$/i.test(st)||!st?'Scheduled':st},fr?{free:1,live:sd}:{}));return}
+      put(r,Object.assign(base(r),{date:s.date,time:s.time,acc:(a=>a!==s.acc&&occ.has(s.date+'|'+s.time+'|'+a)?s.acc:a)(bdAcc(r,s.acc)),status:/^auto$/i.test(st)||!st?'Scheduled':st},fr?{free:1,live:sd}:{}));return}
     /* 15 Dis (Mira, Lakaran 2 no. 6): POV dari projek yang ada video utama tunggu sampai video utama Settled. Belum ada tick sahaja; Tetap pun tunggu */
     {const m=!tick(r)&&povWait(r,groups);if(m){put(r,Object.assign(base(r),{date:'',time:'',acc:'miracikcit',status:'',wait:m.group.name}));return}}
     if(isAiRow(r)&&s.acc==='miracikcit'&&!schFixed(st)){if(/^auto$/i.test(st))aiOff.add(schKey(r));todo.push(r);return}   /* 6 Dis: slot auto lama video AI di @miracikcit = cari slot @miracikcitjuga */
@@ -145,7 +148,7 @@ function schedPlan0(groups,now){now=now||nowMY();const today=ymd(now),nowT=pad(n
     /* Auto (dan Tetap sekali masa v6) dalam lorong yang betul = disimpan dulu (keep), disemak peraturan projek di bawah; video urgent / baru render boleh ambil slotnya */
     if(s.date&&s.time&&s.acc&&!tick(r)&&(/^auto$/i.test(st)||!st||(resort&&/^tetap$/i.test(st)))&&later(s.date,s.time)){if(schedSlotOk(r,s))keep.push(r);else todo.push(r);return}
     if(s.date&&s.time&&!tick(r)&&!later(s.date,s.time)&&!/^scheduled$/i.test(st)){moved.set(schKey(r),s.date);todo.push(r);return}   /* terlepas di lorong salah (tak dialih blok lorong) = cari slot baru */
-    if(s.date&&s.time&&schFixed(st)&&(s.date>=today)){put(r,Object.assign(base(r),{date:s.date,time:s.time,acc:s.acc,status:st.charAt(0).toUpperCase()+st.slice(1).toLowerCase()}));return}
+    if(s.date&&s.time&&schFixed(st)&&(s.date>=today)){put(r,Object.assign(base(r),{date:s.date,time:s.time,acc:(a=>a!==s.acc&&occ.has(s.date+'|'+s.time+'|'+a)?s.acc:a)(bdAcc(r,s.acc)),status:st.charAt(0).toUpperCase()+st.slice(1).toLowerCase()}));return}
     todo.push(r)});
   /* 6 Dis 2026 (Mira): produk yang deadline sample dah sampai (postBy <= esok) dan belum ada video dipost = video PERTAMA
      masuk slot paling awal yang ada, tolak video Auto lain ke belakang. Tetap / Scheduled tak disentuh. */

@@ -26,15 +26,24 @@ function tpPovLine(r,v){const rm=get('readymeta',rmKey(r))||{};if(!v.wait&&!rm.p
 /* 15 Dis 2026 (Mira, Lakaran 2 no. 7): video terlepas slot = Post now. Sama macam tekan butang platform yang menyala (seterusnya) */
 A.postNow=el=>{const c=el.closest('.tpv'),b=c&&c.querySelector('.rpb.nx');if(b)b.click();else toast('Open the platforms below to post')};
 /* 15 Dis 2026 (Mira, lakaran butang akaun 3F7SRifhYty3DoWL9NV9aV): kotak topik Bonda DIBUANG. App pilih sendiri (bdAuto, sched.js); salah = ikon tukar pada butang TikTok (A.bdChg) */
-A.bdChg=el=>{const d=el.dataset,o=(x,h,on)=>`<button type="button" class="bdo${x==='x'?' x':''}" data-act="bdSet" data-id="${esc(d.id)}" data-k="${esc(d.k)}" data-x="${x}" aria-pressed="${!!on}">${h}</button>`;
+A.bdChg=el=>{const d=el.dataset,o=(x,h,on)=>`<button type="button" class="bdo${x==='x'?' x':''}" data-act="bdSet" data-id="${esc(d.id)}" data-k="${esc(d.k)}" data-c="${esc(d.c||'')}" data-a="${esc(d.a||'')}" data-x="${x}" aria-pressed="${!!on}">${h}</button>`;
   modal(`<div class="rowh"><h2>Post this TikTok on</h2><button class="btn icon sm" data-act="closeModal" aria-label="Close">${IC.x}</button></div>
    <p class="meta">${d.t?'Auto pick: '+esc(d.t)+' video. ':''}One video of a project goes to TikTok Bonda. IG and FB stay on miracikcit.</p>
-   <div class="bdos">${o('b',accAv(BONDA)+'<b>'+BONDA+'</b>',d.c==='b')}${o('m',accAv('miracikcit')+'<b>miracikcit</b>',d.c==='m')}${o('x','Never send this project to Bonda',d.c==='x')}</div>`)};
+   <div class="bdos">${o('b',accAv(BONDA)+'<b>'+BONDA+'</b>',d.c==='b')}${o('m',d.a?accAv(d.a)+'<b>'+esc(d.a)+'</b>':'<b>Usual account</b> (not Bonda)',d.c==='m')}${o('x','Never send this project to Bonda',d.c==='x')}</div>`)};
 A.bdSet=el=>{const d=el.dataset,x=d.x;if(x===d.c&&x!=='m'){closeModal();return}const rm=get('readymeta',d.id)||{id:d.id},m=Object.assign({},bdMap()),m0=JSON.stringify(m);
   if(x==='x')m[d.k]='-';else{if(m[d.k]==='-')delete m[d.k];if(x==='b'&&!m[d.k]&&!bdAuto()[d.k])m[d.k]='Bonda'}
   if(!!rm.nobd!==(x==='m')||!!rm.bd!==(x==='b'))save('readymeta',Object.assign({},rm,{nobd:x==='m',bd:x==='b'}));   /* bd = video INI yang Mira nak di Bonda (bdPin, sched.js) */
   if(JSON.stringify(m)!==m0)saveSettings({bonda:m});
-  closeModal();dataBump();render(true);toast(x==='b'?'TikTok → bondamiracikcit. Schedule updating':x==='m'?'TikTok → miracikcit. Schedule updating':'This project stays off Bonda');setTimeout(()=>autoSched(true),800)};
+  /* 15 Dis 2026 (Mira: "patut ada loader, aku dah tekan beberapa kali"): butang TikTok jadi bar % + spinner sampai jadual siap ditulis; ikon tukar disorok masa tu */
+  ui.bdBusy=ui.bdBusy||{};ui.bdBusy[d.id]={to:x==='b'?BONDA:d.a||'usual account',t:Date.now()};closeModal();dataBump();render(true);
+  const iv=setInterval(()=>bdPaint(d.id),300);
+  (async()=>{try{await new Promise(r=>setTimeout(r,800));for(let i=0;i<40&&schedBusy;i++)await new Promise(r=>setTimeout(r,500));await autoSched(true)}catch(e){}
+    clearInterval(iv);delete ui.bdBusy[d.id];dataBump();render(true);
+    let v=null,r0=null;(parseSheet()||[]).forEach(g=>g.rows.forEach(r=>{if(rmKey(r)===d.id){r0=r;v=schedPlan(parseSheet()).get(schKey(r))}}));const a=v&&v.acc||'';
+    if(mode==='live'&&r0&&v&&(r0.sch.acc||'')!==a){toast('Schedule not saved yet. It updates the next time the app syncs');return}   /* Codex 15 Dis: jangan kata siap kalau Sheet belum ditulis */
+    toast(x==='b'&&a!==BONDA?'No free Bonda slot yet. This video moves when one opens':x==='x'?'This project stays off Bonda':'TikTok now on '+(a||'miracikcit')+(v&&v.date?' · '+tpDayLbl(v.date)+(v.time?' '+timeLbl(v.time):''):''))})()};
+const bdPct=b=>{const e=Date.now()-b.t;return Math.round(Math.max(Math.min(30,e/40),schedBusy&&schedProg?40+(schedProg.pct||0)*.5:0,Math.min(92,e/160)))};
+function bdPaint(id){const b=(ui.bdBusy||{})[id];if(!b)return;document.querySelectorAll('[data-bdp]').forEach(el=>{if(el.dataset.bdp!==id)return;const p=bdPct(b);el.style.setProperty('--p',p+'%');const t=el.querySelector('.rpst');if(t)t.innerHTML='<i class="spin"></i>Moving… '+p+'%'})}
 A.povOnly=el=>{const id=el.dataset.id,rm=get('readymeta',id)||{id};save('readymeta',Object.assign({},rm,{povOnly:!rm.povOnly}));dataBump();render();setTimeout(()=>autoSched(true),800)};
 V.ready=()=>{const sv=sheetView();const items=appReady(sv);
   if(!sv)return head('Sheet CONTENT 2026')+sheetNote()+lsChoice()+itemReady(items);
@@ -272,12 +281,8 @@ function rpYt(r,v,f,y,x){if(y&&!y.skip&&!ytOk(y))return `<button type="button" c
   const g=y&&!y.skip?ytFile(y,f):f;return rpMain(r,g===f?v:{},g,'yt',YT_I,'Shorts',x)}
 /* logo platform + ikon butang kad (15 Dis, lakaran butang akaun) */
 const RP_PN={tt:'TikTok',ig:'IG',fb:'FB',yt:'YouTube',sv:'Shopee'};
-const RP_LG={tt:'<path fill="#fff" d="M16 3c.3 2.3 1.7 3.9 4 4.2v3.1c-1.5 0-2.8-.5-4-1.3v6.3a5.3 5.3 0 1 1-5.3-5.3c.3 0 .6 0 .9.1v3.2a2.2 2.2 0 1 0 1.3 2V3z"/>',
-  ig:'<rect x="3.5" y="3.5" width="17" height="17" rx="5" fill="none" stroke="#fff" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="#fff" stroke-width="2"/><circle cx="17" cy="7" r="1.3" fill="#fff"/>',
-  fb:'<path fill="#fff" d="M13.6 21v-7.4h2.5l.4-3h-2.9V8.8c0-.9.3-1.4 1.5-1.4h1.5V4.7c-.3 0-1.2-.1-2.2-.1-2.2 0-3.7 1.3-3.7 3.8v2.2H8.2v3h2.5V21z"/>',
-  yt:'<path fill="#fff" d="M10 8.2v7.6l6.4-3.8z"/>',
-  sv:'<path fill="none" stroke="#fff" stroke-width="1.8" d="M5 8.5h14l-1 11H6zM9 8.5a3 3 0 0 1 6 0"/><path fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" d="M13.8 12.2c-1.2-.9-3.4-.5-3.4.8 0 1.6 3.4.8 3.4 2.5 0 1.3-2.300 1.700-3.600.700"/>'};
-const rpLogo=pl=>`<i class="rplg ${pl}" aria-hidden="true"><svg viewBox="0 0 24 24">${RP_LG[pl]||''}</svg></i>`;
+/* 15 Dis 2026 (Mira): logo platform = sticker doodle paper cut buatan Codex (img/pl/*.webp, sumber CODEX GAMBAR/2026-12-15 Logo platform + profil Bonda), ganti lukisan SVG */
+const rpLogo=pl=>`<img class="rplg" src="img/pl/${pl}.webp" alt="" width="32" height="32">`;
 const RP_CPI='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M15 5.5V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h.5"/></svg>';
 const RP_SWI='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4"/></svg>';
 function rpBlock(r,v,f){
@@ -300,10 +305,12 @@ function rpBlock(r,v,f){
     :!st&&all?`<button type="button" class="rpset" data-act="settle" data-id="${esc(rmKey(r))}">✓ Settled</button>`:'';
   const cells=pls.map(p=>{const pl=p.pl,i=p.i,lbl=lblOf(p);const x=r.tab+'|'+r.row+'|'+i;const on=pl==='yt'?!!(y&&y.done):i===8?tpOn(r,8):!!r.sched[i];
     const cap=`<button type="button" class="rps ic" data-act="cap" data-x="${r.tab}|${r.row}|${pl}" aria-label="Copy ${pl==='sv'?'hashtags':pl==='yt'?'title':'caption'} for ${lbl}">${RP_CPI}</button>`;
-    const chg=pl==='tt'&&i===0&&bdc&&!on?`<button type="button" class="rpchg" data-act="bdChg" data-id="${esc(rmKey(r))}" data-k="${esc(pk)}" data-c="${bdc}" data-t="${esc(bdAuto()[pk]||'')}" aria-label="Change TikTok account for this video">${RP_SWI}</button>`:'';
+    const chg=pl==='tt'&&i===0&&bdc&&!on?`<button type="button" class="rpchg" data-act="bdChg" data-id="${esc(rmKey(r))}" data-k="${esc(pk)}" data-c="${bdc}" data-a="${esc(v.acc&&v.acc!==BONDA?v.acc:r.tab==='NON'?'miracikcit':'')}" data-t="${esc(bdAuto()[pk]||'')}" aria-label="Change TikTok account for this video">${RP_SWI}</button>`:'';
     if(!on&&rpAskFor(x,r))ask=`<div class="rpask" role="group" aria-label="Posted to ${lbl}?"><b>Posted to ${lbl}?</b><button type="button" class="rps y" data-act="rpYes" data-x="${esc(x)}">✓ Yes</button><button type="button" class="rps" data-act="rpNo">Not yet</button><button type="button" class="rpl" data-act="cap" data-x="${r.tab}|${r.row}|${pl}">Copy caption again</button></div>`;
     /* 10 Dis 2026 (Mira): tanda posted = bulatan berwarna di KIRI butang platform (dulu kotak putih ✓ sebelah Copy: tak nampak, senang tertekan). Copy kekal di kanan. */
     if(on)return `<div class="rpc"><button type="button" class="rpk on" data-act="rpUndo" data-x="${esc(x)}" aria-pressed="true" aria-label="${lbl} posted. Tap to undo">✓</button><button type="button" class="rpb ${pl} on" data-act="rpUndo" data-x="${esc(x)}" aria-pressed="true" aria-label="${lbl} posted. Tap to undo">${face(p)}</button>${cap}</div>`;
+    const bz=pl==='tt'&&i===0&&(ui.bdBusy||{})[rmKey(r)];
+    if(bz){const pp=bdPct(bz);return `<div class="rpc"><span class="rpk" aria-hidden="true"></span><button type="button" class="rpb wait ldbar" disabled data-bdp="${esc(rmKey(r))}" style="--p:${pp}%" aria-label="Moving TikTok to ${esc(bz.to)}">${rpLogo('tt')}${accAv(bz.to)}<span class="rpn"><b>${esc(bz.to)}</b><small><span class="rpst"><i class="spin"></i>Moving… ${pp}%</span></small></span></button>${cap}</div>`}
     const mb=pl==='yt'?rpYt(r,v,f,y,x):rpMain(r,v,f,pl,i,lbl,x);
     return `<div class="rpc"><button type="button" class="rpk" data-act="rpYes" data-x="${esc(x)}" aria-pressed="false" aria-label="Mark ${lbl} as posted"></button>${wrap(p,nx===p&&!st?mb.replace('class="rpb ','class="rpb nx '):mb)}${chg}${cap}</div>`}).join('');
   return `<div class="rpg rp1">${prog}${ask}${cells}${setB}</div>`}
