@@ -316,13 +316,13 @@ function tpMiniList(O,vid,day){const seen=new Set(),by=new Map(),key=o=>o.d+'|'+
   O.slice().sort((a,b)=>key(a).localeCompare(key(b))).forEach(o=>{if(!by.has(o.d))by.set(o.d,[]);by.get(o.d).push(o)});
   return [...by].map(([d,L])=>`<section class="tpdg">${day?'':`<p class="tpday">${d==='~x'?'Post anytime · not counted':d==='~'?(L.every(o=>o.v.wait)?'Waits for the main video':'No slot yet'):esc(tpDayLbl(d))} · ${L.length}</p>`}<div class="tpmbox">${L.map(o=>{const f1=!seen.has(o.g);seen.add(o.g);return tpMini(o,vid,f1)}).join('')}</div></section>`).join('')}
 /* boleh diseret dalam grid IG akaun `acc`? */
-const tpgMov=(r,v,acc,td)=>!!(v&&v.acc===acc&&v.date&&v.time&&v.date>=td&&/^(auto|tetap|)$/i.test(v.status||'')&&!r.sched.some(Boolean)&&!r.posted.some(Boolean)&&!schedXNeed(r,v));
+const tpgMov=(r,v,acc,td)=>!!(v&&v.acc===acc&&v.date&&v.time&&v.date>=td&&/^(auto|tetap|)$/i.test(v.status||'')&&!postStarted(r)&&!schedXNeed(r,v));
 /* IG / FB hard sell slot @miracikcit yang tumpang slot @miracikcitjuga: boleh diseret selagi belum ada tick dan belum dibekukan oleh tick */
 /* Fasa 4 (11 Dis 2026, Mira): Photo post dalam grid boleh diseret dan bertukar tempat dengan video; slot masa ikut tempat baru. Unit yang ada tick Scheduled = berkunci. */
 const ppgKey=p=>'pp:'+p.p.id+'|'+p.i;
 const ppgMov=(p,td)=>!!(p&&p.date&&p.date>=td&&p.st!=='done'&&!(p.u.rows||[]).some(r=>r.ok));
 const tpPSave=L=>{const by={};L.forEach(o=>{(by[o.id]=by[o.id]||[]).push(o)});Object.keys(by).forEach(id=>{const p=get('photos',id);if(!p)return;const units=(p.units||[]).map(u=>Object.assign({},u));by[id].forEach(o=>{if(units[o.i])Object.assign(units[o.i],{date:o.date,time:o.time,acc:o.acc,fixed:o.fixed,gp:o.gp?1:0})});ppSave(Object.assign({},p,{units}))})};
-const tpgMovX=(r,v,x,td)=>!!(x&&x.date&&x.time&&!x.fix&&x.date>=td&&/^(auto|tetap|)$/i.test(v.status||'')&&!r.sched.some(Boolean)&&!r.posted.some(Boolean));
+const tpgMovX=(r,v,x,td)=>!!(x&&x.date&&x.time&&!x.fix&&x.date>=td&&/^(auto|tetap|)$/i.test(v.status||'')&&!postStarted(r));
 function tpGrid(a,O,X){const acc=tpATn(a),td=ymd(nowMY()),T=[];
   const pv=(r,d,t)=>{const p=ui.tpPrev&&ui.tpPrev.get(schKey(r));return p?{d:p[0],t:p[1]}:{d,t}};   /* giliran baru ditunjuk terus sementara Sheet ditulis */
   O.forEach(o=>{const r=o.r,v=o.v;if(v.status==='Excluded')return;
@@ -378,7 +378,7 @@ async function tpGridMove(a,b){const at=tpAT();if(!at)return;const acc=tpATn(at)
   ui.tpUndo={a:at,at:Date.now(),ps:ps.map(o=>Object.assign({id:o.id,i:o.i},o.pv)),xs:xs.map(o=>Object.assign({id:o.id},o.pv)),L:ms.map(o=>({k:o.k,date:o.old.date,time:o.old.time,status:o.old.status,old:{date:o.date,time:o.time}}))};
   ui.tpPrev=null;if(!ms.length)toast(msg);render(true)}finally{if(ui.tpPrev){ui.tpPrev=null;render(true)}}}
 A.tpUndo=async()=>{const u=ui.tpUndo;if(!u)return;const ids=new Set((u.xs||[]).map(o=>o.id)),ks=new Set(u.L.map(o=>o.k));
-  if((parseSheet()||[]).some(g=>g.rows.some(r=>(ids.has(rmKey(r))||ks.has(schKey(r)))&&(r.sched.some(Boolean)||r.posted.some(Boolean))))){ui.tpUndo=null;toast('Cannot undo: one of these videos is already scheduled');render(true);return}
+  if((parseSheet()||[]).some(g=>g.rows.some(r=>(ids.has(rmKey(r))||ks.has(schKey(r)))&&postStarted(r)))){ui.tpUndo=null;toast('Cannot undo: one of these videos is already scheduled');render(true);return}
   const uOf=o=>((get('photos',o.id)||{}).units||[])[o.i];
   if((u.ps||[]).some(o=>{const x=uOf(o);return !x||(x.rows||[]).some(r=>r.ok)})){ui.tpUndo=null;toast('Cannot undo: one of these photo posts is already scheduled');render(true);return}
   const now=(u.xs||[]).map(o=>{const rm=get('readymeta',o.id)||{};return {id:o.id,xd:rm.xd||'',xt:rm.xt||'',xpin:rm.xpin||0}}),nowP=(u.ps||[]).map(o=>{const x=uOf(o)||{};return {id:o.id,i:o.i,date:x.date||'',time:x.time||'',acc:x.acc||'',fixed:!!x.fixed,gp:x.gp?1:0}});

@@ -67,10 +67,27 @@ function schedPrio(g){/* deadline sample paling dekat dulu */
    Kad DAH MULA = ada tick mana-mana platform tapi belum Settled: masuk kotak Finish these (To Post + Home), tak pernah dislot semula.
    Keluar dulu: ditick SEBELUM hari slotnya (readymeta.startAt) = slot asal dilepaskan untuk video lain.
    Selepas Settled kad kekal 1 minit dengan butang Undo (Mira selalu tertekan). */
-const rowStarted=r=>!isSettled(r)&&(r.sched.some(Boolean)||r.posted.some(Boolean)||!!(get('readymeta',rmKey(r))||{}).tj);
+const rowStarted=r=>!isSettled(r)&&postStarted(r);   /* 15 Dis (lakaran missed): Shopee tak dikira, sheet.js postStarted */
 const SETTLE_HOLD=60000;
 const justSettled=r=>{const m=get('readymeta',rmKey(r))||{};return m.settled===true&&Date.now()-(+m.settledAt||0)<SETTLE_HOLD};
 const rowStartDay=r=>{const a=(get('readymeta',rmKey(r))||{}).startAt;return a?ymd(new Date(+a)):ymd(nowMY())};
+/* ---------- 15 Dis 2026 (Mira lulus lakaran missed J4b13fMabt8GnFFYLTkuxT, no. 5–7) ----------
+   readymeta: moved = tarikh slot terakhir yang terlepas, movedTo = tarikh baru, missN = berapa kali terlepas (data lama tanpa missN = 1).
+   missNext: perubahan readymeta selepas pelan dikira (autoSched). Kad Auto yang ditolak ke belakang lagi (lorong undur, hari render) = movedTo ikut, label kekal.
+   missInfo: {n, last} untuk label "Missed 2× · last 14 Dec" (tpMoved, jadual.js). missAsk: terlepas MISS_ASK kali = Your turn (Post now atau Excluded).
+   planBad: PENJAGA. Kad belum mula post yang pelan masih letak pada masa yang dah lepas = langgar peraturan (baris merah Home, alerts.js). Patut sentiasa kosong. */
+const MISS_ASK=3;
+function missNext(rm,v,r){if(!v||!v.date)return null;
+  if(v.moved){if(rm.moved===v.moved&&rm.movedTo===v.date)return null;return {moved:v.moved,movedTo:v.date,missN:rm.moved===v.moved?(rm.missN||1):(rm.missN||(rm.moved?1:0))+1}}
+  if(rm.moved&&rm.movedTo&&rm.movedTo!==v.date&&/^auto$/i.test(v.status||'')&&!isSettled(r)&&!postStarted(r))return {movedTo:v.date};
+  return null}
+function missInfo(r,v){if(!v||v.status==='Excluded'||isSettled(r))return null;const rm=get('readymeta',rmKey(r))||{};
+  if(v.moved){const p=missNext(rm,v,r);return {n:(p&&p.missN)||rm.missN||1,last:v.moved}}
+  return rm.moved&&rm.movedTo===v.date?{n:rm.missN||1,last:rm.moved}:null}
+const missAsk=(r,v)=>{const m=!postStarted(r)&&missInfo(r,v);return m&&m.n>=MISS_ASK?m:null};
+function planBad(groups,plan,now){now=now||nowMY();const td=ymd(now),nt=pad(now.getHours())+':'+pad(now.getMinutes()),L=[];
+  (groups||[]).forEach(g=>g.rows.forEach(r=>{const v=plan.get(schKey(r));if(!v||!v.date||!v.time||v.free||v.wait||/^(excluded|posted)$/i.test(v.status||'')||isSettled(r)||postStarted(r))return;
+    if(v.date<td||(v.date===td&&v.time<=nt))L.push({r,v})}));return L}
 /* POV tunggu video asal (pov.src = folder projek; kad utama = baris NON bukan POV yang namanya padan nama folder). Tiada kad utama = POV sahaja, jalan terus.
    readymeta.povOnly = suis "POV only" (Mira kata Studio tersilap). */
 function povMainOf(r,groups){if(r.tab!=='NON')return null;
@@ -97,13 +114,17 @@ function schedPlan0(groups,now){now=now||nowMY();const today=ymd(now),nowT=pad(n
   const out=new Map(),occ=new Map(),last={},prodDay=new Set(),moved=new Map(),PD=new Map();
   /* 15 Dis (Mira): slot yang masa dah lalu TIDAK diisi lagi. Video terlepas = esok masa sama (blok lorong di bawah) */
   const later=(d,t)=>d>today||(d===today&&String(t||'')>nowT);
-  let rows=[];groups.forEach(g=>g.rows.forEach(r=>{if(g.tab==='PRODUCTS'&&!r.vid)return;rows.push(r)}));
+  let rows=[];groups.forEach(g=>g.rows.forEach(r=>{if(g.tab==='PRODUCTS'&&!r.vid)return;
+    /* 15 Dis 2026 (Mira, lakaran missed no. 2): status Scheduled tanpa tick TikTok / IG / FB = kesan tick Shopee lama (kad terkunci). Kembali Auto, ikut peraturan missed semula.
+       Tick Shopee tak disentuh. autoSched tulis Auto ke Sheet */
+    if(/^scheduled$/i.test(r.sch.status||'')&&!postStarted(r)&&!isSettled(r))r=Object.assign({},r,{sch:Object.assign({},r.sch,{status:'Auto'})});
+    rows.push(r)}));
   const pkey=r=>r.tab==='NON'?'':nrm(r.group.name);
   const PKC=new Map(),pk=r=>{const k=schKey(r);if(!PKC.has(k))PKC.set(k,projKey(r,groups));return PKC.get(k)};
   const pdS=(r,a)=>{const k=pk(r)+'|'+a;if(!PD.has(k))PD.set(k,new Set());return PD.get(k)};
   const sameDay=(r,a,d)=>pdS(r,a).has(d);
   const near=(r,a,d,skip)=>{const s=pdS(r,a);return [d,addDays(d,-1),addDays(d,1)].some(x=>x!==skip&&s.has(x))};   /* skip = tarikh video tu sendiri */
-  const tick=r=>r.sched.some(Boolean)||r.posted.some(Boolean)||!!(get('readymeta',rmKey(r))||{}).tj;
+  const tick=postStarted;   /* 15 Dis (lakaran missed no. 1): tick Shopee tak kunci kad */
   const put=(r,v)=>{if(moved.has(schKey(r)))v.moved=moved.get(schKey(r));out.set(schKey(r),v);if(v.date&&v.time){const dd=v.free?v.live:v.date;if(!v.free)occ.set(v.date+'|'+v.time+'|'+v.acc,r);
       const p=pkey(r);if(p&&dd){prodDay.add(p+'|'+v.acc+'|'+dd);if(!last[p]||last[p]<dd)last[p]=dd}if(dd&&v.acc&&v.status!=='Excluded')pdS(r,v.acc).add(dd)}};   /* free = kad keluar dulu, tak pegang slot (live = hari mula post) */
   const unput=(r,v)=>{occ.delete(v.date+'|'+v.time+'|'+v.acc);const p=pkey(r);if(p)prodDay.delete(p+'|'+v.acc+'|'+v.date);pdS(r,v.acc).delete(v.date)};
@@ -138,11 +159,12 @@ function schedPlan0(groups,now){now=now||nowMY();const today=ymd(now),nowT=pad(n
       put(r,Object.assign(base(r),{date:d,time:t,status:'Posted'}));return}
     if(/^excluded$/i.test(st)){put(r,Object.assign(base(r),{date:'',time:'',status:'Excluded'}));return}
     /* tarikh dah lepas tanpa masa / akaun dan belum ada tick = masuk semula barisan (yang ada masa dah dialih oleh blok lorong di atas) */
+    /* 15 Dis (Mira, Lakaran 2 no. 6): POV dari projek yang ada video utama tunggu sampai video utama Settled. Belum ada tick sahaja; Tetap pun tunggu.
+       15 Dis (uji-jadual 7): semak SEBELUM tarikh lepas; dulu POV menunggu yang ada tarikh lama dalam Sheet terus dapat slot */
+    {const m=!tick(r)&&povWait(r,groups);if(m){put(r,Object.assign(base(r),{date:'',time:'',acc:'miracikcit',status:'',wait:m.group.name}));return}}
     if(s.date&&s.date<today&&!tick(r)){moved.set(schKey(r),s.date);todo.push(r);return}
     if(s.date&&tick(r)){const sd=rowStartDay(r),fr=s.date>=today&&!!s.time&&sd<s.date;   /* bertick = tak dialih walaupun tarikh dah lepas (kad Finish these) */   /* 15 Dis (Mira, Lakaran 2 no. 5): ditick sebelum hari slot = keluar dulu, slot dilepaskan */
       put(r,Object.assign(base(r),{date:s.date,time:s.time,acc:(a=>a!==s.acc&&occ.has(s.date+'|'+s.time+'|'+a)?s.acc:a)(bdAcc(r,s.acc)),status:/^auto$/i.test(st)||!st?'Scheduled':st},fr?{free:1,live:sd}:{}));return}
-    /* 15 Dis (Mira, Lakaran 2 no. 6): POV dari projek yang ada video utama tunggu sampai video utama Settled. Belum ada tick sahaja; Tetap pun tunggu */
-    {const m=!tick(r)&&povWait(r,groups);if(m){put(r,Object.assign(base(r),{date:'',time:'',acc:'miracikcit',status:'',wait:m.group.name}));return}}
     if(isAiRow(r)&&s.acc==='miracikcit'&&!schFixed(st)){if(/^auto$/i.test(st))aiOff.add(schKey(r));todo.push(r);return}   /* 6 Dis: slot auto lama video AI di @miracikcit = cari slot @miracikcitjuga */
     if(creFix&&r.tab==='NON'&&!isAiRow(r)&&!schFixed(st)){if(creMis(r))aiOff.add(schKey(r));todo.push(r);return}   /* 8 Dis: ada creative Auto di @miracikcitjuga = susun semula ikut turutan asal */
     /* Auto (dan Tetap sekali masa v6) dalam lorong yang betul = disimpan dulu (keep), disemak peraturan projek di bawah; video urgent / baru render boleh ambil slotnya */
@@ -155,7 +177,7 @@ function schedPlan0(groups,now){now=now||nowMY();const today=ymd(now),nowT=pad(n
   const rowsOf=new Map();rows.forEach(r=>{const p=pkey(r);if(p){if(!rowsOf.has(p))rowsOf.set(p,[]);rowsOf.get(p).push(r)}});
   const pkN=new Map(),bdUsed=new Set();rows.forEach(r=>{const k=pk(r);pkN.set(k,(pkN.get(k)||0)+1);if(r.sch.acc===BONDA&&!/^excluded$/i.test(r.sch.status||'')&&(bdTopic(r)||tick(r)))bdUsed.add(k)});   /* Bonda: satu video setiap projek (batch 2+) */
   rowsOf.forEach((rs,p)=>{const pr=schedPrio(rs[0].group);if(pr>addDays(today,1))return;
-    if(rs.some(r=>isSettled(r)||r.sched.some(Boolean)))return;
+    if(rs.some(r=>isSettled(r)||postStarted(r)))return;
     const cand=rs.filter(r=>!/^excluded$/i.test(r.sch.status)&&!out.has(schKey(r))||keep.includes(r));if(!cand.length)return;
     if(rs.some(r=>out.has(schKey(r))&&schFixed(r.sch.status)&&r.sch.date<=today))return;   /* Mira dah tetapkan hari ni */
     const r=cand.sort((a,b)=>(a.vid||0)-(b.vid||0)||a.row-b.row)[0];const des=accDesig(r);
@@ -292,7 +314,8 @@ async function autoSched(force){if(schedBusy||mode!=='live'||!MCP||!sheetRaw.PRO
       if(!L.length)continue;const res=await rowSave(tab,L,false);
       if(sheetRaw[tab]!==raw||res.some(x=>x.e)){await schedRefresh();render();return}
       L.forEach(o=>{const a=raw[o.row-1]=(raw[o.row-1]||[]).slice();o.nx.forEach((x,j)=>a[t.sc+j]=x)});dataBump();n+=L.length}
-    let mv=0;groups.forEach(g=>g.rows.forEach(r=>{const v=plan.get(schKey(r));if(v&&v.moved&&v.date){const id=rmKey(r);const rm=get('readymeta',id)||{id};if(rm.moved!==v.moved||rm.movedTo!==v.date){save('readymeta',Object.assign({},rm,{moved:v.moved,movedTo:v.date}));mv++}}}));
+    /* 15 Dis (lakaran missed no. 6): kiraan terlepas (missN) untuk label jujur + Your turn */
+    let mv=0;groups.forEach(g=>g.rows.forEach(r=>{const v=plan.get(schKey(r));if(!v)return;const id=rmKey(r),rm=get('readymeta',id)||{id},p=missNext(rm,v,r);if(p){save('readymeta',Object.assign({},rm,p));if(v.moved)mv++}}));
     if((((S.settings||{}).sched||{}).v||0)<6&&typeof saveSettings==='function')saveSettings({sched:Object.assign({},(S.settings||{}).sched,{v:6})});   /* susun semula sekali dah ditulis (v6 = 15 Dis lorong tetap) */
     if(n){render();toast(mv?mv+' missed video'+(mv>1?'s':'')+' moved to a new date':'Posting schedule updated: '+n+' video'+(n>1?'s':''))}}
   catch(e){toast('Tak dapat tulis jadual ke Sheet')}finally{if(n)MCP.invalidate(GS,'get_values').catch(()=>{});schedBusy=false;schedProg=null}}
@@ -365,5 +388,10 @@ function plRoute(r,v,X){v=v||{};const hs=r.tab!=='NON',a=v.acc||'',L=[];
     [['ig',1,'IG'],['fb',2,'FB']].forEach(([pl,i,l])=>L.push({pl,i,l,a:'miracikcitjuga',d:x.date||'',t:x.time||'',x:1,none:!x.date&&!r.sched[i]}))}
   else [['tt',0,'TikTok'],['ig',1,'IG'],['fb',2,'FB']].forEach(([pl,i,l])=>L.push({pl,i,l,a,d:v.date||''}));
   if(hs||!isAiRow(r)||r.sched[3])L.push({pl:'sv',i:3,l:'Shopee Video',a:'shopee',d:v.date||''});
+  /* 15 Dis 2026 (Mira, lakaran missed no. 6 + Soalan 1 A): butang platform SENTIASA tunjuk masa yang belum lepas. Platform belum ditick yang masanya dah lepas
+     (kad separuh post kekal SATU kad di tarikh asal dalam Finish these) = masa sama, hari terdekat yang masa tu belum lepas (hari ni kalau sempat, kalau tidak esok).
+     was = tarikh asal. Shopee tiada masa, tak diubah */
+  {const n=nowMY(),td=ymd(n),nt=pad(n.getHours())+':'+pad(n.getMinutes());
+   L.forEach(p=>{if(p.pl==='sv'||!p.d||tpOn(r,p.i))return;const t=p.x?p.t:v.time;if(!t||p.d>td||(p.d===td&&t>nt))return;p.was=p.d;p.d=t>nt?td:addDays(td,1);p.t=t})}
   return L}
 const rowRoute=r=>{const g=parseSheet()||[],plan=schedPlan(g);return plRoute(r,plan.get(schKey(r))||{acc:r.sch.acc,date:r.sch.date},schedX(g,plan))};

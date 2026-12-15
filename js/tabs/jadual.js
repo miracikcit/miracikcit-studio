@@ -23,8 +23,9 @@ A.tick=async el=>{const [tab,row,kind,idx]=el.dataset.x.split('|');
       if(on&&x&&x.date&&!x.fix&&!rm.xd)save('readymeta',Object.assign({},rm,{xd:x.date,xt:x.time||''}));
       else if(!on&&rm.xd&&!r0.sched[+idx===1?2:1])save('readymeta',Object.assign({},rm,{xd:'',xt:''}))}}
   const p=sheetTick(tab,+row,kind,+idx);if(kind!=='sched')return;await p;
-  const r=(parseSheet()||[]).flatMap(g=>g.rows).find(x=>x.tab===tab&&x.row===+row);if(!r)return;const k=schKey(r);const v=schedPlan(parseSheet()).get(k)||{};const any=r.sched.some(Boolean);
-  if(any&&v.status!=='Scheduled'&&v.status!=='Excluded')schSet(k,{status:'Scheduled'},'Marked Scheduled');else if(!any&&v.status==='Scheduled')schSet(k,{status:'Tetap'},'Scheduled removed');
+  const r=(parseSheet()||[]).flatMap(g=>g.rows).find(x=>x.tab===tab&&x.row===+row);if(!r)return;const k=schKey(r);const v=schedPlan(parseSheet()).get(k)||{};const any=postStarted(r);
+  /* 15 Dis 2026 (Mira, lakaran missed no. 1): tick Shopee (idx 3) tak ubah status. Dulu tick Shopee tulis Scheduled dan kad terkunci di tarikh lama */
+  if(any&&v.status!=='Scheduled'&&v.status!=='Excluded')schSet(k,{status:'Scheduled'},'Marked Scheduled');else if(!any&&(+idx<3||+idx===8)&&/^scheduled$/i.test(r.sch.status||''))schSet(k,{status:'Tetap'},'Scheduled removed');
   /* 7 Dis 2026 (Mira: "jangan bagi auto hilang sendiri"): auto-Settled 29 Nov DIBUANG. Kad tunggu Mira tekan Settled. */
   if(r.sched[+idx]&&tpDone(r))toast('All platforms posted. Press Settled when done')};
 
@@ -52,7 +53,7 @@ async function schMany(L,msg,pre){if(!MCP||L.some(o=>!sheetRaw[o.k.split('|')[0]
     const a=sheetRaw[tab][+row-1]||(sheetRaw[tab][+row-1]=[]);vals.forEach((x,j)=>a[t.sc+j]=x);dataBump()};
   try{render();await schedRefresh();const G=parseSheet()||[],plan=schedPlan(G),R=new Map();G.forEach(g=>g.rows.forEach(r=>R.set(schKey(r),r)));
     if(L.some(o=>{const v=plan.get(o.k);return !v||v.date!==o.old.date||timeLbl(v.time)!==timeLbl(o.old.time)})){toast('The schedule just changed. Try again');return false}
-    if(L.some(o=>{const r=R.get(o.k);return !r||r.sched.some(Boolean)||r.posted.some(Boolean)})){toast('One of these videos is already scheduled. Not moved');return false}
+    if(L.some(o=>{const r=R.get(o.k);return !r||postStarted(r)})){toast('One of these videos is already scheduled. Not moved');return false}
     if(pre)pre();
     for(let i=0;i<L.length;i++){const o=L[i],[tab,row]=o.k.split('|'),t=SH[tab];
       const v=Object.assign({},plan.get(o.k),{date:o.date,time:o.time,status:o.status});
@@ -159,7 +160,8 @@ function tpBoard(date,C){const c=C[date]||{},sl=schedSlots(date),n=(a,k)=>sl.fil
 const tpDayLbl=d=>{const x=new Date(d+'T00:00:00');const t=ymd(nowMY());return (d===t?'Today · ':d===addDays(t,1)?'Tomorrow · ':'')+TP_DOW[x.getDay()]+' '+x.getDate()+' '+TP_MON[x.getMonth()]};
 const TP_SV=['SV',3,'sv'];
 const tpFin=o=>o.v.status==='Posted'||tpDone(o.r);
-const tpMoved=(r,v)=>{const rm=get('readymeta',rmKey(r))||{};const d=v.moved||(rm.moved&&rm.movedTo===v.date?rm.moved:'');return d?`<span class="pill tpmv">Missed ${esc(tpDayLbl(d).replace(/^.*· /,'').replace(/^\w+ /,''))}</span>`:''};
+/* 15 Dis 2026 (Mira, lakaran missed no. 6): label jujur. Sekali = "Missed 14 Dec"; lebih = "Missed 2× · last 14 Dec" (missInfo, sched.js) */
+const tpMoved=(r,v)=>{const m=missInfo(r,v);if(!m)return '';const d=esc(tpDayLbl(m.last).replace(/^.*· /,'').replace(/^\w+ /,''));return `<span class="pill tpmv">${m.n>1?'Missed '+m.n+'× · last '+d:'Missed '+d}</span>`};
 const tpWho=a=>`<span class="tpwho ${a==='miracikcitjuga'?'j':a===BONDA?'b':'m'}">@${esc(a||'no account')}</span>`;
 /* Baris masa dalam kad posting (ganti schLine dalam To Publish) */
 function tpLine(k,v,late){if(v.status==='Excluded')return `<span class="pill">Post anytime · not counted</span>`;

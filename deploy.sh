@@ -10,7 +10,7 @@ done
 # Editor PWA: bina semula editor.html supaya versi fail ed-boot / ed-capcut / runtime ikut isi terbaru
 [ -f "$HOME/.claude/assets/reel-page-template/build_editor.py" ] && python3 "$HOME/.claude/assets/reel-page-template/build_editor.py" --pwa >/dev/null
 if [ -z "$(git status --porcelain)" ]; then echo "Tiada perubahan."; exit 0; fi
-./bump.sh
+./bump.sh   # jalankan ujian peraturan jadual dulu (../uji-jadual.mjs); gagal = berhenti di sini (set -e)
 git add -A
 git commit -q -m "$MSG" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 git push -q

@@ -23,7 +23,16 @@ function parseSheet0(){
     r.metaKey=seen.has(key)?(g.no?key+'-b'+nrm(g.no):r.tab+'-'+r.row+'-'+key):key;seen.add(key);
     if(g.tab==='NON'&&!g.shopee)g.shopee=(get('readymeta',r.metaKey)||{}).shopee||''}));   /* 7 Dis: NON PRODUCT tiada lajur link, link Shopee disimpan dalam readymeta */   /* 3 Dis: ikut nombor batch, bukan baris */
   return groups}
-const isPub=r=>r.sched.some(Boolean)?r.sched.every((sc,i)=>!sc||r.posted[i]):r.posted.every(Boolean);
+/* 15 Dis 2026 (Mira lulus lakaran missed J4b13fMabt8GnFFYLTkuxT, no. 1 + 3): SATU tempat sahaja jawab "kad ni dah mula post?".
+   Ya = tick TikTok / IG / FB (lajur Scheduled atau Posted, indeks 0–2) atau TikTok juga Video AI (readymeta.tj).
+   Shopee (indeks 3) TAK dikira: Mira tick Shopee setiap pagi dalam kotak Shopee Video; dulu tick tu kunci kad di tarikh lama (7 kad 15 Dis).
+   Semua tempat (jadual, Finish these, grid IG, Undo, Settled lama, startAt) guna postStarted. JANGAN tulis r.sched.some(Boolean) lagi (uji-jadual.mjs semak). */
+const PL_START=[0,1,2];
+const postStarted=r=>!!r&&(PL_START.some(i=>r.sched[i]||r.posted[i])||!!(get('readymeta',rmKey(r))||{}).tj);
+const isPub=r=>postStarted(r)&&(PL_START.some(i=>r.sched[i])?r.sched.every((sc,i)=>!sc||r.posted[i]):r.posted.every(Boolean));
+/* tick pertama TikTok / IG / FB (atau TT juga) pada kad belum mula = hari kad mula keluar (readymeta.startAt, stPl 1).
+   startAt tanpa stPl = datang dari tick Shopee sebelum 15 Dis: tak dikira, ditulis semula (kalau tidak, tick TikTok esok dikira "keluar dulu" dan slot dilepas) */
+const startPatch=(x,rm)=>!postStarted(x)&&!(rm.startAt&&rm.stPl&&Date.now()-rm.startAt<=2*864e5)?{startAt:Date.now(),stPl:1}:{};
 /* 5 Dis 2026 (Mira: Awana / Skytropolis tak masuk jadual): 5 video Genting semua dipadan ke kad GENTING AWANA 4 ikut nama.
    Final dari Mac mini kini bawa baris Sheet sebenar (sync/topost files[].sr {tab,row,vid?}); padan ikut itu dulu. */
 const srRow=(sr,groups)=>{if(!sr)return null;for(const g of groups)for(const r of g.rows){if(r.tab!==sr.tab)continue;if(sr.tab==='NON'?r.row===+sr.row:(String(r.vid)===String(sr.vid)&&!!sr.name&&nrm(g.name)===nrm(sr.name)))return r}return null};   /* PRODUCTS: baris boleh beralih, padan nama produk + VID */
@@ -90,11 +99,12 @@ async function rowSave1(tab,row,sets,refresh){const x=(await rowSave(tab,[{row,s
 async function sheetTick(tab,row,kind,idx){
   /* 15 Dis 2026: i 8 = TikTok @miracikcitjuga untuk Video AI 9am. Bukan lajur Sheet: disimpan dalam readymeta.tj */
   if(idx===8){const x=(parseSheet()||[]).flatMap(g=>g.rows).find(y=>y.tab===tab&&y.row===row);if(!x)return;const rm=get('readymeta',rmKey(x))||{id:rmKey(x)};
-    save('readymeta',Object.assign({},rm,{tj:!rm.tj},!rm.tj&&!rm.startAt&&!x.sched.some(Boolean)?{startAt:Date.now()}:{}));dataBump();render();return}
+    save('readymeta',Object.assign({},rm,{tj:!rm.tj},!rm.tj?startPatch(x,rm):{}));dataBump();render();return}
   const t=SH[tab],raw=sheetRaw[tab];if(!raw)return;
   const r=raw[row-1]=(raw[row-1]||[]).slice();const cur=isT(r[t[kind]+idx]);
   /* 15 Dis 2026 (Lakaran 2): tick pertama = hari kad mula keluar (readymeta.startAt). Ditick sebelum hari slot = slot asal dilepaskan */
-  if(!cur){const x=(parseSheet()||[]).flatMap(g=>g.rows).find(y=>y.tab===tab&&y.row===row);if(x&&!x.sched.some(Boolean)&&!x.posted.some(Boolean)){const rm=get('readymeta',rmKey(x))||{id:rmKey(x)};if(!rm.startAt||Date.now()-rm.startAt>2*864e5)save('readymeta',Object.assign({},rm,{startAt:Date.now()}))}}
+  /* 15 Dis (lakaran missed): tick Shopee (idx 3) tak simpan startAt */
+  if(!cur&&PL_START.includes(+idx)){const x=(parseSheet()||[]).flatMap(g=>g.rows).find(y=>y.tab===tab&&y.row===row);if(x){const rm=get('readymeta',rmKey(x))||{id:rmKey(x)},p=startPatch(x,rm);if(p.startAt)save('readymeta',Object.assign({},rm,p))}}
   r[t[kind]+idx]=cur?'FALSE':'TRUE';dataBump();render();
   try{await rowSave1(tab,row,[[t[kind]+idx+1,[!cur]]]);toast('Sheet dikemas kini')}catch(e){r[t[kind]+idx]=cur?'TRUE':'FALSE';render();toast(e.code==='tool_error'?'Sheet tolak perubahan':sheetErrText(e.code))}}
 /* Link Shopee / TikTok dari kad To Shoot ke baris produk dalam Sheet (lajur C, baris kedua untuk link beli) */

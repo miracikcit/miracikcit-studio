@@ -14,7 +14,7 @@ A.lkAddSave=el=>{const u=($('#lkNew')||{}).value.trim(),c=el.dataset.x[0]==='i'?
 /* 8 Dis 2026 (Mira lulus lakaran v7): satu blok video padat, diguna dalam Cards (dalam kad produk) dan Today (ikut akaun).
    Baris 1: Excluded (paling kiri) · tarikh ✎ · 🎥 · Shopee · Settled. Baris 2: tajuk. Baris 3: akaun (gambar + nama) + jenis. Kemudian platform 2 x 2 (rpBlock). */
 function tpVid(r,multi,inToday){const sv=sheetView(),G=sv.groups||parseSheet()||[],plan=schedPlan(G);const rm=get('readymeta',rmKey(r))||{};const done=isPub(r);const k=schKey(r);const v=plan.get(k)||{};const exc=v.status==='Excluded';
-  const late=!exc&&v.date&&v.status!=='Scheduled'&&!r.sched.some(Boolean)&&dayDiff(ymd(nowMY()),v.date)<=3;const f=rowFile(r,sv);const sh=r.group&&r.group.shopee;
+  const late=!exc&&v.date&&v.status!=='Scheduled'&&!postStarted(r)&&dayDiff(ymd(nowMY()),v.date)<=3;const f=rowFile(r,sv);const sh=r.group&&r.group.shopee;
   return `<div class="vid tpv" id="rv-${r.tab}-${r.row}">
    <div class="tpv1">${chk(exc,'schExc',k,'Excluded')}${tpLine(k,v,late)}${f?(f.drive?vidBtn(f,rm.downloaded,rmKey(r)):''):`<button type="button" class="tpvb off" data-act="rowFileMissing" aria-label="Video file not ready">❌</button>`}${sh?`<button type="button" class="btn sm shopee tpsl" data-act="copy" data-x="${esc(sh)}">Shopee</button>`:''}${multi||inToday?chk(!!rm.settled,'settle',rmKey(r),'Settled'):''}</div>
    <div class="tptitle">${r.vid?'VID '+esc(r.vid)+' · ':''}${esc(noEmoji(String(r.caption).split('\n')[0]))}${done?` <span class="pill">All posted</span>`:''}</div>
@@ -294,8 +294,11 @@ function rpBlock(r,v,f){
   /* 15 Dis 2026 (Mira, lakaran butang akaun, Gaya A): satu baris satu butang = logo platform + gambar profil + NAMA AKAUN PENUH; tarikh lain / keadaan = baris kecil dalam butang (kotak kuning dibuang) */
   const nmOf=p=>p.pl==='sv'?'Shopee Video':p.pl==='yt'?'miracikcit':p.a||'no account',lblOf=p=>p.pl==='sv'?'Shopee':RP_PN[p.pl]+' '+nmOf(p);
   /* 15 Dis 2026 (Mira, petang): SEMUA butang platform tunjuk waktu schedule. IG / FB juga = tarikh sendiri; TikTok / platform utama = tarikh slot kad (v.date · v.time) */
-  const subOf=p=>p.none?'<small class="d">No empty slot in 14 days</small>':p.x&&p.d?`<small class="d">Schedule: ${esc(tpDayLbl(p.d))}${p.t?' · '+timeLbl(p.t):''}</small>`:p.pl==='yt'?'<small>Shorts</small>':p.pl!=='sv'&&v.date?`<small class="d">Schedule: ${esc(tpDayLbl(v.date))}${v.time?' · '+timeLbl(v.time):''}</small>`:'';
-  const face=(p,st)=>rpLogo(p.pl)+(p.pl==='sv'?'':accAv(nmOf(p)))+`<span class="rpn"><b>${esc(nmOf(p))}</b>${st?`<small${p.x||p.none?' class="d"':''}><span class="rpst">${st}</span>${p.none?' · no slot':p.x&&p.d?' · '+esc(tpDayLbl(p.d))+(p.t?' '+timeLbl(p.t):''):''}</small>`:subOf(p)}</span>`;
+  /* 15 Dis 2026 (lakaran missed no. 6): tarikh dari plRoute (p.d / p.t). Platform belum ditick yang masanya dah lepas = masa baru (hari ni / esok), bukan tarikh lama */
+  /* 15 Dis 2026 (lakaran missed): teks pendek ikut lakaran supaya masa tak terpotong di skrin 390 px (dulu "Schedule: Tomorrow · Wed 16 De..."): Today · 2pm / Wed 16 Dec · 12pm */
+  const when=(d,t)=>(d===ymd(nowMY())?'Today':tpDayLbl(d).replace(/^.*· /,''))+(t?' · '+timeLbl(t):'');
+  const subOf=p=>{const t=p.x?p.t:(p.t||v.time);return p.none?'<small class="d">No empty slot in 14 days</small>':p.pl==='yt'?'<small>Shorts</small>':p.pl!=='sv'&&p.d?`<small class="d">Schedule: ${esc(when(p.d,t))}</small>`:''};
+  const face=(p,st)=>rpLogo(p.pl)+(p.pl==='sv'?'':accAv(nmOf(p)))+`<span class="rpn"><b>${esc(nmOf(p))}</b>${st?`<small${p.x||p.none?' class="d"':''}><span class="rpst">${st}</span>${p.none?' · no slot':p.x&&p.d?' · '+esc(when(p.d,p.t)):''}</small>`:subOf(p)}</span>`;
   const wrap=(p,h)=>{const m=h.match(/^(<(button|a)\b[^>]*>)([\s\S]*)<\/\2>$/);if(!m)return h;const c=m[3],l=lblOf(p),st=c===l||c==='Shorts'?'':c==='↓ '+l||c==='↓ Shorts'?'Tap to get video':c;return m[1]+face(p,st)+'</'+m[2]+'>'};
   const pk=projKey(r,G),bdm=bdMap()[pk],rm0=get('readymeta',rmKey(r))||{},bdc=isAiRow(r)||tpIsPov(r,f)?'':v.acc===BONDA?'b':bdm==='-'?'x':rm0.nobd||bdProj(pk)?'m':'';   /* Codex 15 Dis: semua video projek layak ada ikon, supaya Mira boleh pilih video LAIN untuk Bonda */
   let ask='';

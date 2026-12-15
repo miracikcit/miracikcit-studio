@@ -8,7 +8,7 @@ const alCard=(t,key,lab,msg,btns)=>`<div class="alcard"><strong>${esc(t)}</stron
 const alBtn=(act,id,lab,solid)=>`<button type="button" class="btn sm${solid?' solid tab':''}" data-act="${act}" data-id="${esc(id)}">${lab}</button>`;
 
 /* 1. baris merah */
-const PG_T={jadual:n=>(n>2?n:'Two')+' videos, same time',pov:n=>(n>2?n:'Two')+' POV in one day',kad:()=>'Two videos share one card',gantung:()=>'Work has not finished',had:()=>'A record is almost full',kod:()=>'Mac mini code is not saved',rosak:()=>'Night check did not finish'};
+const PG_T={miss:n=>n>1?n+' missed cards did not move':'Missed card did not move',jadual:n=>(n>2?n:'Two')+' videos, same time',pov:n=>(n>2?n:'Two')+' POV in one day',kad:()=>'Two videos share one card',gantung:()=>'Work has not finished',had:()=>'A record is almost full',kod:()=>'Mac mini code is not saved',rosak:()=>'Night check did not finish'};
 const PG_TAB={edpwa:'to-edit',sb:'to-edit',vo:'vo',vosplit:'vo',design:'ready',stories:'threads',pov:'pov',gaya:'inspiration',carousel:'threads',ftap:'to-edit',items:'links'};
 const pgDay=d=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(d||'');return m?(+m[3])+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+m[2]-1]:''};
 /* masih benar sekarang? baris Sheet: sekurang-kurangnya dua masih pada tarikh (dan masa + akaun) yang sama dan belum post. Rekod: belum berubah sejak disemak */
@@ -18,11 +18,14 @@ function pgStill(o,at){
   if(o.p){const i=o.p.indexOf('/'),c=o.p.slice(0,i),L=S[c];if(!Array.isArray(L)||!L.length)return true;const d=L.find(x=>x.id===o.p.slice(i+1));return !!d&&!((d.updated||0)>at)}
   return true}
 function pgList(){const P=S.sync.penjaga;if(!P||!P.n||Date.now()-(P.at||0)>2*864e5)return [];return (P.items||[]).filter(o=>o&&PG_T[o.k]&&pgStill(o,P.at||0))}
-const pgSub=o=>o.k==='jadual'?[pgDay(o.d)+' '+timeLbl(o.h),(o.v||[]).join(' and ')].join(', '):o.k==='pov'?pgDay(o.d)+', '+(o.v||[]).join(' and '):/^(kod|rosak)$/.test(o.k)?'Tell Claude: '+(o.t||''):o.t||'';
-function pgHome(){let L=[];try{L=pgList()}catch(e){}if(!L.length)return '';const op=!!ui.pgOpen;
+/* 15 Dis 2026 (Mira, lakaran missed no. 5): penjaga dalam phone, setiap kali Home dilukis. Kad belum mula post (TikTok / IG / FB) yang jadual masih letak
+   pada masa yang dah lepas = langgar peraturan missed (planBad, sched.js). Satu baris setiap kad, nama kad + tarikh lama. Patut sentiasa kosong */
+function pgMiss(){const G=parseSheet();if(!G)return [];return planBad(G,schedPlan(G)).map(({r,v})=>({k:'miss',n:1,go:'rv-'+r.tab+'-'+r.row,t:r.group.name+(r.vid?' · VID '+r.vid:'')+' · still on '+pgDay(v.date)+' '+timeLbl(v.time)}))}
+const pgSub=o=>o.k==='miss'?o.t:o.k==='jadual'?[pgDay(o.d)+' '+timeLbl(o.h),(o.v||[]).join(' and ')].join(', '):o.k==='pov'?pgDay(o.d)+', '+(o.v||[]).join(' and '):/^(kod|rosak)$/.test(o.k)?'Tell Claude: '+(o.t||''):o.t||'';
+function pgHome(){let L=[];try{L=pgMiss()}catch(e){}try{L=L.concat(pgList())}catch(e){}if(!L.length)return '';const op=ui.pgOpenNow=ui.pgOpen==null?L.some(o=>o.k==='miss'):!!ui.pgOpen;   /* kad missed tak bergerak = senarai terbuka sendiri, nama kad terus nampak */
   return `<div class="pgw"><button type="button" class="pgred" data-act="pgTog" aria-expanded="${op}" aria-controls="pgl"><i aria-hidden="true"></i><span>${L.length===1?'1 thing needs':L.length+' things need'} a look</span>${IC.next}</button>
-   ${op?`<ul class="pgl" id="pgl">${L.map(o=>{const r=(o.rows||[])[0],go=r?'rv-'+r[0]+'-'+r[1]:o.p&&PG_TAB[o.p.split('/')[0]]?o.p:'';return `<li><span>${esc(PG_T[o.k](o.n||2))}<small>${esc(pgSub(o))}</small></span>${go?alBtn('pgGo',go,'Open'):''}</li>`}).join('')}</ul>`:''}</div>`}
-A.pgTog=()=>{ui.pgOpen=!ui.pgOpen;render(true)};
+   ${op?`<ul class="pgl" id="pgl">${L.map(o=>{const r=(o.rows||[])[0],go=o.go||(r?'rv-'+r[0]+'-'+r[1]:o.p&&PG_TAB[o.p.split('/')[0]]?o.p:'');return `<li><span>${esc(PG_T[o.k](o.n||2))}<small>${esc(pgSub(o))}</small></span>${go?alBtn('pgGo',go,'Open'):''}</li>`}).join('')}</ul>`:''}</div>`}
+A.pgTog=()=>{ui.pgOpen=!ui.pgOpenNow;render(true)};
 A.pgGo=el=>{const id=el.dataset.id;if(id.startsWith('rv-'))return A.tpGo(el);const i=id.indexOf('/'),c=id.slice(0,i);if(c==='edpwa'&&get('edpwa',id.slice(i+1)))return A.edGo({dataset:{u:EDAPP.replace('?app=1','?v=')+encodeURIComponent(id.slice(i+1)),n:(get('edpwa',id.slice(i+1))||{}).title||''}});go(PG_TAB[c]||'home')};
 
 /* 2. simpanan phone */
