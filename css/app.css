@@ -2742,3 +2742,4 @@ img.rplg{width:32px;height:32px;border-radius:0;background:none;object-fit:conta
 .sgs .go.gic,.sgvo .gic.gup{width:44px;height:44px;min-height:44px}.sgs .go.gic img,.sgvo .gic.gup img{width:44px;height:44px}
 .sgs .go.gic.gup{width:40px;height:44px;min-height:40px;margin-right:0}.sgs .go.gic.gup img{width:40px;height:40px}
 .wkcam{width:42px;height:42px}.wkcam img{width:42px;height:42px}.wkcam i{top:-6px;right:-8px}
+.sgs{flex-wrap:nowrap}.sgs .go.gic{margin:0}.sgs .sgtx{flex:1 1 auto;min-width:0}

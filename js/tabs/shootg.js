@@ -63,7 +63,8 @@ function sgVoRow(r){const c=r.c==='soft'||r.it&&r.it.vo?'soft':r.c,d=sgVoD(r.fk,
   return {st,bt:busy?'':`<button class="go gic gup" data-act="sgVoUp" data-id="${esc(r.fk)}" data-x="${c}" aria-label="Upload VO" title="Upload VO"><img src="img/nav/t-upload-vo.webp" alt="" width="64" height="64"></button>`}}
 function sgBox(r){const a=r.k==='r'||r.k==='j'?'':sgAir(r),v=r.k==='s'||r.k==='e'?sgVoRow(r):'';if(!v)return a;
   const body=(a?a.replace(/^<div class="sgair">|<\/div>$/g,''):'')+(v.st?`<div class="sgvs">${v.st}</div>`:'');
-  return `<div class="sgair sgvo"><div class="sgvl">${body||'<p class="meta">Needs a VO. One long recording is enough.</p>'}</div>${v.bt}</div>`}
+  /* 15 Dis (Mira): butang Upload VO pindah ke baris butang atas (satu baris); kotak bawah tinggal status sahaja */
+  return body?`<div class="sgair sgvo"><div class="sgvl">${body}</div></div>`:''}
 A.sgVoUp=el=>{const k=el.dataset.id,d=sgVoD(k,el.dataset.x);if(!d)return;const at=`data-id="${esc(k)}" data-x="${esc(el.dataset.x)}"`,au=voFolderAud(d);
   const o=(m,ic,t,s)=>`<button type="button" class="fuo" data-act="sgVoGo" ${at} data-m="${m}"><i>${ic}</i><span><b>${t}</b><small>${s}</small></span></button>`;
   modal(`<h2>Upload VO</h2><p class="meta">${esc(d.sub)} · one long recording for all videos. The Mac mini splits it.</p><div class="fuos">${o('air',IC.next,'AirDrop to Mac mini','From Voice Memos. Fastest at home.')}${o('up',IC.up,'Choose a file on this iPhone','Save the memo to Files first.')}${au.length===1?o('dir',IC.footage,'Use the VO in the folder',esc(au[0])):''}</div>
@@ -93,7 +94,8 @@ function sgRows0(){const out=[],seen=new Set(),vk=sgVoKeys(),sf=new Set();let F=
 /* idea yang pernah dibintang sebelum borang dibuka */
 function sgStarred(it){const a=it.stageAt||{};return it.stage==='toshoot'||!!(a.toshoot&&!(a.ideas>a.toshoot))}
 function sgRow(r){const col=SG_CAT[r.c][1];
-  const sum=`<span class="sgtx"><b>${esc(r.n)}</b><small>${sgTag(r.c)}${esc(r.st)}</small></span>${r.btn}${r.k==='s'?`<span class="ic chev sgch">${IC.chev}</span>`:''}`;
+  const vb=r.k==='s'||r.k==='e'?(sgVoRow(r).bt||''):'';
+  const sum=`<span class="sgtx"><b>${esc(r.n)}</b><small>${sgTag(r.c)}${esc(r.st)}</small></span>${r.btn}${vb}${r.k==='s'?`<span class="ic chev sgch">${IC.chev}</span>`:''}`;
   if(r.k!=='s')return `<div class="sgr" style="--kc:${col}"><div class="sgs">${sum}</div>${sgBox(r)}</div>`;
   const it=r.it,open=ui.sgOpen===r.id;
   const cats=Object.keys(SG_CAT).map(k=>`<button type="button" class="${r.c===k?'on':''}" data-act="sgSetCat" data-id="${it.id}" data-x="${k}">${SG_CAT[k][0]}</button>`).join('');
