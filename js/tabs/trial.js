@@ -163,7 +163,7 @@ function trDue(){if(!S.trials.length)return [];const today=ymd(nowMY());
 const mb=n=>(n/1e6).toFixed(n<1e7?1:0);
 const ldShort=q=>'<i class="spin"></i>'+(q.total?(q.pct||0)+'%':'…');
 function ldTxt(q){return '<i class="spin"></i>'+(q.total?'Ambil '+(q.pct||0)+'% · '+mb(q.got||0)+'/'+mb(q.total)+' MB':'Menyambung ke Drive…')}
-function ldPaint(sel,key,q){document.querySelectorAll('['+sel+']').forEach(b=>{if(b.getAttribute(sel)===key){b.classList.add('ldbar');b.style.setProperty('--p',(q.pct||0)+'%');b.innerHTML=b.dataset.sh?ldShort(q):ldTxt(q)}})}
+function ldPaint(sel,key,q){document.querySelectorAll('['+sel+']').forEach(b=>{if(b.getAttribute(sel)===key){b.classList.add('ldbar');b.style.setProperty('--p',(q.pct||0)+'%');(b.querySelector('.rpst')||b).innerHTML=b.dataset.sh?ldShort(q):ldTxt(q)}})}
 function trvPaint(key){ldPaint('data-trvp',key,TRV[key]||{})}
 const trvOf=(key,s)=>{const q=TRV[key];if(q&&q.drive&&q.drive!==s.drive&&!q.busy){delete TRV[key];return {}}return q||{}};
 /* 7 Dis 2026 (Mira: "kena tunggu giliran, lepas tu lupa"): SATU giliran keping untuk semua video (kad posting, YouTube, trial).

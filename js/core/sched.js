@@ -29,11 +29,21 @@ const SCHED_SS=SCHED_DEF.slice().sort((x,y)=>x.t.localeCompare(y.t));
    Lorong Bonda hanya wujud bila ada sekurang-kurangnya satu projek bertopik. */
 const BONDA='bondamiracikcit',BD_TOP=['Kids','Parenting','Cooking'];
 const bdMap=()=>((S.settings||{}).bonda)||{};
-const bdOn=()=>Object.values(bdMap()).some(Boolean);
+/* 15 Dis 2026 (Mira, lakaran butang akaun): Bonda DIPILIH SENDIRI. Topik projek dibaca dari nama + caption (0 token); Mira tak pilih topik lagi.
+   settings.bonda[kunci projek]: '-' = projek ni jangan ke Bonda; nilai lain = paksa (data lama Kids / Parenting / Cooking). readymeta.nobd = video ni bukan untuk Bonda. */
+const BD_KW=[['Kids',/\b(anak|anak2|anak-anak|sekolah|mainan|maliq|musa|baby|bayi|kids?)\b/i],['Parenting',/\b(mak|ibu|didik|rutin|marah|tantrum|parenting)\b/i],['Cooking',/\b(masak|memasak|resepi|dapur|menu|bekal)\b/i]];
+const bdHook=r=>String((r&&r.caption)||'').split('\n')[0];
+const bdHit=t=>{const h=BD_KW.find(x=>x[1].test(t));return h?h[0]:''};
+/* Ketat (data sebenar 15 Dis: "anak dara" dalam satu caption period panties terpilih): NAMA projek ada perkataan, atau HOOK (baris pertama caption) sekurang-kurangnya 2 video projek tu ada perkataan. Isi caption penuh tak dikira */
+function bdAuto(){const M=rmScope();if(M.bdA)return M.bdA;const G=parseSheet()||[],T=new Map(),o={};
+  G.forEach(g=>(g.rows||[]).forEach(r=>{if(!r.group||isAiRow(r)||isPovRow(r))return;const k=projKey(r,G);if(!T.has(k))T.set(k,{n:String(g.name||''),h:[]});const t=bdHit(bdHook(r));if(t)T.get(k).h.push(t)}));
+  T.forEach((x,k)=>{const t=bdHit(x.n)||(x.h.length>=2?x.h[0]:'');if(t)o[k]=t});return M.bdA=o}
+const bdProj=k=>{const m=bdMap()[k];return m==='-'?'':m||bdAuto()[k]||''};
+const bdOn=()=>{const M=rmScope();if(!('bdOn' in M)){const m=bdMap();M.bdOn=Object.values(m).some(v=>v&&v!=='-')||Object.keys(bdAuto()).some(k=>m[k]!=='-')}return M.bdOn};
 const SCHED_BD=[{t:'14:00',a:BONDA,k:'C'},{t:'21:00',a:BONDA,k:'J'}];
 const SCHED_SSB=SCHED_SS.concat(SCHED_BD).sort((x,y)=>x.t.localeCompare(y.t));
 const SCHED_ACCV=()=>bdOn()?SCHED_ACC.concat([BONDA]):SCHED_ACC;
-const bdTopic=r=>!r||isAiRow(r)||isPovRow(r)?'':bdMap()[projKey(r,parseSheet()||[])]||'';
+const bdTopic=r=>!r||isAiRow(r)||isPovRow(r)||(get('readymeta',rmKey(r))||{}).nobd?'':bdProj(projKey(r,parseSheet()||[]));
 const schedSlots=date=>{const s=((S.settings||{}).sched||{}).slots;if(Array.isArray(s)&&s.length)return s.slice().sort((x,y)=>x.t.localeCompare(y.t));return bdOn()?SCHED_SSB:SCHED_SS};
 /* slot (tarikh, masa, akaun) masih wujud dan jenisnya padan dengan video? Tidak = video Auto dapat slot baru */
 /* 8 Dis 2026 (Mira): POV = @miracikcit sahaja, ganti SATU slot hard sell (4 pm dulu) pada hari ada POV, bukan slot creative */
@@ -138,7 +148,7 @@ function schedPlan0(groups,now){now=now||nowMY();const today=ymd(now),nowT=pad(n
   /* 6 Dis 2026 (Mira): produk yang deadline sample dah sampai (postBy <= esok) dan belum ada video dipost = video PERTAMA
      masuk slot paling awal yang ada, tolak video Auto lain ke belakang. Tetap / Scheduled tak disentuh. */
   const rowsOf=new Map();rows.forEach(r=>{const p=pkey(r);if(p){if(!rowsOf.has(p))rowsOf.set(p,[]);rowsOf.get(p).push(r)}});
-  const pkN=new Map(),bdUsed=new Set();rows.forEach(r=>{const k=pk(r);pkN.set(k,(pkN.get(k)||0)+1);if(r.sch.acc===BONDA&&!/^excluded$/i.test(r.sch.status||''))bdUsed.add(k)});   /* Bonda: satu video setiap projek (batch 2+) */
+  const pkN=new Map(),bdUsed=new Set();rows.forEach(r=>{const k=pk(r);pkN.set(k,(pkN.get(k)||0)+1);if(r.sch.acc===BONDA&&!/^excluded$/i.test(r.sch.status||'')&&(bdTopic(r)||tick(r)))bdUsed.add(k)});   /* Bonda: satu video setiap projek (batch 2+) */
   rowsOf.forEach((rs,p)=>{const pr=schedPrio(rs[0].group);if(pr>addDays(today,1))return;
     if(rs.some(r=>isSettled(r)||r.sched.some(Boolean)))return;
     const cand=rs.filter(r=>!/^excluded$/i.test(r.sch.status)&&!out.has(schKey(r))||keep.includes(r));if(!cand.length)return;
@@ -157,6 +167,13 @@ function schedPlan0(groups,now){now=now||nowMY();const today=ymd(now),nowT=pad(n
   for(let i=0;i<keep.length;i++){const r=keep[i],s=r.sch;if(occ.has(s.date+'|'+s.time+'|'+s.acc)||prodDay.has(pkey(r)+'|'+s.acc+'|'+s.date)||(resort?near(r,s.acc,s.date):sameDay(r,s.acc,s.date))){   /* berturut hanya disusun semula masa v6; selepas tu slot yang diisi kerana stok tinggal satu projek kekal (stabil) */keep.splice(i,1);i--;todo.push(r);continue}
     pdS(r,s.acc).add(s.date);occ.set(s.date+'|'+s.time+'|'+s.acc,r)}
   keep.forEach(r=>{const s=r.sch;occ.delete(s.date+'|'+s.time+'|'+s.acc);pdS(r,s.acc).delete(s.date)});   /* didaftar semula oleh put di bawah */
+  /* 15 Dis 2026 (Mira: "auto select video untuk Bonda"): projek layak yang belum ada video Bonda = SATU video Auto sedia ada (belum tick, bukan Tetap) dipindah ke lorong Bonda terdekat;
+     video yang hook-nya sendiri kena topik dulu, kemudian yang tarikhnya paling jauh (paling kurang ganggu). Slot lamanya dilepas untuk video lain */
+  if(bdOn()){const held=new Set(keep.map(r=>r.sch.date+'|'+r.sch.time+'|'+r.sch.acc));
+    for(let d=0;d<14;d++){const date=addDays(today,d);schedSlots(date).filter(x=>x.a===BONDA&&later(date,x.t)&&!occ.has(date+'|'+x.t+'|'+BONDA)&&!held.has(date+'|'+x.t+'|'+BONDA)).forEach(s=>{
+      const C=keep.filter(r=>r.sch.acc!==BONDA&&!/^tetap$/i.test(r.sch.status||'')&&slotFit(r,s)&&(pkN.get(pk(r))||0)>=2&&!bdUsed.has(pk(r))&&!near(r,BONDA,date))
+        .sort((x,y)=>(bdHit(bdHook(x))?0:1)-(bdHit(bdHook(y))?0:1)||(y.sch.date+y.sch.time).localeCompare(x.sch.date+x.sch.time));
+      const r=C[0];if(!r)return;keep.splice(keep.indexOf(r),1);bdUsed.add(pk(r));put(r,Object.assign(base(r),{date,time:s.t,acc:BONDA,status:'Auto'}))})}}
   /* 9 Dis 2026 (Mira): HARI RENDER. Hari video dirender (masa fail final), sekurang-kurangnya SATU video projek tu masuk jadual hari yang sama:
      jualan = slot jualan; creative = slot creative @miracikcit (7am / 7pm); POV = slot jualan @miracikcit (4 petang dulu); Video AI = slot AI.
      15 Dis (Mira, Lakaran 2 no. 9): penuh = ganti slot video lain yang belum ditick; slot ULANGAN (projek sama berturut sebab stok tinggal satu produk) diganti dulu.

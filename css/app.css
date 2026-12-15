@@ -2700,3 +2700,32 @@ i.tpm-a.tpacb{width:16px;height:16px;font-size:9px}
 .rpx.bdl .bdt{border:1px solid #B98A2E55;background:#fff;border-radius:999px;padding:3px 10px;font:inherit;font-size:12px;cursor:pointer;min-height:28px}
 .rpx.bdl .bdt[aria-pressed="true"]{background:#B98A2E;color:#fff;border-color:#B98A2E}
 .rpx.bdl small{flex-basis:100%;font-size:11px;opacity:.8}
+
+/* 15 Dis 2026 (Mira, lakaran butang akaun, Gaya A): satu baris satu butang = logo platform + gambar profil + nama akaun penuh */
+.rpg.rp1{grid-template-columns:1fr;gap:6px}
+.rp1 .rpc{display:flex;gap:6px;align-items:center;min-width:0}
+.rp1 .rpk{flex:none}
+.rp1 .rpb{flex:1;display:flex;align-items:center;justify-content:flex-start;gap:7px;height:42px;line-height:1.15;padding:0 9px;text-align:left;background:#fff;color:var(--ink);border:1.5px solid var(--line);font-size:13.5px;font-weight:600;border-radius:11px;box-shadow:none}
+.rp1 .rpb.on{background:#EEF3EE;color:var(--muted);border-color:transparent;box-shadow:none}
+.rp1 .rpb.wait{border-style:dashed;color:var(--ink)}
+.rp1 .rpb.nx{border-color:var(--rose);border-style:solid}
+.rplg{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;flex:none}.rplg svg{width:16px;height:16px;display:block}
+.rplg.tt{background:#111}.rplg.ig{background:linear-gradient(45deg,#F2A33A,#D6336C 55%,#7B3FC4)}.rplg.fb{background:#3F6FB5}.rplg.yt{background:#D93A2F}.rplg.sv{background:#EE4D2D}
+.rpav{width:20px;height:20px;border-radius:50%;object-fit:cover;flex:none;box-shadow:0 0 0 1.5px var(--ac,transparent)}
+i.rpav.tpacb{width:20px;height:20px;font-size:11px}
+.rpn{min-width:0;flex:1;display:block}
+.rpn b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rpn small{display:block;font-size:10.5px;font-weight:500;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rpn small.d{color:#6B1F2B;font-weight:600}
+.rpn .spin{width:9px;height:9px;border-width:1.5px;margin-right:4px}
+.rp1 .rpc .rps.ic,.rpchg{width:34px;height:34px;flex:none;padding:0;display:inline-grid;place-items:center;border-radius:9px}
+.rp1 .rpc .rps.ic{color:var(--muted)}
+.rpchg{border:1.5px solid #B98A2E;background:#fff;color:#B98A2E;cursor:pointer}
+.rpchg:focus-visible,.bdo:focus-visible{outline:2px solid #C98F66;outline-offset:2px}
+.bdos{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.bdo{display:flex;align-items:center;gap:9px;min-height:46px;padding:8px 12px;border-radius:12px;border:1.5px solid var(--line);background:#fff;font:inherit;font-size:15px;color:var(--ink);text-align:left;cursor:pointer}
+.bdo[aria-pressed="true"]{border-color:#3E7D52;background:#EEF3EE}
+.bdo.x{border-style:dashed;color:#C2534F;font-size:13.5px}
+.tpm-pd i[style]{border-bottom:2.5px solid var(--ac)}
+.tpat .tpf.b[aria-pressed=true]{background:#B98A2E;border-color:#B98A2E}.tpat .tpf .tpacb{margin:-2px 0 -2px -4px}
+.tpchips2.tpat.w4{flex-wrap:wrap}

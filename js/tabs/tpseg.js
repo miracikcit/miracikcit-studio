@@ -10,6 +10,9 @@ const tpSegGet=()=>ui.tpSeg==='approval'?'bank':TP_SEGS.some(s=>s[0]===ui.tpSeg)
 A.tpSeg=el=>{const k=el.dataset.id;ui.tpSeg=k;ui.tpBank='';if(k==='cards')ui.tpCardDay='';if(k==='today')ui.tpDay='';render(true);window.scrollTo(0,0)};
 A.tpBankGo=el=>{ui.tpSeg='bank';ui.tpBank=el.dataset.id||'';render(true);window.scrollTo(0,0)};
 /* akaun = gambar profil + nama (coklat = miracikcit, maroon = miracikcitjuga) */
+/* 15 Dis: SATU tempat gambar profil akaun (butang kad, cip, pop up). Gambar Bonda = icons/acc-b.jpg bila Mira hantar (tukar ACC_PIC.bondamiracikcit) */
+const ACC_PIC={miracikcit:'m',miracikcitjuga:'j'},ACC_CL={miracikcit:'#7E5C48',miracikcitjuga:'#6B1F2B',bondamiracikcit:'#B98A2E',abgwah:'#4E6B47'};
+const accAv=a=>ACC_PIC[a]?`<img class="rpav" src="icons/acc-${ACC_PIC[a]}.jpg" alt="" width="20" height="20" style="--ac:${ACC_CL[a]||'#999'}">`:`<i class="tpacb rpav" aria-hidden="true" style="background:${ACC_CL[a]||'#8A6A52'}">${esc(String(a||'?').replace(/^bonda/,'B')[0].toUpperCase())}</i>`;
 const tpAcc=(a,big)=>{if(a===BONDA)return `<span class="tpac b${big?' big':''}"><i class="tpacb" aria-hidden="true">B</i>${esc(a)}</span>`;const j=a==='miracikcitjuga';return `<span class="tpac ${j?'j':'m'}${big?' big':''}"><img src="icons/acc-${j?'j':'m'}.jpg" alt="" width="18" height="18">${esc(a||'no account')}</span>`};
 const tpIsPov=(r,f)=>isPovRow(r)||!!(f&&(S.pov||[]).some(d=>d.final&&d.final===f.name));
 const tpKind=(r,f)=>isAiRow(r)?['ai','VIDEO AI']:r.tab==='NON'?(tpIsPov(r,f)?['p','POV']:['c','CREATIVE']):['h','HARD SELL'];
@@ -291,8 +294,8 @@ function trWonBox(){if(!S.trials.length)return '';const td=ymd(nowMY()),from=add
    Berkunci (tak boleh seret): dah ada tick / Scheduled / Posted, Photo posts. IG hard sell slot @miracikcit yang tumpang slot @miracikcitjuga (schedX) BOLEH diseret: IG + FB sahaja pindah (xd / xt + xpin), TikTok kekal di slot @miracikcit.
    Trial TAK masuk grid (Mira). Schedule (tpSchedule) TAK diubah. */
 const TPM_K=[['h','Hard sell'],['c','Creative'],['p','POV'],['ai','Video AI']];
-const tpAT=()=>ui.tpAT==='m'||ui.tpAT==='j'?ui.tpAT:'';
-const tpATn=a=>a==='j'?'miracikcitjuga':'miracikcit';
+const tpAT=()=>ui.tpAT==='m'||ui.tpAT==='j'||(ui.tpAT==='b'&&bdOn())?ui.tpAT:'';
+const tpATn=a=>a==='j'?'miracikcitjuga':a==='b'?BONDA:'miracikcit';
 A.tpAT=el=>{ui.tpAT=el.dataset.id||'';ui.tpGridAll=0;render(true)};
 A.tpFO=()=>{ui.tpFO=!ui.tpFO;if(!ui.tpFO)ui.tpPF='';render(true)};
 A.tpGridAll=()=>{ui.tpGridAll=!ui.tpGridAll;render(true)};
@@ -307,7 +310,7 @@ function tpMini(o,vid,first){const r=o.r,v=o.v,g=o.g,id='rv-'+r.tab+'-'+r.row,k=
     if(!stH)st=['sch',nOn+' of '+L.length]}
   const lk=g.shopee?'':g.tab==='PRODUCTS'?(first?`<div class="btns tpm-lk"><input class="inp" id="rs-${g.start}" data-lk="${g.start}|s" placeholder="Paste Shopee link here" inputmode="url"><button class="btn solid shopee" data-act="lkSave" data-id="${g.start}">Save</button></div>`:`<div class="btns tpm-lk">${lkBtn('','p|'+g.start)}</div>`):`<div class="btns tpm-lk">${lkBtn('','n|'+rmKey(r))}</div>`;
   const all=first&&o.gk&&o.gk.length>1?`<div class="btns tpm-lk tpm-all">${chk(o.gk.every(x=>(get('readymeta',x)||{}).settled),'settleG',o.gk.join(','),'Settled · all '+o.gk.length+' videos of '+esc(g.name))}</div>`:'';
-  return `<details class="tyr tpm tpc k-${k[0]}${fin?' fin':''}"${first?` id="rg-${g.tab}-${g.start}"`:''} data-td="${id}" data-q="${esc((g.name+' '+tpHook(r)).toLowerCase())}"${(ui.tdO||{})[id]?' open':''}><summary>${o.t||v.time?tpTm(o.t||v.time):'<span class="tyt">–</span>'}<span class="tym"><b>${v.acc?`${v.acc===BONDA?'<i class="tpm-a tpacb" aria-label="bondamiracikcit">B</i>':`<img class="tpm-a ${j?'j':'m'}" src="icons/acc-${j?'j':'m'}.jpg" alt="${j?'miracikcitjuga':'miracikcit'}" width="16" height="16">`}`:''}${esc(g.name)}${r.vid?' · VID '+esc(r.vid):''}</b><span>${tpTag(k)}${sub}</span></span><span class="tpm-r">${stH||`<span class="tyst ${st[0]}">${st[1]}</span>`}<span class="tpm-pd">${L.map(p=>`<i class="${tpOn(r,p.i)?'d':''}">${TP_SH[p.pl]}</i>`).join('')}</span></span></summary>${fin&&pa?`<p class="tynote">All platforms posted. Press Settled when you are done with this video.</p>`:''}${vid(o)}${lk}${all}</details>`}
+  return `<details class="tyr tpm tpc k-${k[0]}${fin?' fin':''}"${first?` id="rg-${g.tab}-${g.start}"`:''} data-td="${id}" data-q="${esc((g.name+' '+tpHook(r)).toLowerCase())}"${(ui.tdO||{})[id]?' open':''}><summary>${o.t||v.time?tpTm(o.t||v.time):'<span class="tyt">–</span>'}<span class="tym"><b>${v.acc?`${v.acc===BONDA?'<i class="tpm-a tpacb" aria-label="bondamiracikcit">B</i>':`<img class="tpm-a ${j?'j':'m'}" src="icons/acc-${j?'j':'m'}.jpg" alt="${j?'miracikcitjuga':'miracikcit'}" width="16" height="16">`}`:''}${esc(g.name)}${r.vid?' · VID '+esc(r.vid):''}</b><span>${tpTag(k)}${sub}</span></span><span class="tpm-r">${stH||`<span class="tyst ${st[0]}">${st[1]}</span>`}<span class="tpm-pd">${L.map(p=>`<i class="${tpOn(r,p.i)?'d':''}" style="--ac:${ACC_CL[p.a]||'#DDD2C8'}" title="${esc(p.a||'')}">${TP_SH[p.pl]}</i>`).join('')}</span></span></summary>${fin&&pa?`<p class="tynote">All platforms posted. Press Settled when you are done with this video.</p>`:''}${vid(o)}${lk}${all}</details>`}
 function tpMiniList(O,vid,day){const seen=new Set(),by=new Map(),key=o=>o.d+'|'+(o.t||o.v.time||'')+'|'+(o.v.acc||'');
   O.forEach(o=>{o.d=day||(o.v.status==='Excluded'?'~x':o.v.date||'~')});
   O.slice().sort((a,b)=>key(a).localeCompare(key(b))).forEach(o=>{if(!by.has(o.d))by.set(o.d,[]);by.get(o.d).push(o)});
@@ -343,7 +346,7 @@ function tpPostView(sv,plan,X,groups,day,vid){const at=day?'':tpAT(),pf=day?'':(
   const nA=a=>O.filter(o=>o.v.acc===tpATn(a)).length;
   const L=day?O.filter(o=>o.t):O.filter(o=>(!at||o.v.acc===tpATn(at))&&(!pf||o.k===pf));
   const fo=ui.tpFO||pf;
-  const chips=`<div class="tpchips2 tpat">${[['','All',O.length],['m','miracikcit',nA('m')],['j','miracikcitjuga',nA('j')]].map(([k,l,n])=>`<button type="button" class="tpf${k?' '+k:''}" data-act="tpAT" data-id="${k}" aria-pressed="${at===k}">${k?`<img src="icons/acc-${k}.jpg" alt="" width="18" height="18">`:''}${l} · ${n}</button>`).join('')}<button type="button" class="tpf tpfo" data-act="tpFO" aria-pressed="${!!fo}" aria-label="Filter by video type">${fo?'✕':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 5h16l-6 8v6l-4-2v-4z"/></svg>'}</button></div>`
+  const chips=`<div class="tpchips2 tpat${bdOn()?' w4':''}">${[['','All',O.length],['m','miracikcit',nA('m')],['j','miracikcitjuga',nA('j')]].concat(bdOn()?[['b','Bonda',nA('b')]]:[]).map(([k,l,n])=>`<button type="button" class="tpf${k?' '+k:''}" data-act="tpAT" data-id="${k}" aria-pressed="${at===k}">${k==='b'?'<i class="tpacb" aria-hidden="true">B</i>':k?`<img src="icons/acc-${k}.jpg" alt="" width="18" height="18">`:''}${l} · ${n}</button>`).join('')}<button type="button" class="tpf tpfo" data-act="tpFO" aria-pressed="${!!fo}" aria-label="Filter by video type">${fo?'✕':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 5h16l-6 8v6l-4-2v-4z"/></svg>'}</button></div>`
     +(fo?`<div class="tpchips2">${TPM_K.map(([k,l])=>`<button type="button" class="tpf fk k-${k}" data-act="tpPF" data-id="${pf===k?'':k}" aria-pressed="${pf===k}">${l}</button>`).join('')}</div>`:'');
   /* 11 Dis 2026 (Mira): New videos = video siap render dari Editor dalam 2 hari lepas, baris sama gaya kad; lepas 2 hari hilang sendiri */
   /* 15 Dis 2026 (Mira, Lakaran 2 no. 4): Finish these = kad dah ada tick tapi belum Settled (+ baru Settled 1 minit). Di atas sekali, semua akaun, sampai Mira tekan Settled */
@@ -353,7 +356,7 @@ function tpPostView(sv,plan,X,groups,day,vid){const at=day?'':tpAT(),pf=day?'':(
   const fresh=NW.length?`<section class="tpdg tpnew2"><p class="tpday">New videos · ${NW.length}</p><div class="tpmbox">${NW.map(o=>tpMini(o,vid,0)).join('')}</div></section>`:'';
   const L2=day?L:L.filter(o=>!fnS.has(o.r));
   const list=L2.length?tpMiniList(L2,vid,day):`<div class="empty">${day?'No posting cards on this day.':at||pf?'No cards here. Press All.':'All videos settled.'}</div>`;
-  return {chips,fresh,fin,grid:at?tpGrid(at,O,X):'',list,n:L2.length,all:O.length}}
+  return {chips,fresh,fin,grid:at&&at!=='b'?tpGrid(at,O,X):'',list,n:L2.length,all:O.length}}
 /* seret selesai: a ke tempat b. Slot masa kekal, video yang boleh gerak bergilir.
    Baris akaun sendiri = tarikh Sheet berubah (TikTok + IG + FB ikut, status Tetap). Baris X (hard sell slot @miracikcit) = IG + FB sahaja, simpan readymeta xd / xt + xpin. */
 const tpXSave=L=>L.forEach(o=>{const rm=get('readymeta',o.id)||{id:o.id};save('readymeta',Object.assign({},rm,{xd:o.xd,xt:o.xt,xpin:o.xpin}))});
