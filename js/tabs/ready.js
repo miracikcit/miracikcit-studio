@@ -97,7 +97,7 @@ A.dlSave=async el=>{const id=el.dataset.id;const q=DLQ[id];if(!q||!q.file)return
     dlMark(el);delete DLQ[id];render();toast('Video disimpan')}
   catch(e){if(e&&e.name==='AbortError')toast('Dibatalkan. Tekan Simpan video sekali lagi');else toast('Tak dapat buka menu simpan')}};
 A.tick=el=>{const [tab,row,kind,idx]=el.dataset.x.split('|');sheetTick(tab,+row,kind,+idx)};
-A.cap=el=>{const [tab,row,v]=el.dataset.x.split('|');const h=rpFind(tab,+row);if(!h)return;const nolink=v==='fb'&&h.g.tab==='PRODUCTS'&&!h.g.shopee;return copyText(rpCap(h,v),nolink?'Copied without link: no Shopee link yet':v==='sv'?'Shopee hashtags copied':({fb:'FB',ig:'IG',tt:'TikTok',yt:'YouTube title'}[v])+(v==='yt'?' copied':' caption copied'))};
+A.cap=el=>{const [tab,row,v]=el.dataset.x.split('|');const h=rpFind(tab,+row);if(!h)return;const nolink=v==='fb'&&h.g.tab==='PRODUCTS'&&!h.g.shopee;return copyText(rpCap(h,v),nolink?'Copied without link: no Shopee link yet':v==='sv'?'Shopee caption copied (5 hashtags)':({fb:'FB',ig:'IG',tt:'TikTok',yt:'YouTube title'}[v])+(v==='yt'?' copied':' caption copied'))};
 A.lkSave=el=>saveLinks(+el.dataset.id);
 A.dl=el=>{const id=el.dataset.id;const rm=get('readymeta',id)||{id};save('readymeta',Object.assign({},rm,{downloaded:!rm.downloaded}))};
 A.settle=(el,ok)=>{const id=el.dataset.id;const rm0=get('readymeta',id)||{};const r0=!rm0.settled&&!ok&&(parseSheet()||[]).flatMap(g=>g.rows).find(x=>rmKey(x)===id);
@@ -204,9 +204,20 @@ const rpAskFor=(x,r)=>{const a=rpAskRaw();return !!a&&a.key===x&&a.sig===rpSig(r
 function rpAskSet(key,r){try{if(key)localStorage.setItem('rpAsk',JSON.stringify({key,sig:r?rpSig(r):'',at:Date.now()}));else localStorage.removeItem('rpAsk')}catch(e){}}
 function rpFind(tab,row){for(const g of parseSheet()||[])for(const r of g.rows)if(r.tab===tab&&r.row===row)return {g,r};return null}
 /* 7 Dis 2026 (Mira): caption Shopee Video = #tag sahaja (tiada ayat, tiada @). Caption tanpa #tag = #tag Shopee biasa */
-const svTags=cap=>{const t=String(cap||'').match(/#[\p{L}\p{N}\p{M}_]+/gu)||[];const seen=new Set();
-  return (t.length?t:CAP_SHOPEE.split(' ').filter(w=>w[0]==='#')).filter(w=>{const k=w.toLowerCase();return !seen.has(k)&&seen.add(k)}).join(' ')};
-const rpCap=(h,pl)=>{if(pl==='yt'){const y=ytOf(h.r);return y&&String(y.title||'').trim()?ytTitle(y):ytCap(h.r)}const c=capVariants(h.r.caption,h.g.shopee);return pl==='sv'?svTags(h.r.caption):c[pl]};
+/* 15 Dis 2026 (Mira): caption Shopee = 5 #tag SAHAJA: nama produk, jenis produk, berkaitan. Tiada #shopee (apa-apa tag ada "shopee"), tiada ayat, tiada @.
+   Urutan: #NamaPenuh produk → #tag caption Sheet (jenama + jenis; HS1 di hujung dibuang) → tag berkaitan ikut kata kunci (SV_REL) → sandaran SV_GEN. Open, Copy kad, butang Caption = sama. */
+const SV_REL=[[/kereta|dashcam|\bcar\b/,'#AksesoriKereta #KeretaKemas'],[/pewangi|perfume|wangi|fragrance/,'#BauWangi #Wangian'],[/mainan|\btoys?\b|kanak|budak|\bkids?\b/,'#MainanBudak #AktivitiBudak'],
+  [/period|haid|panties|\bpads?\b/,'#PenjagaanWanita #Haid'],[/blender|dapur|masak|kitchen|periuk|air ?fryer|kuali/,'#BarangDapur #DapurMudah'],[/baju|tudung|fesyen|fashion|dress|shawl/,'#FesyenMuslimah #OOTD'],
+  [/skincare|serum|krim|cream|kulit|sunscreen|cleanser/,'#Skincare #KulitSihat'],[/makeup|lipstick|bedak|foundation/,'#Makeup #MakeupHarian'],[/rumah|almari|\brak\b|storage|\bhome\b|perabot/,'#BarangRumah #RumahKemas'],
+  [/bayi|\bbaby\b/,'#BarangBaby #IbuBaru'],[/\bmic|boya|microphone|kamera|camera|tripod|gadget|wireless/,'#GadgetBerguna #ContentCreator'],[/cuci|pembersih|cleaning|\bmop\b|vacuum/,'#RumahBersih #TipsMengemas']];
+const SV_GEN='#BarangBerguna #ReviewJujur #MustHave';
+const svName=n=>{const w=String(n||'').split(':')[0].replace(/&/g,' And ').replace(/\b(HS|CS|VID|BATCH|PART)\s*\d+\b/gi,'').match(/[\p{L}\p{N}]+/gu)||[];
+  const t=w.map(x=>/\d/.test(x)?x.toUpperCase():x[0].toUpperCase()+x.slice(1).toLowerCase()).join('');return t&&t.length<=26?'#'+t:''};
+const svTags=(cap,name)=>{const own=(String(cap||'').match(/#[\p{L}\p{N}\p{M}_]+/gu)||[]).filter(w=>!/shopee/i.test(w)).map(w=>w.replace(/(HS|CS)\d+$/i,'')).filter(w=>w.length>2),nm=svName(name);
+  const src=(String(name||'').split(':')[0]+' '+own.join(' ')).toLowerCase(),rel=SV_REL.filter(([re])=>re.test(src)).flatMap(([,t])=>t.split(' '));
+  const all=[nm,...own,...rel,...SV_GEN.split(' ')].filter(Boolean),seen=new Set();
+  return all.filter(w=>{const k=w.toLowerCase();return !/shopee/.test(k)&&!seen.has(k)&&seen.add(k)}).slice(0,5).join(' ')};
+const rpCap=(h,pl)=>{if(pl==='yt'){const y=ytOf(h.r);return y&&String(y.title||'').trim()?ytTitle(y):ytCap(h.r)}const c=capVariants(h.r.caption,h.g.shopee);return pl==='sv'?svTags(h.r.caption,(h.g&&h.g.name)||(h.r.group&&h.r.group.name)):c[pl]};
 const rpPlOf=i=>+i===YT_I?YT_P:+i===8?['tt',8,'TikTok juga']:RP_PL.find(z=>z[1]===+i);
 const rpPhone=()=>typeof trPhone==='function'&&trPhone();
 const rpLive=()=>typeof trLive==='function'&&trLive();
@@ -320,7 +331,7 @@ document.addEventListener('input',e=>{if(e.target&&e.target.id==='tpQ'){ui.tpQ=e
 A.tpPF=el=>{ui.tpPF=el.dataset.id||'';render(true)};
 /* 15 Dis 2026 (Mira, Lakaran 2 no. 11): KOTAK SHOPEE VIDEO HARIAN (atas To Post). Hard sell + soft sell (creative yang ada link Shopee) yang harinya dah sampai
    dan Shopee belum ditanda. Save all = ambil semua video (bar % + spinner), kemudian simpan ke Photos sekali gus atau 3 sekali (phone lambat).
-   Setiap baris: Open = salin #tag + buka page produk Shopee (pengendali a[data-rpd]), bulatan = dah post (tick Shopee). Kad video siap tanpa Shopee (tpDone). */
+   Setiap baris: Caption = salin 5 #tag Shopee (A.cap, x = tab|row|sv); Open = salin #tag + buka page produk Shopee (pengendali a[data-rpd]), bulatan = dah post (tick Shopee). Kad video siap tanpa Shopee (tpDone). */
 const svN=n=>n+' video'+(n>1?'s':'');
 const svDay=v=>v.free?(v.live||v.date):v.date;
 function svList(){const sv=sheetView();if(!sv)return [];const G=sv.groups||parseSheet()||[],plan=schedPlan(G),td=ymd(nowMY());
@@ -340,7 +351,7 @@ function svBox(){if(ui.tpCardDay)return '';const L=svList();if(!L.length)return 
   const rows=L.map(o=>{const r=o.r,x=r.tab+'|'+r.row+'|3',u=String((r.group&&r.group.shopee)||'').trim(),k=tpKind(r,o.f);
     const open=isUrl(u)?`<a class="btn sm shopee svo" href="${esc(u)}" target="_blank" rel="noopener" data-rpd="${esc(x)}" aria-label="Copy hashtags and open the Shopee page for ${esc(r.group.name)}">Open</a>`
       :`<button type="button" class="btn sm svo" data-act="lkAdd" data-x="${esc(r.tab==='PRODUCTS'?'p|'+r.group.start:'n|'+rmKey(r))}">+ Link</button>`;
-    return `<div class="svr"><button type="button" class="rpk" data-act="rpYes" data-x="${esc(x)}" aria-pressed="false" aria-label="Mark Shopee as posted for ${esc(r.group.name)}"></button><span class="svn"><b>${esc(r.group.name)}</b><small>${tpTag(k)}${r.vid?' VID '+esc(r.vid):''}${o.f&&!o.f.drive?' · uploading':!o.f?' · no file yet':''}</small></span>${open}</div>`}).join('');
+    return `<div class="svr"><button type="button" class="rpk" data-act="rpYes" data-x="${esc(x)}" aria-pressed="false" aria-label="Mark Shopee as posted for ${esc(r.group.name)}"></button><span class="svn"><b>${esc(r.group.name)}</b><small>${tpTag(k)}${r.vid?' VID '+esc(r.vid):''}${o.f&&!o.f.drive?' · uploading':!o.f?' · no file yet':''}</small></span><button type="button" class="btn sm svc" data-act="cap" data-x="${esc(r.tab+'|'+r.row+'|sv')}" aria-label="Copy Shopee caption for ${esc(r.group.name)}">Caption</button>${open}</div>`}).join('');
   return `<section class="tpdg tpsv" id="tpsv"><p class="tpday">Shopee Video today · ${L.length}</p><p class="tpfinn">Simpan semua video ke Photos sekali, kemudian post satu-satu dari page Shopee. Tekan bulatan lepas post.</p>${save}<div class="svl">${rows}</div></section>`}
 let svT=0;
 A.svGet=()=>{const ks0=svList().filter(o=>o.f&&o.f.drive);ks0.forEach(o=>rpWant('rv|'+o.f.drive,o.f,0));const ks=svKeys(ks0);setTimeout(rpQueue,0);render(true);clearInterval(svT);
