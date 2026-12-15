@@ -18,11 +18,13 @@ function tpVid(r,multi,inToday){const sv=sheetView(),G=sv.groups||parseSheet()||
   return `<div class="vid tpv" id="rv-${r.tab}-${r.row}">
    <div class="tpv1">${chk(exc,'schExc',k,'Excluded')}${tpLine(k,v,late)}${f?(f.drive?vidBtn(f,rm.downloaded,rmKey(r)):''):`<button type="button" class="tpvb off" data-act="rowFileMissing" aria-label="Video file not ready">❌</button>`}${sh?`<button type="button" class="btn sm shopee tpsl" data-act="copy" data-x="${esc(sh)}">Shopee</button>`:''}${multi||inToday?chk(!!rm.settled,'settle',rmKey(r),'Settled'):''}</div>
    <div class="tptitle">${r.vid?'VID '+esc(r.vid)+' · ':''}${esc(noEmoji(String(r.caption).split('\n')[0]))}${done?` <span class="pill">All posted</span>`:''}</div>
-   <div class="tpv2">${exc||!v.acc?'':tpAcc(v.acc)}${tpTag(tpKind(r,f))}${exc?'':tpMoved(r,v)}${f&&!f.drive?dlBtn(f,rm.downloaded,rmKey(r),'dl'):''}</div>
+   <div class="tpv2">${exc||!v.acc?'':tpAcc(v.acc)}${tpTag(tpKind(r,f))}${exc?'':tpMoved(r,v)}${!exc&&!done&&tpMoved(r,v)?`<button type="button" class="btn sm tpnow" data-act="postNow">Post now</button>`:''}${f&&!f.drive?dlBtn(f,rm.downloaded,rmKey(r),'dl'):''}</div>
    ${tpPovLine(r,v)}${typeof cvBlock==='function'?cvBlock(f):''}${rpBlock(r,v,f)}</div>`}
 /* 15 Dis 2026 (Mira, Lakaran 2 no. 6): POV tunggu video asal Settled. Suis POV only = Studio tersilap padan, jalan terus */
 function tpPovLine(r,v){const rm=get('readymeta',rmKey(r))||{};if(!v.wait&&!rm.povOnly)return '';
   return `<div class="rpx povw">${v.wait?`Waits for <b>${esc(v.wait)}</b>. This POV gets a slot after that video is Settled.`:'POV only: gets a slot without waiting.'} ${chk(!!rm.povOnly,'povOnly',rmKey(r),'POV only')}</div>`}
+/* 15 Dis 2026 (Mira, Lakaran 2 no. 7): video terlepas slot = Post now. Sama macam tekan butang platform yang menyala (seterusnya) */
+A.postNow=el=>{const c=el.closest('.tpv'),b=c&&c.querySelector('.rpb.nx');if(b)b.click();else toast('Open the platforms below to post')};
 A.povOnly=el=>{const id=el.dataset.id,rm=get('readymeta',id)||{id};save('readymeta',Object.assign({},rm,{povOnly:!rm.povOnly}));dataBump();render();setTimeout(()=>autoSched(true),800)};
 V.ready=()=>{const sv=sheetView();const items=appReady(sv);
   if(!sv)return head('Sheet CONTENT 2026')+sheetNote()+lsChoice()+itemReady(items);
@@ -200,7 +202,7 @@ function rpFind(tab,row){for(const g of parseSheet()||[])for(const r of g.rows)i
 const svTags=cap=>{const t=String(cap||'').match(/#[\p{L}\p{N}\p{M}_]+/gu)||[];const seen=new Set();
   return (t.length?t:CAP_SHOPEE.split(' ').filter(w=>w[0]==='#')).filter(w=>{const k=w.toLowerCase();return !seen.has(k)&&seen.add(k)}).join(' ')};
 const rpCap=(h,pl)=>{if(pl==='yt'){const y=ytOf(h.r);return y&&String(y.title||'').trim()?ytTitle(y):ytCap(h.r)}const c=capVariants(h.r.caption,h.g.shopee);return pl==='sv'?svTags(h.r.caption):c[pl]};
-const rpPlOf=i=>+i===YT_I?YT_P:RP_PL.find(z=>z[1]===+i);
+const rpPlOf=i=>+i===YT_I?YT_P:+i===8?['tt',8,'TikTok juga']:RP_PL.find(z=>z[1]===+i);
 const rpPhone=()=>typeof trPhone==='function'&&trPhone();
 const rpLive=()=>typeof trLive==='function'&&trLive();
 function rpPaint(key){ldPaint('data-rvp',key,RPV[key]||{});rpQPaint()}
@@ -252,12 +254,12 @@ function rpBlock(r,v,f){
     :`<div class="rpx">IG + FB go on <b>miracikcitjuga</b>. Schedule for <b>${esc(tpDayLbl(xp.d))}${xp.t?' · '+timeLbl(xp.t):''}</b></div>`;
   let ask='';
   /* 15 Dis 2026 (Mira, Lakaran 2 no. 1): platform seterusnya menyala sendiri; semua siap = butang Settled besar di tempat sama; selepas Settled = Undo 1 minit */
-  const onP=p=>p.pl==='yt'?!!(y&&y.done):!!r.sched[p.i];const cnt=pls.filter(p=>p.pl!=='yt'&&!p.none),nOn=cnt.filter(onP).length,nx=pls.find(p=>!p.none&&!onP(p));
+  const onP=p=>p.pl==='yt'?!!(y&&y.done):p.i===8?tpOn(r,8):!!r.sched[p.i];const cnt=pls.filter(p=>p.pl!=='yt'&&!p.none),nOn=cnt.filter(onP).length,nx=pls.find(p=>!p.none&&!onP(p));
   const js=justSettled(r),st=isSettled(r),all=cnt.length>0&&nOn===cnt.length;
   const prog=cnt.length?`<div class="rpprog${all?' all':''}"><span><b>${nOn} of ${cnt.length}</b> posted${nx&&!all?' · next: '+esc(nx.x?nx.l+' juga':nx.pl==='sv'?'Shopee':nx.l):''}</span><i><s style="width:${Math.round(nOn/cnt.length*100)}%"></s></i></div>`:'';
   const setB=js?`<div class="rpset done" role="status"><span>✓ Settled</span><button type="button" class="rps" data-act="settle" data-id="${esc(rmKey(r))}">Undo</button><small>This card closes in 1 minute</small></div>`
     :!st&&all?`<button type="button" class="rpset" data-act="settle" data-id="${esc(rmKey(r))}">✓ Settled</button>`:'';
-  const cells=pls.map(p=>{const pl=p.pl,i=p.i,lbl=p.x?p.l+' juga':pl==='sv'?'Shopee':p.l;const x=r.tab+'|'+r.row+'|'+i;const on=pl==='yt'?!!(y&&y.done):!!r.sched[i];
+  const cells=pls.map(p=>{const pl=p.pl,i=p.i,lbl=p.x?p.l+' juga':pl==='sv'?'Shopee':p.l;const x=r.tab+'|'+r.row+'|'+i;const on=pl==='yt'?!!(y&&y.done):i===8?tpOn(r,8):!!r.sched[i];
     const cap=`<button type="button" class="rps" data-act="cap" data-x="${r.tab}|${r.row}|${pl}" aria-label="Copy ${pl==='sv'?'hashtags':pl==='yt'?'title':'caption'} for ${lbl}">Copy</button>`;
     if(!on&&rpAskFor(x,r))ask=`<div class="rpask" role="group" aria-label="Posted to ${lbl}?"><b>Posted to ${lbl}?</b><button type="button" class="rps y" data-act="rpYes" data-x="${esc(x)}">✓ Yes</button><button type="button" class="rps" data-act="rpNo">Not yet</button><button type="button" class="rpl" data-act="cap" data-x="${r.tab}|${r.row}|${pl}">Copy caption again</button></div>`;
     /* 10 Dis 2026 (Mira): tanda posted = bulatan berwarna di KIRI butang platform (dulu kotak putih ✓ sebelah Copy: tak nampak, senang tertekan). Copy kekal di kanan. */
@@ -281,7 +283,7 @@ A.rpGet=async el=>{const key=el.dataset.k;if(RPV[key]&&RPV[key].busy)return;cons
 let rpWarmAt=0;
 function rpWarm(){if(!rpPhone()||!rpLive()||!freshData()||document.hidden||Date.now()-rpWarmAt<6e5)return false;
   let L=[];window.__rm={};try{const sv=sheetView();if(!sv||!sv.gf||!sv.gf.size)return false;const plan=schedPlan(sv.groups||parseSheet()||[]),today=ymd(nowMY()),tmr=addDays(today,1);
-    sv.ready.forEach(r=>{const v=plan.get(schKey(r));if(!v||!v.date||v.date>tmr||v.status==='Excluded'||plRoute(r,v).every(p=>p.pl==='sv'||p.none||r.sched[p.i]))return;const f=rowFile(r,sv);if(f&&f.drive)L.push([f,v.date===today?0:v.date<today?1:3])})}
+    sv.ready.forEach(r=>{const v=plan.get(schKey(r));if(!v||!v.date||v.date>tmr||v.status==='Excluded'||plRoute(r,v).every(p=>p.pl==='sv'||p.none||(p.i===8?tpOn(r,8):r.sched[p.i])))return;const f=rowFile(r,sv);if(f&&f.drive)L.push([f,v.date===today?0:v.date<today?1:3])})}
   catch(e){return false}finally{window.__rm=null}
   rpWarmAt=Date.now();L.forEach(([f,rk])=>rpWant('rv|'+f.drive,f,rk));rpQueue();return true}
 (function(){let n=0;const t=setInterval(()=>{if(rpWarm()||++n>30)clearInterval(t)},4000)})();
@@ -293,10 +295,10 @@ const ytSet=(r,on)=>{const sv=sheetView();const f=sv&&rowFile(r,sv);if(!f){toast
   /* tiada pelan Short: rekod dibuat masa ditanda (card:1); dibatalkan = skip, supaya tak masuk giliran Shorts */
   const b=y||{id:f.name,date:ymd(nowMY()),time:'20:00',card:1};
   save('ytplan',Object.assign({},b,on?{done:true,doneAt:Date.now(),skip:false}:{done:false,doneAt:0,skip:!!b.card}))};
-A.rpYes=el=>{const [tab,row,i]=el.dataset.x.split('|');rpAskSet('');const h=rpFind(tab,+row);if(+i===YT_I){if(h)ytSet(h.r,true);return}if(h&&!h.r.sched[+i])rpTick(tab,row,i);else render(true)};
+A.rpYes=el=>{const [tab,row,i]=el.dataset.x.split('|');rpAskSet('');const h=rpFind(tab,+row);if(+i===YT_I){if(h)ytSet(h.r,true);return}if(h&&!(+i===8?tpOn(h.r,8):h.r.sched[+i]))rpTick(tab,row,i);else render(true)};
 A.rpNo=()=>{rpAskSet('');render(true)};
 A.rpUndo=el=>{const [tab,row,i]=el.dataset.x.split('|');const p=rpPlOf(i)||[];
-  confirmBox('Mark '+(p[2]||'')+' as NOT posted?',()=>{const h=rpFind(tab,+row);if(!h)return;if(+i===YT_I)ytSet(h.r,false);else if(h.r.sched[+i])rpTick(tab,row,i)},'Yes, not posted')};
+  confirmBox('Mark '+(p[2]||'')+' as NOT posted?',()=>{const h=rpFind(tab,+row);if(!h)return;if(+i===YT_I)ytSet(h.r,false);else if(+i===8?tpOn(h.r,8):h.r.sched[+i])rpTick(tab,row,i)},'Yes, not posted')};
 /* komputer: link Drive biasa (buka video), salin caption pada ketikan yang sama, kemudian tanya "Dah post?" */
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[data-rpd]');if(!a)return;const x=a.dataset.rpd;const [tab,row,i]=x.split('|');
   const h=rpFind(tab,+row);const p=rpPlOf(i);if(h&&p)copyText(rpCap(h,p[0]),p[0]==='sv'?'Hashtags copied. Shopee product page opened':p[2]+' caption copied. Video opened in Drive');rpAskSet(x,h&&h.r);setTimeout(()=>render(true),400)});

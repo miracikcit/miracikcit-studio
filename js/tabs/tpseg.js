@@ -35,7 +35,7 @@ const TP_STR={pv:['POV','#B8862A'],yt:['YouTube','#B53A32'],st:['Stories','#CF76
 const tpStrTag=k=>`<i class="bktg" style="--c:${TP_STR[k][1]}">${TP_STR[k][0]}</i>`;
 const tpOnDoc=()=>(S.tpbank||[]).find(x=>x.id==='on')||{id:'on'};
 function tpStreamOn(k){if(k==='tr')return typeof trOff==='function'?!trOff():true;if(k==='st')return typeof stAuto==='function'?stAuto():true;return tpOnDoc()[k]!==false}
-const tpSlotOff=k=>!tpStreamOn(k==='C'?'cr':'hs');
+const tpSlotOff=k=>!tpStreamOn(k==='C'?'cr':k==='A'?'ai':'hs');
 A.tpStreamSw=el=>{const k=el.dataset.id;if(k==='tr'){A.trPostSw();return}if(k==='st'){A.stAutoT();return}
   const on=!tpStreamOn(k),go=()=>{save('tpbank',Object.assign({},tpOnDoc(),{id:'on',[k]:on}));toast(TP_STR[k][0]+(on?' is ON again':' is OFF: no new videos, finished ones can still be posted'))};
   if(on)go();else confirmBox('Switch '+TP_STR[k][0]+' OFF? Claude stops making new videos for it and its empty slots stop showing red. Videos already finished stay and can still be posted.',go,'Switch OFF')};

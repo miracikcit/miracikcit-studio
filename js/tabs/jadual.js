@@ -125,7 +125,7 @@ async function schedCal(){if(schCalBusy||mode!=='live'||calState!=='ok'||!MCP||!
    jadual hari › masa › dua akaun sebelah-menyebelah. Butang ↓ lompat ke kad posting di bawah. Label Inggeris. 0 token. */
 const TP_PL=[['TT',0,'tt'],['IG',1,'ig'],['FB',2,'fb']];
 const TP_DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],TP_MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-const tpOn=(r,i)=>!!(r.sched[i]||r.posted[i]);
+const tpOn=(r,i)=>i===8?!!(get('readymeta',rmKey(r))||{}).tj:!!(r.sched[i]||r.posted[i]);   /* i 8 = TikTok @miracikcitjuga untuk Video AI 9am (15 Dis) */
 /* 8 Dis 2026: siap = semua platform dalam laluan video tu (plRoute, sched.js) ditanda; IG / FB tanpa slot @miracikcitjuga tak dikira */
 const tpDone=r=>rowRoute(r).filter(p=>!p.none).every(p=>tpOn(r,p.i));
 const tpLeft=r=>rowRoute(r).filter(p=>!p.none&&!tpOn(r,p.i));
@@ -138,17 +138,18 @@ const tpChips=(r,v,X)=>`<div class="tpck">${plRoute(r,v,X).map(p=>`<button type=
 function tpCounts(plan,groups,X){const M=rmScope();if(M&&M.tc&&groups===M.ps)return M.tc;const by={};
   const add=(d,k,on)=>{if(!d)return;const c=by[d]||(by[d]={});const o=c[k]||(c[k]=[0,0]);o[1]++;if(on)o[0]++};
   (groups||[]).forEach(g=>g.rows.forEach(r=>{const v=plan.get(schKey(r));if(!v||!v.date||v.status==='Excluded')return;const st=v.status==='Posted';
-    plRoute(r,v,X).forEach(p=>{if(!p.none)add(p.d,(p.a==='shopee'?'s':p.a==='miracikcit'?'m':'j')+p.pl,st||tpOn(r,p.i))})}));
+    plRoute(r,v,X).forEach(p=>{if(!p.none)add(p.d,(p.a==='shopee'?'s':p.a==='miracikcit'?'m':p.a==='abgwah'?'w':'j')+p.pl,st||tpOn(r,p.i))})}));
   (S.ytplan||[]).forEach(y=>{if(!y.skip&&y.date)add(y.date,'myt',!!y.done)});
   if(M&&groups===M.ps)M.tc=by;return by}
 const tpTot=c=>Object.values(c||{}).reduce((a,o)=>[a[0]+o[0],a[1]+o[1]],[0,0]);
 /* Papan kira satu hari: akaun x platform, "dah / sasaran". Sasaran = bilangan slot hari tu (TT 4 + 4, IG / FB @miracikcitjuga 4, creative + YT @miracikcit) */
-function tpBoard(date,C){const c=C[date]||{},sl=schedSlots(date),nm=sl.filter(s=>s.a==='miracikcit').length,nj=sl.filter(s=>s.a==='miracikcitjuga').length,nc=sl.filter(s=>s.a==='miracikcit'&&s.k==='C').length;
-  const need={mtt:nm,mig:nc,mfb:nc,myt:1,jtt:nj,jig:nj,jfb:nj};let miss=0;
+function tpBoard(date,C){const c=C[date]||{},sl=schedSlots(date),n=(a,k)=>sl.filter(s=>s.a===a&&(!k||s.k===k)).length,nm=n('miracikcit'),nc=n('miracikcit','C'),nmj=n('miracikcit','J'),njj=n('miracikcitjuga','J'),na=n('miracikcitjuga','A');
+  /* 15 Dis 2026 (Lakaran 2): TT juga = 4 hard sell + 1 AI; IG / FB juga = 4 + 2 hard sell miracikcit + 2 AI */
+  const need={mtt:nm,mig:nc,mfb:nc,myt:1,jtt:njj+(na?1:0),jig:njj+nmj+na,jfb:njj+nmj+na,wtt:na};let miss=0;
   const cell=(k,pl,who)=>{const o=c[k]||[0,0],nd=need[k]||0,t=Math.max(o[1],nd);if(!t)return `<div class="tpbc na" aria-label="${who} ${TP_SH[pl]}: none">–</div>`;if(o[1]<nd)miss+=nd-o[1];
     return `<div class="tpbc${o[0]>=t?' full':''}${o[1]<nd?' low':''}" style="--pc:var(--${TP_COL[pl]});--p:${Math.round(o[0]/t*100)}%" aria-label="${who} ${TP_SH[pl]}: ${o[0]} of ${t} posted${o[1]<nd?', '+(nd-o[1])+' empty':''}">${o[0]}/${t}<i></i></div>`};
   const ps=['tt','ig','fb','yt'];
-  const rows=[['m','miracikcit'],['j','miracikcitjuga']].map(([a,n])=>tpWho(n)+ps.map(p=>a==='j'&&p==='yt'?`<div class="tpbc na">–</div>`:cell(a+p,p,'@'+n)).join('')).join('');
+  const rows=[['m','miracikcit'],['j','miracikcitjuga']].concat(na?[['w','abgwah']]:[]).map(([a,n])=>tpWho(n)+ps.map(p=>(a==='j'&&p==='yt')||(a==='w'&&p!=='tt')?`<div class="tpbc na">–</div>`:cell(a+p,p,'@'+n)).join('')).join('');   /* 15 Dis: baris TikTok abgwah & miracikcit (Video AI) */
   const sv=cell('ssv','sv','Shopee Video');const t=tpTot(c);
   return `<div class="tpb glass" id="tpboard"><div class="tpbh"><span class="eyebrow">${esc(tpDayLbl(date))}</span><b>${t[0]} / ${t[1]} posts${miss?` <small>· ${miss} empty</small>`:''}</b></div>
    <div class="tpbg"><span></span>${ps.map(p=>`<span class="hd" style="--pc:var(--${TP_COL[p]})">${TP_SH[p]}</span>`).join('')}${rows}</div>

@@ -88,6 +88,9 @@ async function rowSave(tab,list,refresh=true){if(!MCP)throw {code:'off'};const [
 /* satu baris: pulangkan nombor baris sebenar, atau lempar {code:'moved'} */
 async function rowSave1(tab,row,sets,refresh){const x=(await rowSave(tab,[{row,sets}],refresh))[0];if(x.e)throw {code:'moved'};return x.row}
 async function sheetTick(tab,row,kind,idx){
+  /* 15 Dis 2026: i 8 = TikTok @miracikcitjuga untuk Video AI 9am. Bukan lajur Sheet: disimpan dalam readymeta.tj */
+  if(idx===8){const x=(parseSheet()||[]).flatMap(g=>g.rows).find(y=>y.tab===tab&&y.row===row);if(!x)return;const rm=get('readymeta',rmKey(x))||{id:rmKey(x)};
+    save('readymeta',Object.assign({},rm,{tj:!rm.tj},!rm.tj&&!rm.startAt&&!x.sched.some(Boolean)?{startAt:Date.now()}:{}));dataBump();render();return}
   const t=SH[tab],raw=sheetRaw[tab];if(!raw)return;
   const r=raw[row-1]=(raw[row-1]||[]).slice();const cur=isT(r[t[kind]+idx]);
   /* 15 Dis 2026 (Lakaran 2): tick pertama = hari kad mula keluar (readymeta.startAt). Ditick sebelum hari slot = slot asal dilepaskan */
