@@ -95,11 +95,13 @@ def queue(sheet):
     sel = {x["p"][10:]: x["d"] for x in pulled if x["p"].startswith("aibanksel/") and x.get("d")}
     if any(x["p"] == "tpbank/on" and (x.get("d") or {}).get("ai") is False for x in pulled):
         return []   # 10 Dis 2026 (Mira): Bank › Video AI OFF = Flow tak jalan
+    ab = next((x.get("d") for x in pulled if x["p"] == "sync/aiboard"), None) or {}
+    act = set(ab.get("act") or []) if time.time() * 1000 - (ab.get("at") or 0) < 2 * 864e5 else None   # 15 Dis (Mira D): had 3 produk serentak (aiauto.py)
     P = {p["id"]: p for p in json.load(open(os.path.join(BANK, "_bulk/produk.json")))}
     out = []
     for pid, d in sorted(bank.items(), key=lambda kv: kv[1].get("ord", 0)):
         s = sel.get(pid) or {}
-        if s.get("drop") or pid not in P:
+        if s.get("drop") or pid not in P or (act is not None and pid not in act):
             continue
         nd = bulk.need(P[pid])   # Mira 6 Dis: 2 gambar (Mod B = 3)
         ok = sorted([im for im in d.get("imgs", []) if (s.get("img") or {}).get(im["k"]) == "ok"], key=lambda im: int(im["k"]))[:nd]

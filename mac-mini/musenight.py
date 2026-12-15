@@ -97,13 +97,17 @@ def once(now=False):
     if not now and not (START <= t < END):
         return "luar waktu"
     sheet = bulk._sheet()
+    act = []
     try:   # 10 Dis 2026 (Mira): Bank › Video AI OFF = MuseTalk tak jalan
-        if not now and any(x["p"] == "tpbank/on" and (x.get("d") or {}).get("ai") is False for x in sheet.call("pull", since=0).get("docs", [])):
+        pulled = sheet.call("pull", since=0).get("docs", [])
+        if not now and any(x["p"] == "tpbank/on" and (x.get("d") or {}).get("ai") is False for x in pulled):
             return "OFF"
+        act = (next((x.get("d") for x in pulled if x["p"] == "sync/aiboard"), None) or {}).get("act") or []   # 15 Dis (Mira D): produk dibuka dulu
     except Exception:
         pass
     J = jobs(sheet)
     todo = [j for lst in J.values() for j in lst if not os.path.exists(j["out"]) and j["tries"] < 3]   # gagal = cuba lagi (klip lain), 3 kali
+    todo.sort(key=lambda j: j["pid"] not in act)
     if not todo:
         tracker(sheet, J)
         return "tiada"
