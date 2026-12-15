@@ -1186,11 +1186,20 @@ def claude_err(txt):
     return RuntimeError("Claude Mac mini ralat: " + (txt or "")[:200])
 
 
-def run_claude(prompt, cfg):
+AI_REF = {"caption": ["voice.md", "platform.md"]}   # 15 Dis 2026 (Mira): butang tulis caption baca suara Mira PENUH, bukan ringkasan 10 baris
+AI_MODEL = {"opus": ("claude-opus-5-5", "medium")}
+
+
+def run_claude(prompt, cfg, model=None, ref=None):
     cli = find_tool("claude", [cfg.get("claude_cli")])
     if not cli:
         raise RuntimeError("Claude Code tak dijumpai dalam Mac mini.")
-    cmd = [cli, "-p", prompt, "--model", cfg.get("claude_model", "sonnet"), "--tools", "",
+    if ref in AI_REF:
+        d = os.path.expanduser("~/.claude/skills/caption-mira/")
+        refs = "\n\n".join(open(d + f, encoding="utf-8").read() for f in AI_REF[ref] if os.path.exists(d + f))
+        prompt = "RUJUKAN WAJIB (ikut sepenuhnya, ini menang atas arahan lain di bawah):\n\n" + refs + "\n\n=== TUGASAN ===\n" + prompt
+    mdl, eff = AI_MODEL.get(model, (cfg.get("claude_model", "sonnet"), None))
+    cmd = [cli, "-p", prompt, "--model", mdl] + (["--effort", eff] if eff else []) + ["--tools", "",
            "--system-prompt", AI_SYSTEM, "--no-session-persistence", "--output-format", "json", "--strict-mcp-config"]  # 3 Dis: hadkan MCP.
     if cfg.get("claude_bare_settings", True):
         cmd += ["--setting-sources", ""]
@@ -2887,7 +2896,7 @@ def studio_jobs(sheet, cfg):
             sheet.call("jstart", id=j["id"])
             inp = j.get("input") or {}
             if j["type"] == "ai":
-                outp = run_claude(inp.get("prompt", ""), cfg)
+                outp = run_claude(inp.get("prompt", ""), cfg, inp.get("model"), inp.get("ref"))
             elif j["type"] == "voice":
                 outp = run_voice(inp.get("file", ""), sheet, cfg)
             elif j["type"] == "archive":

@@ -232,14 +232,14 @@
   }
   window.studioUsage = () => { const m = new Date(Date.now() + 288e5).toISOString().slice(0, 7); return (lsGet('aiuse', {})[m]) || 0; };
   const sample = {
-    async json(prompt) {
-      const key = hash(prompt), done = lsGet('ai:' + key, null);
+    async json(prompt, o = {}) {   // o.model 'opus', o.ref 'caption' (15 Dis: Mac mini tambah voice.md + platform.md)
+      const key = hash((o.model || '') + (o.ref || '') + prompt), done = lsGet('ai:' + key, null);
       if (done) return done;                              // jawapan sama, tiada token baru
       const n = window.studioUsage();
-      const ok = await ask('Generate guna usage Claude kau (kecil, lebih kurang satu mesej pendek). Bulan ni dah ' + n + ' kali. Teruskan?');
+      const ok = await ask((o.model === 'opus' ? 'Generate guna Opus (usage Claude kau, lebih kurang 15K token).' : 'Generate guna usage Claude kau (kecil, lebih kurang satu mesej pendek).') + ' Bulan ni dah ' + n + ' kali. Teruskan?');
       if (!ok) throw err('declined');
       let id = lsGet('aijob:' + key, '');
-      if (!id) { id = (await call('job_add', { type: 'ai', input: { prompt } })).id; lsSet('aijob:' + key, id);
+      if (!id) { id = (await call('job_add', { type: 'ai', input: Object.assign({ prompt }, o.model ? { model: o.model } : {}, o.ref ? { ref: o.ref } : {}) })).id; lsSet('aijob:' + key, id);
         const u = lsGet('aiuse', {}), m = new Date(Date.now() + 288e5).toISOString().slice(0, 7); u[m] = (u[m] || 0) + 1; lsSet('aiuse', u); }
       if (window.toast) window.toast('Mac mini sedang tanya Claude');
       let outp;

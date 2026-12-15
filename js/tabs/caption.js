@@ -91,11 +91,11 @@ A.capHCopy=el=>{const h=get('captions',el.dataset.id);if(!h)return;const [i,plat
 A.capOpen=el=>{const h=get('captions',el.dataset.id);if(!h)return;const c=ui.cap;Object.assign(c,{link:h.link||'',name:h.name||'',what:h.what||'',res:{captions:h.captions||[],tags:h.tags||[]},pick:0,edit:{},saved:{},histId:h.id});render(true);window.scrollTo({top:0,behavior:'smooth'});toast('Dibuka. Boleh edit dan simpan ke Sheet')};
 A.capDel=el=>{const h=get('captions',el.dataset.id);if(!h)return;confirmBox('Padam caption "'+(h.name||'')+'" dari sejarah?',()=>{del('captions',h.id);toast('Dipadam')},'Ya, padam')};
 /* Loader: tunjuk peringkat dan masa berlalu supaya Mira tahu Mac mini sedang buat kerja */
-function capStage(sec){return sec<4?'Hantar ke Mac mini':sec<10?'Mac mini terima kerja':sec<45?'Claude sedang tulis 3 caption':'Masih menulis, Mac mini mungkin sibuk'}
-function capLoader(){const sec=Math.round((Date.now()-(ui.cap.t0||Date.now()))/1000);const pct=Math.min(94,Math.round(sec/40*100));
+function capStage(sec){return sec<4?'Hantar ke Mac mini':sec<10?'Mac mini terima kerja':sec<45?'Claude Opus sedang tulis 3 caption':'Masih menulis, Mac mini mungkin sibuk'}
+function capLoader(){const sec=Math.round((Date.now()-(ui.cap.t0||Date.now()))/1000);const pct=Math.min(94,Math.round(sec/90*100));
   return `<div id="capProg" style="--sc:var(--c);margin-top:12px" aria-live="polite"><div class="trk"><div class="t"><span data-st>${capStage(sec)}</span><span data-sec>${sec} saat</span></div></div><div class="bar"><i data-bar style="width:${Math.max(4,pct)}%;transition:width .9s linear"></i></div></div>`}
 setInterval(()=>{const el=document.getElementById('capProg');if(!el||!ui.cap||!ui.cap.busy)return;const sec=Math.round((Date.now()-ui.cap.t0)/1000);
-  el.querySelector('[data-st]').textContent=capStage(sec);el.querySelector('[data-sec]').textContent=sec+' saat';el.querySelector('[data-bar]').style.width=Math.max(4,Math.min(94,Math.round(sec/40*100)))+'%'},1000);
+  el.querySelector('[data-st]').textContent=capStage(sec);el.querySelector('[data-sec]').textContent=sec+' saat';el.querySelector('[data-bar]').style.width=Math.max(4,Math.min(94,Math.round(sec/90*100)))+'%'},1000);
 /* Kotak hashtag Shopee untuk copy terus (juga di Home) */
 const capTagsBox=()=>`<div class="card glass" style="margin-top:12px"><div class="rowh" style="align-items:center"><div style="min-width:0"><span class="num">Hashtag Shopee</span><div class="meta" style="margin-top:4px;overflow-wrap:anywhere">${esc(CAP_SHOPEE)}</div></div><button class="btn sm solid tab" data-act="capTags" style="flex:none">${IC.copy}Copy</button></div></div>`;
 A.capTags=()=>copyText(CAP_SHOPEE,'Hashtag Shopee dicopy');
@@ -111,20 +111,20 @@ A.capCopy=el=>{const t=($('#cap-'+el.dataset.x)||{}).value||'';copyText(t,el.dat
 A.capGen=async()=>{const c=ui.cap;const f=capFind(c.link,c.name);const name=(f?f.name:c.name).trim();if(!name){toast('Taip nama produk dulu');const n=$('#capName');if(n)n.focus();return}
   if(!SAMPLE){toast('Generate tak tersedia sekarang');return}
   const n=capNotes(f&&f.prod);
-  const prompt=`Tulis 3 caption media sosial untuk video produk Mira (@miracikcit), content creator Malaysia. Video ni video lama yang masih dalam draf, belum di-post.
-${VOICE_MIRA}CAPTION VIDEO (15 Dis 2026, ganti peraturan kata ganti di atas): kata ganti "Mira" sahaja, ayat English guna "I"; JANGAN guna "aku" atau "saya". ${(c.sell||'soft')==='hard'?'Bahasa Melayu sahaja (nama benda English macam dashcam, phone boleh; tiada ayat English).':'WAJIB ada sekurang-kurangnya satu frasa atau ayat English (rojak).'}
+  const prompt=`Tulis 3 caption video untuk Mira (@miracikcit), content creator Malaysia, ikut RUJUKAN di atas (voice.md = suara, platform.md = rangka caption video). Video ni masih dalam draf, belum di-post.
+Kata ganti "Mira" sahaja, ayat English guna "I"; JANGAN guna "aku" atau "saya". ${(c.sell||'soft')==='hard'?'Bahasa Melayu sahaja (nama benda English macam dashcam, phone boleh; tiada ayat English).':'WAJIB ada sekurang-kurangnya satu frasa atau ayat English (rojak).'}
 Produk: ${name}
 ${n.usp?'Nota produk (USP):\n'+n.usp+'\n':''}${c.what.trim()?'Apa dalam video: '+c.what.trim()+'\n':''}Sudut hook: ${c.angle==='Auto'?'pilih 3 sudut STOP berbeza (Shock, Target, Open loop, Proof)':c.angle+' (formula STOP), 3 variasi berbeza'}
 ${(c.sell||'soft')==='hard'?'GAYA HARD (@miracikcitjuga): hook terus pada masalah atau hasil produk, yakin dan laju; line2 sebut kelebihan paling kuat dan tutup dengan satu ayat sendiri "Tengok kat beg Mira." (JANGAN sebut beg kuning atau link kat bio).\n':'GAYA SOFT (@miracikcit): hook cerita atau perasaan Mira dalam rutin harian, produk tak disebut dalam hook; line2 pengalaman Mira guna produk, lembut, tiada ajakan beli yang keras (boleh tutup dengan ayat sendiri "Tengok kat beg Mira."; JANGAN sebut beg kuning atau link kat bio).\n'}${f&&f.caps.length?'Hook caption lain produk ni yang dah ada, JANGAN ulang ayat atau idea yang sama:\n- '+f.caps.slice(0,12).join('\n- ')+'\n':''}${n.ban.length?'JANGAN SEBUT: '+n.ban.join('; ')+'\n':''}
 Format setiap caption:
-- hook: satu ayat ikut SUARA MIRA (rojak santai, cerita Mira sendiri, maks 12 perkataan), satu emoji di hujung
-- line2: satu ayat yang sebut nama produk penuh (huruf besar kecil biasa, bukan semua huruf besar) dan satu USP
+- hook: baris 1 ikut platform.md (maks 60 aksara, ada kata kunci yang orang cari, jenis pembuka berbeza antara 3 caption), satu emoji di hujung
+- line2: 1-2 ayat nilai (sebut nama produk sekali, huruf besar kecil biasa), kemudian ayat beg Mira sebagai ayat sendiri, kemudian satu soalan hujung cara Mira kalau tak janggal (boleh tanpa soalan untuk hard). Jumlah hook + line2 sekitar 25-35 perkataan. Tiada hashtag dalam line2.
 Peraturan: tiada harga atau diskaun, tiada dakwaan perubatan, tiada janji yang tak pasti, tiada sebut Shopee atau platform lain, kata ganti "Mira" (ayat English "I"), satu sahaja dalam satu caption.
-tags: 2 hashtag CamelCase tanpa ruang: #NamaProduk #Kategori (cth #Kathwi #PewangiKereta).
-Balas JSON sahaja: {"tags":["#..","#.."],"captions":[{"angle":"..","hook":"..","line2":".."},{"angle":"..","hook":"..","line2":".."},{"angle":"..","hook":"..","line2":".."}]}`;
+tags: 3 hashtag topik CamelCase tanpa ruang: kata kunci + jenis + jenama (cth #PewangiKereta #AksesoriKereta #Kathwi). Tiada #fyp #viral.
+Balas JSON sahaja: {"tags":["#..","#..","#.."],"captions":[{"angle":"..","hook":"..","line2":".."},{"angle":"..","hook":"..","line2":".."},{"angle":"..","hook":"..","line2":".."}]}`;
   c.busy=true;c.t0=Date.now();render(true);
-  try{const j=await SAMPLE.json(prompt,{cache:false});const caps=(j&&Array.isArray(j.captions)?j.captions:[]).filter(x=>x&&x.hook).slice(0,3).map(x=>({angle:String(x.angle||''),hook:String(x.hook).trim(),line2:String(x.line2||'').trim()}));
-    if(!caps.length)throw new Error('kosong');const tags=(Array.isArray(j.tags)?j.tags:[]).map(t=>'#'+String(t).replace(/^#+/,'').replace(/\s+/g,'')).filter(t=>t.length>1).slice(0,2);
+  try{const j=await SAMPLE.json(prompt,{model:'opus',ref:'caption'});const caps=(j&&Array.isArray(j.captions)?j.captions:[]).filter(x=>x&&x.hook).slice(0,3).map(x=>({angle:String(x.angle||''),hook:String(x.hook).trim(),line2:String(x.line2||'').trim()}));
+    if(!caps.length)throw new Error('kosong');const tags=(Array.isArray(j.tags)?j.tags:[]).map(t=>'#'+String(t).replace(/^#+/,'').replace(/\s+/g,'')).filter(t=>t.length>1).slice(0,3);
     c.res={captions:caps,tags};c.pick=0;c.edit={};c.saved={};const h=save('captions',{name:name,link:c.link.trim(),what:c.what.trim(),sell:c.sell||'soft',tags,captions:caps},true);c.histId=h.id;toast('3 pilihan siap')}
   catch(e){if(!(e&&(e.code==='declined'||e.name==='AbortError')))toast(e&&e.code==='timeout'?'Mac mini lambat jawab. Cuba lagi sekejap':'Tak berjaya generate. Semak Mac mini hidup')}
   finally{c.busy=false;render(true)}};
