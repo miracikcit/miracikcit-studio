@@ -2823,3 +2823,6 @@ img.rplg{width:32px;height:32px;border-radius:0;background:none;object-fit:conta
 /* 15 Dis 2026 (Mira): kotak tulis 16px di phone = iPhone tak zoom bila tekan */
 @media (pointer:coarse){input.inp:not([type=checkbox]):not([type=radio]):not([type=range]),textarea.inp,select.inp,textarea,input[type=text],input[type=search]{font-size:16px!important}}
 #vsE{font-size:16px;line-height:1.45}
+
+/* Papan Video AI: loader bila sync/aiboard belum sampai (15 Dis) */
+.abload{padding:24px 4px}.abload p{margin:0 0 10px}.abldb{height:6px;border-radius:6px;background:rgba(0,0,0,.08);overflow:hidden}.abldb i{display:block;height:100%;background:var(--c,#9b4a55);transition:width .6s}

@@ -25,7 +25,9 @@ function abInfo(d){const s=bkStage(d),i=s.findIndex(x=>x[0]!=='ok'),act=abAct(d.
     else if(f.st==='jalan'){who='mac';txt=`Mac mini: Flow ${f.n||0}/${f.of||bkNeed(d)} clips`;why='Flow started but the clips did not come back. Free credits run out after about one product a night.'}
     else{who='mac';eta=abFlowEta(d);txt='Mac mini: Flow '+eta}}
   else if(i===2){const b=t.sb||{};
-    if(c==='you')txt='Waiting for you: approve the storyboard';
+    const sbE=get('aied',d.id),emp=c==='you'&&sbE&&!(sbE.vids||[]).length;
+    if(emp){who='stuck';txt='Storyboard is empty: the old video has no clear speech';why='Choose: record a new VO for it, or drop this product.'}
+    else if(c==='you')txt='Waiting for you: approve the storyboard';
     else if(b.st==='gagal'){who='stuck';txt='Storyboard failed';why='Tap Make storyboard to try again.';fix='sb'}
     else if(b.st==='buat'||sel.sbreq){who='mac';txt='Claude is writing the storyboard'}
     else if(!act){who='wait';txt='Storyboard waits for a free slot'}
@@ -46,7 +48,8 @@ function abInfo(d){const s=bkStage(d),i=s.findIndex(x=>x[0]!=='ok'),act=abAct(d.
     void r}
   /* hari untuk langkah Mac mini dikira dari bila ia BOLEH jalan: suis Auto dihidupkan / draf diminta (15 Dis: dulu tarikh lama = semua merah) */
   if(who!=='you'){const od=tpOnDoc(),from=Math.max(((AB().since||{})[d.id]||[])[1]||0,od.ai!==false?(od.updated||0):0,i===4?(sel.drafreq||0):0,i===2?(sel.sbreq||0):0);if(from)days=Math.max(0,Math.floor((Date.now()-from)/864e5))}
-  const late=days>=2&&(who==='you'||who==='mac'||who==='stuck')&&(act||who==='you');
+  const empSb=i===2&&(()=>{const e=get('aied',d.id);return e&&!(e.vids||[]).length&&s[2][0]==='you'})();
+  const late=empSb||days>=2&&(who==='you'||who==='mac'||who==='stuck')&&(act||who==='you');
   if(late&&!why)why=who==='you'?'It is your turn.':i===3?'MuseTalk did not finish in 2 nights.':i===4?'The draft session did not finish.':'This step has not moved.';
   if(late&&who==='mac')who='stuck';
   return {d,s,i,who,txt,days,act,late,why,eta,fix}}
@@ -70,7 +73,9 @@ function abRow(o){const cur=o.i,seg=o.s.map((x,k)=>{const c=k<cur||cur<0?'ok':k=
 function abNews(){const ev=AB().ev||{},td=ymd(nowMY()),yd=addDays(td,-1),E=[].concat(ev[yd]||[],ev[td]||[]),n=k=>E.filter(x=>x[1]===k&&x[2]!==k).length;
   const out=[];if(n('flow'))out.push(`Flow done ${n('flow')}`);if(n('sb'))out.push(`storyboard written ${n('sb')}`);if(n('muse'))out.push(`MuseTalk done ${n('muse')}`);if(n('draft'))out.push(`draft made ${n('draft')}`);if(n('check'))out.push(`final ${n('check')}`);
   return out.length?'Since yesterday: '+out.join(' · '):''}
-function abBoard(){const L=abAll(),T=abTurn(L),X=abStuck(L),on=tpStreamOn('ai'),hb=get('aibank','_hb'),dead=!hb||Date.now()-(hb.at||0)>30*60e3,ab=AB(),old=!ab.at||Date.now()-ab.at>3*3600e3;
+function abBoard(){if(S.sync.aiboard===undefined){const t0=ui.abLd0||(ui.abLd0=Date.now()),p=Math.min(95,(Date.now()-t0)/250);clearTimeout(ui.abLdT);ui.abLdT=setTimeout(()=>{if(ui.view==='aied'&&S.sync.aiboard===undefined)render(true)},800);
+    return `<div class="abload"><p>${ldr('Loading the Video AI board',p)}</p><div class="abldb"><i style="width:${p}%"></i></div></div>`}
+  const L=abAll(),T=abTurn(L),X=abStuck(L),on=tpStreamOn('ai'),hb=get('aibank','_hb'),dead=!hb||Date.now()-(hb.at||0)>30*60e3,ab=AB(),old=!ab.at||Date.now()-ab.at>3*3600e3;
   const prog=L.filter(o=>o.i>=0&&(o.i>1||o.d.tr&&o.d.tr.flow||!(o.d.imgs||[]).length||o.act)),notS=L.filter(o=>o.i>=0&&!prog.includes(o));
   const rk=o=>(o.act?0:10)+({you:0,stuck:1,mac:2,wait:3,off:4})[o.who];prog.sort((a,b)=>rk(a)-rk(b)||b.i-a.i);
   const nAct=prog.filter(o=>o.act).length,more=ui.abMore;
@@ -91,7 +96,8 @@ A.abMore=()=>{ui.abMore=!ui.abMore;render(true)};
 /* buka produk: langkah 0–1 = gambar (Image bank), 2–4 = storyboard (aiDetail). Dari tab lain = pergi ke tab Video AI */
 A.abOpen=el=>{const id=el.dataset.id,k=+el.dataset.k,u=aiUi();
   if(k===4&&((bkBoardList().find(o=>o.id===id)||{}).tr||{}).draf&&bkBoardList().find(o=>o.id===id).tr.draf.st==='tunggu')return A.edGo(el);
-  if(k>=2&&get('aied',id)){u.tab='';u.bk='';u.open=id;u.v='V1';u.lapuk=false}else if(get('aibank',id)&&(get('aibank',id).imgs||[]).length){u.tab='bank';u.open='';u.bk=id}else{toast('Nothing to open yet for this step');return}
+  const e=get('aied',id);if(k===2&&e&&!(e.vids||[]).length){toast('This storyboard is empty: the old video has no clear speech');return}
+  if(k>=2&&e&&(e.vids||[]).length){u.tab='';u.bk='';u.open=id;u.v='V1';u.lapuk=false}else if(get('aibank',id)&&(get('aibank',id).imgs||[]).length){u.tab='bank';u.open='';u.bk=id}else{toast('Nothing to open yet for this step');return}
   if(ui.view!=='aied')go('aied');else render(true);window.scrollTo(0,0)};
 /* F: lepas Approve storyboard terus buka storyboard seterusnya yang menunggu (produk dibuka dulu) */
 function abNextSb(skip){const L=abAll().filter(o=>o.who==='you'&&o.i===2&&o.d.id!==skip&&get('aied',o.d.id));L.sort((a,b)=>(b.act-a.act)||(b.days-a.days));return L[0]}
