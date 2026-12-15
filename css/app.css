@@ -2767,3 +2767,25 @@ img.rplg{width:32px;height:32px;border-radius:0;background:none;object-fit:conta
 
 /* 15 Dis: akaun abgwah (gambar acc-w, warna ACC_CL hijau) */
 .tpac.w{background:#4E6B47}.tpm-a.w{box-shadow:0 0 0 2px #4E6B47}.tpwho.w{background:rgba(78,107,71,.18);color:#4E6B47}
+/* 15 Dis 2026 (Mira): Overview 14 hari = semua akaun, swipe ke kanan untuk profil lain (tpPlan14, tpseg.js). Lajur tarikh tetap, petak akaun dalam halaman scroll-snap */
+#tp14{--rh:38px;gap:0;padding:8px 10px 6px}
+.p14nav{display:flex;align-items:center;gap:6px;margin:0 0 6px;flex-wrap:nowrap;min-width:0}
+.p14pb{font:inherit;font-size:11.5px;font-weight:500;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;padding:5px 10px 5px 5px;min-height:32px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.8);color:var(--ink);cursor:pointer;min-width:0}
+.p14pb[aria-pressed=true]{background:#9A4F5D;border-color:#9A4F5D;color:#fff}
+.p14pb:focus-visible{outline:2px solid #C98F66;outline-offset:2px}
+.p14fc{display:inline-flex}.p14fc img{width:18px;height:18px;border-radius:50%;object-fit:cover;border:1.5px solid #fff;display:block}.p14fc img+img{margin-left:-6px}
+.p14sw{margin-left:auto;font-size:10.5px;color:var(--muted);white-space:nowrap}
+.p14w{display:flex;gap:8px;align-items:flex-start}
+.p14dc{flex:none;width:50px;display:flex;flex-direction:column}
+.p14h{height:26px;display:flex;align-items:center;justify-content:center;min-width:0;overflow:hidden}
+.p14dr{height:var(--rh);display:flex;align-items:center}
+.p14sc{flex:1;min-width:0;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+.p14sc::-webkit-scrollbar{display:none}
+.p14pg{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;display:grid;grid-template-columns:1fr 1fr;gap:8px;min-width:0;padding:0 5px 0 3px;box-sizing:border-box}
+.p14pg.n3{grid-template-columns:1fr 1fr 58px}
+.p14col{display:flex;flex-direction:column;min-width:0}
+.p14col .p14g{height:var(--rh);display:flex;align-items:center;gap:3px;min-width:0}
+.p14col.yt .p14g{justify-content:center}
+.p14col .p14h .tpac{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.p14col.yt .p14g .k14{flex:0 0 24px;width:24px;height:24px}
+.p14dr.today .p14d{background:#9A4F5D;border-color:#9A4F5D}.p14dr.today .p14d small,.p14dr.today .p14d b{color:#fff}

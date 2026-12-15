@@ -75,26 +75,45 @@ function tpSchedule(sv,plan,G,vid){const td=ymd(nowMY()),d=tpSchSel(),off=dayDif
 document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.dataset&&d.dataset.td)(ui.tdO=ui.tdO||{})[d.dataset.td]=d.open},true);
 
 /* ---------- OVERVIEW: 14 hari, satu petak setiap slot ---------- */
+/* 15 Dis 2026 (Mira, tangkapan skrin Overview: "masukkan semua account, swipe ke kanan untuk tengok profile lain"):
+   lajur tarikh tetap di kiri, petak akaun dalam halaman yang di-swipe (scroll-snap). Halaman 1 = miracikcit + miracikcitjuga (macam dulu),
+   halaman 2 = Bonda (lorong 8am / 12pm) + abgwah (TikTok Video AI, salinan petak A miracikcitjuga, TAK dikira dua kali) + YouTube. */
+const P14_PG=[['miracikcit','miracikcitjuga'],[BONDA,'abgwah','yt']];
+const p14Ac=a=>a==='yt'?`<span class="tpac yth">YouTube</span>`:`<span class="tpac ${accK(a)}"><img src="icons/acc-${accK(a)}.jpg" alt="" width="18" height="18">${esc(a===BONDA?'bonda':a)}</span>`;
+const p14Fc=P=>`<span class="p14fc">${P.filter(a=>a!=='yt').map(a=>`<img src="icons/acc-${accK(a)}.jpg" alt="">`).join('')}</span>`;
 function tpPlan14(plan,G){const td=ymd(nowMY()),sv=sheetView(),W=schedWarn(plan,G);const by={};
   G.forEach(g=>g.rows.forEach(r=>{const v=plan.get(schKey(r));if(!v||!v.date||v.status==='Excluded')return;(by[v.date+'|'+v.acc]=by[v.date+'|'+v.acc]||[]).push({r,v})}));
   const yt={};(S.ytplan||[]).forEach(y=>{if(!y.skip&&y.date&&(y.done||(typeof ytOk==='function'&&ytOk(y))))yt[y.date]=y.done?2:1});
   const ytOn=tpStreamOn('yt');let fill=0,tot=0;const c={s:0,n:0,f:0};
-  const rows=Array.from({length:14},(_,i)=>{const d=addDays(td,i),x=new Date(d+'T00:00:00'),sl=schedSlots(d);
-    const acc=a=>{const L=(by[d+'|'+a]||[]).slice(),S0=sl.filter(s=>s.a===a);const n=Math.max(4,S0.length,L.length);
-      return Array.from({length:n},(_,j)=>{const s=S0[j];let o=s?L.find(q=>q.v.time===s.t):null;if(o)L.splice(L.indexOf(o),1);else if(!s&&L.length)o=L.shift();
-        if(!s&&!o)return '<i class="k14 x"></i>';
-        if(!o){if(tpSlotOff(s.k))return `<i class="k14 e off" title="Free ${timeLbl(s.t)} (OFF)"></i>`;tot++;return `<i class="k14 e" title="Empty ${timeLbl(s.t)}"></i>`}
-        tot++;fill++;const k=tpKind(o.r,sv?rowFile(o.r,sv):null),pa=o.v.status==='Posted'||tpPostedAll(o.r),sc=!pa&&tpDone(o.r);c[pa?'f':sc?'s':'n']++;
-        if(pa&&isSettled(o.r))return `<i class="k14 ${k[0]} fin" title="${esc(k[1]+' · '+o.r.group.name)}, posted">✓</i>`;
-        return `<button type="button" class="k14 ${k[0]}${pa?' fin':sc?' sch':''}" data-act="tpSq" data-id="rv-${o.r.tab}-${o.r.row}" aria-label="${esc(k[1]+' · '+o.r.group.name+(pa?', posted':sc?', scheduled':', not scheduled yet'))}">${pa?'✓':({h:'H',c:'C',p:'P',ai:'A'})[k[0]]}</button>`}).join('')};
-    const yc=yt[d]?`<i class="k14 y${yt[d]===2?' fin':' sch'}">${yt[d]===2?'✓':'Y'}</i>`:`<i class="k14 e${ytOn?'':' off'}"></i>`;
-    return `<div class="p14r${i===0?' today':''}"><button type="button" class="p14d" data-act="tp14Go" data-id="${d}" aria-label="Schedule for ${esc(tpDayLbl(d))}"><small>${TP_DOW[x.getDay()]}</small><b>${x.getDate()}</b></button><span class="p14g">${acc('miracikcit')}</span><span class="p14g">${acc('miracikcitjuga')}</span>${yc}</div>`}).join('');
-  const dl=d=>d?esc(tpDayLbl(d).replace(/^.*· /,'')):'today',T=Math.max(1,c.s+c.n+c.f);
+  const days=Array.from({length:14},(_,i)=>addDays(td,i));
+  const acc=(d,a)=>{if(a==='yt')return yt[d]?`<i class="k14 y${yt[d]===2?' fin':' sch'}">${yt[d]===2?'✓':'Y'}</i>`:`<i class="k14 e${ytOn?'':' off'}"></i>`;
+    const ai=a==='abgwah',ja=ai?'miracikcitjuga':a,cnt=!ai,sl=schedSlots(d);
+    const L=(by[d+'|'+ja]||[]).filter(q=>!ai||isAiRow(q.r)),S0=sl.filter(s=>s.a===ja&&(!ai||s.k==='A'));
+    /* Codex 15 Dis: padan slot dulu, video yang masanya tiada slot (cth Bonda masa lama 2 petang) tetap dapat petak sendiri */
+    const P=S0.map(s=>{const o=L.find(q=>q.v.time===s.t);if(o)L.splice(L.indexOf(o),1);return {s,o}}).concat(L.map(o=>({o})));
+    while(P.length<(SCHED_ACC.includes(a)?4:2))P.push({});
+    return P.map(({s,o})=>{
+      if(!s&&!o)return a===BONDA&&!S0.length?'<i class="k14 e off" title="No Bonda video this day"></i>':'<i class="k14 x"></i>';
+      if(!o){if(tpSlotOff(s.k))return `<i class="k14 e off" title="Free ${timeLbl(s.t)} (OFF)"></i>`;if(cnt)tot++;return `<i class="k14 e" title="Empty ${timeLbl(s.t)}"></i>`}
+      const k=tpKind(o.r,sv?rowFile(o.r,sv):null),pa=o.v.status==='Posted'||tpPostedAll(o.r),sc=!pa&&tpDone(o.r);if(cnt){tot++;fill++;c[pa?'f':sc?'s':'n']++}
+      if(pa&&isSettled(o.r))return `<i class="k14 ${k[0]} fin" title="${esc(k[1]+' · '+o.r.group.name)}, posted">✓</i>`;
+      return `<button type="button" class="k14 ${k[0]}${pa?' fin':sc?' sch':''}" data-act="tpSq" data-id="rv-${o.r.tab}-${o.r.row}" aria-label="${esc(k[1]+' · '+o.r.group.name+(pa?', posted':sc?', scheduled':', not scheduled yet'))}">${pa?'✓':({h:'H',c:'C',p:'P',ai:'A'})[k[0]]}</button>`}).join('')};
+  const pg=ui.p14pg===1?1:0;
+  const pages=P14_PG.map((P,i)=>`<div class="p14pg n${P.length}" data-pg="${i}">${P.map(a=>`<div class="p14col${a==='yt'?' yt':''}"><span class="p14h">${p14Ac(a)}</span>${days.map((d,j)=>`<span class="p14g${j===0?' today':''}">${acc(d,a)}</span>`).join('')}</div>`).join('')}</div>`).join('');
+  const dcol=days.map((d,i)=>{const x=new Date(d+'T00:00:00');return `<span class="p14dr${i===0?' today':''}"><button type="button" class="p14d" data-act="tp14Go" data-id="${d}" aria-label="Schedule for ${esc(tpDayLbl(d))}"><small>${TP_DOW[x.getDay()]}</small><b>${x.getDate()}</b></button></span>`}).join('');
+  const dl=d=>d?esc(tpDayLbl(d).replace(/^.*· /,'')):'today';
   return `<div class="tysum four"><div class="${fill>=tot?'ok':''}"><b>${fill}/${tot}</b>slots filled</div><div class="${W.hsUntil?'':'bad'}"><b>${W.hsUntil?dl(W.hsUntil):'short'}</b>hard sell until</div><div class="${W.creUntil?'':'bad'}"><b>${W.creUntil?dl(W.creUntil):'short'}</b>creative until</div><div class="${tot-fill?'bad':'ok'}"><b>${tot-fill}</b>empty slots</div></div>
    <div class="p14bar glass"><div class="p14prog"><i class="ps" style="flex:${c.s}"></i><i class="pn" style="flex:${c.n}"></i><i class="pf" style="flex:${c.f}"></i></div><div class="p14pl"><span><b class="ps">${c.s}</b> scheduled</span><span><b>${c.n}</b> not scheduled yet</span><span><b class="pf">${c.f}</b> posted</span></div></div>
-   <div class="p14 glass" id="tp14"><div class="p14r hd"><span></span><span class="p14g">${tpAcc('miracikcit')}</span><span class="p14g">${tpAcc('miracikcitjuga')}</span><span class="p14y">YT</span></div>${rows}</div>
+   <div class="p14 glass" id="tp14"><div class="p14nav"><button type="button" class="p14pb" data-act="p14Pg" data-id="0" aria-pressed="${pg===0}">${p14Fc(P14_PG[0])}miracikcit · juga</button><button type="button" class="p14pb" data-act="p14Pg" data-id="1" aria-pressed="${pg===1}">${p14Fc(P14_PG[1])}bonda · abgwah · YT</button><span class="p14sw" aria-hidden="true">swipe ›</span></div>
+    <div class="p14w"><div class="p14dc"><span class="p14h"></span>${dcol}</div><div class="p14sc" id="p14sc">${pages}</div></div></div>
    <div class="p14leg"><span><i class="k14 h sch">H</i>Scheduled</span><span><i class="k14 h">H</i>Not scheduled yet</span><span><i class="k14 h fin">✓</i>Posted</span><span><i class="k14 e"></i>Empty slot</span></div>
    <div class="p14leg"><span><i class="k14 h sch"></i>Hard sell</span><span><i class="k14 c sch"></i>Creative</span><span><i class="k14 p sch"></i>POV</span><span><i class="k14 ai sch"></i>Video AI</span><span><i class="k14 y sch"></i>YouTube</span></div>`}
+/* halaman akaun: tekan pil = lompat, swipe = pil menyala ikut halaman; halaman diingat (ui.p14pg) bila skrin dilukis semula */
+const p14Mark=i=>document.querySelectorAll('#tp14 .p14pb').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.id===i)));
+let p14Lock=0;   /* Codex 15 Dis: masa skrol dari tekan pil, abaikan acara skrol supaya pil tak berkelip */
+A.p14Pg=el=>{const i=+el.dataset.id,sc=$('#p14sc');ui.p14pg=i;p14Mark(i);p14Lock=Date.now()+700;if(sc)sc.scrollTo({left:i*sc.clientWidth,behavior:'smooth'})};
+document.addEventListener('scroll',e=>{const sc=e.target;if(!sc||sc.id!=='p14sc'||Date.now()<p14Lock)return;const i=Math.round(sc.scrollLeft/Math.max(1,sc.clientWidth));if(i!==ui.p14pg){ui.p14pg=i;p14Mark(i)}},true);
+{const prev=AFTER.ready;AFTER.ready=()=>{prev&&prev();const sc=$('#p14sc');if(sc&&ui.p14pg)sc.scrollLeft=ui.p14pg*sc.clientWidth}}
 /* tekan tarikh = Schedule hari tu; tekan petak = kad posting video tu dalam To Post */
 A.tp14Go=el=>{ui.tpSeg='today';ui.tpDay=el.dataset.id;render(true);window.scrollTo(0,0)};
 A.tpSq=el=>{const id=el.dataset.id;ui.tpSeg='cards';ui.tpCardDay='';ui.tpQ='';ui.tpPF='';ui.tpAT='';ui.tpFO=0;render(true);
