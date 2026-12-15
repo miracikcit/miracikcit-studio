@@ -30,9 +30,9 @@ A.bdChg=el=>{const d=el.dataset,o=(x,h,on)=>`<button type="button" class="bdo${x
   modal(`<div class="rowh"><h2>Post this TikTok on</h2><button class="btn icon sm" data-act="closeModal" aria-label="Close">${IC.x}</button></div>
    <p class="meta">${d.t?'Auto pick: '+esc(d.t)+' video. ':''}One video of a project goes to TikTok Bonda. IG and FB stay on miracikcit.</p>
    <div class="bdos">${o('b',accAv(BONDA)+'<b>'+BONDA+'</b>',d.c==='b')}${o('m',accAv('miracikcit')+'<b>miracikcit</b>',d.c==='m')}${o('x','Never send this project to Bonda',d.c==='x')}</div>`)};
-A.bdSet=el=>{const d=el.dataset,x=d.x;if(x===d.c){closeModal();return}const rm=get('readymeta',d.id)||{id:d.id},m=Object.assign({},bdMap()),m0=JSON.stringify(m);
+A.bdSet=el=>{const d=el.dataset,x=d.x;if(x===d.c&&x!=='m'){closeModal();return}const rm=get('readymeta',d.id)||{id:d.id},m=Object.assign({},bdMap()),m0=JSON.stringify(m);
   if(x==='x')m[d.k]='-';else{if(m[d.k]==='-')delete m[d.k];if(x==='b'&&!m[d.k]&&!bdAuto()[d.k])m[d.k]='Bonda'}
-  if(!!rm.nobd!==(x==='m'))save('readymeta',Object.assign({},rm,{nobd:x==='m'}));
+  if(!!rm.nobd!==(x==='m')||!!rm.bd!==(x==='b'))save('readymeta',Object.assign({},rm,{nobd:x==='m',bd:x==='b'}));   /* bd = video INI yang Mira nak di Bonda (bdPin, sched.js) */
   if(JSON.stringify(m)!==m0)saveSettings({bonda:m});
   closeModal();dataBump();render(true);toast(x==='b'?'TikTok → bondamiracikcit. Schedule updating':x==='m'?'TikTok → miracikcit. Schedule updating':'This project stays off Bonda');setTimeout(()=>autoSched(true),800)};
 A.povOnly=el=>{const id=el.dataset.id,rm=get('readymeta',id)||{id};save('readymeta',Object.assign({},rm,{povOnly:!rm.povOnly}));dataBump();render();setTimeout(()=>autoSched(true),800)};
@@ -288,9 +288,9 @@ function rpBlock(r,v,f){
   /* 15 Dis 2026 (Mira, lakaran butang akaun, Gaya A): satu baris satu butang = logo platform + gambar profil + NAMA AKAUN PENUH; tarikh lain / keadaan = baris kecil dalam butang (kotak kuning dibuang) */
   const nmOf=p=>p.pl==='sv'?'Shopee Video':p.pl==='yt'?'miracikcit':p.a||'no account',lblOf=p=>p.pl==='sv'?'Shopee':RP_PN[p.pl]+' '+nmOf(p);
   const subOf=p=>p.none?'<small class="d">No empty slot in 14 days</small>':p.x&&p.d?`<small class="d">Schedule: ${esc(tpDayLbl(p.d))}${p.t?' · '+timeLbl(p.t):''}</small>`:p.pl==='yt'?'<small>Shorts</small>':'';
-  const face=(p,st)=>rpLogo(p.pl)+(p.pl==='sv'?'':accAv(nmOf(p)))+`<span class="rpn"><b>${esc(nmOf(p))}</b>${st?`<small class="rpst">${st}</small>`:subOf(p)}</span>`;
+  const face=(p,st)=>rpLogo(p.pl)+(p.pl==='sv'?'':accAv(nmOf(p)))+`<span class="rpn"><b>${esc(nmOf(p))}</b>${st?`<small${p.x||p.none?' class="d"':''}><span class="rpst">${st}</span>${p.none?' · no slot':p.x&&p.d?' · '+esc(tpDayLbl(p.d))+(p.t?' '+timeLbl(p.t):''):''}</small>`:subOf(p)}</span>`;
   const wrap=(p,h)=>{const m=h.match(/^(<(button|a)\b[^>]*>)([\s\S]*)<\/\2>$/);if(!m)return h;const c=m[3],l=lblOf(p),st=c===l||c==='Shorts'?'':c==='↓ '+l||c==='↓ Shorts'?'Tap to get video':c;return m[1]+face(p,st)+'</'+m[2]+'>'};
-  const pk=projKey(r,G),bdm=bdMap()[pk],rm0=get('readymeta',rmKey(r))||{},bdc=v.acc===BONDA?'b':bdm==='-'?'x':rm0.nobd?'m':'';
+  const pk=projKey(r,G),bdm=bdMap()[pk],rm0=get('readymeta',rmKey(r))||{},bdc=isAiRow(r)||tpIsPov(r,f)?'':v.acc===BONDA?'b':bdm==='-'?'x':rm0.nobd||bdProj(pk)?'m':'';   /* Codex 15 Dis: semua video projek layak ada ikon, supaya Mira boleh pilih video LAIN untuk Bonda */
   let ask='';
   /* 15 Dis 2026 (Mira, Lakaran 2 no. 1): platform seterusnya menyala sendiri; semua siap = butang Settled besar di tempat sama; selepas Settled = Undo 1 minit */
   const onP=p=>p.pl==='yt'?!!(y&&y.done):p.i===8?tpOn(r,8):!!r.sched[p.i];const cnt=pls.filter(p=>p.pl!=='yt'&&p.pl!=='sv'&&!p.none),nOn=cnt.filter(onP).length,nx=pls.find(p=>!p.none&&p.pl!=='sv'&&!onP(p));   /* 15 Dis (Lakaran 2 no. 11): Shopee tak dikira dalam kad, ada kotak Shopee Video sendiri */

@@ -43,7 +43,9 @@ const bdOn=()=>{const M=rmScope();if(!('bdOn' in M)){const m=bdMap();M.bdOn=Obje
 const SCHED_BD=[{t:'14:00',a:BONDA,k:'C'},{t:'21:00',a:BONDA,k:'J'}];
 const SCHED_SSB=SCHED_SS.concat(SCHED_BD).sort((x,y)=>x.t.localeCompare(y.t));
 const SCHED_ACCV=()=>bdOn()?SCHED_ACC.concat([BONDA]):SCHED_ACC;
-const bdTopic=r=>!r||isAiRow(r)||isPovRow(r)||(get('readymeta',rmKey(r))||{}).nobd?'':bdProj(projKey(r,parseSheet()||[]));
+/* readymeta.bd = Mira pilih VIDEO INI untuk Bonda (ikon tukar): video lain projek tu tak layak selagi pin tu ada */
+function bdPin(){const M=rmScope();if(M.bdP)return M.bdP;const G=parseSheet()||[],o={};G.forEach(g=>(g.rows||[]).forEach(r=>{if(r.group&&(get('readymeta',rmKey(r))||{}).bd&&!isSettled(r)){const k=projKey(r,G);if(!o[k])o[k]=rmKey(r)}}));return M.bdP=o}
+const bdTopic=r=>{if(!r||isAiRow(r)||isPovRow(r)||(get('readymeta',rmKey(r))||{}).nobd)return '';const k=projKey(r,parseSheet()||[]),pin=bdPin()[k];return pin&&pin!==rmKey(r)&&!r.sched[0]?'':bdProj(k)};
 const schedSlots=date=>{const s=((S.settings||{}).sched||{}).slots;if(Array.isArray(s)&&s.length)return s.slice().sort((x,y)=>x.t.localeCompare(y.t));return bdOn()?SCHED_SSB:SCHED_SS};
 /* slot (tarikh, masa, akaun) masih wujud dan jenisnya padan dengan video? Tidak = video Auto dapat slot baru */
 /* 8 Dis 2026 (Mira): POV = @miracikcit sahaja, ganti SATU slot hard sell (4 pm dulu) pada hari ada POV, bukan slot creative */
@@ -169,10 +171,11 @@ function schedPlan0(groups,now){now=now||nowMY();const today=ymd(now),nowT=pad(n
   keep.forEach(r=>{const s=r.sch;occ.delete(s.date+'|'+s.time+'|'+s.acc);pdS(r,s.acc).delete(s.date)});   /* didaftar semula oleh put di bawah */
   /* 15 Dis 2026 (Mira: "auto select video untuk Bonda"): projek layak yang belum ada video Bonda = SATU video Auto sedia ada (belum tick, bukan Tetap) dipindah ke lorong Bonda terdekat;
      video yang hook-nya sendiri kena topik dulu, kemudian yang tarikhnya paling jauh (paling kurang ganggu). Slot lamanya dilepas untuk video lain */
-  if(bdOn()){const held=new Set(keep.map(r=>r.sch.date+'|'+r.sch.time+'|'+r.sch.acc));
+  if(bdOn()){const held=new Set(keep.map(r=>r.sch.date+'|'+r.sch.time+'|'+r.sch.acc)),pin=bdPin(),liveN=new Map();rows.forEach(r=>{if(!isSettled(r)&&!/^excluded$/i.test(r.sch.status||''))liveN.set(pk(r),(liveN.get(pk(r))||0)+1)});
+    const rmOf=r=>get('readymeta',rmKey(r))||{};   /* Codex 15 Dis: IG / FB yang Mira seret (xpin / xd) tak diusik; projek mesti ada 2 video belum Settled (hari render); slot hari ni tak diganggu kecuali video yang Mira pin */
     for(let d=0;d<14;d++){const date=addDays(today,d);schedSlots(date).filter(x=>x.a===BONDA&&later(date,x.t)&&!occ.has(date+'|'+x.t+'|'+BONDA)&&!held.has(date+'|'+x.t+'|'+BONDA)).forEach(s=>{
-      const C=keep.filter(r=>r.sch.acc!==BONDA&&!/^tetap$/i.test(r.sch.status||'')&&slotFit(r,s)&&(pkN.get(pk(r))||0)>=2&&!bdUsed.has(pk(r))&&!near(r,BONDA,date))
-        .sort((x,y)=>(bdHit(bdHook(x))?0:1)-(bdHit(bdHook(y))?0:1)||(y.sch.date+y.sch.time).localeCompare(x.sch.date+x.sch.time));
+      const C=keep.filter(r=>r.sch.acc!==BONDA&&!/^tetap$/i.test(r.sch.status||'')&&slotFit(r,s)&&(pkN.get(pk(r))||0)>=2&&!bdUsed.has(pk(r))&&!near(r,BONDA,date)&&!rmOf(r).xpin&&!rmOf(r).xd&&(pin[pk(r)]===rmKey(r)||((liveN.get(pk(r))||0)>=2&&r.sch.date>today)))
+        .sort((x,y)=>(pin[pk(x)]===rmKey(x)?0:1)-(pin[pk(y)]===rmKey(y)?0:1)||(bdHit(bdHook(x))?0:1)-(bdHit(bdHook(y))?0:1)||(y.sch.date+y.sch.time).localeCompare(x.sch.date+x.sch.time));
       const r=C[0];if(!r)return;keep.splice(keep.indexOf(r),1);bdUsed.add(pk(r));put(r,Object.assign(base(r),{date,time:s.t,acc:BONDA,status:'Auto'}))})}}
   /* 9 Dis 2026 (Mira): HARI RENDER. Hari video dirender (masa fail final), sekurang-kurangnya SATU video projek tu masuk jadual hari yang sama:
      jualan = slot jualan; creative = slot creative @miracikcit (7am / 7pm); POV = slot jualan @miracikcit (4 petang dulu); Video AI = slot AI.
