@@ -660,12 +660,15 @@ def _finals_run(sheet):
         _finals["running"] = False
 
 
-# 15 Dis 2026 (Mira lulus): iOS tolak helaian kongsi untuk video besar (Joybos_2 116 MB = AbortError terus).
-# Final > SV_MAX dapat SALINAN KECIL untuk Shopee SAHAJA: 1080x1920, fps sama, audio kekal, H.264 dikodkan semula.
-# Fail asal (TikTok / IG / FB) tak disentuh. Salinan kecil tak masuk 00. SIAP POST: dikod dalam cache, dimuat naik
-# ke Drive TO POST FINAL/SHOPEE, rekod finals.json[fn]["sv"] = {id, size, src}; scan_folders letak "svd"/"svz" dalam
-# sync/topost. Dibuang dari Drive bila asal hilang / diganti / Settled (posted.drop_drive). Tiada ffmpeg 5:00-7:00 pagi.
-SV_MAX = 80 * 1000 * 1000
+# 15 Dis 2026 (Mira lulus): iOS tolak helaian kongsi untuk video besar (Joybos_2 116 MB Shopee, Kathwi_3 75 MB TikTok = AbortError terus).
+# Final > SV_MAX dapat SALINAN KECIL yang phone guna untuk SEMUA platform (TikTok / IG / FB / Shopee / Shorts); komputer kekal fail asal.
+# v2 (15 Dis malam, Mira: "pastikan tak pecah bila post"): HEVC libx265 crf 19, 1080x1920 + fps sama, audio disalin, ~36 MB
+# (Kathwi_3 75 -> 37 MB, SSIM 0.990, nampak sama). TikTok / IG kodkan semula ke ~3 Mbps, salinan ni 4-6 Mbps: tiada beza selepas post.
+# Fail asal tak disentuh. Salinan tak masuk 00. SIAP POST: dikod dalam cache, dimuat naik ke Drive TO POST FINAL/SHOPEE,
+# rekod finals.json[fn]["sv"] = {id, size, src, v}; scan_folders letak "svd"/"svz" dalam sync/topost. Dibuang dari Drive bila asal
+# hilang / diganti / Settled (posted.drop_drive). Salinan v1 (H.264 55-70 MB) dikod semula sekali. Tiada ffmpeg 5:00-7:00 pagi.
+SV_MAX = 40 * 1000 * 1000
+SV_V = 2
 SV_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "cache", "shopee")
 
 
@@ -677,26 +680,29 @@ def _sv_drop(sheet, sv, fn=""):
             log.warning("Salinan Shopee tak dapat dibuang dari Drive: %s", fn)
 
 
-def sv_encode(src, out, budget=70 * 1000 * 1000):
-    """Kod semula untuk Shopee. Kadar bit dihadkan ikut tempoh supaya bawah ~70 MB; crf 21 = nampak sama di phone."""
+def sv_encode(src, out, budget=36 * 1000 * 1000, crf=19):
+    """Salinan kecil untuk phone. HEVC crf 19, kadar bit dihadkan ikut tempoh (3-6 Mbps) supaya ~36 MB tanpa pecah."""
     ff = find_tool("ffmpeg") or "ffmpeg"
     fp = find_tool("ffprobe") or "ffprobe"
     dur = float(subprocess.run([fp, "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", src],
                                capture_output=True, text=True, timeout=60).stdout.strip() or 0)
     if dur <= 0:
         raise RuntimeError("tempoh video tak dapat dibaca")
-    vk = int(min(10000, max(2500, budget * 8 / dur / 1000 - 192 - 150)))
+    ac = subprocess.run([fp, "-v", "error", "-select_streams", "a:0", "-show_entries", "stream=codec_name", "-of", "csv=p=0", src],
+                        capture_output=True, text=True, timeout=60).stdout.strip()
+    vk = int(min(6000, max(3000, budget * 8 / dur / 1000 - 200)))
     tmp = out + ".part.mp4"
-    cmd = [ff, "-y", "-v", "error", "-i", src, "-map", "0:v:0", "-map", "0:a?", "-c:v", "libx264", "-preset", "slow",
-           "-crf", "21", "-maxrate", "%dk" % vk, "-bufsize", "%dk" % (vk * 2), "-pix_fmt", "yuv420p",
-           "-c:a", "aac", "-b:a", "192k", "-map_metadata", "0", "-movflags", "+faststart", tmp]
+    cmd = [ff, "-y", "-v", "error", "-i", src, "-map", "0:v:0", "-map", "0:a?", "-c:v", "libx265", "-preset", "medium",
+           "-crf", str(crf), "-maxrate", "%dk" % vk, "-bufsize", "%dk" % (vk * 2), "-pix_fmt", "yuv420p", "-tag:v", "hvc1",
+           "-x265-params", "log-level=error"] + (["-c:a", "copy"] if ac == "aac" else ["-c:a", "aac", "-b:a", "192k"]) + [
+           "-map_metadata", "0", "-movflags", "+faststart", tmp]
     subprocess.run(cmd, check=True, timeout=3600)
     os.replace(tmp, out)
     return os.path.getsize(out)
 
 
 def sv_small_run(sheet, tp, names):
-    """Salinan kecil Shopee untuk final besar yang belum post. SATU fail setiap pusingan finals_sync, terbaru dulu."""
+    """Salinan kecil (semua platform di phone) untuk final besar yang belum post. SATU fail setiap pusingan finals_sync, terbaru dulu."""
     parent = None
     for fn in sorted(names, key=lambda n: -names[n].st_mtime):
         if 5 <= time.localtime().tm_hour < 7:
@@ -705,14 +711,15 @@ def sv_small_run(sheet, tp, names):
         rec = load_finals().get(fn) or {}
         if st.st_size <= SV_MAX or not rec.get("id") or rec.get("posted") or rec.get("size") != st.st_size:
             continue
-        if (rec.get("sv") or {}).get("src") == st.st_size:
+        old = rec.get("sv") or {}
+        if old.get("src") == st.st_size and old.get("v") == SV_V:
             continue
         os.makedirs(SV_DIR, exist_ok=True)
         out = os.path.join(SV_DIR, fn.rsplit(".", 1)[0] + ".mp4")
         try:
             z = sv_encode(os.path.join(tp, fn), out)
             if z >= SV_MAX or z >= st.st_size:
-                z = sv_encode(os.path.join(tp, fn), out, budget=55 * 1000 * 1000)
+                z = sv_encode(os.path.join(tp, fn), out, budget=30 * 1000 * 1000, crf=21)
             parent = parent or sheet.call("dpath", base="studio", path=["TO POST FINAL", "SHOPEE"], share=True)["id"]
             sid = drive_upload(sheet, out, parent, name=os.path.basename(out))
         except Exception:
@@ -724,14 +731,16 @@ def sv_small_run(sheet, tp, names):
                     os.remove(p)
                 except OSError:
                     pass
-        new = {"id": sid, "size": z, "src": st.st_size}
+        new = {"id": sid, "size": z, "src": st.st_size, "v": SV_V}
         res = finals_edit(lambda d: (d[fn].__setitem__("sv", new), True)[1]
                           if (d.get(fn) or {}).get("size") == st.st_size and d[fn].get("id") and not d[fn].get("posted") else False)
         if not res:
             _sv_drop(sheet, new, fn)   # asal berubah / dah post masa dikod
             continue
+        if old.get("id") and old.get("id") != sid:
+            _sv_drop(sheet, old, fn)   # salinan v1 lama
         _scan_last["t"] = 0
-        log.info("Salinan Shopee siap: %s %.0f MB -> %.0f MB", fn, st.st_size / 1e6, z / 1e6)
+        log.info("Salinan kecil siap: %s %.0f MB -> %.0f MB", fn, st.st_size / 1e6, z / 1e6)
         return   # satu fail setiap pusingan: upload final baru tak tertunggu lama
 
 

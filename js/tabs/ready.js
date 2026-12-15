@@ -255,7 +255,7 @@ async function rpQueue(){if(rpRun||!rpPhone()||!rpLive())return;rpRun=1;
     for(let n=0;n<12&&RPQ.length;n++){const it=RPQ.shift();const q=RPV[it.key]||{};if(q.file||q.busy)continue;
       await rpGetIt(it,it.rk>2?3:1);trvShow()}
     /* buang simpanan video yang dah tiada dalam 00. SIAP POST (Settled = Drive dibuang) */
-    const sv=sheetView();if(sv&&sv.gf&&sv.gf.size&&freshData()&&window.caches){const keep=new Set([...sv.gf.values()].flat().filter(f=>f.drive).flatMap(f=>f.svd?[f.drive,f.svd]:[f.drive]).concat((S.ytplan||[]).filter(y=>!y.done&&!y.skip).map(y=>y.en&&y.en.drive&&!y.ms?y.en.drive:'').filter(Boolean)).map(d=>'/trv/'+encodeURIComponent(d)));
+    const sv=sheetView();if(sv&&sv.gf&&sv.gf.size&&freshData()&&window.caches){const keep=new Set([...sv.gf.values()].flat().filter(f=>f.drive).map(f=>f.svd||f.drive).concat((S.ytplan||[]).filter(y=>!y.done&&!y.skip).map(y=>y.en&&y.en.drive&&!y.ms?y.en.drive:'').filter(Boolean)).map(d=>'/trv/'+encodeURIComponent(d)));
       Object.keys(RPV).forEach(k=>{if(!RPV[k].busy&&!keep.has('/trv/'+encodeURIComponent(k.slice(3))))delete RPV[k]});
       const c=await caches.open('ready-vid');for(const rq of await c.keys()){if(keep.size&&!keep.has(trvBase(rq.url)))await c.delete(rq)}}}
   catch(e){}rpRun=0;if(RPQ.length)setTimeout(rpQueue,0)}
@@ -269,6 +269,7 @@ function rpMain(r,v,f,pl,i,lbl,x){const ph=rpPhone();
       :`<button type="button" class="rpb sv wait" data-act="lkAdd" data-x="${esc(r.tab==='PRODUCTS'?'p|'+r.group.start:'n|'+rmKey(r))}">+ Link</button>`}
   if(!ph)return `<a class="rpb ${pl}" href="${esc('https://drive.google.com/file/d/'+encodeURIComponent(f.drive)+'/view')}" target="_blank" rel="noopener" data-rpd="${esc(x)}" title="Copy ${lbl} caption + open video">${lbl}</a>`;
   if(!rpLive())return `<button type="button" class="rpb wait" disabled>Offline</button>`;
+  f=svF(f);   /* 15 Dis 2026 (Mira): iPhone tolak video besar (Kathwi 75 MB TikTok). Ada salinan kecil Mac mini = guna untuk SEMUA platform di phone; komputer kekal fail asal */
   const key='rv|'+f.drive,q=RPV[key]||{};const gd=`data-act="rpGet" data-k="${esc(key)}" data-d="${esc(f.drive)}" data-n="${esc(f.name)}" data-z="${+f.size||0}"`;
   if(q.file)return `<button type="button" class="rpb ${pl}" data-act="rpPost" data-x="${esc(x)}" data-k="${esc(key)}">${lbl}</button>`;
   if(q.busy||q.want)return `<button type="button" class="rpb wait ldbar" style="--p:${q.pct||0}%" disabled data-rvp="${esc(key)}" data-sh="1">${ldShort(q)}</button>`;
@@ -292,10 +293,9 @@ function rpBlock(r,v,f){
   const y=hasYT(r)?ytDoc(f):null;if(hasYT(r)){const n=pls.findIndex(p=>p.pl==='sv');pls.splice(n<0?pls.length:n,0,{pl:'yt',i:YT_I,l:'Shorts',a:v.acc||''})}   /* 15 Dis (Mira): YouTube = Shorts sahaja; video panjang Mira upload dari desktop */
   /* 15 Dis 2026 (Mira, lakaran butang akaun, Gaya A): satu baris satu butang = logo platform + gambar profil + NAMA AKAUN PENUH; tarikh lain / keadaan = baris kecil dalam butang (kotak kuning dibuang) */
   const nmOf=p=>p.pl==='sv'?'Shopee Video':p.pl==='yt'?'miracikcit':p.a||'no account',lblOf=p=>p.pl==='sv'?'Shopee':RP_PN[p.pl]+' '+nmOf(p);
-  /* 15 Dis 2026 (Mira): masa post ditulis siap dalam SETIAP butang platform (dulu IG / FB juga sahaja). Tarikh lepas = merah "Late" */
-  const today=ymd(nowMY()),whenOf=p=>{const t=p.x?p.t:v.time;return p.d?esc(tpDayLbl(p.d))+(t?' · '+timeLbl(t):''):''},lateOf=p=>!!p.d&&p.d<today;
-  const subOf=p=>p.none?'<small class="d">No empty slot in 14 days</small>':p.pl==='yt'?'<small>Shorts</small>':p.pl!=='sv'&&p.d?`<small class="d${lateOf(p)?' late':''}">${p.x?'Schedule':lateOf(p)?'Late':'Post'}: ${whenOf(p)}</small>`:'';
-  const face=(p,st)=>rpLogo(p.pl)+(p.pl==='sv'?'':accAv(nmOf(p)))+`<span class="rpn"><b>${esc(nmOf(p))}</b>${st?`<small${p.x||p.none||p.d?' class="d"':''}><span class="rpst">${st}</span>${p.none?' · no slot':p.pl!=='sv'&&p.pl!=='yt'&&p.d?' · '+whenOf(p):''}</small>`:subOf(p)}</span>`;
+  /* 15 Dis 2026 (Mira): tarikh dalam butang HANYA yang perlu di-schedule (IG / FB juga). TikTok dll tiada tarikh: keliru */
+  const subOf=p=>p.none?'<small class="d">No empty slot in 14 days</small>':p.x&&p.d?`<small class="d">Schedule: ${esc(tpDayLbl(p.d))}${p.t?' · '+timeLbl(p.t):''}</small>`:p.pl==='yt'?'<small>Shorts</small>':'';
+  const face=(p,st)=>rpLogo(p.pl)+(p.pl==='sv'?'':accAv(nmOf(p)))+`<span class="rpn"><b>${esc(nmOf(p))}</b>${st?`<small${p.x||p.none?' class="d"':''}><span class="rpst">${st}</span>${p.none?' · no slot':p.x&&p.d?' · '+esc(tpDayLbl(p.d))+(p.t?' '+timeLbl(p.t):''):''}</small>`:subOf(p)}</span>`;
   const wrap=(p,h)=>{const m=h.match(/^(<(button|a)\b[^>]*>)([\s\S]*)<\/\2>$/);if(!m)return h;const c=m[3],l=lblOf(p),st=c===l||c==='Shorts'?'':c==='↓ '+l||c==='↓ Shorts'?'Tap to get video':c;return m[1]+face(p,st)+'</'+m[2]+'>'};
   const pk=projKey(r,G),bdm=bdMap()[pk],rm0=get('readymeta',rmKey(r))||{},bdc=isAiRow(r)||tpIsPov(r,f)?'':v.acc===BONDA?'b':bdm==='-'?'x':rm0.nobd||bdProj(pk)?'m':'';   /* Codex 15 Dis: semua video projek layak ada ikon, supaya Mira boleh pilih video LAIN untuk Bonda */
   let ask='';
@@ -334,7 +334,7 @@ A.rpGet=async el=>{const key=el.dataset.k;if(RPV[key]&&RPV[key].busy)return;cons
 let rpWarmAt=0;
 function rpWarm(){if(!rpPhone()||!rpLive()||!freshData()||document.hidden||Date.now()-rpWarmAt<6e5)return false;
   let L=[];window.__rm={};try{const sv=sheetView();if(!sv||!sv.gf||!sv.gf.size)return false;const plan=schedPlan(sv.groups||parseSheet()||[]),today=ymd(nowMY()),tmr=addDays(today,1);
-    sv.ready.forEach(r=>{const v=plan.get(schKey(r));if(!v||!v.date||v.date>tmr||v.status==='Excluded'||plRoute(r,v).every(p=>p.pl==='sv'||p.none||(p.i===8?tpOn(r,8):r.sched[p.i])))return;const f=rowFile(r,sv);if(f&&f.drive)L.push([f,v.date===today?0:v.date<today?1:3])})}
+    sv.ready.forEach(r=>{const v=plan.get(schKey(r));if(!v||!v.date||v.date>tmr||v.status==='Excluded'||plRoute(r,v).every(p=>p.pl==='sv'||p.none||(p.i===8?tpOn(r,8):r.sched[p.i])))return;const f=rowFile(r,sv);if(f&&f.drive)L.push([svF(f),v.date===today?0:v.date<today?1:3])})}
   catch(e){return false}finally{window.__rm=null}
   rpWarmAt=Date.now();L.forEach(([f,rk])=>rpWant('rv|'+f.drive,f,rk));rpQueue();return true}
 (function(){let n=0;const t=setInterval(()=>{if(rpWarm()||++n>30)clearInterval(t)},4000)})();
@@ -415,4 +415,4 @@ A.svShare=async el=>{const ids=String(el.dataset.ids||'').split(',').filter(Bool
   if(!files.length||files.length<ks.length){render(true);return}const d={files};
   if(!navigator.canShare||!navigator.canShare(d)){toast(files.length>3?'Too many at once. Save 3 at a time':'This phone cannot share videos. Update iOS');return}
   const t0=Date.now();try{await navigator.share(d);const sn=svSnap();ids.forEach(i=>{if(!sn.sv.includes(i))sn.sv.push(i)});svSnapPut(sn);render(true);toast('Saved. Now tap Open for each video')}catch(e){const fast=Date.now()-t0<700,mb=Math.round(files.reduce((a,f)=>a+(f.size||0),0)/1e6);   /* 15 Dis: tolak < 0.7 s = iPhone tolak, bukan Mira tutup */
-    toast(e&&e.name==='AbortError'&&!fast?'Cancelled':files.length>1?'iPhone could not open these '+files.length+' videos ('+mb+' MB). Save 1 at a time':'iPhone could not open this video ('+mb+' MB). Wait for the smaller Shopee copy, then try again')}};
+    toast(e&&e.name==='AbortError'&&!fast?'Cancelled':files.length>1?'iPhone could not open these '+files.length+' videos ('+mb+' MB). Save 1 at a time':'iPhone could not open this video ('+mb+' MB). Wait for the smaller copy, then try again')}};

@@ -159,7 +159,7 @@ function tpBoard(date,C){const c=C[date]||{},sl=schedSlots(date),n=(a,k)=>sl.fil
 const tpDayLbl=d=>{const x=new Date(d+'T00:00:00');const t=ymd(nowMY());return (d===t?'Today · ':d===addDays(t,1)?'Tomorrow · ':'')+TP_DOW[x.getDay()]+' '+x.getDate()+' '+TP_MON[x.getMonth()]};
 const TP_SV=['SV',3,'sv'];
 const tpFin=o=>o.v.status==='Posted'||tpDone(o.r);
-const tpMoved=(r,v)=>{const rm=get('readymeta',rmKey(r))||{};const d=v.moved||(rm.moved&&rm.movedTo===v.date?rm.moved:'');return d?`<span class="pill tpmv">Missed ${esc(tpDayLbl(d).replace(/^.*· /,''))} · moved</span>`:''};
+const tpMoved=(r,v)=>{const rm=get('readymeta',rmKey(r))||{};const d=v.moved||(rm.moved&&rm.movedTo===v.date?rm.moved:'');return d?`<span class="pill tpmv">Missed ${esc(tpDayLbl(d).replace(/^.*· /,'').replace(/^\w+ /,''))}</span>`:''};
 const tpWho=a=>`<span class="tpwho ${a==='miracikcitjuga'?'j':a===BONDA?'b':'m'}">@${esc(a||'no account')}</span>`;
 /* Baris masa dalam kad posting (ganti schLine dalam To Publish) */
 function tpLine(k,v,late){if(v.status==='Excluded')return `<span class="pill">Post anytime · not counted</span>`;
