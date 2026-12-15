@@ -91,6 +91,8 @@ const vsX=el=>vsDoc(el.dataset.id);
 A.vsFocus=el=>{ui.vsV=Object.assign({},ui.vsV,{[el.dataset.id]:+el.dataset.x});render(true)};
 A.vsTap=el=>{const x=vsX(el),i=+el.dataset.i,fk=+((ui.vsV||{})[x.id]||0);
   if(fk){const V=(x.V||[]).map(v=>{if(v.k!==fk)return v;const has=v.ids.includes(i);return Object.assign({},v,{ids:has?v.ids.filter(j=>j!==i):vsInsert(v.ids,i)})});vsSave(x,{V});return}
+  /* 15 Dis 2026 (Mira): tekan ayat = terus kotak edit dalam baris, TIADA pop out */
+  return A.vsEdit(el);
   const V=x.V||[],ks=V.filter(v=>v.ids.includes(i)).map(v=>v.k);
   modal(`<h2>Ayat ${vsT(x.S[i][0])}</h2><p style="font-size:17px;line-height:1.45">${esc(vsTxt(x,i))}</p>
     <div class="btns" style="margin:8px 0 12px"><button class="btn sm" data-act="vsPlay1" data-id="${esc(x.id)}" data-i="${i}">▶ Dengar</button><button class="btn sm" data-act="vsEdit" data-id="${esc(x.id)}" data-i="${i}">${IC.edit}Betulkan ejaan</button></div>
