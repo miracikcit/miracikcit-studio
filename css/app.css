@@ -2735,7 +2735,10 @@ i.rpav.tpacb{width:20px;height:20px;font-size:11px}
 .bdo.x{border-style:dashed;color:#C2534F;font-size:13.5px}
 .tpm-pd i[style]{border-bottom:2.5px solid var(--ac)}
 .tpat .tpf.b[aria-pressed=true]{background:#B98A2E;border-color:#B98A2E}.tpat .tpf .tpacb{margin:-2px 0 -2px -4px}
-.tpchips2.tpat.w4{flex-wrap:wrap}
+.tpat .tpfn{display:inline-flex;align-items:baseline;min-width:0}.tpat .tpfn b{font-weight:inherit;overflow:hidden;text-overflow:ellipsis}.tpat:not(.w4) .tpfn small{font-size:inherit}.tpat:not(.w4) .tpfn small::before{content:'\00a0·\00a0'}
+/* 15 Dis 2026 (Mira): Bonda naik sebaris (dulu turun ke baris 2, ruang kosong sebelah kanan). Pill dua tingkat, semua isi baris sampai butang filter */
+.tpchips2.tpat.w4{flex-wrap:nowrap;gap:4px;align-items:stretch}.tpat.w4 .tpf{flex:1 1 auto;min-width:0;padding:5px 6px;gap:4px;justify-content:center;border-radius:16px}
+.tpat.w4 .tpfn{flex-direction:column;align-items:flex-start;line-height:1.15}.tpat.w4 .tpfn small{font-size:11px;opacity:.75}.tpat.w4 .tpfo{flex:none;padding:5px 9px}
 .tpm-a.b{box-shadow:0 0 0 2px #B98A2E}
 img.rplg{width:32px;height:32px;border-radius:0;background:none;object-fit:contain;display:block;margin:0 -2px}
 /* Butang sticker kecil (15 Dis 2026, Mira: "Kecilkan"): 68/56/54 px jadi 44/42/40 px */

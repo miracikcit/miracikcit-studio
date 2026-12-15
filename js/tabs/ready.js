@@ -114,8 +114,11 @@ A.tick=el=>{const [tab,row,kind,idx]=el.dataset.x.split('|');sheetTick(tab,+row,
 A.cap=el=>{const [tab,row,v]=el.dataset.x.split('|');const h=rpFind(tab,+row);if(!h)return;const nolink=v==='fb'&&h.g.tab==='PRODUCTS'&&!h.g.shopee;return copyText(rpCap(h,v),nolink?'Copied without link: no Shopee link yet':v==='sv'?'Shopee caption copied (5 hashtags)':({fb:'FB',ig:'IG',tt:'TikTok',yt:'YouTube title'}[v])+(v==='yt'?' copied':' caption copied'))};
 A.lkSave=el=>saveLinks(+el.dataset.id);
 A.dl=el=>{const id=el.dataset.id;const rm=get('readymeta',id)||{id};save('readymeta',Object.assign({},rm,{downloaded:!rm.downloaded}))};
-A.settle=(el,ok)=>{const id=el.dataset.id;const rm0=get('readymeta',id)||{};const r0=!rm0.settled&&!ok&&(parseSheet()||[]).flatMap(g=>g.rows).find(x=>rmKey(x)===id);
-  if(r0&&ytWait(r0)){confirmBox('YT Shorts not posted yet. Settled now = video is removed from Drive tonight (11:30). Continue?',()=>A.settle(el,1),'Yes, Settled');return}
+/* 15 Dis 2026 (Mira: "jangan bagi kad auto hilang macam tu"; kad Day 1 Cuti Sekolah hilang lepas SATU tekanan Settled 1:12 pm masa post YouTube): Settled SENTIASA tanya dulu,
+   dari mana-mana butang (kotak SETTLED atas kad, butang besar ✓ Settled, pill Settled dalam Finish these, Settled · all). Undo tak tanya. */
+A.settle=(el,ok)=>{const id=el.dataset.id;const rm0=get('readymeta',id)||{};
+  if(!rm0.settled&&!ok){const r0=(parseSheet()||[]).flatMap(g=>g.rows).find(x=>rmKey(x)===id),nm=r0?r0.group.name+(r0.vid?' · VID '+r0.vid:''):'this video';
+    confirmBox(r0&&ytWait(r0)?'YT Shorts not posted yet. Settled now = video is removed from Drive tonight (11:30). Continue?':'Settled '+nm+'? The card leaves To Post.',()=>A.settle(el,1),'Yes, Settled');return}
   const rm=get('readymeta',id)||{id};const on=!rm.settled;
   const r=(parseSheet()||[]).flatMap(g=>g.rows).find(x=>rmKey(x)===id),sv=sheetView(),f=r&&sv&&postedFile(r,sv);
   /* 13 Dis 2026: tk = tanda Posted yang Settled sendiri buat, supaya Undo pulangkan semuanya */
@@ -131,6 +134,7 @@ A.settleG=(el,ok)=>{const ids=el.dataset.id.split(',');const on=el.getAttribute(
   const rows=(parseSheet()||[]).flatMap(g=>g.rows);if(on&&!ok&&ids.some(id=>{const r=rows.find(x=>rmKey(x)===id);return r&&!(get('readymeta',id)||{}).settled&&ytWait(r)})){confirmBox('YT Shorts not posted yet. Settled now = video is removed from Drive tonight (11:30). Continue?',()=>A.settleG(el,1),'Yes, Settled');return}
   /* 7 Dis: Settled atas kad = SEMUA video kad tu. Ada yang belum post = tanya dulu (video dibuang dari Drive) */
   if(on&&ok!==2&&ids.length>1){const n=ids.filter(id=>{const r=rows.find(x=>rmKey(x)===id);return r&&!tpDone(r)}).length;if(n){confirmBox(n+' video(s) in this card are not fully posted. Settled ALL = every video in this card is removed from Drive tonight (11:30). Continue?',()=>A.settleG(el,2),'Yes, settle all');return}}
+  if(on&&!ok){confirmBox('Settled all '+ids.length+' videos? They leave To Post.',()=>A.settleG(el,2),'Yes, settle all');return}   /* 15 Dis (Mira): Settled sentiasa tanya */
   ids.forEach(id=>{const rm=get('readymeta',id)||{id};if(!!rm.settled!==on){const b=document.createElement('i');b.dataset.id=id;A.settle(b,1)}})};
 A.dlItem=el=>{const it=get('items',el.dataset.id);save('items',Object.assign({},it,{downloaded:!it.downloaded}))};
 A.itemPub=el=>moveItem(get('items',el.dataset.id),'published');
