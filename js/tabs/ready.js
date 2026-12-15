@@ -292,8 +292,10 @@ function rpBlock(r,v,f){
   const y=hasYT(r)?ytDoc(f):null;if(hasYT(r)){const n=pls.findIndex(p=>p.pl==='sv');pls.splice(n<0?pls.length:n,0,{pl:'yt',i:YT_I,l:'Shorts',a:v.acc||''})}   /* 15 Dis (Mira): YouTube = Shorts sahaja; video panjang Mira upload dari desktop */
   /* 15 Dis 2026 (Mira, lakaran butang akaun, Gaya A): satu baris satu butang = logo platform + gambar profil + NAMA AKAUN PENUH; tarikh lain / keadaan = baris kecil dalam butang (kotak kuning dibuang) */
   const nmOf=p=>p.pl==='sv'?'Shopee Video':p.pl==='yt'?'miracikcit':p.a||'no account',lblOf=p=>p.pl==='sv'?'Shopee':RP_PN[p.pl]+' '+nmOf(p);
-  const subOf=p=>p.none?'<small class="d">No empty slot in 14 days</small>':p.x&&p.d?`<small class="d">Schedule: ${esc(tpDayLbl(p.d))}${p.t?' · '+timeLbl(p.t):''}</small>`:p.pl==='yt'?'<small>Shorts</small>':'';
-  const face=(p,st)=>rpLogo(p.pl)+(p.pl==='sv'?'':accAv(nmOf(p)))+`<span class="rpn"><b>${esc(nmOf(p))}</b>${st?`<small${p.x||p.none?' class="d"':''}><span class="rpst">${st}</span>${p.none?' · no slot':p.x&&p.d?' · '+esc(tpDayLbl(p.d))+(p.t?' '+timeLbl(p.t):''):''}</small>`:subOf(p)}</span>`;
+  /* 15 Dis 2026 (Mira): masa post ditulis siap dalam SETIAP butang platform (dulu IG / FB juga sahaja). Tarikh lepas = merah "Late" */
+  const today=ymd(nowMY()),whenOf=p=>{const t=p.x?p.t:v.time;return p.d?esc(tpDayLbl(p.d))+(t?' · '+timeLbl(t):''):''},lateOf=p=>!!p.d&&p.d<today;
+  const subOf=p=>p.none?'<small class="d">No empty slot in 14 days</small>':p.pl==='yt'?'<small>Shorts</small>':p.pl!=='sv'&&p.d?`<small class="d${lateOf(p)?' late':''}">${p.x?'Schedule':lateOf(p)?'Late':'Post'}: ${whenOf(p)}</small>`:'';
+  const face=(p,st)=>rpLogo(p.pl)+(p.pl==='sv'?'':accAv(nmOf(p)))+`<span class="rpn"><b>${esc(nmOf(p))}</b>${st?`<small${p.x||p.none||p.d?' class="d"':''}><span class="rpst">${st}</span>${p.none?' · no slot':p.pl!=='sv'&&p.pl!=='yt'&&p.d?' · '+whenOf(p):''}</small>`:subOf(p)}</span>`;
   const wrap=(p,h)=>{const m=h.match(/^(<(button|a)\b[^>]*>)([\s\S]*)<\/\2>$/);if(!m)return h;const c=m[3],l=lblOf(p),st=c===l||c==='Shorts'?'':c==='↓ '+l||c==='↓ Shorts'?'Tap to get video':c;return m[1]+face(p,st)+'</'+m[2]+'>'};
   const pk=projKey(r,G),bdm=bdMap()[pk],rm0=get('readymeta',rmKey(r))||{},bdc=isAiRow(r)||tpIsPov(r,f)?'':v.acc===BONDA?'b':bdm==='-'?'x':rm0.nobd||bdProj(pk)?'m':'';   /* Codex 15 Dis: semua video projek layak ada ikon, supaya Mira boleh pilih video LAIN untuk Bonda */
   let ask='';
@@ -319,9 +321,11 @@ A.rpPost=async el=>{const x=el.dataset.x,q=RPV[el.dataset.k];if(!q||!q.file){ren
   const [tab,row,i]=x.split('|');const h=rpFind(tab,+row);const p=rpPlOf(i);if(!h||!p)return;
   const d={files:[q.file]};if(!navigator.canShare(d)){toast('Phone ni tak boleh kongsi video. Update iOS');return}
   let copied=true;const cp=navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(rpCap(h,p[0])).catch(()=>{copied=false}):(copied=false,Promise.resolve());
-  const sh=navigator.share(d);rpAskSet(x,h.r);el.classList.add('ldbar','go');el.innerHTML='<i class="spin"></i>Opening…';
+  const t0=Date.now(),sh=navigator.share(d);rpAskSet(x,h.r);el.classList.add('ldbar','go');el.innerHTML='<i class="spin"></i>Opening…';
   try{await sh;await cp;toast(copied?p[2]+' caption copied. In '+p[2]+': Paste':'Tap Copy, then paste')}
-  catch(e){await cp;rpAskSet('');toast(e&&e.name==='AbortError'?'Cancelled':'Could not open the share sheet. Try again')}
+  catch(e){await cp;rpAskSet('');const ms=Date.now()-t0,fast=ms<700,mb=Math.round((q.file.size||0)/1e6);   /* 15 Dis (Mira, Kathwi VID 3 TikTok): tolak < 0.7 s = iPhone tolak fail, bukan Mira tutup. Sama macam svShare */
+    try{saveDoc('sync/sharediag',{at:Date.now(),pl:p[2],name:q.file.name,mb,ms,en:String(e&&e.name||''),em:String(e&&e.message||'').slice(0,200),ua:navigator.userAgent.slice(0,160)})}catch(_){}
+    toast(e&&e.name==='AbortError'&&!fast?'Cancelled':'iPhone could not open this video ('+mb+' MB). Tap again, or post from Drive')}
   render(true)};
 A.rpGet=async el=>{const key=el.dataset.k;if(RPV[key]&&RPV[key].busy)return;const it={key,drive:el.dataset.d,name:el.dataset.n,size:+el.dataset.z||0};const i=RPQ.findIndex(x=>x.key===key);if(i>=0)RPQ.splice(i,1);
   if(!(RPV[key]&&RPV[key].file))RPV[key]={want:1,pr:0};const p=rpGetIt(it,0);render(true);await p;trvShow();if(RPV[key]&&RPV[key].file)toast('Video ready. Tap the platform to post')};
