@@ -2790,3 +2790,5 @@ img.rplg{width:32px;height:32px;border-radius:0;background:none;object-fit:conta
 .p14col.yt .p14g .k14{flex:0 0 24px;width:24px;height:24px}
 .p14dr.today .p14d{background:#9A4F5D;border-color:#9A4F5D}.p14dr.today .p14d small,.p14dr.today .p14d b{color:#fff}
 .p14yd{flex:none;width:1px;align-self:stretch;margin:7px 1px;background:rgba(154,79,93,.25)}
+.k14.t{--kc:#5B45C4}
+.p14nav{overflow-x:auto;scrollbar-width:none}.p14nav::-webkit-scrollbar{display:none}.p14pb.tr{padding-left:10px}

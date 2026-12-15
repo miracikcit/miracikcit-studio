@@ -78,15 +78,17 @@ document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.dataset&&d.datas
 /* 15 Dis 2026 (Mira, tangkapan skrin Overview: "masukkan semua account, swipe ke kanan untuk tengok profile lain"):
    lajur tarikh tetap di kiri, petak akaun dalam halaman yang di-swipe (scroll-snap). Halaman 1 = miracikcit + miracikcitjuga (macam dulu),
    halaman 2 = Bonda (lorong 8am / 12pm) + abgwah (TikTok Video AI, salinan petak A miracikcitjuga, TAK dikira dua kali) + YouTube. */
-const P14_PG=[['miracikcit','miracikcitjuga'],[BONDA,'abgwah']];   /* 15 Dis (Mira): YouTube = saluran miracikcit, petak Y digabung hujung lajur miracikcit */
-const p14Ac=a=>a==='yt'?`<span class="tpac yth">YouTube</span>`:`<span class="tpac ${accK(a)}"><img src="icons/acc-${accK(a)}.jpg" alt="" width="18" height="18">${esc(a===BONDA?'bonda':a)}</span>`;
-const p14Fc=P=>`<span class="p14fc">${P.filter(a=>a!=='yt').map(a=>`<img src="icons/acc-${accK(a)}.jpg" alt="">`).join('')}</span>`;
+const P14_PG=[['miracikcit','miracikcitjuga'],[BONDA,'abgwah'],['tr:miracikcit','tr:miracikcitjuga']];   /* 15 Dis (Mira "kenapa tak nampak shorts dan trial"): halaman 3 = Trial Reels IG setiap akaun (trPlan, tak dikira dalam slots filled) */   /* 15 Dis (Mira): YouTube = saluran miracikcit, petak Y digabung hujung lajur miracikcit */
+const p14Ac=a=>a.startsWith('tr:')?`<span class="tpac ${accK(a.slice(3))}"><img src="icons/acc-${accK(a.slice(3))}.jpg" alt="" width="18" height="18">${esc(a.slice(3)==='miracikcit'?'miracikcit':'juga')} trial</span>`:a==='yt'?`<span class="tpac yth">YouTube</span>`:`<span class="tpac ${accK(a)}"><img src="icons/acc-${accK(a)}.jpg" alt="" width="18" height="18">${esc(a===BONDA?'bonda':a)}</span>`;
+const p14Fc=P=>`<span class="p14fc">${P.filter(a=>a!=='yt').map(a=>`<img src="icons/acc-${accK(a.replace(/^tr:/,''))}.jpg" alt="">`).join('')}</span>`;
 function tpPlan14(plan,G){const td=ymd(nowMY()),sv=sheetView(),W=schedWarn(plan,G);const by={};
   G.forEach(g=>g.rows.forEach(r=>{const v=plan.get(schKey(r));if(!v||!v.date||v.status==='Excluded')return;(by[v.date+'|'+v.acc]=by[v.date+'|'+v.acc]||[]).push({r,v})}));
-  const yt={};(S.ytplan||[]).forEach(y=>{if(!y.skip&&y.date&&(y.done||(typeof ytOk==='function'&&ytOk(y))))yt[y.date]=y.done?2:1});
+  const yt={};(S.ytplan||[]).forEach(y=>{if(y.skip||!y.date)return;(yt[y.date]=yt[y.date]||[]).push(y.done?2:typeof ytOk==='function'&&ytOk(y)?1:0)});
+  const trD={};if(typeof trPlan==='function'&&(S.trials||[]).length)trPlan().forEach(o=>{if(o.skip||!o.date)return;(trD[o.date+'|'+o.acc]=trD[o.date+'|'+o.acc]||[]).push(o)});
   const ytOn=tpStreamOn('yt');let fill=0,tot=0;const c={s:0,n:0,f:0};
   const days=Array.from({length:14},(_,i)=>addDays(td,i));
-  const acc=(d,a)=>{if(a==='yt')return yt[d]?`<i class="k14 y${yt[d]===2?' fin':' sch'}">${yt[d]===2?'✓':'Y'}</i>`:`<i class="k14 e${ytOn?'':' off'}"></i>`;
+  const acc=(d,a)=>{if(a==='yt')return yt[d]?yt[d].map(x=>`<i class="k14 y${x===2?' fin':x?' sch':''}" title="YouTube Short${x===2?', posted':x?', approved':', waiting for your OK'}">${x===2?'✓':'Y'}</i>`).join(''):`<i class="k14 e${ytOn?'':' off'}" title="No Short this day"></i>`;
+    if(a.startsWith('tr:')){const L=(trD[d+'|'+a.slice(3)]||[]).sort((x,y)=>String(x.time||'').localeCompare(String(y.time||'')));return L.length?L.map(o=>{const pd=typeof trPosted==='function'&&trPosted(o.t,o.k);return `<i class="k14 t${pd?' fin':''}" title="Trial ${timeLbl(o.time||'')}${pd?', posted':''}">${pd?'✓':'T'}</i>`}).join(''):'<i class="k14 x"></i>'}
     const ai=a==='abgwah',ja=ai?'miracikcitjuga':a,cnt=!ai,sl=schedSlots(d);
     const L=(by[d+'|'+ja]||[]).filter(q=>!ai||isAiRow(q.r)),S0=sl.filter(s=>s.a===ja&&(!ai||s.k==='A'));
     /* Codex 15 Dis: padan slot dulu, video yang masanya tiada slot (cth Bonda masa lama 2 petang) tetap dapat petak sendiri */
@@ -98,16 +100,16 @@ function tpPlan14(plan,G){const td=ymd(nowMY()),sv=sheetView(),W=schedWarn(plan,
       const k=tpKind(o.r,sv?rowFile(o.r,sv):null),pa=o.v.status==='Posted'||tpPostedAll(o.r),sc=!pa&&tpDone(o.r);if(cnt){tot++;fill++;c[pa?'f':sc?'s':'n']++}
       if(pa&&isSettled(o.r))return `<i class="k14 ${k[0]} fin" title="${esc(k[1]+' · '+o.r.group.name)}, posted">✓</i>`;
       return `<button type="button" class="k14 ${k[0]}${pa?' fin':sc?' sch':''}" data-act="tpSq" data-id="rv-${o.r.tab}-${o.r.row}" aria-label="${esc(k[1]+' · '+o.r.group.name+(pa?', posted':sc?', scheduled':', not scheduled yet'))}">${pa?'✓':({h:'H',c:'C',p:'P',ai:'A'})[k[0]]}</button>`}).join('')};
-  const pg=ui.p14pg===1?1:0;
+  const pg=[1,2].includes(ui.p14pg)?ui.p14pg:0;
   const pages=P14_PG.map((P,i)=>`<div class="p14pg n${P.length}" data-pg="${i}">${P.map(a=>`<div class="p14col${a==='yt'?' yt':''}"><span class="p14h">${p14Ac(a)}</span>${days.map((d,j)=>`<span class="p14g${j===0?' today':''}">${acc(d,a)}${a==='miracikcit'?'<b class="p14yd"></b>'+acc(d,'yt'):''}</span>`).join('')}</div>`).join('')}</div>`).join('');
   const dcol=days.map((d,i)=>{const x=new Date(d+'T00:00:00');return `<span class="p14dr${i===0?' today':''}"><button type="button" class="p14d" data-act="tp14Go" data-id="${d}" aria-label="Schedule for ${esc(tpDayLbl(d))}"><small>${TP_DOW[x.getDay()]}</small><b>${x.getDate()}</b></button></span>`}).join('');
   const dl=d=>d?esc(tpDayLbl(d).replace(/^.*· /,'')):'today';
   return `<div class="tysum four"><div class="${fill>=tot?'ok':''}"><b>${fill}/${tot}</b>slots filled</div><div class="${W.hsUntil?'':'bad'}"><b>${W.hsUntil?dl(W.hsUntil):'short'}</b>hard sell until</div><div class="${W.creUntil?'':'bad'}"><b>${W.creUntil?dl(W.creUntil):'short'}</b>creative until</div><div class="${tot-fill?'bad':'ok'}"><b>${tot-fill}</b>empty slots</div></div>
    <div class="p14bar glass"><div class="p14prog"><i class="ps" style="flex:${c.s}"></i><i class="pn" style="flex:${c.n}"></i><i class="pf" style="flex:${c.f}"></i></div><div class="p14pl"><span><b class="ps">${c.s}</b> scheduled</span><span><b>${c.n}</b> not scheduled yet</span><span><b class="pf">${c.f}</b> posted</span></div></div>
-   <div class="p14 glass" id="tp14"><div class="p14nav"><button type="button" class="p14pb" data-act="p14Pg" data-id="0" aria-pressed="${pg===0}">${p14Fc(P14_PG[0])}miracikcit · juga</button><button type="button" class="p14pb" data-act="p14Pg" data-id="1" aria-pressed="${pg===1}">${p14Fc(P14_PG[1])}bonda · abgwah</button><span class="p14sw" aria-hidden="true">swipe ›</span></div>
+   <div class="p14 glass" id="tp14"><div class="p14nav"><button type="button" class="p14pb" data-act="p14Pg" data-id="0" aria-pressed="${pg===0}">${p14Fc(P14_PG[0])}miracikcit · juga</button><button type="button" class="p14pb" data-act="p14Pg" data-id="1" aria-pressed="${pg===1}">${p14Fc(P14_PG[1])}bonda · abgwah</button><button type="button" class="p14pb tr" data-act="p14Pg" data-id="2" aria-pressed="${pg===2}">Trial</button><span class="p14sw" aria-hidden="true">swipe ›</span></div>
     <div class="p14w"><div class="p14dc"><span class="p14h"></span>${dcol}</div><div class="p14sc" id="p14sc">${pages}</div></div></div>
    <div class="p14leg"><span><i class="k14 h sch">H</i>Scheduled</span><span><i class="k14 h">H</i>Not scheduled yet</span><span><i class="k14 h fin">✓</i>Posted</span><span><i class="k14 e"></i>Empty slot</span></div>
-   <div class="p14leg"><span><i class="k14 h sch"></i>Hard sell</span><span><i class="k14 c sch"></i>Creative</span><span><i class="k14 p sch"></i>POV</span><span><i class="k14 ai sch"></i>Video AI</span><span><i class="k14 y sch"></i>YouTube</span></div>`}
+   <div class="p14leg"><span><i class="k14 h sch"></i>Hard sell</span><span><i class="k14 c sch"></i>Creative</span><span><i class="k14 p sch"></i>POV</span><span><i class="k14 ai sch"></i>Video AI</span><span><i class="k14 y sch"></i>YouTube</span><span><i class="k14 t sch"></i>Trial</span></div>`}
 /* halaman akaun: tekan pil = lompat, swipe = pil menyala ikut halaman; halaman diingat (ui.p14pg) bila skrin dilukis semula */
 const p14Mark=i=>document.querySelectorAll('#tp14 .p14pb').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.id===i)));
 let p14Lock=0;   /* Codex 15 Dis: masa skrol dari tekan pil, abaikan acara skrol supaya pil tak berkelip */
