@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Label</key><string>com.miracikcit.postlinks</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/Users/miracikcit/MiracikcitTranscribe/venv/bin/python</string>
+		<string>/Users/miracikcit/MiracikcitTranscribe/postlinks.py</string>
+	</array>
+	<key>WorkingDirectory</key><string>/Users/miracikcit/MiracikcitTranscribe</string>
+	<key>EnvironmentVariables</key><dict><key>PYTHONUNBUFFERED</key><string>1</string></dict>
+	<key>StartCalendarInterval</key>
+	<array>
+		<dict><key>Hour</key><integer>13</integer><key>Minute</key><integer>20</integer></dict>
+		<dict><key>Hour</key><integer>21</integer><key>Minute</key><integer>40</integer></dict>
+	</array>
+	<key>LowPriorityIO</key><true/>
+	<key>Nice</key><integer>15</integer>
+	<key>ProcessType</key><string>Background</string>
+	<key>StandardOutPath</key><string>/Users/miracikcit/MiracikcitTranscribe/logs/postlinks.out</string>
+	<key>StandardErrorPath</key><string>/Users/miracikcit/MiracikcitTranscribe/logs/postlinks.out</string>
+</dict>
+</plist>

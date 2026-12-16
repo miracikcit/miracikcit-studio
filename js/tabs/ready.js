@@ -1,12 +1,13 @@
 /* ---------- READY TO PUBLISH ---------- */
 /* 15 Dis 2026 (Mira): butang caption = versi siap ikut platform. `sell` diberi (kad To Post) = TikTok # topik sahaja; IG # topik + tag Shopee (hard sell sahaja);
    FB tanpa ayat "beg Mira", 2 # topik + tag Shopee (hard sell sahaja). sell '' (belum ditanda) = dikira hard. Tanpa `sell` (trial.js) = cara lama. Peraturan: ~/.claude/skills/caption-mira/platform.md */
+/* 16 Dis 2026 (Mira, Add bag): IG juga tanpa ayat "beg Mira" (beg belum ada masa video naik; ditambah kemudian dari senarai Add bag, addbag.js). Tiada "link kat bio". TikTok kekal. */
 function capVariants(cap,link,sell){const c=noEmoji(cap);const ps=c.split(/\n\s*\n/).map(p=>p.trim()).filter(Boolean);const isTags=p=>p.split(/\s+/).every(w=>/^[#@]/.test(w));
   const body=ps.filter(p=>!isTags(p)),tags=ps.filter(isTags);
   const strip=p=>p.split(/\s+/).filter(w=>!/shopee/i.test(w)).join(' ');
   if(sell!==undefined){const W=tags.join(' ').split(/\s+/).filter(Boolean),sh=W.filter(w=>/shopee/i.test(w)),tp=W.filter(w=>!/shopee/i.test(w)),keep=sell==='soft'||sell==='creative'?[]:sh;
     const B=body.join('\n\n'),J=a=>a.filter(Boolean).join('\n\n'),noBag=t=>t.replace(/[^.!?\n]*\bbeg\s+Mira\b[^.!?\n]*[.!?]*[ \t]*/gi,'').replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim();
-    return {tt:J([B,tp.slice(0,5).join(' ')]),ig:J([B,[...tp.slice(0,5),...keep].join(' ')]),fb:J([noBag(B),link||'',[...tp.slice(0,2),...keep].join(' ')])}}
+    return {tt:J([B,tp.slice(0,5).join(' ')]),ig:J([noBag(B),[...tp.slice(0,5),...keep].join(' ')]),fb:J([noBag(B),link||'',[...tp.slice(0,2),...keep].join(' ')])}}
   return {fb:[body.join('\n\n'),link||'',tags.join('\n\n')].filter(Boolean).join('\n\n'),ig:[body.join('\n\n'),tags.join('\n\n')].filter(Boolean).join('\n\n'),tt:[body.join('\n\n'),tags.map(strip).filter(Boolean).join('\n\n')].filter(Boolean).join('\n\n')}}
 /* 7 Dis 2026 (Mira): Link Shopee pada SEMUA kad, sebelah Settled. Ada link = copy; tiada = "+ Link Shopee" untuk tampal.
    x: p|<baris> = Sheet PRODUCTS (medan tampal dalam kad), n|<metaKey> = NON PRODUCT (readymeta.shopee), i|<id> = kad dari app (items.shopee) */
@@ -76,7 +77,7 @@ V.ready=()=>{const sv=sheetView();const items=appReady(sv);
   else{/* 11 Dis 2026 (Mira lulus lakaran 5, artifact 9xtJYWVsBPpFqYQv99JNeL): To Post = baris kecil (gaya baris Schedule) ikut hari + tab akaun dengan grid IG (tpseg.js tpPostView) */
     const X=schedX(allG,plan),day=ui.tpCardDay||'',W=tpPostView(sv,plan,X,groups,day,o=>tpVid(o.r,1,1));
     body=(day?tpCardDayBar(day,W.n)+W.list:`<label class="tpq"><span aria-hidden="true">⌕</span><input type="search" id="tpQ" value="${esc(ui.tpQ||'')}" placeholder="Search product or hook" autocomplete="off" aria-label="Search product or hook"></label>`
-    +(typeof svBox==='function'?svBox():'')+W.fin+W.chips+W.fresh+freshStrip(noCard)+lsChoice()+W.grid+`<p class="tpday" style="margin-top:6px" id="tpQn" data-n="${W.n}">${W.n<W.all?'Found '+W.n+' of '+W.all:'Posting cards · '+W.all}</p>`+W.list+`<p class="empty tpqnone" hidden>No product with that name. Check the spelling or press All.</p>`)+(day?'':`
+    +(typeof bagBox==='function'?bagBox():'')+(typeof svBox==='function'?svBox():'')+W.fin+W.chips+W.fresh+freshStrip(noCard)+lsChoice()+W.grid+`<p class="tpday" style="margin-top:6px" id="tpQn" data-n="${W.n}">${W.n<W.all?'Found '+W.n+' of '+W.all:'Posting cards · '+W.all}</p>`+W.list+`<p class="empty tpqnone" hidden>No product with that name. Check the spelling or press All.</p>`)+(day?'':`
   ${itemReady(items)}
   ${sv.unmatched.length?`<p class="eyebrow" style="margin-top:22px">In the folder, not in the Sheet · ${sv.unmatched.length}</p><div class="list">${sv.unmatched.map(f=>`<div class="card glass"><div class="rowh"><div><h3>${esc(f.name.replace(/\.(mp4|mov|m4v)$/i,'').replace(/_FINAL$/i,'').replace(/[_-]+/g,' '))}</h3><div class="meta">${esc(f.name)}</div></div><button class="btn sm" data-act="filePub" data-x="${esc(f.name)}">${IC.check}Published</button></div>${trk(deadline(f.mtime,7),'Publish within 1 week')}</div>`).join('')}</div>`:''}`);
     if(ui.tpQ)setTimeout(tpQApply,0)}

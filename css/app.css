@@ -2826,3 +2826,18 @@ img.rplg{width:32px;height:32px;border-radius:0;background:none;object-fit:conta
 
 /* Papan Video AI: loader bila sync/aiboard belum sampai (15 Dis) */
 .abload{padding:24px 4px}.abload p{margin:0 0 10px}.abldb{height:6px;border-radius:6px;background:rgba(0,0,0,.08);overflow:hidden}.abldb i{display:block;height:100%;background:var(--c,#9b4a55);transition:width .6s}
+
+/* Add bag (16 Dis 2026, lakaran v2 X7Xe8k88umfdGk8YR7QRop): baris kompak 48 px, satu baris satu video */
+.bagbox{border:1px solid #e6c9ce;border-radius:16px;overflow:hidden;margin:0 0 10px;background:rgba(255,255,255,.78)}
+.baghd{display:flex;align-items:center;gap:8px;background:#F0DADD;padding:5px 10px;font-weight:600}
+.bagct{margin-left:auto;background:#B23F3B;color:#fff;border-radius:99px;min-width:26px;padding:1px 8px;text-align:center;font-size:14px}.bagct.z{background:#DDEBDD;color:#2f5f3f}
+.bagr{border-top:1px solid var(--line);padding:2px 2px 2px 8px;display:grid;grid-template-columns:22px minmax(0,1fr) auto auto 44px;gap:0 8px;align-items:center;min-height:48px}
+.bagr .rpav{width:22px;height:22px;border-radius:50%}
+.bagn b{display:block;font-weight:600;font-size:15px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bagn small{display:block;font-size:13px;line-height:1.2;color:var(--mut,#5F544D)}.bagn small.l{color:#B23F3B}
+.bagb{height:32px;border:0;border-radius:9px;padding:0 10px;display:flex;align-items:center;justify-content:center;font:500 14px/1 inherit;text-decoration:none;position:relative}
+.bagb::after{content:"";position:absolute;inset:-7px -3px}
+.bagb.sh{background:#FACDB4;color:#7d3113}.bagb.ig{background:#F3D3E2;padding:0 7px}
+.bagt{width:44px;height:44px;border:0;background:none;padding:0;display:grid;place-items:center}
+.bagt i{width:26px;height:26px;border-radius:50%;border:2px solid #A77B5C;color:#fff;font:600 14px/22px inherit;font-style:normal;text-align:center}
+.bagr.d .bagt i{background:#3E7D52;border-color:#3E7D52}.bagr.d .bagb{visibility:hidden}.bagr.d b{color:var(--mut,#5F544D);text-decoration:line-through}
