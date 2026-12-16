@@ -1,8 +1,9 @@
 /* ---------- PUBLISHED ----------
    Masuk sendiri bila video ditanda Settled dalam To Publish. Kad: No, nama produk, jumlah video.
    Tekan kad untuk isi link TT / IG / FB / SV setiap video (lajur LINK SUBMISSION, Q, dalam Sheet). */
-const subParse=t=>{const o={TT:'',IG:'',FB:'',SV:''};String(t||'').split('\n').forEach(l=>{const m=l.match(/^\s*(TT|IG|FB|SV)\s*:\s*(.*)$/i);if(m)o[m[1].toUpperCase()]=m[2].trim()});return o};
-const subText=o=>PLAT4.map(p=>p+': '+(o[p]||'')).join('\n\n');
+const subParse=t=>{const o={TT:'',IG:'',FB:'',SV:'',YT:''};String(t||'').split('\n').forEach(l=>{const m=l.match(/^\s*(TT|IG|FB|SV|YT)\s*:\s*(.*)$/i);if(m)o[m[1].toUpperCase()]=m[2].trim()});return o};
+/* 16 Dis 2026: YT (YouTube Shorts, postlinks.py) disimpan selepas SV bila ada; jangan buang masa edit link lain */
+const subText=o=>[...PLAT4,...(o.YT?['YT']:[])].map(p=>p+': '+(o[p]||'')).join('\n\n');
 /* Platform yang perlu link: yang ditanda Posted; kalau tiada tanda langsung, semua 4 */
 const subPlats=r=>{const on=PLAT4.filter((p,i)=>r.posted[i]);return on.length?on:PLAT4};
 const pubRows=e=>e.groups.filter(g=>g.tab==='PRODUCTS'||g.tab==='NON').flatMap(g=>g.rows.filter(isSettled));
@@ -32,7 +33,7 @@ function pubFoot(e){const key=pubFolderKey(e),fi=folderInfo(key);const best=(S.f
     `<button type="button" class="pblink" data-act="pubFolder" data-id="${esc(e.key)}">${key?'Tukar folder footage':'Pilih folder footage'}</button>`}
 /* 11 Dis 2026 (Mira, Shoot gabung lakaran 4): Published = senarai LIPAT ikut bulan, baris padat, income kecil di atas.
    Isi setiap produk bila dibuka (link, footage asal, Start edit, Carousel) = sama macam dulu (pubBody). */
-function pubBody(e){const rows=pubRows(e);return `${rows.length?`<p class="eyebrow pbh">Video dan link</p>${rows.map((r,i)=>{const o=subParse(r.sub);return `<div class="pbv"><span class="pbt"><b>${esc(String(r.vid||i+1))}</b> · ${esc(noEmoji(String(r.caption).split('\n')[0]).slice(0,70))}</span><span class="pbxs">${subPlats(r).map(p=>{const po=r.posted[PLAT4.indexOf(p)];return `<button type="button" class="pbx${o[p]?' ok':po?' bad':''}" data-act="pubLink" data-id="${esc(e.key)}" data-x="${r.tab||''}|${r.row}|${p}" aria-label="Link ${p}${o[p]?' ada':po?' belum ada':''}">${p}</button>`}).join('')}</span></div>`}).join('')}`:''}
+function pubBody(e){const rows=pubRows(e);return `${rows.length?`<p class="eyebrow pbh">Video dan link</p>${rows.map((r,i)=>{const o=subParse(r.sub);return `<div class="pbv"><span class="pbt"><b>${esc(String(r.vid||i+1))}</b> · ${esc(noEmoji(String(r.caption).split('\n')[0]).slice(0,70))}</span><span class="pbxs">${subPlats(r).map(p=>{const po=r.posted[PLAT4.indexOf(p)];return `<button type="button" class="pbx${o[p]?' ok':po?' bad':''}" data-act="pubLink" data-id="${esc(e.key)}" data-x="${r.tab||''}|${r.row}|${p}" aria-label="Link ${p}${o[p]?' ada':po?' belum ada':''}">${p}</button>`}).join('')}${o.YT?`<button type="button" class="pbx ok" data-act="pubLink" data-id="${esc(e.key)}" data-x="${r.tab||''}|${r.row}|YT" aria-label="Link YouTube ada">YT</button>`:''}</span></div>`}).join('')}`:''}
       <p class="eyebrow pbh">Footage asal</p>${pubFoot(e)}
       <div class="pbs"><div class="btns pbbt"><button class="btn solid tab pbgo" data-act="pubStart" data-id="${esc(e.key)}">Start edit${IC.next}</button><button class="btn pbcar" data-act="carNew" data-id="${esc(e.key)}">${IC.plus}Carousel</button></div><span class="pbsn">${tok(0)} Pindah ke tab Edit sebagai video baru</span></div>`}
 function pubDate(e){let d='',s='';const up=x=>{if(x&&x>d)d=x};

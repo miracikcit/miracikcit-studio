@@ -11,9 +11,10 @@ import base64, html, resource, json, os, re, subprocess, sys, tempfile, time, ur
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 AKAUN = ("miracikcit", "miracikcitjuga")
-FB = ("miracikcitjuga",)          # page FB @miracikcit: tambah di sini bila nama page diketahui
+FB = ("miracikcitjuga", "miracikcitt")   # 16 Dis: page FB @miracikcit = facebook.com/miracikcitt (link dari blog miracikcit.com)
+YT = "miracikcits"                  # 16 Dis: saluran YouTube Mira @miracikcits (Shorts sahaja); TikTok Bonda dibiar kosong (Mira belum login)
 TABS = (("PRODUCTS", 5, 16), ("NON PRODUCT", 2, 13))     # tab, lajur caption, lajur link (mula 0)
-PL = ("TT", "IG", "FB", "SV")
+PL = ("TT", "IG", "FB", "SV", "YT")
 N = 34
 
 
@@ -70,10 +71,37 @@ def facebook(a):
     return out
 
 
+def youtube(a, n=40):
+    """Shorts terbaru: (url, tajuk). Tajuk = ytTitle Studio (caption baris pertama atau tajuk ytplan), jadi padan juga dengan tajuk ytplan."""
+    o = subprocess.run(["/opt/homebrew/bin/yt-dlp", "--flat-playlist", "-I", "1:%d" % n, "--print", "%(id)s\t%(title)j",
+                        "https://www.youtube.com/@%s/shorts" % a], capture_output=True, text=True, timeout=300).stdout
+    out = []
+    for l in o.splitlines():
+        i, _, c = l.partition("\t")
+        if i and c.startswith('"'):
+            out.append(("https://www.youtube.com/shorts/" + i, json.loads(c)))
+    return out
+
+
+def yt_titles(sh):
+    """tajuk ytplan (doc id = nama fail final) -> baris Sheet melalui cache/final_rows.json. Gagal = kosong."""
+    try:
+        fr = json.load(open("cache/final_rows.json"))
+        out = []
+        for x in sh.call("pull", since=0).get("docs", []):
+            c, _, i = str(x.get("p") or "").partition("/")
+            d, m = x.get("d") or {}, fr.get(i)
+            if c == "ytplan" and isinstance(d, dict) and d.get("title") and m:
+                out.append((({"PRODUCTS": "PRODUCTS", "NON": "NON PRODUCT"}.get(m["tab"], m["tab"]), int(m["row"])), d["title"]))
+        return out
+    except Exception:
+        return []
+
+
 def sub(t):
     o = dict.fromkeys(PL, "")
     for l in str(t or "").split("\n"):
-        m = re.match(r"\s*(TT|IG|FB|SV)\s*:\s*(.*)$", l, re.I)
+        m = re.match(r"\s*(TT|IG|FB|YT|SV)\s*:\s*(.*)$", l, re.I)
         if m:
             o[m[1].upper()] = m[2].strip()
     return o
@@ -83,7 +111,9 @@ def padan(rows, posts):
     """rows [(kunci, caption)], posts [(url, caption)] -> {kunci: url}, yang tepat satu lawan satu sahaja."""
     R, P = {}, {}
     for k, c in rows:
-        R.setdefault(norm(c)[:N].strip(), []).append(k)
+        L = R.setdefault(norm(c)[:N].strip(), [])
+        if k not in L:                      # baris sama dari caption + tajuk ytplan = satu
+            L.append(k)
     for u, c in posts:
         P.setdefault(norm(c)[:N].strip(), set()).add(u)
     return {R[c][0]: next(iter(P[c])) for c in R if len(c) >= 15 and len(R[c]) == 1 and len(P.get(c, ())) == 1}
@@ -111,8 +141,8 @@ def main():
         return
     t0 = time.time()
     read = lambda: {t: sh.call("get_values", range="'%s'!A1:Z" % t)["payload"]["values"] for t, _, _ in TABS}
-    posts, st = {"TT": [], "IG": [], "FB": []}, {}
-    for p, f, acc in (("TT", lambda a: tiktok(a, 1200 if "--semua" in sys.argv else 40), AKAUN), ("IG", instagram, AKAUN), ("FB", facebook, FB)):
+    posts, st = {"TT": [], "IG": [], "FB": [], "YT": []}, {}
+    for p, f, acc in (("TT", lambda a: tiktok(a, 1200 if "--semua" in sys.argv else 40), AKAUN), ("IG", instagram, AKAUN), ("FB", facebook, FB), ("YT", youtube, (YT,))):
         for a in acc:
             try:
                 got = f(a)
@@ -125,8 +155,9 @@ def main():
     V = read()
     rows = [((t, i), str(r[c])) for t, c, _ in TABS for i, r in enumerate(V[t], 1) if i > 4 and len(r) > c and str(r[c]).strip()]
     cap, new = dict(rows), {}
+    ytr = rows + [x for x in yt_titles(sh) if x[0] in cap]       # YouTube: caption ATAU tajuk ytplan
     for p in posts:
-        for k, u in padan(rows, posts[p]).items():
+        for k, u in padan(ytr if p == "YT" else rows, posts[p]).items():
             new.setdefault(k, {})[p] = u
     V, n, W = read(), dict.fromkeys(posts, 0), {}      # baca semula: baris boleh beralih sementara page dibaca
     for (t, i), L in new.items():
@@ -142,7 +173,7 @@ def main():
             o[p] = L[p]
             n[p] += 1
         W.setdefault(t, []).append({"row": i, "id": {str(c + 1): cap[(t, i)]}, "was": {str(lk + 1): r[lk] if len(r) > lk else ""},
-                                    "sets": [[lk + 1, ["\n\n".join("%s: %s" % (p, o[p]) for p in PL)]]]})
+                                    "sets": [[lk + 1, ["\n\n".join("%s: %s" % (p, o[p]) for p in PL if p != "YT" or o[p])]]]})   # YT hanya bila ada (sama subText Studio)
     if not dry:                                 # Sheet semak caption + isi lama dalam satu kunci; berubah = tak ditulis
         for t, L in W.items():
             for x in sh.call("row_write", tab=t, list=L).get("res") or []:
