@@ -33,7 +33,7 @@ BENTUK JSON:
 {{"title": "nama pendek", "slides": [{{"k": "cover", "g": [0], "t": ["..", ".."]}}], "points": "2-4 baris isi utama", "caps": {{"th": "..", "ig": "..", "tt": "..", "fb": ".."}}}}"""
 
 HS = """STRUKTUR HARD SELL (sama dengan video Hard Sell): 1 cover = hook + promo (cth "Mak-mak, ni tengah promo"), 2 masalah pembeli,
-3 benefit utama dengan gambar (pair / grid), 4 bukti: komen / review pembeli (text), 5 cta: "Promo murah, link kat bio" (JANGAN sebut beg kuning: Mira tiada beg kuning)."""
+3 benefit utama dengan gambar (pair / grid), 4 bukti: komen / review pembeli (text), 5 cta: "Promo murah, komen NAK" (TIADA "link kat bio", Mira 16 Dis) (JANGAN sebut beg kuning: Mira tiada beg kuning)."""
 VO = """STRUKTUR SOFT (produk ni TAK hard sell): 1 cover = situasi / perasaan, 2-3 cerita guna produk dalam rutin, 4 satu kelebihan yang Mira suka,
 5 penutup lembut (tiada "tekan beg kuning", tiada promo, tiada desak)."""
 

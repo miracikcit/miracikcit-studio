@@ -645,7 +645,7 @@ B-ROLL CLOSE-UP yang lulus brollpick (id [label shot] panjang s skor):
 {sheet}
 PERATURAN (Mod Hard Sell, Mira 29 Nov):
 - Setiap video 45-60 saat jumlah (hook + body), paling lama 62 s. Body ikut SUSUNAN ASAL ayat (id naik), bukan bercerita.
-- Struktur: hook -> siapa + masalah -> nama produk + kelebihan utama -> 3-6 benefit dengan demo / nombor guna -> komen pembeli di tengah (~35 s) -> promo + desakan + CTA "link kat bio" / "komen NAK" (JANGAN sebut beg kuning: Mira tiada beg kuning).
+- Struktur: hook -> siapa + masalah -> nama produk + kelebihan utama -> 3-6 benefit dengan demo / nombor guna -> komen pembeli di tengah (~35 s) -> promo + desakan + CTA "komen NAK" (TIADA "link kat bio") (JANGAN sebut beg kuning: Mira tiada beg kuning).
 - JANGAN guna ayat bertanda {{harga}}, {{ulang}}, {{filler}}, {{loop}}. TIADA nombor harga, tiada health claim, ikut JANGAN SEBUT.
 - HS1 hook dari ayat a, HS2 hook dari ayat b (kalau tiada a / b: ayat s paling punchy), HS3 hook = ayat s PALING KUAT, HS4 hook + body dari ayat f sahaja.
 - Ayat hook TAK masuk body video tu. 3 pilihan hook setiap video, pilihan PERTAMA setiap video berbeza (tiada dua video buka dengan ayat sama).
@@ -1493,7 +1493,7 @@ def _pickup(plan, skrip, labels):
             continue
         said = " ".join(x["say"] for x in mine).lower()
         if not re.search(r"beg kuning|tekan|link|promo", said):
-            out.append({"k": vl, "why": "Tiada ayat penutup (CTA)", "lines": [str(s.get("cta") or "Tengah promo, link ada kat bio.")]})
+            out.append({"k": vl, "why": "Tiada ayat penutup (CTA)", "lines": [str(s.get("cta") or "Tengah promo, komen NAK.")]})
     f = next((x for x in skrip.get("scripts") or [] if x.get("kind") == "faceless" and x.get("vo")), None)
     v4 = next((x for x in plan["videos"] if x["kind"] == "faceless"), None)
     if f and v4 and not (v4.get("plan") or {}).get("vo"):

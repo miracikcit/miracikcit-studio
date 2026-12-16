@@ -19,7 +19,7 @@ ACC = {"miracikcit"}   # 8 Dis 2026 (Mira): creative @miracikcit sahaja, @miraci
 
 SUARA = """Suara Mira (@miracikcit, ibu, content creator Malaysia): rojak Melayu-English santai macam cakap dengan kawan,
 ayat pendek, jujur, tiada bunyi iklan / AI (elak "jom kita", "rahsia", "wajib tahu", "game changer"), tiada emoji, tiada hashtag.
-JANGAN sebut "beg kuning". CTA guna "link kat bio" atau "komen NAK" kalau perlu."""
+JANGAN sebut "beg kuning". CTA guna "komen NAK" kalau perlu (TIADA "link kat bio", Mira 16 Dis)."""
 
 MAKE_PROMPT = """Kau rancang pelan content CREATIVE (bukan video jual produk) untuk bulan {bulan} {tahun} bagi Mira.
 

@@ -1497,7 +1497,7 @@ CARA TULIS (Mira 11 Dis 2026, WAJIB; skrip lama ditolak sebab beat kosong, bunyi
 5. TIADA istilah / singkatan / nombor spec (GB, mAh, meter, dB, GHz, mm, TX, RX, EQ ...). Tukar jadi apa orang rasa ("tahan seharian", "kecik macam ibu jari").
 6. TIADA penafian dibaca kuat: "claim brand", "keadaan ideal", "ikut spec", "dicuba". Claim tak pasti = jangan sebut langsung.
 7. TIADA harga: tiada RM, %, diskaun, "harga jatuh", "separuh harga", harga asal vs hari ni.
-8. TIADA beg kuning (Mira tiada beg kuning). CTA = "link kat bio" atau "komen NAK".
+8. TIADA beg kuning (Mira tiada beg kuning). CTA = "komen NAK" (TIADA "link kat bio", Mira 16 Dis).
 9. {desak}
 10. Tiada health claim. Ikut "JANGAN Sebut" dalam nota. Jangan reka fakta.
 11. Tiada dua video guna hook, ayat pertama atau penutup yang sama.
@@ -1714,7 +1714,7 @@ def _skrip_semak(scripts, sample=False):
 SKBAIKI_PROMPT = """Baiki skrip video @miracikcit yang gagal semakan. Balas SATU objek JSON sahaja.
 Produk: {name}
 Kisah Mira (sumber cerita): {kisah}
-Peraturan: "aku" / "korang", max 14 perkataan seayat, ayat penuh (tiada tempat kosong), tiada nombor spec / istilah, tiada harga, tiada beg kuning (CTA "link kat bio" / "komen NAK"),
+Peraturan: "aku" / "korang", max 14 perkataan seayat, ayat penuh (tiada tempat kosong), tiada nombor spec / istilah, tiada harga, tiada beg kuning (CTA "komen NAK", TIADA "link kat bio"),
 tiada "claim brand", tiada kod shot, {desak} Paling banyak 2 fakta produk. Jumlah 45-60 saat = 110-150 perkataan setiap video.
 Ayat tanpa tanda: kekalkan SAMA kecuali perlu tambah / buang ayat untuk betulkan jumlah perkataan. Ayat mesti tetap bersambung jadi satu cerita.
 
