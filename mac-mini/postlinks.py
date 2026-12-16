@@ -12,6 +12,7 @@ os.chdir(os.path.dirname(os.path.abspath(__file__)))
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 AKAUN = ("miracikcit", "miracikcitjuga")
 FB = ("miracikcitjuga", "miracikcitt")   # 16 Dis: page FB @miracikcit = facebook.com/miracikcitt (link dari blog miracikcit.com)
+TT_BONDA = ("bondamira.cikcit",)   # 17 Dis: TikTok Bonda sebenar (Studio label BONDA = bondamiracikcit, nama paparan sahaja)
 YT = "miracikcits"                  # 16 Dis: saluran YouTube Mira @miracikcits (Shorts sahaja); TikTok Bonda dibiar kosong (Mira belum login)
 TABS = (("PRODUCTS", 5, 16), ("NON PRODUCT", 2, 13))     # tab, lajur caption, lajur link (mula 0)
 PL = ("TT", "IG", "FB", "SV", "YT")
@@ -142,7 +143,7 @@ def main():
     t0 = time.time()
     read = lambda: {t: sh.call("get_values", range="'%s'!A1:Z" % t)["payload"]["values"] for t, _, _ in TABS}
     posts, st = {"TT": [], "IG": [], "FB": [], "YT": []}, {}
-    for p, f, acc in (("TT", lambda a: tiktok(a, 1200 if "--semua" in sys.argv else 40), AKAUN), ("IG", instagram, AKAUN), ("FB", facebook, FB), ("YT", youtube, (YT,))):
+    for p, f, acc in (("TT", lambda a: tiktok(a, 1200 if "--semua" in sys.argv else 40), AKAUN + TT_BONDA), ("IG", instagram, AKAUN), ("FB", facebook, FB), ("YT", youtube, (YT,))):
         for a in acc:
             try:
                 got = f(a)
