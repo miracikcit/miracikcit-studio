@@ -10,7 +10,7 @@ const ttTags=(W,nm,sell)=>{const n=String(nm||'').toLowerCase().replace(/[^a-z0-
 function capVariants(cap,link,sell,nm){const c=noEmoji(cap);const ps=c.split(/\n\s*\n/).map(p=>p.trim()).filter(Boolean);const isTags=p=>p.split(/\s+/).every(w=>/^[#@]/.test(w));
   const body=ps.filter(p=>!isTags(p)),tags=ps.filter(isTags);
   const strip=p=>p.split(/\s+/).filter(w=>!/shopee/i.test(w)).join(' ');
-  if(sell!==undefined){const W=tags.join(' ').split(/\s+/).filter(Boolean),sh=W.filter(w=>/shopee/i.test(w)),tp=W.filter(w=>!/shopee/i.test(w)),keep=sell==='soft'||sell==='creative'?[]:sh;
+  if(sell!==undefined){const W=tags.join(' ').split(/\s+/).filter(Boolean),sh=W.filter(w=>/shopee/i.test(w)),tp=sell==='creative'?[]:W.filter(w=>!/shopee/i.test(w)),keep=sell==='soft'||sell==='creative'?[]:sh;
     const B=body.join('\n\n'),J=a=>a.filter(Boolean).join('\n\n'),noBag=t=>t.replace(/[^.!?\n]*\bbeg\s+Mira\b[^.!?\n]*[.!?]*[ \t]*/gi,'').replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim();
     return {tt:J([B,ttTags(tp,nm,sell).join(' ')]),ig:J([noBag(B),[...tp.slice(0,5),...keep].join(' ')]),fb:J([noBag(B),link||'',[...tp.slice(0,2),...keep].join(' ')])}}
   return {fb:[body.join('\n\n'),link||'',tags.join('\n\n')].filter(Boolean).join('\n\n'),ig:[body.join('\n\n'),tags.join('\n\n')].filter(Boolean).join('\n\n'),tt:[body.join('\n\n'),tags.map(strip).filter(Boolean).join('\n\n')].filter(Boolean).join('\n\n')}}
