@@ -616,6 +616,13 @@ def _finals_run(sheet):
                     finals_edit(lambda d, fn=fn: d.get(fn, {}).pop("old", None))
                 except Exception:
                     pass
+        for fn in sorted(names, key=lambda n: -names[n].st_mtime):   # 17 Dis 2026 (Mira): salinan tengok dulu; gagal = cuba lagi pusingan seterusnya
+            try:
+                import tengok
+                if time.time() - names[fn].st_mtime >= 120 and tengok.perlu(os.path.join(tp, fn)):
+                    tengok.satu(sheet, os.path.join(tp, fn), drive_upload)
+            except Exception:
+                log.exception("Salinan tengok gagal: %s", fn)
         for fn in sorted(names, key=lambda n: -names[n].st_mtime):
             st, rec = names[fn], state.get(fn)
             if rec and rec.get("size") == st.st_size and rec.get("mtime") == int(st.st_mtime):

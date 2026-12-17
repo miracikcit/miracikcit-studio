@@ -576,6 +576,12 @@ class Final:
                 self.w.push_scan(self.sheet, force=True)
             except Exception as e:
                 self.say("scan Studio gagal (tak kritikal):", e)
+            for nm in names:   # 17 Dis 2026 (Mira): salinan tengok kecil terus naik, tak tunggu upload penuh (~8 min)
+                try:
+                    import tengok
+                    tengok.satu(self.sheet, os.path.join(TOPOST, nm), self.w.drive_upload)
+                except Exception as e:
+                    self.say("Salinan tengok gagal (tak kritikal, _finals_run cuba lagi):", e)
             for a, b in moves:
                 why = self.masih_guna(a, [p["vid"] for p in parts])   # 13 Dis: pindah hanya bila SEMUA video folder tu dah final
                 if why:

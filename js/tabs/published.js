@@ -33,7 +33,25 @@ function pubFoot(e){const key=pubFolderKey(e),fi=folderInfo(key);const best=(S.f
     `<button type="button" class="pblink" data-act="pubFolder" data-id="${esc(e.key)}">${key?'Tukar folder footage':'Pilih folder footage'}</button>`}
 /* 11 Dis 2026 (Mira, Shoot gabung lakaran 4): Published = senarai LIPAT ikut bulan, baris padat, income kecil di atas.
    Isi setiap produk bila dibuka (link, footage asal, Start edit, Carousel) = sama macam dulu (pubBody). */
-function pubBody(e){const rows=pubRows(e);return `${rows.length?`<p class="eyebrow pbh">Video dan link</p>${rows.map((r,i)=>{const o=subParse(r.sub);return `<div class="pbv"><span class="pbt"><b>${esc(String(r.vid||i+1))}</b> · ${esc(noEmoji(String(r.caption).split('\n')[0]).slice(0,70))}</span><span class="pbxs">${subPlats(r).map(p=>{const po=r.posted[PLAT4.indexOf(p)];return `<button type="button" class="pbx${o[p]?' ok':po?' bad':''}" data-act="pubLink" data-id="${esc(e.key)}" data-x="${r.tab||''}|${r.row}|${p}" aria-label="Link ${p}${o[p]?' ada':po?' belum ada':''}">${p}</button>`}).join('')}${o.YT?`<button type="button" class="pbx ok" data-act="pubLink" data-id="${esc(e.key)}" data-x="${r.tab||''}|${r.row}|YT" aria-label="Link YouTube ada">YT</button>`:''}</span></div>`}).join('')}`:''}
+/* 17 Dis 2026 (Mira: "masukkan klip setiap video yang dihasilkan dekat sini supaya aku boleh tengok"): salinan tengok kecil yang KEKAL
+   (mac-mini/tengok.py, Drive TO POST FINAL/TENGOK, sync/tengok {files:{<metaKey>:{d,z,n}}}). Tekan gambar = main dalam Studio. */
+const PBV={};let pbUrl='';
+const tgOf=r=>(((S.sync.tengok||{}).files)||{})[rmKey(r)]||null;
+const tgBtn=r=>{const t=tgOf(r);return t?`<button type="button" class="trth" data-act="pubPlay" data-id="${esc(rmKey(r))}" style="background-image:url('https://drive.google.com/thumbnail?id=${encodeURIComponent(t.d)}&sz=w200')" aria-label="Watch video"></button>`:'<span class="trth none" title="Video file not found"></span>'};
+const pubPaint=k=>ldPaint('data-pbvp',k,PBV[k]||{});
+A.pubPlay=async el=>{const k=el.dataset.id,t=(((S.sync.tengok||{}).files)||{})[k];if(!t)return;if(!trLive()){toast('Needs Studio connection');return}
+  const key='pb|'+t.d;
+  modal(`<div class="trpvm"><div class="trpvv" id="pbvv" data-k="${esc(key)}"><button type="button" class="btn trpost ldbar" data-pbvp="${esc(key)}" style="--p:0%">${ldTxt({})}</button></div><p class="meta">${esc(String(t.n||'').replace(/\.\w+$/,''))}</p><div class="btns" style="justify-content:flex-end"><button class="btn" data-act="closeModal">Close</button></div></div>`);
+  Object.keys(PBV).forEach(x=>{if(!PBV[x].busy&&(x!==key||PBV[x].err))delete PBV[x]});if(pbUrl){URL.revokeObjectURL(pbUrl);pbUrl=''}   /* satu video sahaja dalam memori */
+  await trvGet(key,{drive:t.d,file:t.n,size:t.z},{st:PBV,cn:'tengok-vid',paint:pubPaint,pr:0});
+  for(let i=0;i<600&&(PBV[key]||{}).busy;i++)await new Promise(r=>setTimeout(r,200));
+  const box=document.getElementById('pbvv'),q=PBV[key]||{};if(!box||box.dataset.k!==key)return;
+  if(!q.file){box.innerHTML='<p class="meta" style="color:var(--bad)">Could not get the video. Try again.</p>';return}
+  box.innerHTML=`<video src="${pbUrl=URL.createObjectURL(q.file)}" controls playsinline autoplay></video>`;
+  /* simpan 12 video terakhir sahaja dalam phone */
+  try{const c=await caches.open('tengok-vid'),L=await c.keys();for(const rq of L.slice(0,Math.max(0,L.length-12)))if(trvBase(rq.url)!==trvU(t.d))await c.delete(rq)}catch(x){}};
+function pubBody(e){const rows=pubRows(e),more=e.groups.filter(g=>g.tab==='PRODUCTS'||g.tab==='NON').flatMap(g=>g.rows.filter(r=>!isSettled(r)&&tgOf(r)));return `${rows.length?`<p class="eyebrow pbh">Video dan link</p>${rows.map((r,i)=>{const o=subParse(r.sub);return `<div class="pbv">${tgBtn(r)}<span class="pbt"><b>${esc(String(r.vid||i+1))}</b> · ${esc(noEmoji(String(r.caption).split('\n')[0]).slice(0,70))}</span><span class="pbxs">${subPlats(r).map(p=>{const po=r.posted[PLAT4.indexOf(p)];return `<button type="button" class="pbx${o[p]?' ok':po?' bad':''}" data-act="pubLink" data-id="${esc(e.key)}" data-x="${r.tab||''}|${r.row}|${p}" aria-label="Link ${p}${o[p]?' ada':po?' belum ada':''}">${p}</button>`}).join('')}${o.YT?`<button type="button" class="pbx ok" data-act="pubLink" data-id="${esc(e.key)}" data-x="${r.tab||''}|${r.row}|YT" aria-label="Link YouTube ada">YT</button>`:''}</span></div>`}).join('')}`:''}
+      ${more.length?`<p class="eyebrow pbh">Rendered, not settled yet</p>${more.map(r=>`<div class="pbv">${tgBtn(r)}<span class="pbt">${r.vid?`<b>${esc(String(r.vid))}</b> · `:''}${esc(noEmoji(String(r.caption).split('\n')[0]).slice(0,70))}</span></div>`).join('')}`:''}
       <p class="eyebrow pbh">Footage asal</p>${pubFoot(e)}
       <div class="pbs"><div class="btns pbbt"><button class="btn solid tab pbgo" data-act="pubStart" data-id="${esc(e.key)}">Start edit${IC.next}</button><button class="btn pbcar" data-act="carNew" data-id="${esc(e.key)}">${IC.plus}Carousel</button></div><span class="pbsn">${tok(0)} Pindah ke tab Edit sebagai video baru</span></div>`}
 function pubDate(e){let d='',s='';const up=x=>{if(x&&x>d)d=x};
