@@ -113,7 +113,7 @@ A.hmStock=()=>{ui.tpSeg='plan';go('ready');setTimeout(()=>scrollTo(0,0),60)};
 V.home=()=>{const sv=sheetView(),hr=nowMY().getHours(),turn=todoHome(),L=ui.todoL||[];
   return `<div class="head"><div><p class="eyebrow">${hr<12?'Good morning':hr<18?'Good afternoon':'Good evening'}, Mira</p><h1>Home</h1></div></div>
   ${sheetNote()}${pgHome()}${stoHome()}${storeWarnHome()}
-  ${turn}
+  ${typeof tgHome==='function'?tgHome():''}${turn}
   ${airHome()}${busyHome()}
   ${hmWork(sv,L)}
   ${calHTML()}

@@ -11,7 +11,8 @@ const pubRows=e=>e.groups.filter(g=>g.tab==='PRODUCTS'||g.tab==='NON').flatMap(g
 const pubKind=e=>e.groups.some(g=>g.tab==='PRODUCTS')?'job':e.tab==='NON'||e.groups.some(g=>g.tab==='NON')?'creative':'job';
 A.pubTab=el=>{ui.pubTab=el.dataset.id;render(true)};
 A.pubF=el=>{ui.pubF=el.dataset.id;render(true)};
-function linkGaps(e){return pubRows(e).reduce((n,r)=>{const o=subParse(r.sub);return n+subPlats(r).filter(p=>r.posted[PLAT4.indexOf(p)]&&!o[p]).length},0)}
+/* 18 Dis 2026 (Mira, keputusan 17 Dis): SV tanpa link = kelabu, tak dikira missing (Shopee Video tiada senarai awam) */
+function linkGaps(e){return pubRows(e).reduce((n,r)=>{const o=subParse(r.sub);return n+subPlats(r).filter(p=>p!=='SV'&&r.posted[PLAT4.indexOf(p)]&&!o[p]).length},0)}
 /* 2026-11-25 (Mira): kad Published disusun tiga bahagian: Video dan link (tekan kotak platform untuk tampal link),
    Footage asal (di mana footage duduk), START EDIT (pindah ke tab Edit sebagai VIDEO BARU dari footage sama; 0 token).
    Folder footage: padanan nama sendiri, atau pilihan Mira disimpan dalam sync/pubfoot {<kunci produk>: "<folder utama>/<projek>"}. */
@@ -39,7 +40,16 @@ const PBV={};let pbUrl='';
 const tgOf=r=>(((S.sync.tengok||{}).files)||{})[rmKey(r)]||null;
 const tgBtn=r=>{const t=tgOf(r);return t?`<button type="button" class="trth" data-act="pubPlay" data-id="${esc(rmKey(r))}" style="background-image:url('https://drive.google.com/thumbnail?id=${encodeURIComponent(t.d)}&sz=w200')" aria-label="Watch video"></button>`:'<span class="trth none" title="Video file not found"></span>'};
 const pubPaint=k=>ldPaint('data-pbvp',k,PBV[k]||{});
+/* 18 Dis 2026 (Mira): ▶ Watch final di Home (kad New final) + To Post (New videos), guna pemain sama (A.pubPlay). Ditonton = keluar dari kad New final. */
+const tgSeen=()=>{try{return JSON.parse(localStorage.getItem('ms:tgSeen')||'{}')}catch(e){return {}}};
+function tgNew(){const F=((S.sync.tengok||{}).files)||{},mt={},now=Date.now(),seen=tgSeen();(((S.sync.topost||{}).files)||[]).forEach(f=>{mt[f.name]=+f.mtime||0});
+  return Object.entries(F).filter(([k,t])=>mt[t.n]&&now-mt[t.n]<48*36e5&&!seen[k]).map(([k,t])=>({k,t,m:mt[t.n]})).sort((a,b)=>b.m-a.m)}
+const tgWatch=k=>`<button type="button" class="btn sm solid tgw" data-act="pubPlay" data-id="${esc(k)}">▶ Watch final</button>`;
+function tgHome(){const L=tgNew();if(!L.length)return '';const R={};try{(parseSheet()||[]).forEach(g=>g.rows.forEach(r=>{R[rmKey(r)]=r}))}catch(e){}
+  return `<section class="card glass tgnew"><p class="eyebrow" style="margin:0">New final · ${L.length}</p>${L.slice(0,4).map(({k,t})=>{const r=R[k];
+    return `<div class="pbv">${r?tgBtn(r):''}<span class="pbt"><b>${esc(r?r.group.name+(r.vid?' · VID '+r.vid:''):String(t.n).replace(/\.\w+$/,'').replace(/[_-]+/g,' '))}</b>${r?' · '+esc(noEmoji(String(r.caption||'').split('\n')[0]).slice(0,50)):''}</span>${tgWatch(k)}</div>`}).join('')}</section>`}
 A.pubPlay=async el=>{const k=el.dataset.id,t=(((S.sync.tengok||{}).files)||{})[k];if(!t)return;if(!trLive()){toast('Needs Studio connection');return}
+  try{const s=tgSeen(),now=Date.now();if(!s[k]){s[k]=now;Object.keys(s).forEach(x=>{if(now-s[x]>7*864e5)delete s[x]});localStorage.setItem('ms:tgSeen',JSON.stringify(s))}}catch(e){}
   const key='pb|'+t.d;
   modal(`<div class="trpvm"><div class="trpvv" id="pbvv" data-k="${esc(key)}"><button type="button" class="btn trpost ldbar" data-pbvp="${esc(key)}" style="--p:0%">${ldTxt({})}</button></div><p class="meta">${esc(String(t.n||'').replace(/\.\w+$/,''))}</p><div class="btns" style="justify-content:flex-end"><button class="btn" data-act="closeModal">Close</button></div></div>`);
   Object.keys(PBV).forEach(x=>{if(!PBV[x].busy&&(x!==key||PBV[x].err))delete PBV[x]});if(pbUrl){URL.revokeObjectURL(pbUrl);pbUrl=''}   /* satu video sahaja dalam memori */
@@ -50,7 +60,7 @@ A.pubPlay=async el=>{const k=el.dataset.id,t=(((S.sync.tengok||{}).files)||{})[k
   box.innerHTML=`<video src="${pbUrl=URL.createObjectURL(q.file)}" controls playsinline autoplay></video>`;
   /* simpan 12 video terakhir sahaja dalam phone */
   try{const c=await caches.open('tengok-vid'),L=await c.keys();for(const rq of L.slice(0,Math.max(0,L.length-12)))if(trvBase(rq.url)!==trvU(t.d))await c.delete(rq)}catch(x){}};
-function pubBody(e){const rows=pubRows(e),more=e.groups.filter(g=>g.tab==='PRODUCTS'||g.tab==='NON').flatMap(g=>g.rows.filter(r=>!isSettled(r)&&tgOf(r)));return `${rows.length?`<p class="eyebrow pbh">Video dan link</p>${rows.map((r,i)=>{const o=subParse(r.sub);return `<div class="pbv">${tgBtn(r)}<span class="pbt"><b>${esc(String(r.vid||i+1))}</b> · ${esc(noEmoji(String(r.caption).split('\n')[0]).slice(0,70))}</span><span class="pbxs">${subPlats(r).map(p=>{const po=r.posted[PLAT4.indexOf(p)];return `<button type="button" class="pbx${o[p]?' ok':po?' bad':''}" data-act="pubLink" data-id="${esc(e.key)}" data-x="${r.tab||''}|${r.row}|${p}" aria-label="Link ${p}${o[p]?' ada':po?' belum ada':''}">${p}</button>`}).join('')}${o.YT?`<button type="button" class="pbx ok" data-act="pubLink" data-id="${esc(e.key)}" data-x="${r.tab||''}|${r.row}|YT" aria-label="Link YouTube ada">YT</button>`:''}</span></div>`}).join('')}`:''}
+function pubBody(e){const rows=pubRows(e),more=e.groups.filter(g=>g.tab==='PRODUCTS'||g.tab==='NON').flatMap(g=>g.rows.filter(r=>!isSettled(r)&&tgOf(r)));return `${rows.length?`<p class="eyebrow pbh">Video dan link</p>${rows.map((r,i)=>{const o=subParse(r.sub);return `<div class="pbv">${tgBtn(r)}<span class="pbt"><b>${esc(String(r.vid||i+1))}</b> · ${esc(noEmoji(String(r.caption).split('\n')[0]).slice(0,70))}</span><span class="pbxs">${subPlats(r).map(p=>{const po=r.posted[PLAT4.indexOf(p)];return `<button type="button" class="pbx${o[p]?' ok':p==='SV'?' na':po?' bad':''}" data-act="pubLink" data-id="${esc(e.key)}" data-x="${r.tab||''}|${r.row}|${p}" aria-label="Link ${p}${o[p]?' ada':po&&p!=='SV'?' belum ada':''}">${p}</button>`}).join('')}${o.YT?`<button type="button" class="pbx ok" data-act="pubLink" data-id="${esc(e.key)}" data-x="${r.tab||''}|${r.row}|YT" aria-label="Link YouTube ada">YT</button>`:''}</span></div>`}).join('')}`:''}
       ${more.length?`<p class="eyebrow pbh">Rendered, not settled yet</p>${more.map(r=>`<div class="pbv">${tgBtn(r)}<span class="pbt">${r.vid?`<b>${esc(String(r.vid))}</b> · `:''}${esc(noEmoji(String(r.caption).split('\n')[0]).slice(0,70))}</span></div>`).join('')}`:''}
       <p class="eyebrow pbh">Footage asal</p>${pubFoot(e)}
       <div class="pbs"><div class="btns pbbt"><button class="btn solid tab pbgo" data-act="pubStart" data-id="${esc(e.key)}">Start edit${IC.next}</button><button class="btn pbcar" data-act="carNew" data-id="${esc(e.key)}">${IC.plus}Carousel</button></div><span class="pbsn">${tok(0)} Pindah ke tab Edit sebagai video baru</span></div>`}

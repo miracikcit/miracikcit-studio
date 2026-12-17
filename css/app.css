@@ -666,7 +666,8 @@ button.tpchip{cursor:pointer}.tpchip.btnx{font-weight:500}
 .pbv .pbt{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}.pbv .pbt b{color:var(--c);font-weight:600;font-variant-numeric:tabular-nums}
 .pbxs{display:flex;gap:4px;flex:none}
 .pbx{font:inherit;font-size:10px;font-weight:600;width:32px;height:32px;border-radius:9px;border:1px solid var(--line);background:rgba(255,255,255,.7);color:var(--muted);cursor:pointer;padding:0}
-.pbx.ok{background:#CDE8D3;color:#1F5A30;border-color:#9FD0AB}.pbx.bad{background:#F3D2D0;color:#8E2F2B;border-color:#E3AAA6}
+.pbx.ok{background:#CDE8D3;color:#1F5A30;border-color:#9FD0AB}.tgnew{margin:10px 0;box-shadow:0 0 0 1.5px var(--ok) inset}.tgnew .pbv{align-items:center}.tgw{flex:none;white-space:nowrap}
+.pbx.na{background:#E6E4E1;color:#8A8580;border-color:#D3CFCA}.pbx.bad{background:#F3D2D0;color:#8E2F2B;border-color:#E3AAA6}
 .pbl{display:flex;gap:7px;align-items:baseline;font-size:12.5px;line-height:1.4;margin:0 0 5px}.pbl span{min-width:0;overflow-wrap:anywhere}.pbl .pill{margin-left:4px}
 .pbdot{flex:none;width:8px;height:8px;border-radius:50%;background:#3E8E5A;transform:translateY(-1px)}
 .pbdot.wait{background:var(--warn)}.pbdot.bad{background:var(--bad)}.pbdot.hd{background:#5A8FB5}

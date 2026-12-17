@@ -659,7 +659,7 @@
        Pil "Render k/T · NN%" bawah status simpan (ikut video yang menghantar, edFinRun), toast setiap video siap, helaian keputusan ✓ / ✕ + Cuba lagi.
        Jenis video ikut Shoot list (ED_KINDOF); tak jumpa = tanya Jobs / Creative dalam helaian. Fail asal + listing sentiasa simpan (p69). */
     document.body.insertAdjacentHTML('beforeend', `<div class="ccveil" id="ccDVeil" hidden></div><div class="ccdsheet" id="ccDSheet" hidden role="dialog" aria-label="Render final"></div>`);
-    { const sh = $('ccDSheet'), ve = $('ccDVeil'), open = on => { sh.hidden = ve.hidden = !on; };
+    { const sh = $('ccDSheet'), ve = $('ccDVeil'), open = on => { sh.hidden = ve.hidden = !on; if (!on) sh.querySelectorAll('video').forEach(v => { try { v.pause(); } catch (e) {} }); };
       const vid = window.ED_VID || '', sibs = () => (window.ED_SIBS ? window.ED_SIBS() : []);
       const E = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
       const dot = n => `<i class="tkdot t-${n > 1 ? 'md' : 'lo'}" aria-label="Token ${n > 1 ? 'sederhana' : 'rendah'}: caption Claude setiap video"></i>`;
@@ -688,12 +688,31 @@
           <button type="button" class="big fin" data-v="main"><b>Render juga</b><span>Balik ke pilihan render</span></button><button type="button" class="x" data-r="">Tutup</button>`;
       }
       const RES_SEEN = 'edFinSeen';
+      /* 18 Dis 2026 (Mira): ▶ Watch final dalam skrin Render siap. Main salinan tengok 720p (~8 MB, tengok.py, doc sync/tengok)
+         terus dari Drive dengan studioChunk, bukan tunggu fail penuh naik ke Drive. Padanan ikut nama fail dalam finStep. */
+      let TGD = null, tgAt = 0, tgUrl = '';
+      async function tgLoad(F) { if (!F || F.finStatus !== 'siap' || tgAt === F.finAt) return; tgAt = F.finAt;
+        try { const j = await studioCall('pull', { since: (F.finAt || Date.now()) - 120e3 }); const d = ((j.docs || []).find(x => x.p === 'sync/tengok') || {}).d;
+          if (d && d.files) { TGD = d.files; if (!sh.hidden && view === 'res') draw(); } } catch (e) { tgAt = 0; } }
+      const tgFor = F => { const N = String((F && F.finStep) || '').split(', ').filter(Boolean); return Object.values(TGD || {}).filter(t => N.includes(t.n)); };
+      const tgNm = t => String(t.n || '').replace(/\.\w+$/, '').replace(/[_-]+/g, ' ');
+      async function tgPlay(t) { view = 'tg';
+        sh.innerHTML = `<b class="dh">${E(tgNm(t))}</b><div class="drow"><b class="ok">⏳</b><span id="tgPc">Ambil video · 0%</span></div><button type="button" class="x" data-v="res">Tutup</button>`;
+        try { const L = 5e6, tot = +t.z || +(await studioChunk(t.d, 0, 2)).total || 0, parts = [], offs = []; let got = 0; if (!tot) throw new Error('kosong');
+          for (let s = 0; s < tot; s += L) offs.push(s);
+          await Promise.all(offs.map(async (s, i) => { let j; for (let n = 0; ; n++) { try { j = await studioChunk(t.d, s, L); break; } catch (e) { if (n >= 2) throw e; await new Promise(r => setTimeout(r, 1500)); } }
+            const b = atob(j.b64 || ''), a = new Uint8Array(b.length); for (let k = 0; k < b.length; k++) a[k] = b.charCodeAt(k);
+            parts[i] = a; got += a.length; const p = document.getElementById('tgPc'); if (p) p.textContent = 'Ambil video · ' + Math.min(99, Math.round(got / tot * 100)) + '%'; }));
+          if (view !== 'tg' || sh.hidden) return;
+          if (tgUrl) URL.revokeObjectURL(tgUrl); tgUrl = URL.createObjectURL(new Blob(parts, { type: 'video/mp4' }));
+          sh.innerHTML = `<b class="dh">${E(tgNm(t))}</b><video class="tgv" src="${tgUrl}" controls playsinline autoplay></video><button type="button" class="x" data-v="res">Tutup</button>`;
+        } catch (e) { if (view === 'tg') sh.innerHTML = `<b class="dh">${E(tgNm(t))}</b><div class="drow"><b class="bad">✕</b><span>Tak dapat ambil video. Cuba lagi.</span></div><button type="button" class="x" data-v="res">Tutup</button>`; } }
       function res(F) {
-        const R = (F && F.finRes) || [], L = series(), bad = R.filter(r => !r.ok).length, ok = R.length - bad;
+        const R = (F && F.finRes) || [], L = series(), bad = R.filter(r => !r.ok).length, ok = R.length - bad; tgLoad(F);
         const T = R.length || 1, err = F && F.finStatus === 'error', run = F && F.finStatus === 'proses';
         sh.innerHTML = `<b class="dh">${run ? 'Sedang render · ' + (+F.finPct || 0) + '%' : err && !ok ? 'Render gagal' : err ? 'Render terhenti · ' + ok + ' / ' + T : 'Render siap · ' + ok + ' / ' + T}</b>
           ${R.map(r => { const q = L.find(z => z.n === r.n); return `<div class="drow"><b class="${r.ok ? 'ok' : 'bad'}">${r.ok ? '✓' : '✕'}</b><span>Video ${r.n} · ${r.ok ? (run ? 'dirender' : err ? 'dirender, Sheet belum ditulis' : 'masuk To Publish') : E(r.err || 'gagal')}</span>${!r.ok && q && !run ? `<button type="button" class="dmini" data-rt="${E(q.id)}" data-rn="${r.n}">Cuba lagi</button>` : ''}</div>`; }).join('')}
-          ${run ? `<div class="drow"><span>${E(F.finStep || '')}</span></div>` : ''}${!R.length && err ? `<div class="drow"><b class="bad">✕</b><span>${E(F.finStep || 'ralat')}</span><button type="button" class="dmini" data-v="main">Cuba lagi</button></div>` : ''}
+          ${run ? `<div class="drow"><span>${E(F.finStep || '')}</span></div>` : ''}${!run && F && F.finStatus === 'siap' ? tgFor(F).map(t => `<button type="button" class="big fin" data-tg="${E(t.d)}"><b>▶ Watch final</b><span>${E(tgNm(t))}</span></button>`).join('') : ''}${!R.length && err ? `<div class="drow"><b class="bad">✕</b><span>${E(F.finStep || 'ralat')}</span><button type="button" class="dmini" data-v="main">Cuba lagi</button></div>` : ''}
           <button type="button" class="x" data-r="">Tutup</button>`;
       }
       const draw = () => (view === 'chk' ? chk() : view === 'res' ? res(lastF || (window.ED_FINSTATE && window.ED_FINSTATE())) : main());
@@ -713,6 +732,7 @@
         if (d.tk) { pick.has(d.tk) ? pick.delete(d.tk) : pick.add(d.tk); return draw(); }
         if (d.kd) { kind = d.kd; try { (0, eval)(`S.final.tab = '${kind === 'product' ? 'product' : 'non'}'; touched();`); } catch (er) {} return draw(); }
         if (d.v) { view = d.v; return draw(); }
+        if (d.tg) { const t = Object.values(TGD || {}).find(x => x.d === d.tg); if (t) tgPlay(t); return; }
         if (d.cg !== undefined) { const x = checks()[+d.cg]; open(false); if (!x) return;
           try { G(`(function(){ if (playing) stop(); clearPick(); ${x.to && x.to.st !== undefined ? `stSel = ${+x.to.st}; tab = tabOf(S.stickers[stSel]);` : `tab = ${JSON.stringify((x.to && x.to.tab) || 'Potong')};`} ${x.to && x.to.w !== undefined ? `wSel = ${+x.to.w};` : ''} seek(${+x.go} + .05); draw(); })()`); } catch (er) {}
           return; }
