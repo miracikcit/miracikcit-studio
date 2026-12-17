@@ -2853,3 +2853,12 @@ img.rplg{width:32px;height:32px;border-radius:0;background:none;object-fit:conta
 .sgdone{width:100%;margin:0 0 10px}
 .vshr .vshm,.vshr .airx{min-width:40px;min-height:36px;padding:8px 6px;margin:-8px 0}
 .vshb{flex-wrap:nowrap;gap:6px}.vshb .btn{flex:1 1 auto;min-width:0;padding-inline:8px;letter-spacing:.06em;white-space:nowrap}
+
+/* Trending songs (POV, 17 Dis 2026) */
+.pvbf{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.pvbf button{flex:1 1 auto;border:0;border-radius:999px;padding:8px 12px;min-height:36px;font:inherit;font-size:13px;color:inherit;background:rgba(255,255,255,.6);cursor:pointer}
+.pvbf .on{background:var(--c);color:#fff}.pvbq button{flex:1 1 40%;text-align:center}
+.pvbc .pvbt{display:flex;gap:8px;align-items:flex-start;justify-content:space-between}.pvbc .pvbt b{font-size:16px;font-weight:600;overflow-wrap:anywhere}
+.pvbk{margin:8px 0 2px}.pvbk b{font-size:30px;font-weight:600;color:var(--c);margin-right:4px}
+.pvbup{color:#2e7d32}.pvbdn{color:#b3412f}.pvbtag{display:inline-block;border-radius:999px;padding:1px 8px;font-size:12px;background:rgba(0,0,0,.06);margin-left:2px}
+.pvbi{margin:8px 0 0;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.55);font-size:14px}
+.pvbb{margin-top:10px}.pvbb .btn{flex:1 1 0;min-height:40px;justify-content:center;text-align:center}
