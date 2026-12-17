@@ -2709,6 +2709,13 @@ def _ed_draft_run(sheet, vid, doc):
         ed = sheet.call("dget", path=base).get("doc")
         if ed and ed.get("_c"):
             ed = json.loads("".join((sheet.call("dget", path="%s~c%d" % (base, i)).get("doc") or {}).get("s", "") for i in range(int(ed["_c"]))))
+        try:   # 17 Dis 2026 (p116): autosave dari hantaran lama = Editor tak pakai, jadi draf pun tak
+            import edpwa
+            if ed and edpwa.basi(ed, doc.get("dir") or ""):
+                log.info("Draf %s: autosave lama dilangkau, guna potongan baru Director", vid)
+                ed = None
+        except Exception:
+            log.exception("semak autosave lama")
         build = os.path.join(HOME, "ed_drafts", vid)
         shutil.rmtree(build, ignore_errors=True)
         os.makedirs(build, exist_ok=True)

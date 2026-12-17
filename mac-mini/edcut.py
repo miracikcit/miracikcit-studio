@@ -17,6 +17,15 @@ def _put(sh, vid, **kw):
     sh.call("dset", path="edcut/" + vid, data=kw)
 
 
+def _jalan(sh, vid, base):
+    """17 Dis 2026 (p116): bahagian ni sedang disediakan oleh proses lain (edpwa.py selepas hantaran, atau worker)."""
+    try:
+        c = sh.call("dget", path="edcut/" + vid).get("doc") or {}
+    except Exception:
+        return False
+    return c.get("status") == "proses" and (c.get("base") or "") == base and time.time() * 1000 - float(c.get("at") or 0) < 120e3
+
+
 def run(inp, sheet, cfg, W):
     vid = re.sub(r"[^a-z0-9-]", "", str(inp.get("vid") or ""))
     doc = sheet.call("dget", path="edpwa/" + vid).get("doc") or {}
@@ -26,7 +35,7 @@ def run(inp, sheet, cfg, W):
     if ".." in base or not os.path.isfile(os.path.join(doc["dir"], base, "proxy.mp4")):
         raise RuntimeError("proxy.mp4 bahagian ni tak dijumpai")
     key = vid + "/" + base
-    if key in BUSY:
+    if key in BUSY or _jalan(sheet, vid, base):
         return {"vid": vid, "busy": True}
     BUSY.add(key)
     _put(sheet, vid, status="proses", pct=0, base=base)
@@ -72,3 +81,22 @@ def _go(sheet, W, vid, doc, base, key):
             pass
     finally:
         BUSY.discard(key)
+
+
+if __name__ == "__main__":   # 17 Dis 2026 (p116): edcut.py <vid> [base ...], dipanggil edpwa.py selepas hantaran Director; satu bahagian satu masa
+    import logging, types
+    import edpwa
+    logging.basicConfig(level=logging.INFO)
+    os.environ["EDPWA_CUT"] = "0"   # muat naik semula di hujung _go tak boleh mulakan kerja ni lagi
+    sh, w = types.SimpleNamespace(call=edpwa.call), types.SimpleNamespace(log=logging)
+    v = re.sub(r"[^a-z0-9-]", "", sys.argv[1])
+    dc = edpwa.call("dget", path="edpwa/" + v).get("doc") or {}
+    if not dc.get("dir") or not os.path.isdir(dc["dir"]):
+        sys.exit("Folder editor tak dijumpai: " + v)
+    for n, b in enumerate(sys.argv[2:] or [""]):
+        if _jalan(sh, v, b):
+            continue
+        if n:
+            time.sleep(10)   # Editor baca status setiap 3 s; beri masa nampak "sedia" bahagian sebelum ni
+        _put(sh, v, status="proses", pct=0, base=b)
+        _go(sh, w, v, dc, b, v + "/" + b)

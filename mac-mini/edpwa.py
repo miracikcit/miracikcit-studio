@@ -88,6 +88,66 @@ def files_of(d):
     return sorted(out)
 
 
+def edit_doc(vid, base=""):
+    """Doc edit (edx) satu video / bahagian, keping _c dicantum. None kalau tiada."""
+    p = "edx/%s~edits~%s" % (vid, base or "current")
+    ed = call("dget", path=p).get("doc")
+    if ed and ed.get("_c"):
+        ed = json.loads("".join((call("dget", path="%s~c%d" % (p, i)).get("doc") or {}).get("s", "") for i in range(int(ed["_c"]))))
+    return ed
+
+
+def basi(ed, d):
+    """17 Dis 2026 (p116): True = doc ni autosave lama dari hantaran sebelum ni, bukan edit Mira dan bukan tulisan Director.
+    Syarat MESTI sama dengan applyDoc dalam editor.js: kalau Editor tak pakai doc tu, draf pun tak."""
+    import datetime
+    try:
+        dj = json.load(open(os.path.join(d, "data.json")))
+        bd = dj.get("build") or ""
+    except Exception:
+        return False
+    if not ed or not bd or ed.get("build") == bd or ed.get("mine"):
+        return False
+    if not ed.get("build") and [c.get("file") for c in ed.get("clips") or []] == [c.get("file") for c in dj.get("clips") or []]:
+        return False   # doc lama sebelum ada build: klip sama = masih dipakai (p107)
+    key = lambda L: [(c.get("file"), int(float(c.get("in") or 0) * 10 + .5), int(float(c.get("out") or 0) * 10 + .5)) for c in L or []]
+    try:
+        at = datetime.datetime.fromisoformat(str(ed.get("at") or "").replace("Z", "+00:00")).timestamp() * 1000
+    except ValueError:
+        at = 0
+    up = float(ed.get("updated") or 0)
+    return not (up > at and (up >= float(bd) * 1000 or key(ed.get("clips")) == key(dj.get("clips"))))
+
+
+BADAN = ("e-orbit", "e-pcutout", "e-fesc")
+
+
+def perlu_cut(d, vid):
+    """17 Dis 2026 (p116): bahagian yang ada "Belakang saya" / effect badan / dolly tapi fail pratonton cut/ tiada, atau lebih lama dari proxy.mp4.
+    Tanpa fail ni Editor tunjuk tulisan DI DEPAN muka, padahal draf betul."""
+    try:
+        parts = [(p.get("base") or "").strip("/") for p in json.load(open(os.path.join(d, "parts.json")))["parts"]]
+    except Exception:
+        parts = [""]
+    out = []
+    for i, b in enumerate(parts):
+        px, cj = os.path.join(d, b, "proxy.mp4"), os.path.join(d, b, "cut", "cut.json")
+        if not os.path.isfile(px) or (os.path.isfile(cj) and os.path.getmtime(cj) >= os.path.getmtime(px)):
+            continue
+        docs = []
+        try:
+            docs.append(json.load(open(os.path.join(d, b, "data.json"))))
+        except Exception:
+            pass
+        try:
+            docs.append(edit_doc(vid, "p%d" % (i + 1) if parts != [""] else "") or {})
+        except Exception:
+            pass
+        if any(x.get("bh") or x.get("k") in BADAN for q in docs for x in q.get("stickers") or []) or any(z.get("k") == "dolly" for q in docs for z in q.get("zooms") or []):
+            out.append(b)
+    return out
+
+
 def main():
     a = sys.argv[1:]
     if not a:
@@ -186,6 +246,17 @@ def main():
     mine = ("created", "title", "dir", "files", "updated", "n", "status", "folders", "project")
     call("dmerge", path="edpwa/" + vid, patch={k: cur[k] for k in mine if k in cur}, **{"del": ["msg"]})
     print(f"Editor PWA sedia: {title}\n{len(files)} fail ({up} dimuat naik, {time.time() - t0:.0f} s)\n{APP_URL}{vid}")
+    # 17 Dis 2026 (p116): sediakan pratonton "Belakang saya" di belakang (±45 s seminit video, 0 token), supaya dah siap bila Mira buka. Tak melambatkan hantaran.
+    try:
+        bases = perlu_cut(d, vid) if os.environ.get("EDPWA_CUT") != "0" else []
+        if bases:
+            import subprocess
+            py = os.path.expanduser("~/MiracikcitTranscribe")
+            lg = open(os.path.join(py, "logs/edpwa.log"), "a")
+            subprocess.Popen([sys.executable, os.path.join(HOME, "edcut.py"), vid] + bases, stdout=lg, stderr=lg, start_new_session=True)
+            print("Belakang kepala: pratonton sedang disediakan (%d bahagian)" % len(bases))
+    except Exception as e:
+        print("Belakang kepala tak dapat dimulakan:", e)
 
 
 if __name__ == "__main__":

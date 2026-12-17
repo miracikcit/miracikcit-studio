@@ -1606,6 +1606,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .w.hlw { background: #e3dcfa; color: #5a3fb0; font-weight: 700; }
 .w.hlw.now { background: #fbd36b; color: var(--fg); }
 .w.hloff { text-decoration: underline dotted #b9aee6; }
+.w.co { opacity: .42; }   /* p116: disorok dari caption video */
 .presets { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
 .preset { display: flex; flex-direction: column; gap: 4px; align-items: stretch; background: rgba(255,255,255,.6); border: 2px solid var(--gline); border-radius: 14px; padding: 5px; cursor: pointer; font: 600 12px var(--display); color: var(--fg); text-align: center; }
 .preset[aria-pressed="true"] { border-color: var(--brown); }
@@ -2131,8 +2132,8 @@ html.tfon #fbFloat { display: none; }
 .tfsheet.big .tfod { grid-template-columns: 50px minmax(0, 1fr) 40px; }
 @media (min-width: 900px) { .tfgr { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; } .tfsheet.big .tfgr { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; } }
 </style>
-<link rel="stylesheet" href="../../ed-capcut.css?v=f9d33dd6f3">
-<link rel="stylesheet" href="../../../fonts/own.css?v=f9d33dd6f3">
+<link rel="stylesheet" href="../../ed-capcut.css?v=12b694c453">
+<link rel="stylesheet" href="../../../fonts/own.css?v=12b694c453">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="i-fback" viewBox="0 0 24 24"><path d="M15 6L7 12l8 6z" fill="currentColor"/><path d="M18 5v14"/></symbol>
@@ -2249,9 +2250,9 @@ html.tfon #fbFloat { display: none; }
 <audio id="vo" preload="metadata"></audio>
 <audio id="bgm" loop preload="none"></audio>
 
-<script src="../../../js/config.js?v=f9d33dd6f3"></script>
-<script src="../../../js/runtime.js?v=f9d33dd6f3"></script>
-<script src="../../ed-boot.js?v=f9d33dd6f3"></script>
+<script src="../../../js/config.js?v=12b694c453"></script>
+<script src="../../../js/runtime.js?v=12b694c453"></script>
+<script src="../../ed-boot.js?v=12b694c453"></script>
 <script>window.EMJ_BASE = "../../../emoji/";</script>
 <script>
 const T0 = performance.now(), DIAG = { id: Date.now().toString(36), ua: navigator.userAgent.slice(0, 120), w: innerWidth, marks: {}, long: [], taps: [] };
@@ -2815,7 +2816,7 @@ let tab = "Potong", safeOn = false, mode = "fix", bTab = "trans", wSel = -1;
 /* Zoom slider is logarithmic: 0 = 6 px per second (whole video), 100 = 300 px per second (frame-level trims). */
 const ppsFromZ = v => 6 * Math.pow(50, v / 100), zFromPps = p => Math.round(Math.log(p / 6) / Math.log(50) * 100);
 let pps = 16, pos = 0, sel = 0, playing = false, curIdx = 0, lastPos = 0, sfxSel = -1, voSel = -1, stSel = -1, zmSel = -1, lastT = 0, jnSel = -1;   /* p24: jnSel = sambungan (indeks klip selepas potongan) yang dipilih */
-const S0 = () => ({ clips: [], bin: [], hook: "", words: [], globalMute: true, sfx: [], zooms: [], vo: [], stickers: [], capMode: "frasa", capSize: 1, capGap: 1, capPos: "bawah", hlStyle: "color", hlFont: "", hlColor: "", hlMode: "", hlKind: "ikut", hlLook: "none", hlFx: "pop", hlSize: 1, hlx: {}, hlPlace: "big", hlY: null, overlay: {}, style: { ...DEF_STYLE }, final: { render: "final", src: "simpan", list: "simpan" }, popDone: {}, cut: null, music: { f: "", vol: .15, duck: true } });
+const S0 = () => ({ clips: [], bin: [], hook: "", words: [], globalMute: true, sfx: [], zooms: [], vo: [], stickers: [], capMode: "frasa", capSize: 1, capGap: 1, capPos: "bawah", hlStyle: "color", hlFont: "", hlColor: "", hlMode: "", hlKind: "ikut", hlLook: "none", hlFx: "pop", hlSize: 1, hlx: {}, hlPlace: "big", hlY: null, capOff: [], overlay: {}, style: { ...DEF_STYLE }, final: { render: "final", src: "simpan", list: "simpan" }, popDone: {}, cut: null, music: { f: "", vol: .15, duck: true } });
 let S = S0();
 /* One editor for every part of a product (2026-11-12): parts.json at the page root lists the videos, each in its own folder (v1/, v2/ ...).
    Without parts.json the page is a single video, as before. Saved edits: edits/current (single) or edits/p1, edits/p2 ... (combined). */
@@ -2955,7 +2956,7 @@ function capShareIn() {
     const seen = CF.seen[i] != null ? CF.seen[i] : (w.t !== o.t ? CF.base : 0);
     if (w._ed && f.at <= w._ed) return;   /* 3 Dis (Codex): Mira baru taip perkataan ni (belum dihantar); entri lama dari video lain tak boleh timpa */
     if (f.at > seen) { CF.seen[i] = f.at; if (w.t !== f.t) { if (!n) snapshot(); w.t = f.t; w.fixed = f.t !== o.t; delete w._ed; n++; } } });
-  if (n) { touched(); refreshGroups(); draw(); toast(`${n} perkataan caption dibetulkan ikut video lain yang sama footage (Undo untuk batal)`); }
+  if (n) { touchedAuto(); refreshGroups(); draw(); toast(`${n} perkataan caption dibetulkan ikut video lain yang sama footage (Undo untuk batal)`); }
 }
 function capShareOut() {
   if (!loaded || !CF.key || !CF.doc || !window.ED_CAPFIX || CF.pend) return;   /* 3 Dis (Codex 2): pembetulan masuk belum dibaca = jangan hantar dulu (boleh timpa yang lebih baru) */
@@ -3166,7 +3167,7 @@ function docBody() {
   perSyncLd();   /* p88 3b */
   const fixes = {}, cuts = [], hl = {};
   const hid = hlHid(), hidT = {}; S.words.forEach((w, i) => { if (hid.has(i)) { fixes[i] = ""; hidT[i] = w.t; } else if (w.t !== D.words[i].t) fixes[i] = w.t; if (w.cut) cuts.push(i); if (w.hl === 0 || w.hl === 1) hl[i] = w.hl; });
-  return { v: 1, build: (D && D.build) || "", mine: !!S.mine, /* p107 */ clips: S.clips, bin: S.bin, hook: hookFx() ? "" : S.hook, fixes,   /* p102 */ hidT, cuts, globalMute: S.globalMute, origVol: S.origVol ?? 1, sfx: S.sfx, zooms: S.zooms, music: S.music, vo: S.vo, stickers: S.stickers, capMode: S.capMode, capSize: S.capSize, capGap: S.capGap, capPos: S.capPos, capChest: S.capPos === "dada", capAuto: S.capPos === "auto" ? CAPPLAN : null, hl, hlStyle: "color", hlFont: "", hlColor: S.hlColor, hlMode: S.hlMode || "", hlFix: S.hlFix || 0, hlKind: S.hlKind, hlLook: S.hlLook, hlFx: S.hlFx, hlSize: S.hlSize, hlx: S.hlx || {}, hlPlace: S.hlPlace || "big", hlHideCap: S.hlHideCap !== false, hlv: 2, hlY: S.hlY ?? null, hlCap: S.hlPlace === "big" ? null : capHlMap(), hlItems: (S.hlPlace === "big" ? HLS : []).filter(h => !h.tt).map(h => ({ t: h.t, d: h.d, x: +h.x.toFixed(4), y: +h.y.toFixed(4), text: h.text, css: h.css, fs: h.fs, fx: h.fx })), overlay: S.overlay, hookEnd: HOOK_END, style: S.style, final: S.final, brandKit: S.brandKit || null, popDone: S.popDone, cut: S.cut || null, capSeen: CF.seen, cutSeen: Object.keys(XC.seen), at: new Date().toISOString() };
+  return { v: 1, build: (D && D.build) || "", mine: !!S.mine, /* p107 */ clips: S.clips, bin: S.bin, hook: hookFx() ? "" : S.hook, fixes,   /* p102 */ hidT, capOff: S.capOff || [], cuts, globalMute: S.globalMute, origVol: S.origVol ?? 1, sfx: S.sfx, zooms: S.zooms, music: S.music, vo: S.vo, stickers: S.stickers, capMode: S.capMode, capSize: S.capSize, capGap: S.capGap, capPos: S.capPos, capChest: S.capPos === "dada", capAuto: S.capPos === "auto" ? CAPPLAN : null, hl, hlStyle: "color", hlFont: "", hlColor: S.hlColor, hlMode: S.hlMode || "", hlFix: S.hlFix || 0, hlKind: S.hlKind, hlLook: S.hlLook, hlFx: S.hlFx, hlSize: S.hlSize, hlx: S.hlx || {}, hlPlace: S.hlPlace || "big", hlHideCap: S.hlHideCap !== false, hlv: 2, hlY: S.hlY ?? null, hlCap: S.hlPlace === "big" ? null : capHlMap(), hlItems: (S.hlPlace === "big" ? HLS : []).filter(h => !h.tt).map(h => ({ t: h.t, d: h.d, x: +h.x.toFixed(4), y: +h.y.toFixed(4), text: h.text, css: h.css, fs: h.fs, fx: h.fx })), overlay: S.overlay, hookEnd: HOOK_END, style: S.style, final: S.final, brandKit: S.brandKit || null, popDone: S.popDone, cut: S.cut || null, capSeen: CF.seen, cutSeen: Object.keys(XC.seen), at: new Date().toISOString() };
 }
 /* talking-head: each sticker/effect remembers the spot in her speech (s.src = offsets[file] + source second).
    When clips change, it moves with that spot; when only stickers change, src follows the new place. */
@@ -3216,10 +3217,13 @@ function syncStickers() {
   S.stickers.forEach(x => { if (x.k.startsWith("e-endc")) { x.t = +total().toFixed(2); x.d = 2; } });
   clipSig = sig; clipSegs = talkSegs();
 }
+/* p116: ubahan yang Editor buat sendiri masa video dibuka (highlight auto, font, ejaan dikongsi). Disimpan macam biasa, tapi tak dikira edit Mira: kalau tak, buka sekali sahaja dah kunci potongan lama. */
+let autoT = 0;
+const touchedAuto = () => { autoT = 1; try { touched(); } finally { autoT = 0; } };
 function touched() {
   segsMemo = null;
   if (!loaded) return;
-  S.mine = 1;   /* p107 */
+  if (!autoT) S.mine = 1;   /* p107, p116 */
   sfxFlow();
   if (isTalk()) { syncStickers(); refreshGroups(); HOOK_END = calcHookEnd(); }
   dirty = true;
@@ -3242,7 +3246,7 @@ function applyRemote(d, lost) {
   freshState(); applyDoc(d); lastAt = d.at;
   undoStack = mine ? [mine] : []; redoStack = []; histLast = ""; setTimeout(histInit, 0); clearPick(); segsMemo = null; clipSig = null; lastGrade = ""; WT = null; capSig = ""; if (isTalk()) syncStickers(); HOOK_END = calcHookEnd(); const mv78 = hlMigrate() | hlRematch();   /* p78: hasil tukar / buang disimpan */
   if (sel >= S.clips.length) sel = 0; draw(); seek(Math.min(p0, endT() - .05));
-  if (mv78) setTimeout(touched, 0); else setSaved("Semua perubahan disimpan"); toast(lost ? "Edit dari device lain lebih baru, jadi itu yang dimuat. Tekan Undo untuk pulihkan edit kau." : "Dikemas kini dengan edit dari device lain");
+  if (mv78) setTimeout(touchedAuto, 0); else setSaved("Semua perubahan disimpan"); toast(lost ? "Edit dari device lain lebih baru, jadi itu yang dimuat. Tekan Undo untuk pulihkan edit kau." : "Dikemas kini dengan edit dari device lain");
 }
 const uiBusy = () => playing || dr || scrubOn || !!(window.ED_CLIPMOVE && window.ED_CLIPMOVE.on);   /* 3 Dis (Codex 2): tekan lama susun klip pun dikira sibuk */
 setInterval(async () => { if (!loaded || dirty || saving || uiBusy() || document.visibilityState !== "visible") return; const d = await remoteNewer(); if (d && !dirty && !saving && !uiBusy()) applyRemote(d, false); }, 5000);   /* 3 Dis (Codex): dr / scrubOn = jari sedang menarik pemegang (indeks klip lama) */
@@ -3803,9 +3807,12 @@ async function footSend() {
   catch (e) { footReq = null; toast("Gagal simpan permintaan"); }
   drawPanel();
 }
+/* p116: doc yang Director tulis terus (studio.py: updated > at) dan memang untuk potongan ni: ditulis selepas build, atau klipnya sama dengan data.json. Syarat MESTI sama dengan basi() dalam mac-mini/edpwa.py. */
+const clipKey = L => (L || []).map(c => [c.file, Math.round((+c.in || 0) * 10), Math.round((+c.out || 0) * 10)].join(":")).join("|");
+const dirDoc = (d, bd) => +d.updated > (Date.parse(d.at || "") || 0) && (+d.updated >= +bd * 1000 || clipKey(d.clips) === clipKey(D.clips));
 function applyDoc(saved) {
   if (!saved || saved.v !== 1) return;
-  { const bd = (D && D.build) || ""; if (bd && saved.build !== bd && !saved.mine) { if (saved.build || (saved.clips || []).map(c => c.file).join() !== (D.clips || []).map(c => c.file).join()) return; } }   /* p107: draf baru menang atas autosave lama */
+  { const bd = (D && D.build) || ""; if (bd && saved.build !== bd && !saved.mine && !dirDoc(saved, bd)) {   /* p116 */ if (saved.build || (saved.clips || []).map(c => c.file).join() !== (D.clips || []).map(c => c.file).join()) return; } }   /* p107: draf baru menang atas autosave lama */
   S.mine = !!saved.mine;
   const d = JSON.parse(JSON.stringify(saved));   /* the store hands back frozen objects; editing needs a working copy */
   S.clips = d.clips || S.clips; S.bin = d.bin || S.bin; S.hook = d.hook ?? S.hook;
@@ -3825,6 +3832,8 @@ function applyDoc(saved) {
   Object.entries(d.capSeen || {}).forEach(([i, at]) => { if (!(CF.seen[i] >= at)) CF.seen[i] = at; });   /* p63 */
   (Array.isArray(d.cutSeen) ? d.cutSeen : []).forEach(k => { XC.seen[k] = 1; });   /* p67: hanya bertambah, supaya Undo / Batalkan tak buat potongan tu dipakai semula */
   Object.entries(d.fixes || {}).forEach(([i, t]) => { if (!S.words[i]) return; if (t === "" && d.hidT && d.hidT[i] != null) { t = d.hidT[i]; if (t === D.words[i].t) return; } else if (t === "" && !d.hidT) return; S.words[i].t = t; S.words[i].fixed = true; });   /* "" = disorok dari caption render sahaja (hidT simpan teks sebenar) */
+  /* p116: perkataan kosong yang BUKAN highlight = disorok dengan sengaja oleh Director. Editor sendiri hanya kosongkan perkataan highlight, jadi tiada salah kira. */
+  S.capOff = [...new Set([...(Array.isArray(d.capOff) ? d.capOff : []), ...(d.hlMode === "manual" ? Object.keys(d.hidT || {}).map(Number).filter(i => S.words[i] && (d.fixes || {})[i] === "" && !isKey(S.words[i])) : [])])].filter(i => S.words[i]);
 }
 
 /* ---------- stage ---------- */
@@ -4469,7 +4478,7 @@ function hlCapCss(h) {
 function capHlMap() { const m = {}; (S.hlPlace === "big" ? [] : (HLS.length ? HLS : hlRuns())).filter(h => !h.tt).forEach(h => { const c = hlCapCss(h); h.ids.forEach(i => { m[i] = c; }); }); return m; }
 function drawHL() {
   const lay = $("hllayer"); if (!lay) return;
-  if (D && hasCap()) { HLS = hlRuns(); if (ttAuto()) { HLS = hlRuns(); setTimeout(() => { touched(); drawStickers(); drawTimeline(); }, 0); } }
+  if (D && hasCap()) { HLS = hlRuns(); if (ttAuto()) { HLS = hlRuns(); setTimeout(() => { touchedAuto(); drawStickers(); drawTimeline(); }, 0); } }
   if (S.hlPlace !== "big") { HLS = D && hasCap() ? hlRuns() : []; hlTtSync(); CAPHL = capHlMap(); lay.innerHTML = ""; grKey = ""; return; }
   CAPHL = {};
   HLS = D && hasCap() ? hlRuns() : [];
@@ -4574,7 +4583,7 @@ const hltOn = (h, t) => h && h.kind === t[1] && h.look === t[2] && (h.color || "
    Senarai perkataan (pilih satu), editor baris (teks, saiz, alih kiri/kanan/atas/bawah, warna setiap baris), kad template
    tanpa nama, × sorok template yang Mira tak nak (localStorage ttHide, ganti dengan template baru nanti).
    Perkataan highlight tak keluar dalam caption video (S.hlHideCap, lalai ON) tapi kekal dalam senarai caption. */
-const hlHid = () => S.hlHideCap === false ? new Set() : new Set((HLS || []).filter(h => h.tt).flatMap(h => h.ids));
+const hlHid = () => new Set([...(S.hlHideCap === false ? [] : (HLS || []).filter(h => h.tt).flatMap(h => h.ids)), ...(S.capOff || [])]);   /* p116: capOff = disorok dengan sengaja (cth ayat penutup di bawah CTA) */
 const ttHidden = () => { try { return JSON.parse(localStorage.getItem("ttHide") || "[]"); } catch (e) { return []; } };
 const ttVisible = () => HOOKS.filter(q => GSETS.some(g => g.hook === String(q[0])) && !ttHidden().includes(String(q[0])));   /* p41 */
 /* p73: dua perkataan besar serentak. x.olap = 1 pada yang kedua = Mira kata biar. */
@@ -4939,7 +4948,7 @@ const susFonts = () => Promise.race([Promise.all(SUSP.flatMap(P => [P.slice(0, 3
 /* keluar dari template Susunan (pilih Set Gaya / template tajuk lain): buang semua laras susunan */
 function susOff(x) { ["sus", "sup", "susc", "bh", "hw"].forEach(k => delete x[k]); x.ff = {}; x.hz = {}; x.hx = {}; x.ty = 0; x.fx = "pop"; Object.assign(x, ttSplit([x.a, x.text, x.b].filter(Boolean).join(" ").replace(/\s+/g, " "))); }
 let susRT = 0;
-function susRefit(ids) { clearTimeout(susRT); susRT = setTimeout(() => susFonts().then(() => { let ch = 0; S.stickers.forEach(x => { if (!x.sus || !x.hl || (ids && !ids.includes(+x.hl.slice(1)))) return; const h = HLS.find(q => "w" + q.id === x.hl), o = x.tn, b = x.bh; if (!h) return; susSet(x, h.raw || h.text, x.sus, x.sup); if (!b) delete x.bh; if (x.tn !== o) ch = 1; }); if (ch) touched(); drawStickers(); }), 60); }
+function susRefit(ids) { clearTimeout(susRT); susRT = setTimeout(() => susFonts().then(() => { let ch = 0; S.stickers.forEach(x => { if (!x.sus || !x.hl || (ids && !ids.includes(+x.hl.slice(1)))) return; const h = HLS.find(q => "w" + q.id === x.hl), o = x.tn, b = x.bh; if (!h) return; susSet(x, h.raw || h.text, x.sus, x.sup); if (!b) delete x.bh; if (x.tn !== o) ch = 1; }); if (ch) touchedAuto(); drawStickers(); }), 60); }
 function susApply(ids, n, p) {
   const L = HLS.filter(h => ids.includes(h.id)); if (!L.length) return; snapshot(); const pal = susPal(), done = []; S.hlx = S.hlx || {};
   if (!n) S.style.sus = 1;
@@ -5100,11 +5109,13 @@ function spPanel() {
     <div class="row jnrow"><input id="spS" type="range" min="0" max="${SPS.length - 1}" step="1" value="${i}" aria-label="Kelajuan klip"></div>
     <div class="spticks">${SPS.map((v, k) => `<button data-spk="${k}" aria-pressed="${k === i}" aria-label="${spTxt(v)}">${String(v).replace(/^0/, "")}</button>`).join("")}</div>`;
 }
+/* p116: render_draft.py buang titik zoom masa tajuk (hook_dur) dan klip terakhir (z_at), sebab situ ada zoom sendiri. Syarat MESTI sama. Dolly dengan cutout guna laluan lain (latar), jadi kekal. */
+const zmDrop = z => { if (z.k === "dolly" && CUT.meta) return false; const E = endT(), E0 = E - endcLen(); let a = 0, b = 0; for (const c of S.clips) { if (E0 - a <= .02) break; b = a; a += cLen(c); } return !(z.t >= Math.min(HOOK_END + .25, E) && z.t < E - (Math.min(a, E0) - b) - .3); };   /* b = mula klip terakhir yang benar-benar masuk video (VO boleh tamat dulu) */
 function drawFx() {
   const v = $("mv"), tx = $("tx"); let sc = 1;
   for (const t of PUNCH) { const d = pos - t; if (d >= 0 && d < .28) { sc = 1.1 - .1 * (d / .28); break; } }
   let shx = 0, org = "", zb = 0, zf = 0, hud = null;
-  for (const z of S.zooms) { const d = pos - z.t; if (d >= 0 && d < zmLen(z)) { sc = Math.max(sc, zmScale(z, d)); if (z.k === "shake") shx = ZSHAKE[Math.floor(d / .06)] || 0; if (!org) org = zmOrigin(z); zb = Math.max(zb, zmBlur(z, d)); zf = Math.max(zf, zmFlash(z, d)); if (z.k === "digicam") hud = [z, d < .35 ? 0 : d < .7 ? 1 : d < 1.4 ? 2 : 3]; } }
+  for (const z of S.zooms) { const d = pos - z.t; if (d >= 0 && d < zmLen(z) && !zmDrop(z)) { sc = Math.max(sc, zmScale(z, d)); if (z.k === "shake") shx = ZSHAKE[Math.floor(d / .06)] || 0; if (!org) org = zmOrigin(z); zb = Math.max(zb, zmBlur(z, d)); zf = Math.max(zf, zmFlash(z, d)); if (z.k === "digicam") hud = [z, d < .35 ? 0 : d < .7 ? 1 : d < 1.4 ? 2 : 3]; } }
   { const h = $("zhud"); if (h) { if (hud) { const key = hud[0].t + "|" + (hud[0].z || ""); if (h.dataset.k !== key) { h.dataset.k = key; h.innerHTML = zhudHTML(hud[0]); } h.style.setProperty("--zc", fx5Col(hud[0].c) || "#ff8a4c"); h.dataset.s = hud[1]; h.hidden = false; } else if (!h.hidden) h.hidden = true; } }
   v.style.transformOrigin = org; { const b = $("mvb"); if (b) b.style.transformOrigin = org; }
   v.style.transform = sc > 1 || shx ? `${shx ? `translateX(${shx}%) ` : ""}scale(${sc.toFixed(3)})` : "";
@@ -5963,7 +5974,7 @@ function drawPanel() {
   } else if (tab === "Caption") {
     const modeTip = { frasa: "2–4 perkataan", short: "1–2 perkataan, ringkas dan jelas", single: "Keluar perkataan satu-satu", line: "Sehingga 4 perkataan, dua baris" }[S.capMode];
     h = `<div class="row"><div id="fixSug" class="fixsug">${fixSugHTML()}</div>
-      <div class="words" id="words">${(() => { const sg = voSegs(); return S.words.map((w, i) => `<span class="w${w.cut ? " cut" : ""}${!w.cut && !inSegs((w.s + w.e) / 2, sg) ? " gone" : ""}${w.unsure && !w.fixed ? " unsure" : ""}${w.fixed ? " fixed" : ""}${i === wSel ? " pick" : ""}${KEYSET.has(i) ? " hlw" : w.hl === 0 ? " hloff" : ""}" data-w="${i}"${KEYSET.has(i) && (S.hlx || {})[i] && S.hlx[i].text && S.hlx[i].text.toLowerCase() !== showWord(w).toLowerCase() ? ` data-ht="${esc(S.hlx[i].text)}"` : ""} role="button" tabindex="0">${esc(w.t)}</span>`).join(" "); })()}</div>
+      <div class="words" id="words">${(() => { const sg = voSegs(); return S.words.map((w, i) => `<span class="w${w.cut ? " cut" : ""}${!w.cut && !inSegs((w.s + w.e) / 2, sg) ? " gone" : ""}${w.unsure && !w.fixed ? " unsure" : ""}${w.fixed ? " fixed" : ""}${i === wSel ? " pick" : ""}${KEYSET.has(i) ? " hlw" : w.hl === 0 ? " hloff" : ""}${(S.capOff || []).includes(i) ? " co" : ""}" data-w="${i}"${KEYSET.has(i) && (S.hlx || {})[i] && S.hlx[i].text && S.hlx[i].text.toLowerCase() !== showWord(w).toLowerCase() ? ` data-ht="${esc(S.hlx[i].text)}"` : ""} role="button" tabindex="0">${esc(w.t)}</span>`).join(" "); })()}</div>
       <div class="chips"><button class="chip" id="hlBtn" title="Jadikan perkataan dipilih word highlight, atau buang">★ Word highlight</button><button class="chip" id="hlAuto">Pilih auto</button><button class="chip" id="hlClear" ${KEYSET.size ? "" : "disabled"}>Buang semua highlight</button>${(() => { const nf = fillerList().length, np = isTalk() ? pauseList().length : 0; return (nf ? `<button class="chip" id="cutFill">Buang emm / aaa (${nf})</button>` : "") + (np ? `<button class="chip" id="cutSil">Buang jeda panjang (${np})</button>` : ""); })()}</div>
       <span class="legend">Ungu = word highlight (preview dan render sama). Lalai: perkataan ungu kekal dalam caption dengan font dan gaya sendiri. Tekan satu perkataan, kemudian ★ untuk jadikan atau buang. Perkataan ungu yang bersebelahan jadi satu highlight.</span>
       <div class="chips"><button class="chip" data-gotab="Highlight">✨ Design word highlight: tab Highlight</button></div>
@@ -6899,7 +6910,7 @@ document.addEventListener("click", e => {
   if (d.music !== undefined) { S.music.f = d.music; hear.pause(); touched(); bgmSync(); return drawPanel(); }
   if (d.hear) { hear.src = `sfx/${d.hear}.mp3`; hear.volume = .6; hear.play().catch(() => {}); return; }
   if (d.zadd) { snapshot(); let t = pos; if (d.zadd === "through") { let a = 0, best = null; S.clips.slice(0, -1).forEach(c => { a += cLen(c); if (best === null || Math.abs(a - pos) < Math.abs(best - pos)) best = a; }); if (best !== null && Math.abs(best - pos) < 1) t = Math.max(0, best - .25); }
-    S.zooms.push({ t: +t.toFixed(2), z: zmDef(d.zadd)[3], k: d.zadd }); clearPick(); zmSel = S.zooms.length - 1; touched(); drawPanel(); drawTimeline(); toast(zmDef(d.zadd)[1] + " ditambah"); return zmPlay(zmSel); }
+    S.zooms.push({ t: +t.toFixed(2), z: zmDef(d.zadd)[3], k: d.zadd }); clearPick(); zmSel = S.zooms.length - 1; touched(); drawPanel(); drawTimeline(); toast(zmDrop(S.zooms[zmSel]) ? "Zoom masa tajuk dan klip terakhir tak keluar dalam video. Seret ke tempat lain" : zmDef(d.zadd)[1] + " ditambah"); return zmPlay(zmSel); }
   if (d.zk) { const z = S.zooms[zmSel]; if (!z) return; snapshot(); z.k = d.zk; touched(); drawPanel(); drawTimeline(); return zmPlay(zmSel); }
   if (d.zplay !== undefined) return zmPlay(+d.zplay);
   if (d.fxcat) { fxCat = d.fxcat; if (fxCat === "Latar") { stSel = -1; zmSel = -1; } return drawPanel(); }
@@ -7034,7 +7045,7 @@ document.addEventListener("input", e => {
   if (e.target.dataset && e.target.dataset.more) { const k = e.target.dataset.more, m = S.style.more; S.style.more = e.target.checked ? [...m, k] : m.filter(x => x !== k); drawPanel(); return touched(); }
   const w = e.target.closest && e.target.closest(".w");
   if (w && w.isContentEditable) {
-    const it = S.words[+w.dataset.w]; { const t0 = it.t; it.t = w.textContent.trim() || it.t; if (it.t !== t0) it._ed = Date.now(); } it.fixed = true;
+    const it = S.words[+w.dataset.w]; { const t0 = it.t; it.t = w.textContent.trim() || it.t; if (it.t !== t0) { it._ed = Date.now(); const k = +w.dataset.w; if ((S.capOff || []).includes(k)) { S.capOff = S.capOff.filter(q => q !== k); w.classList.remove("co"); } } } it.fixed = true;   /* p116: taip semula = keluar balik dalam caption */
     w.classList.remove("unsure"); w.classList.add("fixed");
     $("left").textContent = leftText(); refreshGroups(); drawStickers(); drawCaption(); touched();
   }
@@ -7128,7 +7139,7 @@ function resetAll() {
   actBar("Video dah kembali ke editing asal.", "Batalkan reset", () => { freshState(); applyDoc(JSON.parse(backup)); afterLoad(); toast("Reset dibatalkan, edit kau kembali"); });
 }
 function resetState() {
-  loaded = false; dirty = false; clearTimeout(saveTimer); dbDoc = null; D = null; lastAt = "";
+  clearTimeout(CUT.pt); CUT.st = ""; loaded = false; dirty = false; clearTimeout(saveTimer); dbDoc = null; D = null; lastAt = "";
   S = S0(); undoStack = []; redoStack = []; histLast = ""; setTimeout(histInit, 0); clearPick(); sel = 0; pos = 0; lastPos = 0; curIdx = 0; wSel = -1; segsMemo = null; GR = []; grKey = ""; WT = null; clipSig = null; lastGrade = ""; HOOK_END = 4.35; lastStatus = ""; CAPPLAN = null; capSig = "";
   Object.keys(tiles).forEach(k => delete tiles[k]);
 }
@@ -7184,7 +7195,7 @@ async function boot() {
     sel = 0; if (isTalk()) { clipSig = null; syncStickers(); } HOOK_END = calcHookEnd(); WT = null; const mig = gayaMig(), moved = mig | hlMigrate() | hlRematch();
     if (!prefsOn) { prefsOn = true; const p0 = D.prefs || {}; PREFS = { like: [...new Set([...(p0.like || []), ...PREFS.like])], no: [...new Set([...(p0.no || []), ...PREFS.no])], names: { ...(p0.names || {}), ...PREFS.names } }; }
     { let add = 0; (S.style.more || []).forEach(k => { if (ok(k) && !liked(k)) { PREFS.like.push(k); PREFS.names[k] = keyName(k); add++; } }); if (add) savePrefs(); }
-    drawParts(); draw(); seek(0); setSaved(txt, cls); loaded = true; histInit(); try { capShareStart(); } catch (e) {} mark("shown"); setTimeout(() => { swapAfter(); try { tfResume(); } catch (e) {} }, 400); if (moved && dbDoc) touched();
+    drawParts(); draw(); seek(0); setSaved(txt, cls); loaded = true; histInit(); try { capShareStart(); } catch (e) {} mark("shown"); setTimeout(() => { swapAfter(); try { tfResume(); } catch (e) {} }, 400); if (moved && dbDoc) touchedAuto(); setTimeout(cutAuto, 1200);
   };
   const timer = setTimeout(() => { gaveUp = true; open("Tak boleh sambung ke simpanan. Muat semula page sebelum edit.", "err"); }, 20000);
   try {
@@ -7199,7 +7210,7 @@ async function boot() {
     try { const fr = await db.doc("requests/footage").get(); if (fr.exists) footReq = JSON.parse(JSON.stringify(fr.data())); } catch (e) {}   /* p14 */
     if (!prefsOn) { try { const ps = await db.doc("prefs/style").get(); if (ps.exists) { const p = JSON.parse(JSON.stringify(ps.data())); PREFS = { like: p.like || [], no: p.no || [], names: p.names || {} }; } } catch (e) {} }
     open("Semua perubahan disimpan");
-    if (!snap.exists) { try { const gd = window.ED_GSDEF && window.ED_GSDEF(); if (gd && GSETS.some(g => g.id === gd)) gsApply(gd); } catch (e) {} }   /* p44: set lalai folder untuk video baru */
+    if (!snap.exists) { try { const gd = window.ED_GSDEF && window.ED_GSDEF(); if (gd && GSETS.some(g => g.id === gd)) { const m = S.mine; gsApply(gd); S.mine = m; } } catch (e) {} }   /* p44: set lalai folder untuk video baru */
     [30, 120, 300].forEach(t => setTimeout(sendDiag, t * 1000));
   } catch (e) { clearTimeout(timer); if (!gaveUp) open("Tak boleh sambung ke simpanan. Muat semula page sebelum edit.", "err"); }
 }
@@ -7221,10 +7232,10 @@ const bhAny = () => S.stickers.some(x => x.bh);
 const CUT_LIGHTS = (() => { let s = 7; const r = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const L = []; for (let i = 0; i < 70; i++) L.push([r(), r() * r() * .62 + .02, .35 + r() * .65, .35 + r() * .55, r() * 6.283, .5 + r() * .8]); return L; })();
 async function cutInit() {
-  CUT.meta = null; CUT.img = {}; CUT.key = ""; if (CUT.bmp) Object.keys(CUT.bmp).forEach(k => { const r = CUT.bmp[k]; r.x = 1; try { if (r.b) r.b.close(); } catch (e) {} }); CUT.bmp = {}; CUT.wt = 0;
+  cutAu = 0; CUT.meta = null; CUT.img = {}; CUT.key = ""; if (CUT.bmp) Object.keys(CUT.bmp).forEach(k => { const r = CUT.bmp[k]; r.x = 1; try { if (r.b) r.b.close(); } catch (e) {} }); CUT.bmp = {}; CUT.wt = 0;
   if (!cutApi()) { CUT.st = "none"; return; }
   try { const r = await fetch(U("cut/cut.json"), { cache: "no-store" }); if (!r.ok) throw 0; const m = await r.json(); if (!m || !m.n) throw 0; CUT.meta = m; CUT.st = "ok"; } catch (e) { if (CUT.st !== "wait") CUT.st = "none"; }
-  if (loaded) { if (tab === "Effects" || tab === "Title" || tab === "Highlight") drawPanel(); cutDraw(); }
+  if (loaded) { if (tab === "Effects" || tab === "Title" || tab === "Highlight") drawPanel(); cutDraw(); setTimeout(cutAuto, 300); }
 }
 /* p50 (30 Nov 2026): helaian matte = JPEG 2160x3200. drawImage(<img>) nyahkod SELURUH helaian secara segerak, dan iPhone buang hasil nyahkod itu tak lama kemudian,
    jadi setiap kali kesan cutout muncul semula main tersekat 44-65 ms (rekod iPhone). Sekarang helaian yang akan dipakai dinyahkod di belakang (img.decode) lalu disimpan
@@ -7356,17 +7367,35 @@ function cutDraw() {
   if (needFg) { const x = cf.getContext("2d"); x.globalCompositeOperation = "source-over"; x.clearRect(0, 0, W, H); try { x.drawImage(v, 0, 0, W, H); } catch (e) {}
     x.globalCompositeOperation = "destination-in"; x.imageSmoothingEnabled = true; x.drawImage(ac, 0, 0, W, H); x.globalCompositeOperation = "source-over"; }
 }
-async function cutPrep() {
+/* p116: video yang dah ada "Belakang saya", dolly atau effect badan (cth dari Director) tapi fail cut/ belum ada: sediakan sendiri sekali masa dibuka.
+   edpwa.py biasanya dah mula sediakan sebaik video dihantar: kalau tengah jalan, sambung tunggu yang itu; kalau dah siap, ambil fail sahaja. */
+let cutAu = 0;
+const cutNeed = () => bhAny() || S.stickers.some(x => x.k === "e-orbit" || BODYFX.includes(x.k)) || S.zooms.some(z => z.k === "dolly");
+async function cutAuto() {
+  const api = cutApi(); if (cutAu || !loaded || !api || CUT.st !== "none" || !cutNeed()) return; cutAu = 1;
+  let d = null; try { d = await api.poll(Date.now() - 600e3); } catch (e) {}
+  if (CUT.st !== "none") return;
+  if (d && (d.base || "") === (BASE || "").replace(/\/$/, "")) {
+    if (d.status === "sedia") { try { await api.refresh(d.at); } catch (e) {} await cutInit(); cutAu = 1; if (CUT.st === "ok") return; }
+    else if (d.status === "proses" && Date.now() - d.at < 120e3) return cutPrep(1, d.at); }
+  cutPrep(1);
+}
+async function cutPrep(auto, join) {
   const api = cutApi(); if (!api) return toast("Cutout hanya dalam app Editor"); if (CUT.st === "wait") return;
-  CUT.st = "wait"; CUT.pct = 0; CUT.msg = ""; drawPanel(); const t0 = Date.now();
-  try { await api.job({ vid: window.ED_VID, base: BASE || "" }); } catch (e) { CUT.st = "err"; CUT.msg = "Tak dapat hantar ke Mac mini"; return drawPanel(); }
+  const part = PART, bs = (BASE || "").replace(/\/$/, ""), dp = () => { if (!auto || tab === "Effects" || tab === "Title" || tab === "Highlight") drawPanel(); }, pill = t => { if (FB.st !== "proses" && !CS.busy) fbPill(t); };
+  const bad = m => { CUT.st = "err"; CUT.msg = m; pill(""); if (auto) toast("Tulisan belakang kepala belum boleh ditunjuk di sini: " + m + ". Draf dan final tetap betul"); dp(); };
+  CUT.st = "wait"; CUT.pct = 0; CUT.msg = ""; dp(); pill("Belakang kepala 0%"); const t0 = join || Date.now(), tw = Date.now();
+  if (!join) try { await api.job({ vid: window.ED_VID, base: BASE || "" }); } catch (e) { return bad("Tak dapat hantar ke Mac mini"); }
   clearTimeout(CUT.pt);
   const poll = async () => {
+    if (PART !== part) return pill("");
     let d = null; try { d = await api.poll(t0); } catch (e) {}
-    if (d && d.at >= t0 - 2000) {
-      if (d.status === "error") { CUT.st = "err"; CUT.msg = d.msg || "Cutout gagal"; return drawPanel(); }
-      if (d.status === "sedia") { try { await api.refresh(t0); } catch (e) {} await cutInit(); if (CUT.st !== "ok") { CUT.st = "err"; CUT.msg = "Cutout siap tapi fail belum sampai. Cuba muat semula editor."; drawPanel(); } else toast("Cutout siap"); return; }
-      CUT.pct = d.pct || 0; const el = $("cutPct"); if (el) el.textContent = CUT.pct + "%"; }
+    if (PART !== part) return pill("");
+    if (Date.now() - tw > 480e3) return bad("Mac mini tak jawab selepas 8 minit");
+    if (d && d.at >= t0 - 2000 && (d.base || "") === bs) {
+      if (d.status === "error") return bad(d.msg || "Cutout gagal");
+      if (d.status === "sedia") { pill(""); try { await api.refresh(t0); } catch (e) {} await cutInit(); cutAu = 1; if (CUT.st !== "ok") { CUT.st = "err"; CUT.msg = "Cutout siap tapi fail belum sampai. Cuba muat semula editor."; drawPanel(); } else toast("Cutout siap"); return; }
+      CUT.pct = d.pct || 0; const el = $("cutPct"); if (el) el.textContent = CUT.pct + "%"; pill("Belakang kepala " + CUT.pct + "%"); }
     CUT.pt = setTimeout(poll, 3000);
   };
   CUT.pt = setTimeout(poll, 2500);
