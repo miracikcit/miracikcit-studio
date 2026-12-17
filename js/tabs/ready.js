@@ -29,13 +29,13 @@ function tpVid(r,multi,inToday){const sv=sheetView(),G=sv.groups||parseSheet()||
   return `<div class="vid tpv" id="rv-${r.tab}-${r.row}">
    <div class="tpv1">${chk(exc,'schExc',k,'Excluded')}${tpLine(k,v,late)}${f?(f.drive?vidBtn(f,rm.downloaded,rmKey(r)):''):`<button type="button" class="tpvb off" data-act="rowFileMissing" aria-label="Video file not ready">❌</button>`}${sh?`<button type="button" class="btn sm shopee tpsl" data-act="copy" data-x="${esc(sh)}">Shopee</button>`:''}${multi||inToday?chk(!!rm.settled,'settle',rmKey(r),'Settled'):''}</div>
    <div class="tptitle">${r.vid?'VID '+esc(r.vid)+' · ':''}${esc(noEmoji(String(r.caption).split('\n')[0]))}${done?` <span class="pill">All posted</span>`:''}</div>
-   <div class="tpv2">${exc||!v.acc?'':tpAcc(v.acc)}${tpTag(tpKind(r,f))}${exc?'':tpMoved(r,v)}${!exc&&!done&&tpMoved(r,v)?`<button type="button" class="btn sm tpnow" data-act="postNow">Post now</button>`:''}${f&&!f.drive?dlBtn(f,rm.downloaded,rmKey(r),'dl'):''}</div>
+   <div class="tpv2">${exc||!v.acc?'':tpAcc(v.acc)}${tpTag(tpKind(r,f))}${exc?'':tpMoved(r,v)}${!exc&&!done&&tpMoved(r,v)?`<button type="button" class="btn sm tpnow" data-act="postNow" data-x="${esc(rmKey(r))}">Post now</button>`:''}${f&&!f.drive?dlBtn(f,rm.downloaded,rmKey(r),'dl'):''}</div>
    ${tpPovLine(r,v)}${typeof cvBlock==='function'?cvBlock(f):''}${rpBlock(r,v,f)}</div>`}
 /* 15 Dis 2026 (Mira, Lakaran 2 no. 6): POV tunggu video asal Settled. Suis POV only = Studio tersilap padan, jalan terus */
 function tpPovLine(r,v){const rm=get('readymeta',rmKey(r))||{};if(!v.wait&&!rm.povOnly)return '';
   return `<div class="rpx povw">${v.wait?`Tunggu <b>${esc(v.wait)}</b>. POV ni dapat slot selepas video tu Settled.`:'POV only: dapat slot tanpa tunggu video asal.'} ${chk(!!rm.povOnly,'povOnly',rmKey(r),'POV only')}</div>`}
 /* 15 Dis 2026 (Mira, Lakaran 2 no. 7): video terlepas slot = Post now. Sama macam tekan butang platform yang menyala (seterusnya) */
-A.postNow=el=>{const c=el.closest('.tpv'),b=c&&c.querySelector('.rpb.nx');if(b)b.click();else toast('Open the platforms below to post')};
+A.postNow=el=>{const c=el.closest('.tpv'),b=c&&c.querySelector('.rpb.nx');if(b){const id=el.dataset.x;if(id){const m=get('readymeta',id)||{id};save('readymeta',Object.assign({},m,{pnow:Date.now()}))}b.click()}else toast('Open the platforms below to post')};   /* 17 Dis: pnow = keluar hari ni, slot asal dilepas (sched.js outEarly) */
 /* 15 Dis 2026 (Mira, lakaran butang akaun 3F7SRifhYty3DoWL9NV9aV): kotak topik Bonda DIBUANG. App pilih sendiri (bdAuto, sched.js); salah = ikon tukar pada butang TikTok (A.bdChg) */
 A.bdChg=el=>{const d=el.dataset,o=(x,h,on)=>`<button type="button" class="bdo${x==='x'?' x':''}" data-act="bdSet" data-id="${esc(d.id)}" data-k="${esc(d.k)}" data-c="${esc(d.c||'')}" data-a="${esc(d.a||'')}" data-x="${x}" aria-pressed="${!!on}">${h}</button>`;
   modal(`<div class="rowh"><h2>Post this TikTok on</h2><button class="btn icon sm" data-act="closeModal" aria-label="Close">${IC.x}</button></div>

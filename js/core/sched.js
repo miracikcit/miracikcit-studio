@@ -66,12 +66,17 @@ function schedPrio(g){/* deadline sample paling dekat dulu */
 
 /* ---------- 15 Dis 2026 (Mira, Lakaran 2 jadual posting) ----------
    Kad DAH MULA = ada tick mana-mana platform tapi belum Settled: masuk kotak Finish these (To Post + Home), tak pernah dislot semula.
-   Keluar dulu: ditick SEBELUM hari slotnya (readymeta.startAt) = slot asal dilepaskan untuk video lain.
+   Keluar dulu: Post now SEBELUM hari slotnya (readymeta.pnow) = slot asal dilepaskan untuk video lain. Tick schedule biasa = kekal di slot (17 Dis).
    Selepas Settled kad kekal 1 minit dengan butang Undo (Mira selalu tertekan). */
 const rowStarted=r=>!isSettled(r)&&postStarted(r);   /* 15 Dis (lakaran missed): Shopee tak dikira, sheet.js postStarted */
 const SETTLE_HOLD=60000;
 const justSettled=r=>{const m=get('readymeta',rmKey(r))||{};return m.settled===true&&Date.now()-(+m.settledAt||0)<SETTLE_HOLD};
 const rowStartDay=r=>{const a=(get('readymeta',rmKey(r))||{}).startAt;return a?ymd(new Date(+a)):ymd(nowMY())};
+/* 17 Dis 2026 (Mira: Awana P2 schedule TikTok untuk esok, kad tercabut dari slot 7am dan diganti Lagu Peti Parcel). Mira pilih "Schedule = kekal":
+   tick TikTok / IG / FB sebelum hari slot = Mira SCHEDULE untuk hari slot tu, kad KEKAL pegang slot. Slot dilepas hanya bila Mira tekan Post now
+   (readymeta.pnow, A.postNow) sebelum hari slot, atau Settled awal (settledAt). Dulu startAt sahaja = keluar dulu. */
+const pnowDay=r=>{const a=(get('readymeta',rmKey(r))||{}).pnow;return a?ymd(new Date(+a)):''};
+const outEarly=r=>{const d=pnowDay(r);return !!d&&!!r.sch.date&&d<r.sch.date};
 /* ---------- 15 Dis 2026 (Mira lulus lakaran missed J4b13fMabt8GnFFYLTkuxT, no. 5–7) ----------
    readymeta: moved = tarikh slot terakhir yang terlepas, movedTo = tarikh baru, missN = berapa kali terlepas (data lama tanpa missN = 1).
    missNext: perubahan readymeta selepas pelan dikira (autoSched). Kad Auto yang ditolak ke belakang lagi (lorong undur, hari render) = movedTo ikut, label kekal.
@@ -131,7 +136,7 @@ function schedPlan0(groups,now){now=now||nowMY();const today=ymd(now),nowT=pad(n
   const unput=(r,v)=>{occ.delete(v.date+'|'+v.time+'|'+v.acc);const p=pkey(r);if(p)prodDay.delete(p+'|'+v.acc+'|'+v.date);pdS(r,v.acc).delete(v.date)};
   /* 15 Dis 2026 (Mira, Lakaran 2 no. 3): TERLEPAS SLOT. Masa slot dah lalu + tiada tick = esok masa sama (lorong sama).
      Video di belakangnya dalam lorong sama undur sehari, berhenti bila jumpa slot kosong. Lorong lain tak berubah. Kad bertick / Scheduled tak dialih (dilangkau). */
-  {const early=r=>tick(r)&&r.sch.date&&rowStartDay(r)<r.sch.date;
+  {const early=r=>tick(r)&&outEarly(r);
    const mov=r=>{const s=r.sch;return !isSettled(r)&&s.date&&s.time&&s.acc&&!tick(r)&&!/^(excluded|scheduled|posted)$/i.test(s.status||'')&&!povWait(r,groups)};
    const lanes=new Map(),fixed=new Set(),adj=new Map();
    rows.forEach(r=>{const s=r.sch;if(!s.date||!s.time||!s.acc)return;if(mov(r)){if(!schedSlotOk(r,s))return;   /* lorong salah (POV di slot creative, masa lama) = disusun semula di bawah, tak tolak video lain */
@@ -164,7 +169,7 @@ function schedPlan0(groups,now){now=now||nowMY();const today=ymd(now),nowT=pad(n
        15 Dis (uji-jadual 7): semak SEBELUM tarikh lepas; dulu POV menunggu yang ada tarikh lama dalam Sheet terus dapat slot */
     {const m=!tick(r)&&povWait(r,groups);if(m){put(r,Object.assign(base(r),{date:'',time:'',acc:'miracikcit',status:'',wait:m.group.name}));return}}
     if(s.date&&s.date<today&&!tick(r)){moved.set(schKey(r),s.date);todo.push(r);return}
-    if(s.date&&tick(r)){const sd=rowStartDay(r),fr=s.date>=today&&!!s.time&&sd<s.date;   /* bertick = tak dialih walaupun tarikh dah lepas (kad Finish these) */   /* 15 Dis (Mira, Lakaran 2 no. 5): ditick sebelum hari slot = keluar dulu, slot dilepaskan */
+    if(s.date&&tick(r)){const sd=pnowDay(r),fr=s.date>=today&&!!s.time&&outEarly(r);   /* bertick = tak dialih walaupun tarikh dah lepas (kad Finish these) */   /* 15 Dis (Mira, Lakaran 2 no. 5): ditick sebelum hari slot = keluar dulu, slot dilepaskan */
       put(r,Object.assign(base(r),{date:s.date,time:s.time,acc:(a=>a!==s.acc&&occ.has(s.date+'|'+s.time+'|'+a)?s.acc:a)(bdAcc(r,s.acc)),status:/^auto$/i.test(st)||!st?'Scheduled':st},fr?{free:1,live:sd}:{}));return}
     if(isAiRow(r)&&s.acc==='miracikcit'&&!schFixed(st)){if(/^auto$/i.test(st))aiOff.add(schKey(r));todo.push(r);return}   /* 6 Dis: slot auto lama video AI di @miracikcit = cari slot @miracikcitjuga */
     if(creFix&&r.tab==='NON'&&!isAiRow(r)&&!schFixed(st)){if(creMis(r))aiOff.add(schKey(r));todo.push(r);return}   /* 8 Dis: ada creative Auto di @miracikcitjuga = susun semula ikut turutan asal */
