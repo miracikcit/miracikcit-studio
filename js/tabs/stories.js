@@ -20,9 +20,11 @@ const stItemL=(d,it,i)=>it.type==='photo'?`Photo ${i+1}`:`Clip ${i+1}${it.dur?' 
 /* jadual: set posted hari ni dulu, kemudian bank ok bergilir jenis */
 const stAccOf=d=>d&&d.kind==='hardsell'?'miracikcitjuga':'miracikcit';
 const stEditable=d=>!!d&&!['posted','buang','buat'].includes(d.st)&&!d.ovBusy&&(d.items||[]).length>0&&(d.items||[]).every(it=>(it.type==='photo'||it.type==='clip')&&(it.blank||it.drive));   /* 12 Dis: set lama (tiada blank) dibuka guna fail sedia ada; klip = tulisan + sticker, Mac mini cantum masa Approve */
+/* 18 Dis 2026 (pelan Stories One Shoot Fasa 1): set yang failnya dah dikosongkan sweep (`cleared`) atau tiada item TAK masuk giliran (Genting Awana 5 masuk semula 16 Dis lepas tick dibuang) */
+const stLive=d=>!!d&&!d.cleared&&(d.items||[]).length>0;
 function stPlan(){const td=ymd(nowMY()),out=[];
   [1,0].forEach(c=>{const isK=d=>(d.kind==='creative')===!!c;const P=stAll().filter(d=>d.st==='posted'&&isK(d)&&ymd(new Date(d.postedAt||0))===td);P.forEach(d=>out.push({d,date:td,done:1}));
-    let day=P.length?addDays(td,1):td;stBy('ok').filter(isK).sort((a,b)=>(a.okAt||0)-(b.okAt||0)).forEach(d=>{out.push({d,date:day});day=addDays(day,1)})});
+    let day=P.length?addDays(td,1):td;stBy('ok').filter(isK).filter(stLive).sort((a,b)=>(a.okAt||0)-(b.okAt||0)).forEach(d=>{out.push({d,date:day});day=addDays(day,1)})});
   return out.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0)}
 const stToday=()=>{const td=ymd(nowMY());return stPlan().filter(o=>o.date===td)};
 /* video final yang belum ada set Stories (untuk butang Make Stories dan senarai auto) */
@@ -82,7 +84,7 @@ A.stGetAll=el=>{const d=get('stories',el.dataset.id);if(d)(d.items||[]).forEach(
 A.stShare=async el=>{const d0=get('stories',el.dataset.id),i0=d0&&(d0.items||[]).find(x=>x.k===el.dataset.k),q=i0&&stV(d0,i0);if(!q||!q.file){render(true);return}const x={files:[q.file]};
   if(!navigator.canShare(x)){toast('This phone cannot share this file. Update iOS');return}
   try{await navigator.share(x);toast('In Instagram / Facebook: choose Story')}catch(e){toast(e&&e.name==='AbortError'?'Cancelled':'Could not open the share sheet. Try again')}};
-A.stTick=el=>{const d=get('stories',el.dataset.id);if(!d)return;const k=el.dataset.x,p=Object.assign({},d.p||{});if(p[k])delete p[k];else p[k]=Date.now();
+A.stTick=el=>{const d=get('stories',el.dataset.id);if(!d)return;if(d.cleared&&d.st==='posted'){toast('This set was posted and its files are cleared');return}const k=el.dataset.x,p=Object.assign({},d.p||{});if(p[k])delete p[k];else p[k]=Date.now();
   const all=!!(p.ig&&p.fb);save('stories',Object.assign({},d,{p},all?{st:'posted',postedAt:Date.now()}:d.st==='posted'?{st:'ok',postedAt:0}:{}));if(all)toast('Stories posted ✓')};
 
 /* ----- kad ----- */
