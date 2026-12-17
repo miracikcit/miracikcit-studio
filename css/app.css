@@ -2853,20 +2853,3 @@ img.rplg{width:32px;height:32px;border-radius:0;background:none;object-fit:conta
 .sgdone{width:100%;margin:0 0 10px}
 .vshr .vshm,.vshr .airx{min-width:40px;min-height:36px;padding:8px 6px;margin:-8px 0}
 .vshb{flex-wrap:nowrap;gap:6px}.vshb .btn{flex:1 1 auto;min-width:0;padding-inline:8px;letter-spacing:.06em;white-space:nowrap}
-/* Lagu trending v2 (POV, 17 Dis 2026) */
-.pvlh b{font-size:15px;line-height:1.35}.pvlh .meta{margin:4px 0 0}
-.pvl{padding:0;list-style:none}.pvlc{display:flex;gap:12px;align-items:flex-start}
-.pvln{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--c);color:#fff;font-weight:600}
-.pvlb{flex:1;min-width:0}.pvlt{font-size:16px;font-weight:600;overflow-wrap:anywhere}
-.pvlk{margin:8px 0 2px}.pvlk b{font-size:30px;font-weight:600;color:var(--c);margin-right:4px}
-.pvlc2{margin:8px 0 0;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.55);font-size:14px}
-.pvlbb{margin-top:10px}.pvlbb .btn{flex:1 1 0;min-height:40px;justify-content:center;text-align:center}
-
-/* 17 Dis 2026 (Mira): senarai VO padat + jalur gambar klip */
-.vor .sgs{padding:6px 8px 6px 10px;gap:6px}.vor button.sgtx{all:unset;flex:1 1 auto;min-width:0;display:flex;flex-direction:column;cursor:pointer}
-.vor .sgtx b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.25}.vor .sgtx em{font-style:normal;font-weight:600;color:#3F7FB8}.vor .sgtx em.ok{color:#3F7F52}
-.vocl{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding:0 10px 8px;cursor:pointer}.vocl::-webkit-scrollbar{display:none}
-.vor .vocl{flex:none;padding:0;gap:3px;overflow:visible}.sgvob>.btn{flex:1 1 0;justify-content:center}
-.vocl span{position:relative;flex:none;width:30px;height:44px;border-radius:6px;background:var(--tile) no-repeat}.vocl i{position:absolute;right:2px;bottom:2px;font:500 8.5px/1 var(--font);padding:2px 3px;border-radius:4px;background:rgba(30,24,20,.74);color:#fff}
-#modal .vocl{padding:0 0 10px;cursor:default}#modal .vocl span{width:54px;height:72px}
-.vobt>.btn{flex:1 1 auto;justify-content:center}.card>.vocl{padding:0;cursor:default}.card>.vocl span{width:54px;height:72px}

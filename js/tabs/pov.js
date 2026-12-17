@@ -85,27 +85,11 @@ A.pvqPick=el=>{const d=get('pov',el.dataset.id);if(!d)return;const t=(d.opts||[]
 A.pvqAgain=el=>{const d=get('pov',el.dataset.id);if(!d)return;pvqSend(Object.assign({},d,{t:'',opts:[]}))};
 A.pvqDel=el=>{const d=get('pov',el.dataset.id);if(!d)return;confirmBox('Discard this quick POV? The footage stays in its folder.',()=>{save('pov',Object.assign({},d,{st:'buang'}));render()},'Discard')};
 
-/* ---------- Lagu trending v2 (17 Dis 2026, Mira: GANTI v1 sepenuhnya; tiada tab / kategori / label Steady-Rising-New) ----------
-   Doc bunyi/pilihan dari `CLAUDE WORK FOLDERS/PENCARI BUNYI/kira.py terbit`: maksimum 6 bunyi yang lulus semua semakan.
-   s:[{no,id,t,a,k kreator 7 hari,cnt jumlah video,y7,z video teratas 7 hari / dibaca,my,cara}]. Lagu TAK dimuat turun. */
-const pvlDoc=()=>(S.bunyi||[]).find(d=>d.id==='pilihan');
-const pvlUrl=id=>'https://www.tiktok.com/music/x-'+encodeURIComponent(id);
-function pvlSec(){const d=pvlDoc();if(!d)return '';const L=(d.s||[]).slice(0,6);
-  return `<p class="tpday pvg" id="pvg-lagu">Trending songs</p><div class="card glass pvlh"><b>Bunyi yang paling ramai kreator Malaysia guna dalam 7 hari lepas</b>
-  <p class="meta">Data ${esc(tsDay(d.tarikh))} · ${(+d.kreator||0).toLocaleString('en')} kreator · ${(+d.video||0).toLocaleString('en')} video dibaca${L.length<6?` · ${L.length} bunyi lulus semakan minggu ni`:''}</p></div>
-  ${L.length?`<ol class="list pvl">${L.map((x,i)=>`<li class="card glass pvlc"><div class="pvln">${i+1}</div><div class="pvlb">
-    <b class="pvlt">${esc(x.t)}</b><p class="meta">${esc(x.a||'')}</p>
-    <p class="pvlk"><b>${x.k}</b> kreator guna dalam 7 hari</p>
-    <p class="meta">${(+x.cnt||0).toLocaleString('en')} video semua · ${x.y7} daripada ${x.z} video teratas dari 7 hari lepas</p>
-    ${x.cara?`<p class="pvlc2">${esc(x.cara)}</p>`:''}
-    <div class="btns pvlbb"><a class="btn sm" href="${esc(pvlUrl(x.id))}" target="_blank" rel="noopener">Open in TikTok</a><button class="btn sm solid" data-act="pvlUse" data-id="${esc(x.id)}">Use for quick POV</button></div></div></li>`).join('')}</ol>`:'<div class="empty">Tiada bunyi lulus semakan minggu ni.</div>'}`}
-A.pvlUse=el=>{ui.pvq={mode:'air',song:pvlUrl(el.dataset.id)};modal(pvqBody(),TAB.pov?TAB.pov.c:undefined)};
 V.pov=()=>{const s=pvBy('semak'),i=pvBy('idea').sort((a,b)=>(a.created||0)-(b.created||0)),b=[...pvBy('buat'),...pvBy('giliran').sort((a,b)=>(a.ideaOk||0)-(b.ideaOk||0))],z=pvBy('siap').sort((a,b)=>(b.okAt||0)-(a.okAt||0)),del=pvBy('buang').filter(d=>!d.quick);
   const g=(k,t,h,L,none)=>`<p class="tpday pvg" id="pvg-${k}">${t} · ${L.length}</p><p class="meta pvh">${h}</p>${L.length?`<div class="list">${L.map(pvCard).join('')}</div>`:`<div class="empty">${none}</div>`}`;
   const nj='pov:idea';
   return head('One clip a week')+`<div class="pvst">${[['semak','To check',s],['idea','Ideas',i],['buat','Making',b],['siap','Ready',z]].map(([k,l,a])=>`<button type="button" class="${a.length&&(k==='semak'||k==='idea')?'on':''}" data-act="pvJump" data-id="${k}"><b>${a.length}</b>${l}</button>`).join('')}</div>`
     +pvqSec()
-    +pvlSec()
     +g('semak','Check the final video','Waiting for you',s,'No videos waiting.')
     +g('idea','Ideas','Edit, approve or discard',i,'All ideas reviewed.')
     +`<div class="btns pvb">${jbOf(nj)?jbBtn(nj,'Opening session')+jbWait(nj):`<button class="btn sm" data-act="pvNew">Suggest new ideas</button>${pvLv('Low','Claude checks Insight and footage')}`}${jbErr(nj)?`<span class="pvq">${esc(jbErr(nj).m)}</span>`:''}</div>`
