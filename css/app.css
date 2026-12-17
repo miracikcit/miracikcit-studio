@@ -2854,7 +2854,7 @@ img.rplg{width:32px;height:32px;border-radius:0;background:none;object-fit:conta
 .vshr .vshm,.vshr .airx{min-width:40px;min-height:36px;padding:8px 6px;margin:-8px 0}
 .vshb{flex-wrap:nowrap;gap:6px}.vshb .btn{flex:1 1 auto;min-width:0;padding-inline:8px;letter-spacing:.06em;white-space:nowrap}
 /* Lagu trending v2 (POV, 17 Dis 2026) */
-.pvlh b{font-size:15px;line-height:1.35}.pvlh .meta{margin-top:4px}
+.pvlh b{font-size:15px;line-height:1.35}.pvlh .meta{margin:4px 0 0}
 .pvl{padding:0;list-style:none}.pvlc{display:flex;gap:12px;align-items:flex-start}
 .pvln{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--c);color:#fff;font-weight:600}
 .pvlb{flex:1;min-width:0}.pvlt{font-size:16px;font-weight:600;overflow-wrap:anywhere}
