@@ -653,3 +653,15 @@ html.pwa #edph::before { content: none; }   /* satu kepala playhead sahaja (di p
 /* p108 Gaya Mira: cip "Back to my style" bila video lari dari set bintang */
 html.pwa #panel .gsrow .gsoff { border-color: rgba(229, 72, 77, .55); min-height: 32px; padding: 6px 12px; }
 html.pwa #panel .gsrow .gsoff i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #e5484d; margin-right: 6px; vertical-align: middle; }
+
+/* 17 Dis 2026 (Mira, lakaran B): butang mata setiap baris caption. Tertutup = teal, baris kelabu. */
+html.pwa .edrow .edws { flex: 1 1 auto; }
+html.pwa .edrow .edeye { flex: 0 0 auto; width: 34px; height: 30px; margin: -2px 0 -2px 4px; padding: 0; border: 1px solid var(--line); border-radius: 9px; background: rgba(255,255,255,.05); display: grid; place-items: center; cursor: pointer; }
+html.pwa .edrow .edeye svg { width: 18px; height: 18px; fill: none; stroke: var(--muted); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+html.pwa .edrow .edeye .x { display: none; }
+html.pwa .edrow .edeye[aria-pressed="true"] { border-color: #58c8d6; }
+html.pwa .edrow .edeye[aria-pressed="true"] svg { stroke: #58c8d6; }
+html.pwa .edrow .edeye[aria-pressed="true"] .o { display: none; }
+html.pwa .edrow .edeye[aria-pressed="true"] .x { display: inline; }
+html.pwa .edrow.edoff .edws { opacity: .45; }
+html.pwa .edrow.edoff .edws .w.co { opacity: 1; }

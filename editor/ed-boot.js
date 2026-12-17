@@ -886,7 +886,7 @@
       const brk = !row || n >= 8 || (t != null && last > -9 && t - last > 0.7) || /[.?!]$/.test(row.lastTxt || '');
       if (brk) {
         row = document.createElement('div'); row.className = 'edrow';
-        row.innerHTML = `<button type="button" class="edt" data-t="${t != null ? t : ''}" aria-label="Main dari sini">${t != null ? fmt(t) : '–'}</button><span class="edws"></span>`;
+        row.innerHTML = `<button type="button" class="edt" data-t="${t != null ? t : ''}" aria-label="Main dari sini">${t != null ? fmt(t) : '–'}</button><span class="edws"></span><button type="button" class="edeye" aria-pressed="false" aria-label="Sorok baris ni dari caption"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="o" d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle class="o" cx="12" cy="12" r="3"/><path class="x" d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3 3.6M6.6 6.6A17 17 0 0 0 2 12s4 7 10 7a10 10 0 0 0 4.4-1M10 10a3 3 0 0 0 4 4"/></svg></button>`;   /* 17 Dis 2026 (Mira, lakaran B): sorok / keluarkan satu baris caption */
         frag.appendChild(row); n = 0;
       }
       row.querySelector('.edws').appendChild(s); row.lastTxt = txt; n++;
@@ -894,8 +894,34 @@
       if (t != null) last = t;
     });
     box.innerHTML = ''; box.appendChild(frag); box.classList.add('edrows'); box.dataset.cc = 'baris';
+    eyePaint(box);
     G('csPaint()');   /* p66 */
   }
+  /* Butang mata (17 Dis 2026, Mira lulus lakaran B): satu tekan = semua perkataan baris tu masuk / keluar S.capOff (disorok dari caption
+     pratonton DAN render: save() tulis fixes "" + hidT). Baris tertutup bila semua perkataannya (yang tak dipotong) dalam capOff. */
+  const rowIdx = r => [...r.querySelectorAll('.edws .w')].map(w => +w.dataset.w).filter(i => { const w = G('S.words[' + i + ']'); return w && !w.cut; });
+  function eyePaint(box) {
+    const off = new Set(G('S.capOff') || []);
+    (box || document).querySelectorAll('.edrow').forEach(r => {
+      const ix = rowIdx(r), b = r.querySelector('.edeye'); if (!b) return;
+      const hid = ix.length > 0 && ix.every(i => off.has(i));
+      b.hidden = !ix.length; b.setAttribute('aria-pressed', hid); b.setAttribute('aria-label', hid ? 'Keluarkan baris ni dalam caption' : 'Sorok baris ni dari caption');
+      r.classList.toggle('edoff', hid);
+      r.querySelectorAll('.edws .w').forEach(w => w.classList.toggle('co', off.has(+w.dataset.w)));
+    });
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('.edrow .edeye'); if (!b) return;
+    e.stopPropagation(); e.preventDefault();
+    const S = G('S'); if (!S) return;
+    const ix = rowIdx(b.closest('.edrow')); if (!ix.length) return;
+    const off = new Set(S.capOff || []), hid = ix.every(i => off.has(i));
+    ix.forEach(i => hid ? off.delete(i) : off.add(i));
+    S.capOff = [...off].sort((a, c) => a - c);
+    G('touched(); refreshGroups(); draw();');
+    eyePaint($('words'));
+    if (window.toast) toast(hid ? 'Baris keluar balik dalam caption' : 'Baris disorok dari caption');
+  }, true);
   document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#words')) setTimeout(head, 30); });
   document.addEventListener('click', e => {
     const b = e.target.closest && e.target.closest('.edrow .edt'); if (!b || b.dataset.t === '') return;
