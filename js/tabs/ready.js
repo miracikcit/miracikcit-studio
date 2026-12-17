@@ -2,12 +2,17 @@
 /* 15 Dis 2026 (Mira): butang caption = versi siap ikut platform. `sell` diberi (kad To Post) = TikTok # topik sahaja; IG # topik + tag Shopee (hard sell sahaja);
    FB tanpa ayat "beg Mira", 2 # topik + tag Shopee (hard sell sahaja). sell '' (belum ditanda) = dikira hard. Tanpa `sell` (trial.js) = cara lama. Peraturan: ~/.claude/skills/caption-mira/platform.md */
 /* 16 Dis 2026 (Mira, Add bag): IG juga tanpa ayat "beg Mira" (beg belum ada masa video naik; ditambah kemudian dari senarai Add bag, addbag.js). Tiada "link kat bio". TikTok kekal. */
-function capVariants(cap,link,sell){const c=noEmoji(cap);const ps=c.split(/\n\s*\n/).map(p=>p.trim()).filter(Boolean);const isTags=p=>p.split(/\s+/).every(w=>/^[#@]/.test(w));
+/* 17 Dis 2026 (Mira): TikTok buang #aktiviticutisekolah. TikTok = # yang padan nama produk / jenama kad (nm) SAHAJA; tiada padan = # pertama; creative = tiada #. IG / FB kekal # topik */
+const ttTags=(W,nm,sell)=>{const n=String(nm||'').toLowerCase().replace(/[^a-z0-9 ]/g,' '),flat=n.replace(/ /g,''),ws=n.split(' ').filter(w=>w.length>=3);
+  const hit=W.filter(w=>{const t=w.slice(1).toLowerCase().replace(/[^a-z0-9]/g,'');return t.length>=3&&(flat.includes(t)||t.includes(flat)&&flat||ws.some(x=>t.includes(x)))});
+  if(sell==='creative')return [];const sc=w=>{const t=w.slice(1).toLowerCase().replace(/[^a-z0-9]/g,'');return flat.includes(t)?0:1};
+  return (hit.length?hit.sort((x,y)=>sc(x)-sc(y)):(!nm?[]:W.slice(0,1))).slice(0,2)};
+function capVariants(cap,link,sell,nm){const c=noEmoji(cap);const ps=c.split(/\n\s*\n/).map(p=>p.trim()).filter(Boolean);const isTags=p=>p.split(/\s+/).every(w=>/^[#@]/.test(w));
   const body=ps.filter(p=>!isTags(p)),tags=ps.filter(isTags);
   const strip=p=>p.split(/\s+/).filter(w=>!/shopee/i.test(w)).join(' ');
   if(sell!==undefined){const W=tags.join(' ').split(/\s+/).filter(Boolean),sh=W.filter(w=>/shopee/i.test(w)),tp=W.filter(w=>!/shopee/i.test(w)),keep=sell==='soft'||sell==='creative'?[]:sh;
     const B=body.join('\n\n'),J=a=>a.filter(Boolean).join('\n\n'),noBag=t=>t.replace(/[^.!?\n]*\bbeg\s+Mira\b[^.!?\n]*[.!?]*[ \t]*/gi,'').replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim();
-    return {tt:J([B,tp.slice(0,5).join(' ')]),ig:J([noBag(B),[...tp.slice(0,5),...keep].join(' ')]),fb:J([noBag(B),link||'',[...tp.slice(0,2),...keep].join(' ')])}}
+    return {tt:J([B,ttTags(tp,nm,sell).join(' ')]),ig:J([noBag(B),[...tp.slice(0,5),...keep].join(' ')]),fb:J([noBag(B),link||'',[...tp.slice(0,2),...keep].join(' ')])}}
   return {fb:[body.join('\n\n'),link||'',tags.join('\n\n')].filter(Boolean).join('\n\n'),ig:[body.join('\n\n'),tags.join('\n\n')].filter(Boolean).join('\n\n'),tt:[body.join('\n\n'),tags.map(strip).filter(Boolean).join('\n\n')].filter(Boolean).join('\n\n')}}
 /* 7 Dis 2026 (Mira): Link Shopee pada SEMUA kad, sebelah Settled. Ada link = copy; tiada = "+ Link Shopee" untuk tampal.
    x: p|<baris> = Sheet PRODUCTS (medan tampal dalam kad), n|<metaKey> = NON PRODUCT (readymeta.shopee), i|<id> = kad dari app (items.shopee) */
@@ -248,7 +253,7 @@ const svTags=(cap,name)=>{const M=(S.sync&&S.sync.svtags)||{},key=String(name||'
   const own=(String(cap||'').match(/#[\p{L}\p{N}\p{M}_]+/gu)||[]).filter(w=>!/shopee/i.test(w)).map(w=>w.replace(/(HS|CS)\d+$/i,'')).filter(w=>w.length>2),nm=svName(name);
   const src=(String(name||'').split(':')[0]+' '+own.join(' ')).toLowerCase(),rel=SV_REL.filter(([re])=>re.test(src)).flatMap(([,t])=>t.split(' '));
   return svClean([nm,...own,...rel])};
-const rpCap=(h,pl)=>{if(pl==='yt'){const y=ytOf(h.r);return y&&String(y.title||'').trim()?ytTitle(y):ytCap(h.r)}const c=capVariants(h.r.caption,h.g.shopee,sellOf(h.r)||'');return pl==='sv'?svTags(h.r.caption,(h.g&&h.g.name)||(h.r.group&&h.r.group.name)):c[pl]};
+const rpCap=(h,pl)=>{if(pl==='yt'){const y=ytOf(h.r);return y&&String(y.title||'').trim()?ytTitle(y):ytCap(h.r)}const c=capVariants(h.r.caption,h.g.shopee,sellOf(h.r)||'',(h.g&&h.g.name)||(h.r.group&&h.r.group.name)||'');return pl==='sv'?svTags(h.r.caption,(h.g&&h.g.name)||(h.r.group&&h.r.group.name)):c[pl]};
 const rpPlOf=i=>+i===YT_I?YT_P:+i===8?['tt',8,'TikTok juga']:RP_PL.find(z=>z[1]===+i);
 const rpPhone=()=>typeof trPhone==='function'&&trPhone();
 const rpLive=()=>typeof trLive==='function'&&trLive();
