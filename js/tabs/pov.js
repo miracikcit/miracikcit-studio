@@ -104,7 +104,7 @@ function pvbCard(x){const tr=pvbTr[x.trend]||pvbTr['?'];let ch='';
   ${(x.jenis||[]).length||(x.niche||[]).length?`<p class="meta">Dipakai untuk: ${esc((x.jenis||[]).join(', ')||'campur')}${(x.niche||[]).map(n=>` <span class="pvbtag">${esc(n)}</span>`).join('')}</p>`:''}
   ${x.idea?`<p class="pvbi">🎬 ${esc(x.idea)}</p>`:''}
   <div class="btns pvbb"><a class="btn sm" href="${esc(pvbUrl(x))}" target="_blank" rel="noopener">Open in TikTok</a><button class="btn sm solid" data-act="pvbUse" data-id="${esc(x.id)}">Use for Quick POV</button></div></div>`}
-function pvbSec(){const d=pvbDoc();if(!d)return '';const L=pvbList(),all=ui.pvbAll,nx=new Date(new Date(d.tarikh+'T00:00:00').getTime()+14*864e5);
+function pvbSec(){const d=pvbDoc();if(!d)return '';const L=pvbList(),all=ui.pvbAll,nx=(t=>{t.setDate(t.getDate()+12);while(t.getDate()!==1&&t.getDate()!==15)t.setDate(t.getDate()+1);return t})(new Date(d.tarikh+'T00:00:00'));   /* tugasan pencari-bunyi-2-minggu: 1 & 15 hb, 8:33 malam, jalan bila data ≥ 12 hari */
   const chip=(k,l)=>`<button type="button" class="${(ui.pvbF||'')===k?'on':''}" data-act="pvbF" data-id="${k}">${l}</button>`;
   return `<p class="tpday pvg" id="pvg-bunyi">Trending songs · ${L.length}</p><p class="meta pvh">Lagu yang ramai kreator Malaysia guna minggu ni (bukan carta). Data ${esc(tsDay(d.tarikh))} · ${d.kreator} kreator · semak semula ${esc(tsDay(ymd(nx)))}</p>
   <div class="pvbf">${chip('','All')}${chip('Deco','Deco')}${chip('Masak','Masak')}${chip('Mak-mak','Mak-mak')}${chip('Affiliate','Affiliate')}</div>
