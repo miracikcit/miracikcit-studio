@@ -2132,8 +2132,8 @@ html.tfon #fbFloat { display: none; }
 .tfsheet.big .tfod { grid-template-columns: 50px minmax(0, 1fr) 40px; }
 @media (min-width: 900px) { .tfgr { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; } .tfsheet.big .tfgr { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; } }
 </style>
-<link rel="stylesheet" href="../../ed-capcut.css?v=02b62fd3f9">
-<link rel="stylesheet" href="../../../fonts/own.css?v=02b62fd3f9">
+<link rel="stylesheet" href="../../ed-capcut.css?v=6f55d393ec">
+<link rel="stylesheet" href="../../../fonts/own.css?v=6f55d393ec">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="i-fback" viewBox="0 0 24 24"><path d="M15 6L7 12l8 6z" fill="currentColor"/><path d="M18 5v14"/></symbol>
@@ -2250,9 +2250,9 @@ html.tfon #fbFloat { display: none; }
 <audio id="vo" preload="metadata"></audio>
 <audio id="bgm" loop preload="none"></audio>
 
-<script src="../../../js/config.js?v=02b62fd3f9"></script>
-<script src="../../../js/runtime.js?v=02b62fd3f9"></script>
-<script src="../../ed-boot.js?v=02b62fd3f9"></script>
+<script src="../../../js/config.js?v=6f55d393ec"></script>
+<script src="../../../js/runtime.js?v=6f55d393ec"></script>
+<script src="../../ed-boot.js?v=6f55d393ec"></script>
 <script>window.EMJ_BASE = "../../../emoji/";</script>
 <script>
 const T0 = performance.now(), DIAG = { id: Date.now().toString(36), ua: navigator.userAgent.slice(0, 120), w: innerWidth, marks: {}, long: [], taps: [] };
@@ -5110,7 +5110,7 @@ function spPanel() {
     <div class="spticks">${SPS.map((v, k) => `<button data-spk="${k}" aria-pressed="${k === i}" aria-label="${spTxt(v)}">${String(v).replace(/^0/, "")}</button>`).join("")}</div>`;
 }
 /* p116: render_draft.py buang titik zoom masa tajuk (hook_dur) dan klip terakhir (z_at), sebab situ ada zoom sendiri. Syarat MESTI sama. Dolly dengan cutout guna laluan lain (latar), jadi kekal. */
-const zmDrop = z => { if (z.k === "dolly" && CUT.meta) return false; const E = endT(), E0 = E - endcLen(); let a = 0, b = 0; for (const c of S.clips) { if (E0 - a <= .02) break; b = a; a += cLen(c); } return !(z.t >= Math.min(HOOK_END + .25, E) && z.t < E - (Math.min(a, E0) - b) - .3); };   /* b = mula klip terakhir yang benar-benar masuk video (VO boleh tamat dulu) */
+const zmDrop = z => z.t >= endT();   /* p117 (D2): zoom masa tajuk / klip akhir keluar dalam video dan ganti zoom automatik, jadi pratonton mainkan semua */   /* b = mula klip terakhir yang benar-benar masuk video (VO boleh tamat dulu) */
 function drawFx() {
   const v = $("mv"), tx = $("tx"); let sc = 1;
   for (const t of PUNCH) { const d = pos - t; if (d >= 0 && d < .28) { sc = 1.1 - .1 * (d / .28); break; } }
@@ -6910,7 +6910,7 @@ document.addEventListener("click", e => {
   if (d.music !== undefined) { S.music.f = d.music; hear.pause(); touched(); bgmSync(); return drawPanel(); }
   if (d.hear) { hear.src = `sfx/${d.hear}.mp3`; hear.volume = .6; hear.play().catch(() => {}); return; }
   if (d.zadd) { snapshot(); let t = pos; if (d.zadd === "through") { let a = 0, best = null; S.clips.slice(0, -1).forEach(c => { a += cLen(c); if (best === null || Math.abs(a - pos) < Math.abs(best - pos)) best = a; }); if (best !== null && Math.abs(best - pos) < 1) t = Math.max(0, best - .25); }
-    S.zooms.push({ t: +t.toFixed(2), z: zmDef(d.zadd)[3], k: d.zadd }); clearPick(); zmSel = S.zooms.length - 1; touched(); drawPanel(); drawTimeline(); toast(zmDrop(S.zooms[zmSel]) ? "Zoom masa tajuk dan klip terakhir tak keluar dalam video. Seret ke tempat lain" : zmDef(d.zadd)[1] + " ditambah"); return zmPlay(zmSel); }
+    S.zooms.push({ t: +t.toFixed(2), z: zmDef(d.zadd)[3], k: d.zadd }); clearPick(); zmSel = S.zooms.length - 1; touched(); drawPanel(); drawTimeline(); toast(zmDef(d.zadd)[1] + " ditambah"); return zmPlay(zmSel); }
   if (d.zk) { const z = S.zooms[zmSel]; if (!z) return; snapshot(); z.k = d.zk; touched(); drawPanel(); drawTimeline(); return zmPlay(zmSel); }
   if (d.zplay !== undefined) return zmPlay(+d.zplay);
   if (d.fxcat) { fxCat = d.fxcat; if (fxCat === "Latar") { stSel = -1; zmSel = -1; } return drawPanel(); }
