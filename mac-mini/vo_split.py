@@ -229,10 +229,24 @@ def job_vo_memo(inp, sheet, cfg, W):
             sheet.call("dtrash", id=str(old["prev"]).split("~")[0])
         except Exception:
             pass
-    _put(sheet, vid, {"status": "dengar", "pct": 2, "msg": "Muat turun memo", "fromN": from_n, "bank": bank,
-                      "memos": [{"name": f.get("name") or "memo"} for f in files]})
-    threading.Thread(target=_memo_run, args=(vid, files, from_n, sheet, cfg, W), daemon=True).start()
+    q = _GILIRAN.locked()
+    _put(sheet, vid, {"status": "dengar", "pct": 1 if q else 2, "msg": "Menunggu giliran" if q else "Muat turun memo", "q": 1 if q else 0,
+                      "fromN": from_n, "bank": bank, "memos": [{"name": f.get("name") or "memo"} for f in files]})
+    threading.Thread(target=_memo_giliran, args=(vid, files, from_n, sheet, cfg, W), daemon=True).start()
     return {"started": True}
+
+
+# 17 Dis 2026 (Mira: "Done baru Mac mini dengar"): banyak VO ditekan Done serentak = dengar satu demi satu (status dengar + q:1 = beratur).
+_GILIRAN = threading.Lock()
+
+
+def _memo_giliran(vid, files, from_n, sheet, cfg, W):
+    with _GILIRAN:
+        try:
+            _merge(sheet, vid, q=0, pct=2, msg="Muat turun memo")
+        except Exception:
+            pass
+        _memo_run(vid, files, from_n, sheet, cfg, W)
 
 
 def _memo_run(vid, files, from_n, sheet, cfg, W):

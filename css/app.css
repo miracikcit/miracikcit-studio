@@ -2841,3 +2841,15 @@ img.rplg{width:32px;height:32px;border-radius:0;background:none;object-fit:conta
 .bagt{width:44px;height:44px;border:0;background:none;padding:0;display:grid;place-items:center}
 .bagt i{width:26px;height:26px;border-radius:50%;border:2px solid #A77B5C;color:#fff;font:600 14px/22px inherit;font-style:normal;text-align:center}
 .bagr.d .bagt i{background:#3E7D52;border-color:#3E7D52}.bagr.d .bagb{visibility:hidden}.bagr.d b{color:var(--mut,#5F544D);text-decoration:line-through}
+/* 17 Dis 2026: VO disimpan dulu, Done baru Mac mini dengar (vsHoldBody) */
+.sgok{margin:0 0 4px;color:#33704A;font-weight:600;font-size:14px}
+.vshl{display:grid;gap:5px;margin-top:4px}
+.vshr{display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.04);border-radius:8px;padding:6px 10px;font-size:14px}
+.vshn{flex:1;min-width:0;overflow-wrap:anywhere}
+.vsht{white-space:nowrap;color:var(--muted)}
+.vshm{border:0;background:none;font:inherit;font-weight:700;padding:4px 6px;cursor:pointer;color:var(--ink)}
+.vshm:disabled{opacity:.3}
+.vshb{margin-top:8px;flex-wrap:wrap}
+.sgdone{width:100%;margin:0 0 10px}
+.vshr .vshm,.vshr .airx{min-width:40px;min-height:36px;padding:8px 6px;margin:-8px 0}
+.vshb{flex-wrap:nowrap;gap:6px}.vshb .btn{flex:1 1 auto;min-width:0;padding-inline:8px;letter-spacing:.06em;white-space:nowrap}

@@ -106,6 +106,7 @@ function todoRows(L){const X=L.map((o,i)=>({o,i})).filter(x=>!x.o.done),used=new
   T(()=>{const sv=sheetView();const n=sv?sv.ready.filter(rowStarted).length:0;if(n)put(-0.5,'r','Finish posting · '+pl(n,'video'),'started','todoGrp',{seg:'cards',id:'tpfin'})});
   /* 15 Dis 2026 (Mira, lakaran missed no. 7): terlepas 3 kali = Mira putuskan (Post now atau Excluded dalam kad). Hilang bila TikTok / IG / FB ditick, Excluded atau Settled */
   T(()=>{const G=parseSheet();if(!G)return;const P=schedPlan(G);G.forEach(g=>g.rows.forEach(r=>{const v=P.get(schKey(r)),m=v&&missAsk(r,v);if(m)put(-0.45,'r','Missed '+m.n+'×: '+g.name+(r.vid?' · VID '+r.vid:''),'decide','tpGo',{id:'rv-'+r.tab+'-'+r.row})}))});
+  T(()=>{const n=vsHoldAll().length;if(n)put(-0.36,'r','VO saved · press Done'+(n>1?' ('+n+')':''),'VO','vsHome')});   /* 17 Dis: VO disimpan belum Done, Mac mini tak mula sendiri */
   T(()=>{const n=typeof bagLeft==='function'?bagLeft().length:0;if(n)put(-0.38,'r','Add bag on Instagram · '+pl(n,'video'),'IG','todoGrp',{seg:'cards',id:'addbag'})});   /* 16 Dis: video IG dah naik belum ada beg (addbag.js) */
   T(()=>{const n=typeof svList==='function'?svList().length:0;if(n)put(-0.4,'r','Shopee Video · '+pl(n,'video'),'today','todoGrp',{seg:'cards',id:'tpsv'})});   /* 15 Dis: kotak Shopee Video harian */
   T(()=>{const P=(S.ytplan||[]).filter(y=>!y.done&&!y.skip&&!ytOk(y)),fx=P.filter(y=>y.fix).length,n=P.length,soon=ytNeedOk().length;if(n)put(90,soon?'r':'y',[n-fx?pl(n-fx,'Short')+' to check':'',fx?fx+(n-fx?'':' Short'+(fx>1?'s':''))+' to fix':''].filter(Boolean).join(' · '),'YouTube','ytHome',{x:'youtube'})});
@@ -143,3 +144,5 @@ A.todoGo=el=>{const o=(ui.todoL||[])[+el.dataset.id];if(!o)return;
   /* 5 Dis 2026 (Mira: butang deadline tak jalan): kad dalam <details> tertutup dibuka dulu; phone lambat lukis = tunggu sampai ~8 s */
   const f=(n)=>{const c=find();if(c){let d=c.parentElement;while(d){if(d.tagName==='DETAILS')d.open=true;d=d.parentElement}tpFlash(c);keep(0);return}if(n===12)render(true);if(n<32)setTimeout(()=>f(n+1),250);else toast('Card not found. Try scrolling in this tab')};
   if(location.hash.replace('#','')===o.go){render(true);setTimeout(()=>f(0),150)}else{go(o.go);setTimeout(()=>f(0),450)}};
+
+A.vsHome=()=>{ui.sgTab='proj';ui.sgCF='all';go('to-shoot')};

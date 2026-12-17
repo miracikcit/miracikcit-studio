@@ -822,8 +822,19 @@ def job_wait(inp, sheet, W):
         old = st.get("wait")
         if old and old.get("item") != item and now <= old.get("until", 0):
             # satu kad sahaja menunggu pada satu masa (Mira 26 Nov: elak tercampur folder)
-            _put(sheet, item, status="error", msg="Kad lain masih menunggu AirDrop. Tunggu Diterima atau Batal dulu.", done=0)
-            raise RuntimeError("Kad lain masih menunggu AirDrop")
+            # 17 Dis (Mira): kad lama yang dah terima fail ditutup sendiri bila Upload kad lain; belum terima apa-apa = Studio tanya dulu (force)
+            if old.get("done") or inp.get("force"):
+                o = old["item"]
+                _card(st, o, old["stage"], old["name"], W)
+                _card_put(sheet, st, o, status="sedia" if old.get("done") else "batal", done=old.get("done", 0), n=old.get("done", 0),
+                          folder=old["stage"] + "/" + old["name"], files=(old.get("files") or [])[-50:], list=old.get("list") or [])
+                st["last"] = {"item": o, "stage": old["stage"], "name": old["name"], "at": now}
+                st.pop("wait", None)
+                old = None
+                log.info("AirDrop: kad %s ditutup sendiri, Upload kad %s", o, item)
+            else:
+                _put(sheet, item, status="error", msg="Kad lain masih menunggu AirDrop. Tunggu Diterima atau Batal dulu.", done=0)
+                raise RuntimeError("Kad lain masih menunggu AirDrop")
         take = []
         if inp.get("take"):
             take = [f["name"] for f in _candidates() if f["video"] and now - f["at"] < PENDING_S]
@@ -857,6 +868,35 @@ def _vo_doc(sheet, vid, **kw):
         log.warning("AirDrop VO: Sheet tak jawab (%s)", str(e)[:80])
 
 
+# 17 Dis 2026 (Mira: "jangan terus dengar, aku mungkin nak upload VO lain. Bila tekan Done baru Mac mini dengar"):
+# memo yang sampai DISIMPAN dalam st["vohold"][vid] (fail di cache/voair/<vid>, atau id Drive dari Upload fail iPhone) dan doc
+# vosplit jadi status 'kumpul' {hold:[{k,name,dur}], air: until ms bila AirDrop masih terbuka untuk VO ni, 0 = tutup}.
+# Job air_wait {vo}: buka AirDrop (VO lain yang dah ada memo ditutup sendiri; yang belum ada apa-apa perlu force),
+# {vo,cancel} = Close AirDrop (memo kekal), {vo,rm:k} buang satu memo (ke Trash), {vo,order:[k]} susun, {vo,add:[{id,name,dur}]}
+# memo dari Drive, {vo,go:1} = Done -> vo_split.job_vo_memo (beratur satu demi satu dalam vo_split._GILIRAN).
+def _hold(st, vid):
+    return (st.setdefault("vohold", {})).setdefault(vid, [])
+
+
+def _hold_doc(sheet, st, vid, **kw):
+    H = (st.get("vohold") or {}).get(vid) or []
+    vw = st.get("vowait")
+    air = int(vw["until"] * 1000) if vw and vw.get("id") == vid else 0
+    _vo_doc(sheet, vid, status="kumpul", hold=[{"k": h["k"], "name": h["name"], "dur": h.get("dur", 0)} for h in H],
+            air=air, ack=1, err="", **kw)
+
+
+def _vo_close(sheet, st, vid):
+    """Tutup AirDrop VO ni. Ada memo = kekal 'kumpul'; tiada = batal."""
+    if (st.get("vowait") or {}).get("id") == vid:
+        st.pop("vowait", None)
+    if (st.get("vohold") or {}).get(vid):
+        _hold_doc(sheet, st, vid, msg="")
+    else:
+        (st.get("vohold") or {}).pop(vid, None)
+        _vo_doc(sheet, vid, status="batal", msg="", air=0)
+
+
 def _vo_tick(sheet, W, st, aud, now):
     vw = st.get("vowait")
     rest = aud
@@ -866,28 +906,35 @@ def _vo_tick(sheet, W, st, aud, now):
         rest = [f for f in aud if f not in mine]
         ready = mine and (take or (not _incoming["n"] and now - max(f["at"] for f in mine) >= VO_QUIET_S))
         if ready:
-            d = os.path.join(VO_STAGE, vw["id"])
+            vid = vw["id"]
+            d = os.path.join(VO_STAGE, vid)
             os.makedirs(d, exist_ok=True)
-            files = []
+            H = _hold(st, vid)
+            import vo_split
             for f in sorted(mine, key=lambda f: f["at"]):
+                b, e = os.path.splitext(f["name"])
                 out = os.path.join(d, f["name"])
+                if os.path.exists(out):
+                    out = os.path.join(d, "%s_%d%s" % (b, int(now * 1000) % 1000000, e))
                 shutil.move(f["path"], out)
-                files.append({"path": out, "name": f["name"]})
-            st.pop("vowait", None)
+                try:
+                    dur = round(vo_split._dur(out), 1)
+                except Exception:
+                    dur = 0
+                H.append({"k": "a%d" % (int(now * 1000) % 100000000 + len(H)), "path": out, "name": f["name"], "dur": dur, "at": f["at"]})
+            vw["take"] = []
+            vw["t0"] = now
+            vw.pop("seen", None)
             _save(st)
-            log.info("AirDrop VO: %d memo untuk %s", len(files), vw["id"])
-            try:
-                import vo_split
-                vo_split.job_vo_memo({"id": vw["id"], "files": files}, sheet, W.load_cfg(), W)
-            except Exception as e:
-                log.exception("AirDrop VO: vo_memo gagal")
-                _vo_doc(sheet, vw["id"], status="error", err="Memo dah sampai tapi tak dapat diproses: " + str(e)[:150])
+            log.info("AirDrop VO: %d memo disimpan untuk %s (belum didengar, tunggu Done)", len(mine), vid)
+            _hold_doc(sheet, st, vid, msg="")
         elif mine and not vw.get("seen"):
             vw["seen"] = 1
             _vo_doc(sheet, vw["id"], msg="Memo sedang sampai di Mac mini")
         elif not mine and now > vw["until"]:
-            st.pop("vowait", None)
-            _vo_doc(sheet, vw["id"], status="batal", msg="Tiada memo sampai dalam 30 minit")
+            vid = vw["id"]
+            _vo_close(sheet, st, vid)
+            _save(st)
     _last_vo["n"] = _last_vo.get("n", 0) + 1
     if _last_vo["n"] < 2:   # imbasan pertama selepas worker mula: fail belum 'stabil', jangan kosongkan senarai dalam app
         return rest
@@ -903,25 +950,74 @@ def _vo_job(inp, sheet, W):
     if not vid:
         raise RuntimeError("Tiada kad VO")
     now = time.time()
+    go = None
     with _lock:
         st = _load()
         vw = st.get("vowait")
         if inp.get("cancel"):
-            if vw and vw.get("id") == vid:
-                st.pop("vowait", None)
-                _save(st)
-                _vo_doc(sheet, vid, status="batal", msg="")
+            _vo_close(sheet, st, vid)
+            _save(st)
             return {"ok": True}
-        if vw and vw.get("id") != vid and now <= vw.get("until", 0):
-            _vo_doc(sheet, vid, status="error", err="VO lain masih menunggu AirDrop. Tunggu siap atau Batal dulu.")
-            raise RuntimeError("VO lain masih menunggu AirDrop")
-        t0 = min(now, float(inp.get("t0") or 0) / 1000.0 or now)
-        if now - t0 > WAIT_S:
-            t0 = now
-        take = [str(n) for n in (inp.get("take") or [])][:10]
-        st["vowait"] = {"id": vid, "t0": t0, "until": now + WAIT_S, "take": take}
-        _save(st)
-    _vo_doc(sheet, vid, ack=1, until=int((now + WAIT_S) * 1000))
+        if inp.get("rm") or inp.get("order") or inp.get("add"):
+            H = _hold(st, vid)
+            if inp.get("rm"):
+                for h in [h for h in H if h["k"] == str(inp["rm"])]:
+                    H.remove(h)
+                    if h.get("path") and os.path.isfile(h["path"]):
+                        b, e = os.path.splitext(h["name"])
+                        try:
+                            shutil.move(h["path"], os.path.join(os.path.expanduser("~/.Trash"), "%s_vo%d%s" % (b, int(now * 1000) % 10000000, e)))
+                        except OSError:
+                            pass
+                    elif h.get("id"):
+                        try:
+                            sheet.call("dtrash", id=str(h["id"]).split("~")[0])
+                        except Exception:
+                            pass
+            if inp.get("order"):
+                o = [str(k) for k in inp["order"]]
+                H.sort(key=lambda h: o.index(h["k"]) if h["k"] in o else 99)
+            for a in inp.get("add") or []:
+                if a.get("id"):
+                    H.append({"k": "d%d" % (int(now * 1000) % 100000000 + len(H)), "id": str(a["id"]), "name": str(a.get("name") or "memo")[:120],
+                              "dur": round(float(a.get("dur") or 0), 1), "at": now})
+            if H or (vw or {}).get("id") == vid:
+                _hold_doc(sheet, st, vid, msg="")
+            else:
+                _vo_close(sheet, st, vid)
+            _save(st)
+            return {"ok": True, "n": len(H)}
+        if inp.get("go"):
+            H = (st.get("vohold") or {}).pop(vid, None) or []
+            if not H:
+                _save(st)
+                raise RuntimeError("Tiada memo untuk VO ni")
+            if (vw or {}).get("id") == vid:
+                st.pop("vowait", None)
+            _save(st)
+            go = [{"path": h["path"], "name": h["name"]} if h.get("path") else {"id": h["id"], "name": h["name"]} for h in H]
+        else:
+            if vw and vw.get("id") != vid and now <= vw.get("until", 0):
+                if (st.get("vohold") or {}).get(vw["id"]) or inp.get("force"):
+                    _vo_close(sheet, st, vw["id"])   # 17 Dis: VO lain yang dah ada memo ditutup sendiri, memo kekal
+                else:
+                    _vo_doc(sheet, vid, status="error", err="VO lain masih menunggu AirDrop. Tunggu siap atau Batal dulu.")
+                    raise RuntimeError("VO lain masih menunggu AirDrop")
+            t0 = min(now, float(inp.get("t0") or 0) / 1000.0 or now)
+            if now - t0 > WAIT_S:
+                t0 = now
+            take = [str(n) for n in (inp.get("take") or [])][:10]
+            st["vowait"] = {"id": vid, "t0": t0, "until": now + WAIT_S, "take": take}
+            _save(st)
+            if (st.get("vohold") or {}).get(vid):
+                _hold_doc(sheet, st, vid, msg="")
+            else:
+                _vo_doc(sheet, vid, ack=1, until=int((now + WAIT_S) * 1000))
+    if go:
+        import vo_split
+        log.info("AirDrop VO: Done %s, %d memo ke vo_memo", vid, len(go))
+        vo_split.job_vo_memo({"id": vid, "files": go}, sheet, W.load_cfg(), W)
+        return {"ok": True}
     tick(sheet, W)
     return {"until": int((now + WAIT_S) * 1000)}
 

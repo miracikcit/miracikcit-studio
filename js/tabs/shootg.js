@@ -53,13 +53,14 @@ function sgVoD(k,c){if(!k)return null;const [st,...n]=k.split('/'),sub=n.join('/
   if(c!=='soft')return null;const id=voId(sub);return get('vo',id)?null:{id,folder:st,sub,status:'perlu',points:[],_new:1}}
 function sgVoSt(d){const x=vsDoc(d.id),up=VS.up[d.id],id=esc(d.id),bar=(t,p,r)=>`<div class="stbar" style="--c:var(--warn)"><div class="stt"><span><i class="spin"></i> ${t}</span><span>${r||Math.round(p)+'%'}</span></div><div class="stg"><i style="width:${Math.max(3,p)}%"></i></div></div>`;
   if(up)return bar('Uploading VO '+up.i+'/'+up.n,up.pct||0);if(!x)return '';
+  if(vsHold(x))return `<p class="sgok">VO saved, not read yet</p>${vsHoldBody(x)}`;   /* 17 Dis: Done baru Mac mini dengar */
   if(vsAirWait(x)){const age=Date.now()-(x.at||0),no=`<button type="button" class="airx" data-act="vsAirCancel" data-id="${id}">Cancel</button>`;
     if(!x.ack&&age>40000)return `<p class="meta" style="color:var(--bad);margin:0">Mac mini has not answered. Do not AirDrop yet. <button type="button" class="airx" data-act="vsAirNew" data-id="${id}">Try again</button> · ${no}</p>`;
     const l=Math.max(1,Math.ceil((x.until-Date.now())/6e4));return x.ack?bar('Mac mini ready · AirDrop the VO now',l/30*100,l+' min · '+no):bar('Telling Mac mini',Math.min(95,age/400))}
-  if(vsBusy(x))return bar(x.status==='cadang'?'Claude is splitting the VO':x.status==='potong'?'Cutting the VO':'Mac mini is listening to the VO',+x.pct||1);
+  if(vsBusy(x))return bar(x.status==='cadang'?'Claude is splitting the VO':x.status==='potong'?'Cutting the VO':x.q?'Next in line':'Mac mini is listening to the VO',+x.pct||1,x.q?'waiting':'');
   if(x.status==='error')return `<p class="meta" style="color:var(--bad);margin:0">VO did not work: ${esc(String(x.err||'').slice(0,90))}</p>`;
   if(x.status==='semak')return `<button class="btn sm solid tab" data-act="sgVoD" data-id="${id}">Check VO</button>`;return ''}
-function sgVoRow(r){const c=r.c==='soft'||r.it&&r.it.vo?'soft':r.c,d=sgVoD(r.fk,c);if(!d)return '';const x=vsDoc(d.id),busy=!!VS.up[d.id]||vsAirWait(x)||vsBusy(x),st=sgVoSt(d);
+function sgVoRow(r){const c=r.c==='soft'||r.it&&r.it.vo?'soft':r.c,d=sgVoD(r.fk,c);if(!d)return '';const x=vsDoc(d.id),busy=!!VS.up[d.id]||vsAirWait(x)||vsBusy(x)||vsHold(x),st=sgVoSt(d);
   return {st,bt:busy?'':`<button class="go gic gup" data-act="sgVoUp" data-id="${esc(r.fk)}" data-x="${c}" aria-label="Upload VO" title="Upload VO"><img src="img/nav/t-upload-vo.webp" alt="" width="64" height="64"></button>`}}
 function sgBox(r){const a=r.k==='r'||r.k==='j'?'':sgAir(r),v=r.k==='s'||r.k==='e'?sgVoRow(r):'';if(!v)return a;
   const body=(a?a.replace(/^<div class="sgair">|<\/div>$/g,''):'')+(v.st?`<div class="sgvs">${v.st}</div>`:'');
@@ -109,7 +110,8 @@ function sgProjects(R){const cf=ui.sgCF||'all',n=k=>R.filter(r=>r.c===k).length;
   const L=R.filter(r=>cf==='all'||r.c===cf);
   const chip=(k,l)=>`<button type="button" class="cip${cf===k?' on':''}" data-act="sgCatF" data-id="${k}">${l}</button>`;
   const nI=sgIdeaL().length;
-  return airHome()+`<div class="sgcips">${chip('all','All · '+R.length)}${chip('hard','Hard sell · '+n('hard'))}${chip('soft','Soft sell · '+n('soft'))}${chip('creative','Creative · '+n('creative'))}</div>
+  const nH=vsHoldAll().length;
+  return airHome()+(nH>1?`<button type="button" class="btn solid tab sgdone" data-act="vsDoneAll">Done, read all ${nH} VO</button>`:'')+`<div class="sgcips">${chip('all','All · '+R.length)}${chip('hard','Hard sell · '+n('hard'))}${chip('soft','Soft sell · '+n('soft'))}${chip('creative','Creative · '+n('creative'))}</div>
    ${nI?`<button type="button" class="sgpark" data-act="insGoCre"><img src="img/nav/i-idea.webp" alt="" width="26" height="26"><span><b>${nI} idea${nI>1?'s':''}</b> parked, not shot yet</span>${IC.next}</button>`:''}
    <div class="sgl">${L.map(sgRow).join('')||`<div class="empty">No ${cf==='all'?'':SG_CAT[cf][0].toLowerCase()+' '}projects. Press New to add one.</div>`}</div>
    <p class="meta sgnote">A row with an arrow opens the full card. The rest are in the Video or Post tab.</p>`}

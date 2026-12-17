@@ -98,14 +98,14 @@ A.fuOpen=el=>{const it=get('items',el.dataset.id);if(!it){closeModal();toast('Ka
 const airPend=()=>((S.sync.airdrop||{}).files)||[];
 A.fuAir=async el=>{const it0=get('items',el.dataset.id),u=ui.fu||{},take=!!el.dataset.take,T=fuT(it0,u);let stage=T.stage,name=T.name;
   if(!stage){if(!u.main){toast('Pilih folder utama dulu');return}stage=u.main}
-  const it={id:T.id};const busy=airBusy(it.id);if(busy){const bt=(get('items',busy.id)||{}).title||'kad lain';toast('"'+String(bt).slice(0,40)+'" masih menunggu AirDrop. Tunggu sampai Diterima, atau tekan Batal pada kad tu dulu');return}
+  const it={id:T.id};airSwitch(it.id,async force=>{
   const old=el.innerHTML;el.disabled=true;el.innerHTML='<i class="spin"></i>Beritahu Mac mini';
-  try{const now=Date.now();await studioCall('job_add',{type:'air_wait',input:{item:it.id,stage,name,t0:now,take}});
+  try{const now=Date.now();await studioCall('job_add',{type:'air_wait',input:{item:it.id,stage,name,t0:now,take,force}});
     save('footin',{id:it.id,status:'tunggu',done:0,until:now+30*60000,at:now,air:true,ack:0,folder:stage+'/'+name});sbtSet(it0,T.k,stage+'/'+name);
     if(take){S.sync.airdrop={files:[]}}closeModal();render();
     toast(take?'Mac mini sedang masukkan video ke folder':'Tunggu kad tunjuk "Mac mini sedia", kemudian AirDrop. Jangan tutup kad sampai semua video sampai');
     if(!take&&/iPhone|iPad|iPod/.test(navigator.userAgent))setTimeout(()=>{location.href='photos-redirect://'},700)}
-  catch(e){el.disabled=false;el.innerHTML=old;toast('Mac mini tak jawab: '+String((e&&(e.message||e.code))||'semak internet').slice(0,70))}};
+  catch(e){el.disabled=false;el.innerHTML=old;toast('Mac mini tak jawab: '+String((e&&(e.message||e.code))||'semak internet').slice(0,70))}})};
 /* 27 Nov (Mira: "aku tak nak mix up footage"): resit setiap kad. Gambar kecil video yang baru masuk (d.list), bilangan sebenar dalam
    folder (d.have), yang ditambah terus dalam Finder (d.manual), yang hilang (d.gone), dan Salah kad = pindah ke kad lain (job air_wait {move}). */
 function afrRec(it,d){const L=d.list||[],man=d.manual||[],gone=d.gone||[];if(!L.length&&!man.length&&!gone.length&&d.have==null)return '';
@@ -131,6 +131,12 @@ A.airLast=async el=>{const l=(S.sync.airdrop||{}).last;if(!l)return;el.disabled=
 setInterval(()=>{let stale=false;document.querySelectorAll('.afr-pc').forEach(s=>{const age=Date.now()-(+s.dataset.t0||0);if(age>40000)stale=true;else{const p=Math.min(95,Math.round(age/400));s.textContent=p+'%';const b=s.closest('.stbar').querySelector('.stg i');if(b)b.style.width=p+'%'}});if(stale&&typeof render==='function')render()},2000);
 /* 26 Nov petang (Mira): SATU kad sahaja boleh menunggu AirDrop pada satu masa (elak footage tercampur folder). Kad lain dikunci
    sampai kad tu Diterima (Mac mini tutup sendiri 30 saat selepas fail terakhir masuk) atau Mira tekan Batal / Selesai. */
+/* 17 Dis 2026 (Mira: "footage pun sama"): kad lain yang dah terima fail ditutup sendiri (Mac mini pun tutup) bila Upload kad lain;
+   kad yang belum terima apa-apa = tanya dulu, Ya = force (airdrop.job_wait). */
+function airSwitch(id,go){const b=airBusy(id);if(!b)return go(0);
+  if(b.done){save('footin',Object.assign({},b,{status:'sedia',at:Date.now()}));return go(0)}
+  const bt=(get('items',b.id)||{}).title||String(b.folder||'').split('/').pop()||'Another card';
+  confirmBox('"'+String(bt).slice(0,40)+'" is still waiting for AirDrop and nothing has arrived. Close it and AirDrop here?',()=>{closeModal();save('footin',Object.assign({},b,{status:'batal',at:Date.now()}));go(1)},'Yes, switch')}
 function airBusy(except){return S.footin.find(d=>d.air&&d.status==='tunggu'&&Date.now()<(d.until||0)&&d.id!==except)}
 A.airCancel=async el=>{const d=get('footin',el.dataset.id);if(!d)return;el.disabled=true;el.innerHTML='<i class="spin"></i>';
   try{await studioCall('job_add',{type:'air_wait',input:{item:d.id,cancel:true}});save('footin',Object.assign({},d,{status:d.done?'sedia':'batal',at:Date.now()}));render();toast(d.done?'Diterima · '+d.done+' fail':'AirDrop dibatalkan')}
@@ -155,14 +161,13 @@ setInterval(()=>document.querySelectorAll('.edxp').forEach(s=>{const p=edxPct({t
 const airRowId=(stage,name)=>((S.items.find(it=>it.folder===stage+'/'+name)||{}).id)||('fx-'+nrm(stage+' '+name).replace(/[^a-z0-9]+/g,'-').slice(0,40));
 function airRowStatus(r){if(!r.stage||!r.name)return '';const id=airRowId(r.stage,r.name),d=get('footin',id),it={id,folder:''};
   return ((d&&d.air&&(d.status==='tunggu'||d.status==='sedia'))?fuStat0(it):'')+edExtraBar(r.stage+'/'+r.name)}
-A.airMore=async el=>{const stage=el.dataset.x,name=el.dataset.n,id=airRowId(stage,name);
-  const busy=airBusy(id);if(busy){const bt=(get('items',busy.id)||{}).title||busy.folder||'kad lain';toast('"'+String(bt).slice(0,40)+'" masih menunggu AirDrop. Tunggu sampai Diterima, atau tekan Batal dulu');return}
+A.airMore=el=>{const stage=el.dataset.x,name=el.dataset.n,id=airRowId(stage,name);airSwitch(id,async force=>{
   const old=el.innerHTML;el.disabled=true;el.innerHTML='<i class="spin"></i>';
-  try{const now=Date.now();await studioCall('job_add',{type:'air_wait',input:{item:id,stage,name,t0:now}});
+  try{const now=Date.now();await studioCall('job_add',{type:'air_wait',input:{item:id,stage,name,t0:now,force}});
     save('footin',{id,status:'tunggu',done:0,until:now+30*60000,at:now,air:true,ack:0,folder:stage+'/'+name});render();
     toast('Mac mini sedia. Dalam Photos: pilih video › Share › AirDrop › Mac mini');
     if(/iPhone|iPad|iPod/.test(navigator.userAgent))setTimeout(()=>{location.href='photos-redirect://'},700)}
-  catch(e){el.disabled=false;el.innerHTML=old;toast('Mac mini tak jawab: '+String((e&&(e.message||e.code))||'semak internet').slice(0,70))}};
+  catch(e){el.disabled=false;el.innerHTML=old;toast('Mac mini tak jawab: '+String((e&&(e.message||e.code))||'semak internet').slice(0,70))}})};
 function airHome(){const f=airPend();if(!f.length)return '';const gb=f.reduce((a,x)=>a+(x.size||0),0)/1e9,l=(S.sync.airdrop||{}).last;
   return `<div class="card big glass afr-pend" style="--c:${TAB['to-shoot'].c};margin:14px 0"><p class="eyebrow" style="margin:0">AirDrop · not in any folder yet</p><h3 style="margin:4px 0">${f.length} video${f.length>1?'s':''} arrived without a card</h3>
     ${f.some(x=>x.th)?`<div class="afr-ths">${f.slice(0,8).map(x=>x.th?`<img src="data:image/jpeg;base64,${x.th}" alt="${esc(x.name)}" title="${esc(x.name)}">`:'').join('')}</div>`:''}
