@@ -68,7 +68,7 @@ function sgBox(r){const a=r.k==='r'||r.k==='j'?'':sgAir(r),v=r.k==='s'||r.k==='e
   return body?`<div class="sgair sgvo"><div class="sgvl">${body}</div></div>`:''}
 A.sgVoUp=el=>{const k=el.dataset.id,d=sgVoD(k,el.dataset.x);if(!d)return;const at=`data-id="${esc(k)}" data-x="${esc(el.dataset.x)}"`,au=voFolderAud(d);
   const o=(m,ic,t,s)=>`<button type="button" class="fuo" data-act="sgVoGo" ${at} data-m="${m}"><i>${ic}</i><span><b>${t}</b><small>${s}</small></span></button>`;
-  modal(`<h2>Upload VO</h2><p class="meta">${esc(d.sub)} · one long recording for all videos. The Mac mini splits it.</p><div class="fuos">${o('air',IC.next,'AirDrop to Mac mini','From Voice Memos. Fastest at home.')}${o('up',IC.up,'Choose a file on this iPhone','Save the memo to Files first.')}${au.length===1?o('dir',IC.footage,'Use the VO in the folder',esc(au[0])):''}</div>
+  modal(`<h2>Upload VO</h2><p class="meta">${esc(d.sub)} · one long recording for all videos. The Mac mini splits it.</p>${voStrip(d)}<div class="fuos">${o('air',IC.next,'AirDrop to Mac mini','From Voice Memos. Fastest at home.')}${o('up',IC.up,'Choose a file on this iPhone','Save the memo to Files first.')}${au.length===1?o('dir',IC.footage,'Use the VO in the folder',esc(au[0])):''}</div>
     <p class="meta">Over 2 minutes, Claude suggests the split (uses tokens). Under 2 minutes uses none.</p><div class="btns" style="justify-content:flex-end"><button class="btn" data-act="closeModal">Close</button></div>`)};
 A.sgVoGo=el=>{const d=sgVoD(el.dataset.id,el.dataset.x);if(!d)return;voEnsure(d);const t={dataset:{id:d.id}},m=el.dataset.m;
   if(m==='air')A.vsAirOpen(t);else if(m==='up')A.vsUpOpen(t);else{closeModal();A.vsFolderGo({dataset:{id:d.id,x:voFolderAud(d)[0]}})}};
