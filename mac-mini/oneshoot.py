@@ -11,6 +11,10 @@ Job Studio:  os_start {id}                 = sesi Claude tengok footage sekali, 
 Dalam sesi:  python3 oneshoot.py pct <id> <0-99> "<langkah>"
              python3 oneshoot.py ask <id> '<json {"povs":[...],"must":[...],"warn":""}>'
              python3 oneshoot.py part <id> <k> "<status pendek>"
+             python3 oneshoot.py story <id> '<json {"photos":[{"f","t","line"}],"clips":[{"f","t","len"}]}>'
+18 Dis 2026 (Mira lulus lakaran CpJhL7pDUp3Q5tqo9LAc9n): Stories dibuat SEKALI masa Start. Sesi START pilih momen (fail + saat) dan satu ayat
+setiap gambar (suara Mira), simpan dalam doc `stp`; `ask` / `story` lancar `storyrun` (Mac mini, 0 token) yang buat set guna stories.py auto.
+Tiada pilihan Claude (sesi terlupa) = Mac mini pilih sendiri, gambar tanpa ayat. Mira ubah ayat / gambar dalam Photo Editor.
 """
 import base64, json, os, re, subprocess, sys, threading, time
 
@@ -28,7 +32,16 @@ START = (ASAS + "LANGKAH 1, TENGOK FOOTAGE SEKALI SAHAJA. JANGAN buat video, sto
          "{{\"povs\":[pick.pov ayat POV berlainan (kurang dari tu HANYA kalau footage tak cukup, dan terangkan dalam warn), setiap satu idea lain dan guna klip lain, ikut 'Ayat POV' dalam 05. CREATIVE/CLAUDE.md], "
          "\"must\":[3 hingga 6 momen berimpak yang patut masuk vlog, frasa pendek macam 'Api menyala'; kosong kalau pick.vlog tiada], "
          "\"warn\":\"<kosong; atau SATU ayat pendek kalau footage tak cukup untuk bilangan POV / Stories yang diminta, sebut berapa yang cukup>\"}}. "
+         "{stories}"
          "Lepas tu BERHENTI: beritahu Mira jawab dalam Studio > Edit > kad projek > Answer Claude. Jangan tanya soalan lain dalam chat.")
+# 18 Dis 2026 (Mira): Stories dipilih dalam langkah tengok footage yang sama (tiada sesi Claude baru). Ditambah ke START hanya bila pick.clip / pick.photo ada.
+STORY_PICK = ("STORIES (SEBELUM ask): Mira minta {clip} klip dan {photo} gambar Story. Dari footage yang kau baru tengok, pilih momen paling menarik dan BERLAINAN "
+              "(permulaan, momen berimpak, hasil; aksi jelas, anak main, shot paling cantik). Setiap momen: frame TAJAM, Mira bertudung + lengan panjang, muka tak terpotong, "
+              "tiada plat kereta / maklumat sensitif, tiada tulisan atas skrin. Gambar: f = fail raw penuh, t = saat, line = SATU ayat pendek suara Mira (rojak santai, "
+              "ikut ~/.claude/skills/caption-mira/voice.md + kata ganti dalam platform.md (BM = 'Mira', bukan aku / saya), max 9 patah perkataan, setiap gambar ayat lain, buat orang nak tahu / rasa sama; tiada hashtag, emoji, harga, "
+              "'beg kuning', 'link', ajakan beli). Klip: f, t = saat mula, len = 10 hingga 15 saat, mula dan habis pada sempadan aksi / ayat, TANPA ayat. "
+              "Simpan: " + MT + "oneshoot.py story {id} '{{\"photos\":[{{\"f\":\"<raw>\",\"t\":12.4,\"line\":\"...\"}}],\"clips\":[{{\"f\":\"<raw>\",\"t\":30,\"len\":12}}]}}' "
+              "(Mac mini terus buat set, 0 token; JANGAN guna stories.py sendiri). ")
 GO = (ASAS + "LANGKAH 2, BUAT VIDEO. Doc tu juga ada ans (povs = ayat yang Mira LULUS, jangan ubah; must = momen WAJIB dalam vlog; note = arahan Mira, utamakan) dan parts. "
       "Buat bahagian ni SAHAJA: {ks}. Guna nota footage yang dah ada (padan.py senarai \"<projek>\"); JANGAN tengok semua footage semula, semak frame klip yang dipilih sahaja. "
       "Opening dan ending setiap video mesti berbeza. Terus draf / final ikut jenis, TIADA storyboard (Mira dah jawab dalam Studio). "
@@ -113,8 +126,10 @@ def job_os_start(inp, sheet, cfg, W):
     if d.get("st") == "scan" and d.get("goAt") and now() - d["goAt"] < 10 * 60000:
         return {"dup": 1}
     main, no, name = _proj(W, d)
-    _open(W, sheet, cfg, oid, main, "One Shoot · " + name, START.format(id=oid, no=no, name=name), "os-" + oid)
-    _merge(sheet, oid, {"st": "scan", "pct": 2, "status": "Sesi dibuka", "goAt": now(), "sessionAt": now(), "chat": ""})
+    pk = d.get("pick") or {}
+    sp = STORY_PICK.format(id=oid, clip=int(pk.get("clip") or 0), photo=int(pk.get("photo") or 0)) if (pk.get("clip") or pk.get("photo")) and not _story_sets(sheet, oid) else ""
+    _open(W, sheet, cfg, oid, main, "One Shoot · " + name, START.format(id=oid, no=no, name=name, stories=sp), "os-" + oid)
+    _merge(sheet, oid, {"st": "scan", "pct": 2, "status": "Sesi dibuka", "goAt": now(), "sessionAt": now(), "chat": "", "stp": None, "stErr": "", "stRun": 0})
     return {"oneshoot": oid}
 
 
@@ -130,6 +145,10 @@ def job_os_go(inp, sheet, cfg, W):
     if d.get("lastGo") == key and now() - (d.get("lastGoAt") or 0) < 10 * 60000:
         return {"dup": 1}
     bad = []
+    if "story" in ks and (_story_sets(sheet, oid) or d.get("stp") or d.get("stRun")):   # 18 Dis: Stories dah dibuat masa Start
+        ks = [k for k in ks if k != "story"]
+        if not ks:
+            return {"oneshoot": oid, "ks": []}
     if "story" in ks:   # 12 Dis 2026 (Mira): Stories = Mac mini pilih sendiri dari footage (0 token), bukan sesi Claude dan tak tunggu video final
         pk = d.get("pick") or {}
 
@@ -160,6 +179,43 @@ def job_os_go(inp, sheet, cfg, W):
     _merge(sheet, oid, {"st": "run", "status": "Sesi dibuka", "lastGo": key, "lastGoAt": now(), "sessionAt": now(), "chat": ""})
     # 13 Dis: sesi lain dah dibuka tapi Stories gagal = beritahu Studio, supaya butang Make Stories keluar semula
     return dict({"oneshoot": oid, "ks": ks}, **({"bad": "; ".join(bad)} if bad else {}))
+
+
+def _story_sets(sheet, oid):
+    """Set Stories One Shoot ni (semua status, termasuk buang: Mira Discard = tiada ganti)."""
+    return [x["d"] for x in sheet.call("pull", since=0).get("docs", []) if x["p"].startswith("stories/") and (x.get("d") or {}).get("os") == oid]
+
+
+def _story_kick(oid):
+    """Lancar storyrun di belakang (sesi Claude tak tunggu ffmpeg / Drive)."""
+    log = os.path.join(HOME, "stories-work", "os-" + oid + ".log")
+    os.makedirs(os.path.dirname(log), exist_ok=True)
+    with open(log, "a") as fh:
+        subprocess.Popen([sys.executable, os.path.abspath(__file__), "storyrun", oid], stdout=fh, stderr=subprocess.STDOUT, start_new_session=True, cwd=HOME)
+
+
+def _clean_line(t):
+    t = re.sub(r"\s+", " ", str(t or "")).strip().strip('"\u201c\u201d\'')
+    if not t or len(t.split()) > 12 or re.search(r"beg kuning|RM\s?\d|beli sekarang|link|#", t, re.I):
+        return ""
+    return t[:90]
+
+
+def story_run(sheet, cfg, W, oid):
+    d = _get(sheet, oid)
+    pk = d.get("pick") or {}
+    if d.get("stRun") and now() - d["stRun"] < 15 * 60000 or _story_sets(sheet, oid):
+        return
+    _merge(sheet, oid, {"stRun": now(), "stErr": ""})
+    import stories
+    bad = []
+    for sort, n in (("gambar", pk.get("photo")), ("klip", pk.get("clip"))):
+        if n:
+            try:
+                stories.job_story_auto({"key": d.get("key"), "kind": "creative", "sort": sort, "os": oid}, sheet, cfg, W)
+            except Exception as e:
+                bad.append(("Photos" if sort == "gambar" else "Clips") + ": " + str(e)[:120])
+    _merge(sheet, oid, {"stRun": 0, "stErr": "; ".join(bad)[:240]})
 
 
 def _fetch(W, sheet, f, dst):
@@ -217,6 +273,25 @@ def main():
             raise SystemExit("Perlu %d ayat POV, dapat %d. Footage tak cukup = hantar yang cukup sahaja DAN terangkan dalam warn" % (want, len(povs)))
         must = [str(x).strip()[:80] for x in (q.get("must") or []) if str(x).strip()][:6]
         _merge(sheet, a[1], {"st": "ask", "pct": 100, "status": "", "q": {"povs": povs[:want], "must": must, "warn": str(q.get("warn") or "").strip()[:240]}, "askAt": now()})
+        pk = d.get("pick") or {}
+        if (pk.get("clip") or pk.get("photo")) and not _story_sets(sheet, a[1]):
+            _story_kick(a[1])            # 18 Dis: Stories dibuat sendiri lepas langkah tengok footage (dengan pilihan Claude kalau ada)
+    elif a[:1] == ["story"] and len(a) == 3:
+        q = json.loads(a[2])
+        d = _get(sheet, a[1])
+        pk = d.get("pick") or {}
+        ph = [{"f": str(x.get("f") or "")[:400], "t": round(float(x.get("t") or 0), 2), "line": _clean_line(x.get("line"))}
+              for x in (q.get("photos") or []) if isinstance(x, dict) and x.get("f")][:int(pk.get("photo") or 0)]
+        cl = [{"f": str(x.get("f") or "")[:400], "t": round(float(x.get("t") or 0), 2), "len": max(10.0, min(15.0, float(x.get("len") or 12)))}
+              for x in (q.get("clips") or []) if isinstance(x, dict) and x.get("f")][:int(pk.get("clip") or 0)]
+        miss = [p["f"] for p in ph + cl if not os.path.isfile(p["f"])]
+        if miss:
+            raise SystemExit("Fail tak dijumpai (guna path penuh): " + ", ".join(miss[:3]))
+        _merge(sheet, a[1], {"stp": {"photos": ph, "clips": cl, "at": now()}})
+        if d.get("st") == "ask" and not _story_sets(sheet, a[1]):
+            _story_kick(a[1])
+    elif a[:1] == ["storyrun"] and len(a) == 2:
+        story_run(sheet, W.load_cfg(), W, a[1])
     elif a[:1] == ["part"] and len(a) == 4:
         d = _get(sheet, a[1])
         parts = d.get("parts") or []

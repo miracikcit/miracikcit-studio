@@ -21,6 +21,9 @@ Auto 0 token (12 Dis 2026, Mira lulus lakaran https://claude.ai/artifact/4R1j3P4
              Mac mini pilih sendiri dari footage projek (picks B-roll storyboard / bahagian berbintang Filter / frame paling tajam), TIADA sesi Claude.
              Gambar disimpan KOSONG (item.blank); ayat hard sell (teks hook skrip produk) jadi lapisan boleh ubah dalam Photo Editor Studio.
              Creative = tanpa ayat. Akaun: creative @miracikcit, hard sell @miracikcitjuga. Job Studio: story_auto {key, manual}.
+             18 Dis 2026 (Mira, lakaran CpJhL7pDUp3Q5tqo9LAc9n): os=<id> dan doc oneshoot ada `stp` (pilihan sesi START One Shoot) =
+             guna fail + saat Claude, ayat Claude jadi item.line (lapisan, Mira ubah dalam Photo Editor). Setiap gambar dapat 2-3 gambar ganti
+             (item.alt = id Drive, untuk Change photo dalam editor, 0 token); sweep buang bila set posted / buang.
 Harian:      quick() dalam worker: buang fail set yang dah posted / buang; kalau `stories/_set`.auto hidup dan bank rendah, buka SATU sesi sehari (8-10 malam).
 """
 import datetime, json, os, re, shutil, subprocess, sys, threading, time
@@ -192,9 +195,9 @@ def _dur(W, p):
         return 0.0
 
 
-def clip(W, sheet, sid, mp4, start, dur):
+def clip(W, sheet, sid, mp4, start, dur, safe=False):
     d0 = _get(sheet, sid)
-    start, dur, p = float(start), float(dur), _in(mp4)
+    start, dur, p = float(start), float(dur), (os.path.realpath(mp4) if safe else _in(mp4))   # safe = dah disemak auto (raw boleh di PERTAMA)
     if d0.get("kind") == "creative" and dur < 10:
         raise SystemExit("Klip creative mesti sekurang-kurangnya 10 saat (Mira 8 Dis)")
     if dur > 60:
@@ -312,8 +315,7 @@ def semak(W, sheet, sid):
     d, f, m = _man(sid)
     if not m:
         raise SystemExit("Belum ada klip / gambar. Guna clip atau photo dulu")
-    if d0.get("kind") == "creative" and any(x["type"] != "clip" and x.get("line") for x in m):   # 8 Dis: gambar TANPA ayat dibenarkan (One Shoot Story Photos)
-        raise SystemExit("Set creative = klip sahaja")
+    # 18 Dis 2026 (Mira): gambar creative boleh ada ayat (dari sesi One Shoot), jadi tiada lagi sekatan "creative = klip sahaja"
     old = {it.get("file"): it.get("drive") for it in d0.get("items") or [] if it.get("drive")}
     parent = sheet.call("dpath", base="studio", path=["TO POST FINAL", "STORIES"], share=True)["id"]   # 10 Dis: mesti dalam TO POST FINAL, kalau tak Apps Script file_chunk tolak (Share gagal di phone)
     items = []
@@ -323,7 +325,7 @@ def semak(W, sheet, sid):
         _merge(sheet, sid, {"pct": min(98, 60 + i * 10), "status": f"Naik Drive {i + 1}/{len(m)}"})
         fid = old.get(x["file"]) or W.drive_upload(sheet, x["file"], parent)
         it = {"k": x["k"], "type": x["type"], "file": x["file"], "name": os.path.basename(x["file"]), "drive": fid, "size": os.path.getsize(x["file"])}
-        for k in ("dur", "line"):
+        for k in ("dur", "line", "alt"):
             if x.get(k) is not None:
                 it[k] = x[k]
         items.append(it)
@@ -435,6 +437,57 @@ def _prod(sheet, name):
     return lines, str(best.get("shopee") or best.get("link") or "")
 
 
+def _alts(W, fp, t, d, base, want=3):
+    """2-3 gambar ganti dekat momen yang sama (saat lain dalam klip yang sama), paling tajam dan tak serupa. Pulang [fail jpg 1080x1920]."""
+    from PIL import Image, ImageFilter, ImageStat
+    tot = _dur(W, fp) or (t + 5)
+    sc = []
+    for j, off in enumerate((-4.5, -3, -1.5, 1.5, 3, 4.5)):
+        x = t + off
+        if x < 0.2 or x > tot - 0.2:
+            continue
+        lo = os.path.join(d, f"{base}_c{j}.jpg")
+        r = subprocess.run([_ff(W), "-y", "-v", "error", "-ss", f"{x:.2f}", "-i", fp, "-frames:v", "1", "-vf", "scale=270:480:force_original_aspect_ratio=increase,crop=270:480", lo], capture_output=True, text=True)
+        if r.returncode or not os.path.isfile(lo):
+            continue
+        g = Image.open(lo).convert("L")
+        br = ImageStat.Stat(g).mean[0]
+        os.remove(lo)
+        if 45 <= br <= 232:
+            sc.append((ImageStat.Stat(g.filter(ImageFilter.FIND_EDGES)).var[0], x, list(g.resize((12, 20)).tobytes())))
+    sc.sort(key=lambda z: -z[0])
+    got, out = [], []
+    for s0, x, sig in sc:
+        if len(got) < want and all(sum(abs(a - b) for a, b in zip(sig, g[2])) / len(sig) > 6 for g in got):
+            got.append((s0, x, sig))
+    for k, (s0, x, sig) in enumerate(sorted(got, key=lambda z: z[1])):
+        f = os.path.join(d, f"{base}_alt{k + 1}.jpg")
+        r = subprocess.run([_ff(W), "-y", "-v", "error", "-ss", f"{x:.3f}", "-i", fp, "-frames:v", "1", "-q:v", "2",
+                            "-vf", "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1", f], capture_output=True, text=True)
+        if not r.returncode and os.path.isfile(f):
+            out.append(f)
+    return out
+
+
+def _stp(sheet, os_id, p):
+    """Pilihan sesi START One Shoot: ([(fail, saat, ayat)], [(fail, mula, panjang)]). Fail mesti wujud (folder projek atau path penuh, cth PERTAMA)."""
+    if not os_id:
+        return [], []
+    try:
+        st = (sheet.call("dget", path="oneshoot/" + os_id).get("doc") or {}).get("stp") or {}
+    except Exception:
+        return [], []
+
+    def res(f):
+        for c in (f, os.path.join(p, os.path.basename(str(f)))):
+            if c and os.path.isfile(c) and str(c).lower().endswith(VID):
+                return os.path.realpath(c)
+        return ""
+    ph = [(res(x.get("f")), float(x.get("t") or 0), str(x.get("line") or "")) for x in st.get("photos") or []]
+    cl = [(res(x.get("f")), float(x.get("t") or 0), float(x.get("len") or 12)) for x in st.get("clips") or []]
+    return [x for x in ph if x[0]], [x for x in cl if x[0]]
+
+
 def auto(W, sheet, key, kind="", sort="gambar", os_id="", manual=False):
     """Satu set Story dari footage projek, 0 token. Pulang id set."""
     p = _proj_dir(key)
@@ -447,8 +500,16 @@ def auto(W, sheet, key, kind="", sort="gambar", os_id="", manual=False):
         if d.get("key") == key and (d.get("sort") or "gambar") == sort and (d.get("st") in ("buat", "semak", "ok") or (d.get("st") == "buang" and not manual)):
             raise SystemExit("Set Story projek ni dah ada" if d.get("st") != "buang" else "Set Story projek ni dah dibuang Mira; hanya butang Make Story boleh buat semula")
     vids = _vids(p)
-    if not vids:
+    cph, ccl = _stp(sheet, os_id, p) if kind == "creative" else ([], [])
+    if not vids and not (cph if sort == "gambar" else ccl):
         raise SystemExit("Tiada footage lagi dalam folder projek ni")
+    want = 3
+    if os_id:
+        try:
+            pk = (sheet.call("dget", path="oneshoot/" + os_id).get("doc") or {}).get("pick") or {}
+            want = max(1, min(4, int(pk.get("photo" if sort == "gambar" else "clip") or 3)))
+        except Exception:
+            pass
     sid = "st-" + (re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:40] or "projek") + "-" + datetime.datetime.now().strftime("%m%d%H%M") + "-" + sort
     lines, link = _prod(sheet, name) if kind == "hardsell" else ([], "")
     doc = {"src": name, "name": name, "kind": kind, "items": [], "st": "buat", "pct": 5, "status": "Mac mini memilih", "created": now(), "updated": now(), "auto": 1, "key": key, "sort": sort}
@@ -459,7 +520,13 @@ def auto(W, sheet, key, kind="", sort="gambar", os_id="", manual=False):
     sheet.call("dset", path="stories/" + sid, data=doc)
     try:
         d, f, m = _man(sid)
-        if sort == "klip":
+        if sort == "klip" and ccl:                      # 18 Dis: klip pilihan sesi One Shoot
+            for fp, a, ln in ccl[:want]:
+                tot = _dur(W, fp)
+                ln = max(10.0, min(15.0, ln))
+                a = max(0.0, min(a, tot - ln)) if tot else a
+                clip(W, sheet, sid, fp, a, ln, safe=True)
+        elif sort == "klip":
             segs = []
             for fn, v in _tapis(p).items():
                 fp, tot = os.path.join(p, fn), float(v.get("dur") or 0)
@@ -469,12 +536,15 @@ def auto(W, sheet, key, kind="", sort="gambar", os_id="", manual=False):
             if not segs:
                 raise SystemExit("Tiada bahagian berbintang dari Filter footage untuk dijadikan klip")
             step = max(1, len(segs) // 3)
-            for fp, a, ln, _ in segs[::step][:3]:
+            for fp, a, ln, _ in segs[::step][:want]:
                 clip(W, sheet, sid, fp, a, ln)
         else:
             tmp = os.path.join(d, "calon")
             os.makedirs(tmp, exist_ok=True)
-            fr = _pick_frames(W, p, vids, tmp)
+            if cph:                                     # 18 Dis: momen + ayat pilihan sesi One Shoot
+                fr, lines = [(fp, t) for fp, t, _ in cph[:want]], [ln for _, _, ln in cph[:want]]
+            else:
+                fr = _pick_frames(W, p, vids, tmp, want=want)
             shutil.rmtree(tmp, ignore_errors=True)
             if not fr:
                 raise SystemExit("Tiada frame yang cukup tajam dan terang dalam footage ni")
@@ -484,12 +554,24 @@ def auto(W, sheet, key, kind="", sort="gambar", os_id="", manual=False):
                                     "-vf", "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1", out], capture_output=True, text=True)
                 if r.returncode != 0 or not os.path.isfile(out):
                     raise SystemExit("ffmpeg gagal ambil frame: " + (r.stderr or "")[-200:])
-                m.append({"k": str(i + 1), "type": "photo", "file": out, "line": lines[i] if i < len(lines) else "", "at": round(t, 2), "pos": "top", "from": os.path.basename(fp)})
+                m.append({"k": str(i + 1), "type": "photo", "file": out, "line": lines[i] if i < len(lines) else "", "at": round(t, 2), "pos": "top", "from": os.path.basename(fp),
+                          "alts": _alts(W, fp, t, d, f"{sid}_{i + 1}")})
             _save(f, m)
-        if kind == "creative":            # semak() tolak gambar creative berayat; auto memang tiada ayat
-            for x in m:
-                x["line"] = ""
         semak(W, sheet, sid)
+        alt = {x["k"]: x.get("alts") or [] for x in m}
+        if any(alt.values()):                         # 18 Dis: gambar ganti naik Drive (Change photo dalam Photo Editor)
+            parent = sheet.call("dpath", base="studio", path=["TO POST FINAL", "STORIES"], share=True)["id"]
+            d2 = _get(sheet, sid)
+            for it in d2.get("items") or []:
+                ids = []
+                for af in alt.get(it.get("k")) or []:
+                    try:
+                        ids.append(W.drive_upload(sheet, af, parent))
+                    except Exception:
+                        pass
+                if ids:
+                    it["alt"] = ids
+            _merge(sheet, sid, {"items": d2.get("items") or []})
         d1 = _get(sheet, sid)
         for it in d1.get("items") or []:
             if it.get("type") == "photo":
@@ -616,7 +698,8 @@ def sweep(sheet, docs):
         done = d.get("st") == "buang" or (d.get("st") == "posted" and now() - (d.get("postedAt") or now()) > 24 * 3600e3)
         if not done:
             continue
-        ids = {it.get(k) for it in d.get("items") or [] for k in ("drive", "blank", "Lf", "ov") if it.get(k)} | {x for x in d.get("old") or [] if x}
+        ids = {it.get(k) for it in d.get("items") or [] for k in ("drive", "blank", "Lf", "ov") if it.get(k)} | {x for x in d.get("old") or [] if x} \
+            | {a for it in d.get("items") or [] for a in it.get("alt") or [] if a}      # 18 Dis: gambar ganti
         for fid in ids:
             try:
                 sheet.call("dtrash", id=fid)

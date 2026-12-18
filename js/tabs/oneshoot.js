@@ -62,11 +62,13 @@ function osPart0(d,p,r,e){const id=d.id,ep=edParts(e).find(x=>x.id===p.k)||null,
   if(p.t==='short'){if(p.ph==='done')return {done:1};if(p.ph==='q')return busy();
     return fin('vo')?go('Make Shorts','Low','Versi tulisan English dari video VO yang dah final.'):{st:'After the VO video is final',tone:'var(--muted)',ds:'Shorts dibuat dari video VO yang dah final.'}}
   if(p.t==='story'){const L=(S.stories||[]).filter(x=>x.os===id);
-    if(L.length>=(p.clip?1:0)+(p.photo?1:0)&&L.every(x=>/^(ok|posted)$/.test(x.st||'')))return {done:1};
+    if(L.length>=(p.clip?1:0)+(p.photo?1:0)&&L.every(x=>/^(ok|posted|buang)$/.test(x.st||'')))return {done:1};   /* 18 Dis: Discard = tiada ganti, baris selesai */
     if(L.some(x=>x.st==='semak'))return {st:'Ready to approve',tone:'var(--warn)',ds:'Gambar dan klip: lulus dalam tab Photo & Stories.',btn:`<button class="btn sm solid" data-act="${L.some(x=>x.st==='semak'&&typeof stIsPh==='function'&&stIsPh(x))?'pp2StGo':'go'}" data-id="ready">Approve</button>`};
-    if(p.ph==='q')return busy();
-    const what=[p.clip&&p.clip+(p.clip>1?' clips':' clip'),p.photo&&p.photo+(p.photo>1?' photos':' photo')].filter(Boolean).join(', ');
-    return go('Make Stories','',what+'. Mac mini pilih dari footage (tiada Claude). Klip tanpa tulisan, gambar tanpa ayat.')}   /* 12 Dis (Mira): tak tunggu video final, 0 token */
+    /* 18 Dis 2026 (Mira lulus lakaran CpJhL7pDUp3Q5tqo9LAc9n): Stories dibuat SEKALI masa Start (sesi tengok footage pilih momen + ayat, Mac mini buat set). Tiada butang Make Stories. */
+    if(L.some(x=>x.st==='buat')||d.stRun||p.ph==='q')return busy('Mac mini is making Stories');
+    if(d.stErr)return {st:'Stories not made',tone:'var(--bad)',ds:String(d.stErr)};
+    if(d.st==='scan')return {st:'Made after Claude watches the footage',tone:'var(--muted)',ds:'Tiada kos tambahan. Gambar dapat satu ayat, boleh ubah dalam Photo Editor.'};
+    return {st:'No Stories yet',tone:'var(--muted)',ds:'Projek ni dimulakan sebelum Stories dibuat masa Start.'}}
   return {st:p.st||''}}
 function osRows(r,e){if(!osOn(r))return '';const d=get('oneshoot',sbIdOf(r.key)),jk='os:'+sbIdOf(r.key),er=jbErr(jk);
   const err=er?`<div class="kalwarn jbf"><b>Did not work</b><span>${esc(er.m)}</span></div>`:'';
@@ -102,8 +104,8 @@ function osPick(){const o=ui.os;if(!o)return;const p=o.p,d=get('oneshoot',o.id),
     ${has('long')?'':osTog('long',p.long,'long',osHd(osTy('long'),osLv('High'))+m('Video panjang 16:9, suara asal, tulisan English. Mira siapkan dalam CapCut.'))}
     ${has('short')?'':(p.vo||has('vo'))?osTog('short',p.short,'short',osHd(osTy('short'),osLv('Low'))+m('Versi tulisan English dari video VO yang dah final.')):`<div class="osopt osoff" style="--t:${OS_T.short[1]}"><i class="tk"></i><span>${osHd(osTy('short'))}${m('Pilih VO dulu. Shorts dibuat dari video VO yang dah final.')}</span></div>`}
     ${has('story')?'':`<p class="osh">Stories</p>
-    ${osNum('story','clip',p.clip||0,osHd(osTy('story','Story Clips'),osLv('Low'))+m('Klip 10 saat atau lebih, tanpa tulisan.'))}
-    ${osNum('story','photo',p.photo||0,osHd(osTy('story','Story Photos'),osLv('Low'))+m('Gambar tanpa ayat: permulaan, momen menarik, hasil. Guna gambar sebenar dulu kalau ada.'))}`}
+    ${osNum('story','clip',p.clip||0,osHd(osTy('story','Story Clips'),osLv('Low'))+m('Klip 10 hingga 15 saat, tanpa tulisan. Dibuat sekali masa Start.'))}
+    ${osNum('story','photo',p.photo||0,osHd(osTy('story','Story Photos'),osLv('Low'))+m('Claude pilih momen masa tengok footage dan tulis satu ayat setiap gambar. Ubah dalam Photo Editor.'))}`}
     ${o.add?'':`<p class="osh">Colour</p><div class="oscol">${OS_COL.map(c=>`<button type="button" data-act="osCol" data-k="${c[0]}" aria-pressed="${p.col===c[0]}"><img src="img/os-${c[0]}.jpg" alt="" loading="lazy">${c[1]}</button>`).join('')}</div>
     ${m((OS_COL.find(c=>c[0]===p.col)||OS_COL[1])[2]+' Contoh warna dari DAY 1 CUTI SEKOLAH.')}`}
     <div class="osft"><div class="frow"><span class="meta">${n?n+(n>1?' videos picked':' video picked'):'Pick at least one'}</span>${n?osLv(o.add?'Low':'Medium'):''}</div>
