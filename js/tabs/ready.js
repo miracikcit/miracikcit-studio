@@ -71,7 +71,7 @@ V.ready=()=>{const sv=sheetView();const items=appReady(sv);
   const allG=sv.groups||parseSheet()||[];
   /* 6 Dis 2026 (Mira): video AI kumpulan sendiri, kotak hijau berasingan di bawah kad biasa */
   /* 10 Dis 2026: Overview · Schedule · Bank · To Post (tpseg.js; lakaran 4 gabung Approval ke Bank) */
-  const seg=tpSegGet();const T=tpTodayData(allG,plan);const left=SCHED_ACCV().reduce((n,a)=>n+T[a].rows.filter(o=>!o.empty&&!o.fin).length,0);stWantSync(sv);
+  const seg=tpSegGet();const T=tpTodayData(allG,plan);const left=SCHED_ACCV().reduce((n,a)=>n+T[a].rows.filter(o=>!o.empty&&!o.fin).length,0);
   const noCard=fresh.filter(({f,g})=>!(f.sr&&srRow(f.sr,allG))&&!(g&&sv.ready.some(x=>x.group.tab===g.tab&&x.group.start===g.start)));   /* 10 Dis (Mira "ini apa?"): video yang dah ada baris Sheet sendiri (termasuk yang dah Settled) BUKAN tanpa kad */
   const apN=(()=>{try{return tpTurnN(sv)}catch(e){return 0}})();
   const bar=tpSegBar({today:left,bank:apN,bankRed:1,cards:groups.length});

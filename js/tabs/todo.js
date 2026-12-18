@@ -27,7 +27,7 @@ function todoList(){const td=ymd(nowMY()),L=[];
   try{if(typeof pvBy==='function')pvBy('semak').forEach(d=>add({k:'pov',t:'',title:'Semak video POV · '+d.f,sub:'lulus atau minta baiki',done:false,go:'pov',ids:['pv-'+d.id]}))}catch(e){}
   /* 2b3. Stories (8 Dis 2026): set hari ni untuk dipost + set menunggu approve */
   try{if(typeof stToday==='function'){stToday().forEach(o=>add({k:'story',t:'21:00',title:'Post Stories · '+stTitle(o.d),sub:stKind(o.d)+' · IG + FB Story',done:!!o.done,go:'ready',ids:['st-'+o.d.id,'sttoday']}));
-    stBy('semak').forEach(d=>add({k:'storyap',t:'',title:'Approve Stories · '+stTitle(d),sub:stKind(d),done:false,go:'ready',ids:['stc-'+d.id]}))}}catch(e){}
+    stBy('semak').forEach(d=>add({k:'storyap',t:'',title:'Approve Stories · '+stTitle(d),sub:stKind(d),done:false,go:'threads',ids:[],sid:d.id}))}}catch(e){}   /* 18 Dis: buka Photo Editor terus (Bank › Stories dibuang) */
   /* 2b4. Enhance (9 Dis 2026): Mira perlu export dalam CapCut / tutup CapCut */
   try{if(typeof enTodo==='function')enTodo().forEach(o=>add(o))}catch(e){}
   /* 2c. Video AI (5 Dis 2026): Flow 22:00 + MuseTalk malam mesti ada kerja setiap hari */
@@ -128,7 +128,7 @@ A.todoGrp=el=>{ui.tpSeg=el.dataset.seg;ui.tpBank=el.dataset.x||'';const id=el.da
   if(location.hash.replace('#','')==='ready'){render(true);setTimeout(()=>f(0),150)}else{go('ready');setTimeout(()=>f(0),450)}};
 A.todoTog=()=>{ui.todoOpen=!todoOpen();try{localStorage.setItem('ms:todoOpen',ui.todoOpen?'1':'0')}catch(e){}render(true)};
 /* DO NOW: buka tab kad tu, cari kad pertama yang wujud, tatal ke tengah dan kelip (sama macam tpFlash) */
-A.todoGo=el=>{const o=(ui.todoL||[])[+el.dataset.id];if(!o)return;
+A.todoGo=el=>{const o=(ui.todoL||[])[+el.dataset.id];if(!o)return;if(o.k==='storyap'&&o.sid&&typeof A.stEdit==='function'){A.stEdit({dataset:{id:o.sid}});return}
   /* buka segmen yang betul dan kosongkan carian / penapis supaya kad tak tersorok */
   if(o.go==='links'){ui.prSeg='all';if(ui.q)ui.q.pr=''}
   if(o.go==='ideas'){ui.idV=false;ui.sgOpen=String((o.ids||[])[0]||'').replace(/^idr-/,'')}

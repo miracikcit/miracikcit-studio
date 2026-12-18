@@ -135,7 +135,7 @@ function tpApList(){const L=[],now=Date.now();const add=(k,oid,dt,name,meta,sinc
     add('ai',d.id,dt,d.name||d.id,'Video AI · '+m,(i===2&&t.sb&&t.sb.at)||(i===4&&t.draf&&t.draf.at)||d.updated||d.created,op('ai|'+d.id))})}catch(e){}
   try{pvBy('semak').forEach(d=>add('pv',d.id,'Check video',d.t||d.f,'POV · approved = goes to Schedule',d.readyAt||d.updated,op('pv|'+d.id)));
     pvBy('idea').forEach(d=>add('pv',d.id,'Approve idea',d.t||d.f,'POV idea · Claude makes it after your OK',d.created,[['Approve','pvOk',d.id],['No','pvDel',d.id]]))}catch(e){}
-  try{stBy('semak').forEach(d=>add('st',d.id,'Approve Stories',stTitle(d),'Stories · approved sets go into the daily slot',d.readyAt||d.updated,op('st|'+d.id)))}catch(e){}
+  try{stBy('semak').forEach(d=>add('st',d.id,'Approve Stories',stTitle(d),'Stories · opens in the Photo editor',d.readyAt||d.updated,[['Edit Stories','stEdit',d.id]]))}catch(e){}
   try{const Lr=get('trauto','learn'),set=trSet(),H=get('trauto','hooks')||{};
     if(Lr&&Lr.status==='baru'&&!(set.learnSkip||[]).includes(Lr.week)&&!(H.ok||[]).some(x=>x.week===Lr.week))add('tr','learn','Read report','What won this week','Trial Reels · pick which hooks to keep',Lr.at||Lr.updated||Lr.created,op('tr|learn'))}catch(e){}
   return L.sort((a,b)=>a.since-b.since)}
@@ -193,7 +193,7 @@ function bankKind(kind,sv,plan,G,W){const id=kind==='h'?'hs':'cr',nm=kind==='h'?
   const why=emp?`${emp} empty ${nm} slot${emp>1?'s':''} in the next 14 days. ${shoot+edit?`${shoot} to shoot, ${edit} to edit.`:`Plan more ${nm} videos in Shoot.`}`:'Every slot is filled for 14 days.';
   return {id,name:kind==='h'?'Hard sell':'Creative',ap:0,bank:rows.length,until:kind==='h'?W.hsUntil:W.creUntil,why,flow:[['Videos',[['To shoot',shoot,1],['To edit',edit,3],['Ready',rows.length-sch,4],['Scheduled',sch,4]]]]}}
 function bankAll(sv,plan,G){const safe=f=>{try{return f()}catch(e){return null}};const W=schedWarn(plan,G);
-  return [safe(()=>bankKind('h',sv,plan,G,W)),safe(()=>bankKind('c',sv,plan,G,W)),safe(()=>bankPV(sv,plan)),safe(()=>bankYT()),safe(()=>bankST(sv)),safe(()=>bankAI(sv,plan,G)),safe(()=>bankTR())].filter(Boolean)}
+  return [safe(()=>bankKind('h',sv,plan,G,W)),safe(()=>bankKind('c',sv,plan,G,W)),safe(()=>bankPV(sv,plan)),safe(()=>bankYT()),safe(()=>bankAI(sv,plan,G)),safe(()=>bankTR())].filter(Boolean)}
 const noHead=h=>String(h).replace(/^\s*<div class="head">[\s\S]*?<\/div><\/div>/,'');
 /* hari stok: dari hari ni sampai `until` (termasuk); tiada = 0 */
 const bkDays=b=>{const td=ymd(nowMY());return b.until&&b.until>=td?dayDiff(td,b.until)+1:0};
@@ -204,7 +204,7 @@ A.tpKindGo=el=>{ui.tpSeg='cards';ui.tpCardDay='';ui.tpQ='';ui.tpAT='';ui.tpPF=el
    Carta "Days of stock left" di atas (nama = butang ke kad; OFF = bar berjalur, stok tetap nampak). Satu kad satu aliran, satu warna:
    aliran kerja (merah = giliran Mira, kuning = Mac mini / Claude, hijau = siap, berjalur = tersangkut), item giliran Mira dengan butang
    di tempat (Approve / Edit myself 0 token / Ask Claude to fix guna token / Discard tiada ganti), isi bank bergambar + tarikh slot. */
-const BK4_ORD=['hs','cr','pv','yt','st','ai','tr'];
+const BK4_ORD=['hs','cr','pv','yt','ai','tr'];   /* 18 Dis 2026: Stories keluar dari Bank (satu jalan: One Shoot › Edit Stories / Photo Editor) */
 const bk4Dv=id=>'https://drive.google.com/file/d/'+encodeURIComponent(id)+'/view';
 const bk4Img=id=>`<img src="https://drive.google.com/thumbnail?id=${encodeURIComponent(id)}&sz=w240" alt="" loading="lazy" onerror="this.remove()">`;
 function bk4Day(d){const td=ymd(nowMY());if(!d)return '';if(d===td)return 'Today';if(d===addDays(td,1))return 'Tomorrow';const x=new Date(d+'T00:00:00');return TP_DOW[x.getDay()]+' '+x.getDate()}
@@ -236,9 +236,6 @@ function bk4Turn(id,sv){const L=[];
     L.push(bk4It(ytName(y.id),esc(String(y.title||'').trim()||'No title yet')+(y.date?' · '+esc(bk4Day(y.date)):'')+' '+bk4Wait(y.created),bk4Th(f&&f.drive),
       [{l:'Approve',s:can?'goes to Schedule':!(f&&f.drive)?'video not on Drive yet':'title not ready',c:'go',a:'ytApprove',id:y.id,dis:!can},{l:ed?'Close':'Edit myself',t:0,a:'bk4Ed',id:k},{l:'Ask Claude to fix',t:1,a:'ytFix',id:y.id},{l:'Discard',s:'no replacement',c:'no',a:'ytSkip',id:y.id}],
       ed?`<div class="bk4ed">${ytMetaEd('short',y)}</div>`:'','ys-'+y.id))})}
-  if(id==='st')stBy('semak').sort((a,b)=>(a.readyAt||0)-(b.readyAt||0)).forEach(d=>{const jk='story:'+d.id,fx=(ui.stFix||'')===d.id;
-    L.push(bk4It(stTitle(d),stKind(d)+' · '+(d.items||[]).length+' item'+((d.items||[]).length===1?'':'s')+' '+bk4Wait(d.readyAt||d.updated),'',jbOf(jk)||fx?[]:[{l:'Approve',s:'goes to the daily slot',c:'go',a:'stOk',id:d.id},{l:'Ask Claude to fix',t:1,a:'stFix',id:d.id},{l:'Discard',s:'no replacement',c:'no',a:'stDel',id:d.id}],
-      stThumbs(d)+stLines(d)+(jbOf(jk)?`<div class="btns">${jbBtn(jk,'Opening session')}</div>`:fx?`<label class="meta" for="stta">What should change?</label><textarea class="inp" id="stta" placeholder="Example: photo 2 use another scene, line 1 is too salesy"></textarea><div class="btns" style="margin-top:8px"><button class="btn solid" data-act="stFixSend" data-id="${esc(d.id)}">Send to Claude</button><button class="btn" data-act="stFixX">Cancel</button></div>`:''),'stc-'+d.id))});
   /* 15 Dis 2026: giliran Video AI dari papan (aiboard.js abTurn + abStuck), sama kiraan dengan Home */
   if(id==='ai')[].concat(abTurn(),abStuck()).forEach(o=>L.push(bk4It(o.d.name||o.d.id,`<span class="bk4st ${o.who==='you'?'you':'stuck'}">${esc(o.txt)}</span> <em class="${o.late?'old':''}">${abDayLbl(o.days)}</em>`,'',[],`<div class="btns">${abBtn(o)}</div>`,'bka-'+o.d.id)));
   if(id==='tr'){try{const Lr=get('trauto','learn'),set=trSet(),H=get('trauto','hooks')||{};if(Lr&&Lr.status==='baru'&&!(set.learnSkip||[]).includes(Lr.week)&&!(H.ok||[]).some(x=>x.week===Lr.week))L.push(bk4It('What won this week','Pick which hooks to keep','',[{l:'Open report',s:'',c:'go',a:'tpApOpen',id:'tr|learn'}]))}catch(e){}}
@@ -271,7 +268,7 @@ function bk4Board(){const L=bkBoardList().map(d=>{const s=bkStage(d),i=s.findInd
 /* angka merah tab Bank = semua item giliran Mira (termasuk Video AI tersangkut yang perlu Mira tekan) */
 function tpTurnN(sv){let n=0;BK4_ORD.forEach(k=>{try{n+=bk4Turn(k,sv).length}catch(e){}});return n}
 function tpBank(sv,plan,G){const B=bankAll(sv,plan,G),cur=B.find(b=>b.id===ui.tpBank);
-  if(cur){let body='';try{body=cur.id==='yt'?ytShortsView()+`<p class="tpday" style="margin-top:14px">Long videos</p>`+ytLongView():cur.id==='ai'?noHead(V.aied()):cur.id==='tr'?trBankV()+trAutoBox()+trWonBox():cur.id==='st'?stBankView(sv):noHead(V.pov())}catch(e){body='<div class="empty">Could not open this view.</div>'}
+  if(cur){let body='';try{body=cur.id==='yt'?ytShortsView()+`<p class="tpday" style="margin-top:14px">Long videos</p>`+ytLongView():cur.id==='ai'?noHead(V.aied()):cur.id==='tr'?trBankV()+trAutoBox()+trWonBox():noHead(V.pov())}catch(e){body='<div class="empty">Could not open this view.</div>'}
     return `<button type="button" class="bkback" data-act="tpBankGo" data-id="">‹ Bank</button><div class="bk4hd" style="--c:${TP_STR[cur.id][1]}">${esc(TP_STR[cur.id][0])}${cur.id==='ai'&&aiUi().open&&get('aied',aiUi().open)?'<small>'+esc(get('aied',aiUi().open).name)+'</small>':''}</div><div class="bkbody">${body}</div>`}
   const T={};BK4_ORD.forEach(k=>T[k]=[]);B.forEach(b=>{try{T[b.id]=bk4Turn(b.id,sv)}catch(e){T[b.id]=[]}});
   const X=BK4_ORD.map(id=>B.find(b=>b.id===id)).filter(Boolean).map(b=>{const on=tpStreamOn(b.id),n=bkDays(b);return Object.assign({},b,{on,n,lv:bkLv(n),w:T[b.id].length})});

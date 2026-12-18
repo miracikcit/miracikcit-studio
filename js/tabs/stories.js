@@ -2,7 +2,9 @@
    12 Dis 2026 (Mira, lakaran https://claude.ai/artifact/4R1j3P4S4DFNu72AMBbqRR): creative = @miracikcit, hard sell = @miracikcitjuga SAHAJA, DUA giliran asing (setiap akaun satu set sehari).
    Set auto Mac mini (d.auto, item.blank = gambar kosong) dibuka dan diluluskan dalam Photo Editor (stphoto.js); kad post pendek (satu butang Save / Share).
    Koleksi `stories`, st: buat (sesi Claude) → semak (Mira approve) → ok (bank) → posted | buang.
-   creative = klip >= 10 s tanpa tulisan; hardsell = gambar + satu ayat + link produk dalam kad. Enjin: mac-mini/stories.py (job story_go, Opus M).
+   creative = klip 10-15 s tanpa tulisan + gambar dengan satu ayat (18 Dis: dipilih sesi START One Shoot); hardsell = gambar + ayat hook skrip + link produk dalam kad. Enjin: mac-mini/stories.py auto (0 token).
+   18 Dis 2026 (Mira lulus lakaran CpJhL7pDUp3Q5tqo9LAc9n): SATU jalan. Buat = Start One Shoot (atau Enhance hard sell / Make Story from a project), Edit = Photo Editor (Edit Stories,
+   Change photo), Post = To Publish › Today. Kad Bank › Stories, butang Make Stories lama + "Change scene / line" (sesi Claude story_go) DIBUANG: jangan bina balik.
    Hari post dikira dalam app (stPlan, 0 token): satu set sehari, gilir creative / hard sell; bank lebih 7 set = dua sehari.
    `stories/_set` = {auto, want}: auto hidup (hanya bila auto===true, 10 Dis) = Mac mini buka SATU sesi sehari (8–10 malam) bila bank bawah 3 set; want = video tanpa Stories ikut turutan. */
 const stAll=()=>(S.stories||[]).filter(d=>d&&d.id&&d.id[0]!=='_'&&d.src);
@@ -27,15 +29,6 @@ function stPlan(){const td=ymd(nowMY()),out=[];
     let day=P.length?addDays(td,1):td;stBy('ok').filter(isK).filter(stLive).sort((a,b)=>(a.okAt||0)-(b.okAt||0)).forEach(d=>{out.push({d,date:day});day=addDays(day,1)})});
   return out.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0)}
 const stToday=()=>{const td=ymd(nowMY());return stPlan().filter(o=>o.date===td)};
-/* video final yang belum ada set Stories (untuk butang Make Stories dan senarai auto) */
-function stMissing(sv){if(!sv)return [];const have=new Set(stAll().map(d=>d.src));   /* set yang dibuang pun dikira: jangan buat semula sendiri */const out=[];
-  sv.ready.forEach(r=>{const f=rowFile(r,sv);if(!f||!f.drive||have.has(f.name))return;have.add(f.name);
-    out.push({src:f.name,kind:r.tab==='NON'?'creative':'hardsell',name:r.group.name,hook:noEmoji(String(r.caption||'').split('\n')[0]).trim().slice(0,140),link:String(r.group.shopee||''),tab:r.tab,row:r.row,mt:f.mtime||0})});
-  return out.sort((a,b)=>b.mt-a.mt)}
-/* tulis senarai `want` untuk Mac mini (auto harian): gilir creative / hard sell, terbaru dulu. Hanya bila berubah */
-function stWantSync(sv){try{if(!freshData()||!sv)return;const M=stMissing(sv),c=M.filter(x=>x.kind==='creative'),h=M.filter(x=>x.kind==='hardsell'),w=[];
-    for(let i=0;i<4;i++){if(c[i])w.push(c[i]);if(h[i])w.push(h[i])}const want=w.slice(0,6).map(({mt,...x})=>x);const s=stSet();
-    if(JSON.stringify(want)!==JSON.stringify(s.want||[]))save('stories',Object.assign({},s,{id:'_set',want}),true)}catch(e){}}
 
 /* ----- ambil fail (klip / gambar) ke phone dan kongsi ----- */
 const STV={};
@@ -107,36 +100,13 @@ function stTodayBox(){const all=stToday();if(all.some(o=>!o.done)&&stPhone())set
    ${L.map(stPostCard).join('')||`<div class="tyr emp"><span class="tyt">9<small>PM</small></span><span class="tym"><b>No ${h?'hard sell':'creative'} Story approved for today</b><span>open Photo &amp; Stories to approve or make one</span></span><button type="button" class="btn sm" data-act="pp2StGo" data-id="st">Open</button></div>`}</div>`};
   return box(false)+box(true)}
 
-/* kad approve (Bank › Stories) */
-function stCheckCard(d){const jk='story:'+d.id,fx=(ui.stFix||'')===d.id;
+/* kad approve (skrin satu set dalam Photo & Stories). 18 Dis 2026: tiada lagi "Change scene / line" (sesi Claude); ubah = Edit in Photo Editor, 0 token */
+function stCheckCard(d){
   return `<div class="card glass tpc stk" id="stc-${esc(d.id)}"><div class="tpv2" style="margin:0 0 4px">${stTagH(d)}<span class="meta">${esc(d.name||'')}</span></div><div class="tptitle" style="margin:0 0 6px">${esc(stTitle(d))}</div>
    ${stThumbs(d)}${stLines(d)}${d.kind==='hardsell'?`<p class="meta" style="margin:4px 0 0">${d.link?'Product link is attached to this set.':'No product link on the card yet.'}</p>`:''}
-   ${fx?`<label class="meta" for="stta">What should change?</label><textarea class="inp" id="stta" placeholder="Example: photo 2 use another scene, line 1 is too salesy"></textarea><div class="btns" style="margin-top:8px"><button class="btn solid" data-act="stFixSend" data-id="${esc(d.id)}">Send to Claude</button><button class="btn" data-act="stFixX">Cancel</button></div>`
-     :`<div class="btns" style="margin-top:10px">${jbOf(jk)?jbBtn(jk,'Opening session')+jbWait(jk):`<button class="btn solid" data-act="stOk" data-id="${esc(d.id)}">✓ Approve</button><button class="btn" data-act="stFix" data-id="${esc(d.id)}">Change scene / line</button><button class="btn" data-act="stDel" data-id="${esc(d.id)}">Discard</button>`}</div>`}
-   ${jbFail(jk,'Session did not open','stFixSend',d.id)}</div>`}
-function stMakeRow(x,i){const jk='story:new:'+x.src;return `<div class="stir"><span><i class="tptg ${x.kind==='creative'?'c':'h'}">${x.kind==='creative'?'CREATIVE':'HARD SELL'}</i>${esc(x.hook||x.name)}</span>${jbOf(jk)?jbBtn(jk,'Opening'):`<button type="button" class="btn sm" data-act="stMake" data-id="${i}">Make Stories</button>`}</div>`}
-function stBankView(sv){const nPh=stBy('semak','buat','ok').filter(stIsPh).length,chk=stBy('semak').filter(d=>!stIsPh(d)).sort((a,b)=>(a.readyAt||0)-(b.readyAt||0)),mk=stBy('buat').filter(d=>!stIsPh(d)),P=stPlan().filter(o=>!o.done&&!stIsPh(o.d)),M=stMissing(sv);ui.stM=M;stWantSync(sv);
-  const g=(t,h,body)=>`<p class="tpday" style="margin-top:14px">${t}</p>${h?`<p class="meta" style="margin:0 4px 8px">${h}</p>`:''}${body}`;
-  return `<div class="card glass tpc"><b>Stories come from the project footage now</b><div class="meta">Mac mini saves the Story photos and clips at Filter footage / Enhance and puts the set together itself. No Claude. Photo sets are approved in the Photo editor.</div></div>`
-   +`<div class="card glass tpc" hidden><div class="stauto"><div><b>Make Stories automatically</b><div class="meta">${stAuto()?'On: when the bank is under 3 sets, Mac mini opens one Claude session a day (8–10 pm) for the newest video without Stories.':'Off: Stories are made only when you press Make Stories or at a video final.'} Claude use: Low per set.</div></div><button type="button" class="stsw${stAuto()?' on':''}" data-act="stAutoT" role="switch" aria-checked="${stAuto()}" aria-label="Make Stories automatically"></button></div></div>`
-   +`<div class="card glass tpc" style="margin-top:10px;display:flex;align-items:center;justify-content:space-between;gap:10px"><div><b>All Stories are in Photo &amp; Stories now</b><div class="meta">${nPh?nPh+' set'+(nPh===1?'':'s')+' there (to approve or approved).':'Photos and clips are approved and edited there.'}</div></div><button type="button" class="btn sm" data-act="pp2StGo">Open</button></div>`
-   +g(`Videos without Stories · ${M.length}`,'Old way, uses Claude: each press opens one Claude session on the Mac mini. Prefer Make Story from a project in the Photo tab.',M.length?`<div class="card glass tpc stit">${M.slice(0,8).map(stMakeRow).join('')}${M.length>8?`<p class="meta" style="margin:6px 0 0">${M.length-8} more.</p>`:''}</div>`:'<div class="empty">Every video in To Publish has Stories.</div>')}
+   <div class="btns" style="margin-top:10px">${stEditable(d)?`<button class="btn solid tab" data-act="stEdit" data-id="${esc(d.id)}">✎ Edit Stories</button>`:''}<button class="btn" data-act="stOk" data-id="${esc(d.id)}">✓ Approve as is</button><button class="btn" data-act="stDel" data-id="${esc(d.id)}">Discard</button></div></div>`}
 A.stOk=el=>{const d=get('stories',el.dataset.id);if(!d||d.st!=='semak')return;if(d.kind==='hardsell'&&!d.link){A.stLink({dataset:{id:d.id,x:'ok'}});return}save('stories',Object.assign({},d,{st:'ok',okAt:Date.now()}));toast('Approved. Added to the Stories bank')};
 A.stBack=el=>{const d=get('stories',el.dataset.id);if(!d||d.st!=='ok')return;save('stories',Object.assign({},d,{st:'semak'}));toast('Back in To approve')};
 A.stDel=el=>confirmBox('Discard this Stories set? Its clips and photos are removed.',()=>{const d=get('stories',el.dataset.id);if(d)save('stories',Object.assign({},d,{st:'buang',delAt:Date.now()}))},'Yes, discard');
-A.stFix=el=>{ui.stFix=el.dataset.id;render(true);const t=document.getElementById('stta');t&&t.focus()};
-A.stFixX=()=>{ui.stFix='';render(true)};
-A.stFixSend=el=>{const id=el.dataset.id,t=document.getElementById('stta'),note=(t&&t.value.trim())||ui.stNote||'';if(!note){toast('Write what should change');return}ui.stNote=note;ui.stFix='';
-  jobGo('story:'+id,'story_go',{id,mode:'fix',note},{est:40,lab:'Opening Claude session'}).then(()=>toast('Claude session opened on the Mac mini')).catch(e=>toast('Could not send: '+String(e&&e.message||e).slice(0,80)))};
-A.stMake=el=>{const x=(ui.stM||[])[+el.dataset.id];if(!x)return;const {mt,...inp}=x;
-  jobGo('story:new:'+x.src,'story_go',inp,{est:40,lab:'Opening Claude session'}).then(()=>toast('Claude session opened on the Mac mini')).catch(e=>toast('Could not send: '+String(e&&e.message||e).slice(0,80)))};
 A.stAutoT=()=>{const s=stSet();save('stories',Object.assign({},s,{id:'_set',auto:!stAuto()}));toast(stAuto()?'Auto Stories off':'Auto Stories on')};
 
-/* petak Bank */
-function bankST(sv){const chk=stBy('semak').length,mk=stBy('buat').length,P=stPlan(),bank=P.filter(o=>!o.done),td=ymd(nowMY());const w7=Date.now()-7*864e5,posted=stAll().filter(d=>d.st==='posted'&&(d.postedAt||0)>=w7).length;
-  const M=stMissing(sv).length,last=bank.map(o=>o.date).sort().pop()||'';const c=k=>bank.filter(o=>o.d.kind===k).length;
-  const st=!bank.length?(chk?'you':mk?'low':'emp'):dayDiff(td,last)<2?'low':'run';
-  const why=!bank.length?(chk?`Nothing approved: ${chk} set${chk===1?'':'s'} wait for you.`:mk?'Claude is making '+mk+' set'+(mk===1?'':'s')+'. Nothing ready yet.':'No Stories yet. '+(stAuto()?'Auto is on: the first set is made tonight (8–10 pm), or press Make Stories.':'Press Make Stories.')):st==='low'?`Approved sets cover until ${bkUntil(last)} only.`:'One set a day: creative on miracikcit, hard sell on miracikcitjuga.';
-  return {id:'st',name:'Stories',st,why,ap:chk,bank:bank.length,until:last,
-    flow:[['Daily · miracikcit + miracikcitjuga',[['No Stories yet',M],['Claude making',mk,3],['To approve',chk,1],['In bank',bank.length,4],['Posted 7d',posted,4]]],['In bank by type',[['Creative clips',c('creative')],['Hard sell photos',c('hardsell')]]]],
-    you:[chk?chk+' set'+(chk>1?'s':'')+' to approve':''].filter(Boolean)}}
