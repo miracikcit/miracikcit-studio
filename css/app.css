@@ -2943,3 +2943,22 @@ img.rplg{width:32px;height:32px;border-radius:0;background:none;object-fit:conta
 .flc u{position:absolute;right:5px;bottom:5px;border-radius:6px;padding:1px 6px;font:600 9.5px/1.5 var(--font);text-decoration:none;background:rgba(46,39,35,.72);color:#fff}
 .flpt{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
 @media (min-width:1024px){.flg{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}}
+
+/* 18 Dis 2026: Plan minggu › panel Ready to place (Mac sahaja, dalam .pwk yang dah disorok di phone) */
+@media (min-width:1024px){
+  .pwk.sel{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:14px;align-items:start}
+  .pwmain{min-width:0}
+  button.pwe{background:none;font:inherit;font-size:10.5px;font-weight:600;cursor:pointer;width:100%}
+  button.pwe:hover,button.pwe.on{background:color-mix(in srgb,var(--ac) 14%,transparent)}
+  button.pwe.on{outline:3px solid var(--c);outline-offset:1px}
+  .pwside{position:sticky;top:12px;display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:16px;background:rgba(255,255,255,.7);border:1px solid rgba(46,39,35,.12)}
+  .pwside h3{margin:0;font-size:15px;font-weight:600}
+  .pwsh{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .pwhand{font-weight:600;color:var(--c);font-size:13px}
+  .pwtray{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .pwtv{display:flex;flex-direction:column;gap:3px;border:0;padding:0;background:none;cursor:pointer;text-align:left;font:inherit;color:var(--ink);min-width:0}
+  .pwtc{display:block;aspect-ratio:9/14;border-radius:8px;overflow:hidden;background:#E4D6CB}.pwtc img{width:100%;height:100%;object-fit:cover;display:block}
+  .pwtv.on .pwtc{outline:3px solid var(--c);outline-offset:1px}
+  .pwtv b{font-size:10.5px;font-weight:600;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pwtv small{font-size:9.5px;color:var(--muted)}
+  .pwput{width:100%;background:var(--c)!important;border-color:var(--c)!important;color:#fff!important}.pwput[disabled]{opacity:.45}
+}
