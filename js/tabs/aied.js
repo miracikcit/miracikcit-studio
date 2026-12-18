@@ -74,8 +74,15 @@ function aiFlowSec(d,s){const F=d.flow||[];if(!F.length)return '';const im=k=>(d
       ${f.prompt?`<details><summary class="meta">Prompt</summary><small>${esc(f.prompt)}</small></details>`:''}</span>
      <span class="ai-yn" style="display:flex;flex-direction:column;gap:6px"><button type="button" class="btn sm${st==='ok'?' solid':''}" style="--bc:${AI_C}" data-act="aiFlow" data-id="${d.id}" data-k="${f.k}" data-v="ok" aria-label="Lulus klip ${esc(f.k)}">✓</button><button type="button" class="btn sm${st==='x'?' solid bad':''}" data-act="aiFlow" data-id="${d.id}" data-k="${f.k}" data-v="x" aria-label="Tolak klip ${esc(f.k)}">${IC.x}</button></span></div>`}).join('')}</section>`}
 
+/* 18 Dis 2026 (Mira): storyboard + senarai shoot + skrip VO VID 5 satu page. Claude tulis aied.shots [[kod, shot, ayat, video]], aied.vo5 [[ayat, kod]], vids[].q (soalan penutup) */
+function aiShotSec(d,v){const S=d.shots||[];if(!S.length)return '';const n=v&&v.k?'VID '+v.k.slice(1):'';
+  return `<section class="ai-sec"><h3 class="ai-h">Shoot list · ${S.length} hand shots</h3><p class="meta">${esc(d.sbNote||'All shots for every video, filmed in one go.')}</p>
+   ${v&&v.q?`<p class="ai-q">Closing question ${esc(n)}: <b>${esc(v.q)}</b></p>`:''}
+   <div class="ai-shl">${S.map(x=>`<div class="ai-sh${n&&String(x[3]).includes(n.replace('VID ',''))?' on':''}"><b>${esc(x[0])}</b><span>${esc(x[1])}<small>${esc(x[2])} · ${esc(x[3])}</small></span></div>`).join('')}</div>
+   ${(d.vo5||[]).length?`<details class="ai-vo5"><summary>VO script for VID 5 (hands only) · ${d.vo5.length} lines</summary><ol>${d.vo5.map(x=>`<li>${esc(x[0])} <small>${esc(x[1])}</small></li>`).join('')}</ol></details>`:''}
+   <button type="button" class="btn sm" data-act="abShoot" data-id="${esc(d.id)}">Open the full shoot list</button></section>`}
 V.aied=()=>{const u=aiUi();if(u.tab==='track')u.tab='';if(u.tab==='bank'&&typeof bkView==='function')return bkView();const d=u.open&&get('aied',u.open);if(d&&(d.lines||[]).length&&(d.vids||[]).length)return aiDetail(d);   /* rekod separuh siap (tiada video) belum boleh dibuka */
-  if(u.tab!=='sb'&&typeof abBoard==='function')return head('Old videos become AI videos')+bkSeg('')+abBoard();   /* 15 Dis: papan Video AI = paparan utama (aiboard.js) */
+  if(u.tab!=='sb'&&typeof abBoard==='function')return head('Video AI')+abBoard();   /* 18 Dis: SATU page Video AI (aiboard.js), segmen Board · Storyboards · Image bank dibuang */
   const L=aiList();
   return head('Old videos become AI videos')+(typeof bkSeg==='function'?bkSeg('sb'):'')+`<p class="meta ai-intro">Pilih gambar AI, hook dan ayat untuk setiap produk. Kerja edit tetap dalam app Editor.</p>`+
   (L.length?`<div class="ai-list">${L.map(aiCard).join('')}</div>`:`<div class="empty">No products yet. Claude will add the first one here.</div>`)};
@@ -105,6 +112,8 @@ function aiDetail(d){const u=aiUi(),s=aiSel(d.id),ok=s.status==='lulus',L=d.line
       <span class="ai-yn"><button type="button" class="btn sm${st==='x'?' solid bad':''}" data-act="aiImg" data-id="${d.id}" data-k="${im.k}" data-v="x" ${ok?'disabled':''} aria-label="Tolak ${esc(im.k)}">${IC.x}</button><button type="button" class="btn sm${st==='ok'?' solid':''}" style="--bc:${AI_C}" data-act="aiImg" data-id="${d.id}" data-k="${im.k}" data-v="ok" ${ok?'disabled':''} aria-label="Lulus ${esc(im.k)}">✓</button></span></figure>`}).join('')}</div></section>
 
   ${aiFlowSec(d,s)}
+
+  ${aiShotSec(d,v)}
 
   <section class="ai-sec"><h3 class="ai-h">2 · Video</h3>
    <div class="ai-vs" role="tablist">${d.vids.map(x=>`<button type="button" role="tab" aria-selected="${x.k===v.k}" class="ai-vt${x.k===v.k?' on':''}" data-act="aiV" data-v="${x.k}">${esc(x.k)}</button>`).join('')}</div>

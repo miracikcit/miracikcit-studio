@@ -278,7 +278,7 @@ function tpBank(sv,plan,G){const B=bankAll(sv,plan,G),cur=B.find(b=>b.id===ui.tp
   const card=b=>{const sh=bk4Shelf(b.id,sv,plan,G),t=T[b.id],x=b.id==='hs'||b.id==='cr';
     const sw=`<button type="button" class="bksw" role="switch" aria-checked="${b.on}" data-act="tpStreamSw" data-id="${b.id}" aria-label="${esc(TP_STR[b.id][0])} on or off">${b.on?'ON':'PAUSED'}<i></i></button>`;
     return `<section class="bk4c${b.on?'':' off'}" id="bk-${b.id}" style="--c:${TP_STR[b.id][1]}"><div class="bk4h"><b>${esc(TP_STR[b.id][0])}</b>${t.length?`<span class="bk4you">${t.length} your turn</span>`:''}${sw}</div>
-     ${b.id==='ai'?`<p class="bk4l">Where every product is</p>${typeof abBoard==='function'?`<button type="button" class="abbig" data-act="go" data-id="aied">Open the Video AI board · ${abAll().filter(o=>o.act&&o.i>=0).length} open, ${abYouN()} need you</button>`:bk4Board()}`:`<p class="bk4l">Workflow</p>${bk4Flow(b.flow[0][1])}`}
+     ${b.id==='ai'?`${typeof abBoard==='function'?`<button type="button" class="abbig" data-act="go" data-id="aied">Video AI · ${abYouN()}</button>`:bk4Board()}`:`<p class="bk4l">Workflow</p>${bk4Flow(b.flow[0][1])}`}
      ${t.length?`<p class="bk4l you">Your turn · ${t.length}</p>${t.join('')}`:''}
      <p class="bk4l">In bank · ${sh.length} ready to post${b.n?` · enough until ${esc(bkUntil(b.until))}`:''}</p>${bk4ShelfH(sh)}
      <p class="bkwhy">${esc(b.on?b.why:'Paused: nothing new is made. Finished videos can still be posted.'+(b.id==='ai'&&/stuck/.test(b.why)?' '+b.why:''))}</p>

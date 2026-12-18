@@ -51,7 +51,7 @@ function bkCounts(){let left=0,prod=0,done=0;bkList().forEach(d=>{const n=d.imgs
 
 A.bkTab=el=>{const u=aiUi();u.tab=el.dataset.x;u.bk='';render(true);window.scrollTo(0,0)};
 A.bkOpen=el=>{aiUi().bk=el.dataset.id;render(true);window.scrollTo(0,0)};
-A.bkBack=()=>{aiUi().bk='';render(true)};
+A.bkBack=()=>{const u=aiUi();u.bk='';u.tab='';render(true)};   /* 18 Dis: balik ke page Video AI */
 A.bkImg=el=>{const s=bkSel(el.dataset.id);s.img=s.img||{};const k=el.dataset.k,v=el.dataset.v;s.img[k]=s.img[k]===v?'':v;s.at=Date.now();save('aibanksel',s)};
 A.bkDropP=el=>{const id=el.dataset.id,d=get('aibank',id);if(!d)return;confirmBox(`Buang ${d.name}? Tiada video AI untuk produk ni. Boleh Pulih balik dalam senarai Dibuang.`,()=>{const s=bkSel(id);s.drop=1;s.at=Date.now();save('aibanksel',s);aiUi().bk='';render(true);toast('Product removed')},'Yes, remove')};
 A.bkUndrop=el=>{const s=bkSel(el.dataset.id);s.drop=0;s.at=Date.now();save('aibanksel',s);toast('Product restored')};
@@ -64,7 +64,8 @@ A.bkAll=el=>{const d=get('aibank',el.dataset.id);if(!d)return;const s=bkSel(d.id
 A.bkNext=el=>{const L=bkList(),i=L.findIndex(d=>d.id===el.dataset.id);const nx=L.slice(i+1).concat(L.slice(0,i+1)).find(d=>bkDone(d)<d.imgs.length);
   if(!nx){toast('All products are marked');aiUi().bk='';render(true);return}aiUi().bk=nx.id;render(true);window.scrollTo(0,0)};
 
-const bkSeg=tab=>`<div class="seg bk-seg" role="tablist">${[['','Board'],['sb','Storyboards'],['bank','Image bank']].map(([x,l])=>`<button type="button" role="tab" aria-selected="${(tab||'')===x}" class="${(tab||'')===x?'on':''}" data-act="bkTab" data-x="${x}">${l}</button>`).join('')}</div>`;
+/* 18 Dis 2026: segmen Board · Storyboards · Image bank DIBUANG (page Video AI satu, aiboard.js). Senarai lama = butang balik sahaja */
+const bkSeg=tab=>tab?`<p class="eyebrow"><button type="button" class="ai-bk" data-act="bkTab" data-x="">‹ Video AI</button></p>`:'';
 
 function bkView(){const u=aiUi();const d=u.bk&&get('aibank',u.bk);if(d)return bkDetail(d);
   const L=bkList(),c=bkCounts();
@@ -83,7 +84,7 @@ function bkCard(d){const n=d.imgs.length,dn=bkDone(d),s=bkSel(d.id),x=d.imgs.fil
    <span class="pill" style="--pc:${dn===n?'var(--ok)':'var(--warn)'}">${dn===n?'Ready':'Waiting for you'}</span></span></button>`}
 
 function bkDetail(d){const s=bkSel(d.id),dn=bkDone(d),n=d.imgs.length,f3=bkFlow3(d);
-  return `<div class="head"><div><p class="eyebrow"><button type="button" class="ai-bk" data-act="bkBack">‹ Image bank</button></p><h1>${esc(d.name)}</h1></div>
+  return `<div class="head"><div><p class="eyebrow"><button type="button" class="ai-bk" data-act="bkBack">‹ Video AI</button></p><h1>${esc(d.name)}</h1></div>
    <div class="btns"><span class="pill" style="--pc:${dn===n?'var(--ok)':'var(--warn)'}">${dn}/${n}</span></div></div>
   <section class="ai-sec"><h3 class="ai-h">Original video</h3>
    ${d.video?`<video class="bk-vid" data-src="${esc(d.video)}" src="${esc(blobUrl(d.video))}" controls playsinline preload="metadata"></video>

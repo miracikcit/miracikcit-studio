@@ -66,6 +66,9 @@ def main(proj):
         imgs.append(dict({k: v for k, v in im.items() if k != "file"}, id=up(jpg, os.path.basename(jpg), "i"), file=im["file"]))
     audio = up(os.path.join(proj, "suara-raw.mp3"), plan["id"] + "-suara.mp3", "a")
     doc = {k: plan[k] for k in ("name", "src", "dur", "lines", "vids")}
+    for k in ("shots", "vo5", "sbNote", "short", "foot"):   # 18 Dis 2026: senarai shoot + skrip VO VID 5 dalam storyboard
+        if plan.get(k):
+            doc[k] = plan[k]
     doc.update(imgs=imgs, audio=audio, proj=proj, status=plan.get("status", "semak"), updated=int(time.time() * 1000))
     sheet.call("dset", path="aied/" + plan["id"], data=doc)
     json.dump(cache, open(cache_p, "w"), indent=1)

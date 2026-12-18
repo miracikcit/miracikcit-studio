@@ -5,7 +5,9 @@
 
 1. Audio video asal (produk.json `src`, PERTAMA) -> suara-raw.mp3 + transkrip ayat (MLX whisper, percuma).
 2. SATU panggilan Claude (pembalut bin/claude, --strict-mcp-config, tanpa alat): peraturan "Mod AI"
-   dari 06. AI/CLAUDE.md + contoh plan Ecowin Seashell -> lines.off + vids (3-4 video, hook berbeza).
+   dari 06. AI/CLAUDE.md + contoh plan Pressure Wok (Selang-seli, 18 Dis) -> lines.off + vids + SENARAI SHOOT + skrip VO VID 5.
+   18 Dis 2026 (Mira): setiap storyboard WAJIB ada senarai shoot (kod, shot, ayat lama, video); terus masuk Studio › Shoot Guides
+   (guides/ai-shoot baca aied.shots). Kod shot = awalan 2 huruf produk + nombor (unik antara produk).
 3. Tulis `06. AI/AI <nama>/plan.json` (gambar = gambar yang Mira ✓ dalam Bank) dan aied_seed.py -> Studio › AI EDITOR.
 Tracker: aibank/<id>.tr.sb = {"st":"tunggu"} bila siap.
 """
@@ -15,7 +17,7 @@ HOME = os.path.dirname(os.path.abspath(__file__))
 WORK = "/Users/miracikcit/Desktop/WORK 2026"
 BANK = os.path.join(WORK, "CODEX GAMBAR/AI FOOTAGE BANK")
 HS = os.path.join(WORK, "CLAUDE EDITS/06. AI")   # 6 Dis: projek AI dipindah
-EX = os.path.join(HS, "AI Ecowin Seashell/plan.json")
+EX = os.path.join(HS, "AI Pressure Wok Ecowin 28Cm/plan.json")   # 18 Dis: contoh Selang-seli + senarai shoot (ditulis Claude, Mira minta)
 sys.path.insert(0, HOME)
 sys.path.insert(0, os.path.join(BANK, "_bulk"))
 
@@ -67,10 +69,15 @@ Contoh output yang Mira dah lulus (produk lain, format sama):
 Tugas: pulangkan SATU objek JSON sahaja, tanpa teks lain:
 {{"off": {{"<indeks>": "<sebab ringkas: Lapuk: dah tak baru | Promosi lama | CTA lama | Tak jelas / bunyi sahaja>"}},
   "fix": {{"<indeks>": "<ayat dengan ejaan betul, cth nama jenama>"}},
-  "vids": [{{"k":"V1","name":"<topik pendek>","hooks":[i,i,i],"body":[i,...],"end":[i,...],"vis":{{"<i>":"<visual: AI A1/A2/A3 tanpa mulut, zoom..., atau Raw: ..., atau B-roll baru Bn: ...>"}}}}]}}
+  "vids": [{{"k":"V1","name":"<topik pendek>","hooks":[i,i,i],"body":[i,... ikut susunan main],"end":[i,...],"q":"<soalan penutup>","vis":{{"<i>":"<SETIAP ayat hook+body+end: 'AI hook bercakap (MuseTalk, muka maks 3 s)' | 'AI situasi: ...' | 'Raw: ..., crop 1.35' | '{pf}1 ...' (kod shot)>"}}}}],
+  "shots": [["{pf}1","<apa dirakam, tangan sahaja>","<ayat lama yang shot ni tutup, dalam petikan>","VID 1, 5"]],
+  "vo5": [["<ayat VO VID 5, suara Mira, pendek>","{pf}1"]],
+  "note": "<satu ayat Melayu: berapa video AI + panjang lebih kurang + apa perlu disediakan masa shoot>"}}
 Ejaan: transkrip ni dari whisper dan BANYAK salah dengar (cth "perut"/"perot" = periuk, "berpulat" = berkulat, "spine"/"spain" = sponge, "EcoWing" = Ecowin). Masukkan SETIAP ayat yang ada salah dengar ke dalam "fix" dengan ejaan betul, ikut maksud dan nama produk.
 Penutup ("end") mesti ayat yang TAK ada dalam body, sebaik-baiknya ayat kesimpulan / sebab beli; kalau tiada, guna ayat kuat lain yang tak dipakai dalam body video tu.
 Setiap video mesti nampak lain: paling banyak sepertiga ayat body dikongsi dengan video lain dari produk sama.
+Susunan Selang-seli WAJIB (lihat peraturan): ayat pertama = AI hook bercakap, kemudian pusingan video asal (Raw) -> shot baru -> AI situasi -> shot baru. Nisbah setiap video: AI ~30%, Raw <= 20%, shot baru ~50%; Raw tak pernah dua berturut; tiada lebih 3 jenis sama berturut. Ciri produk (bahan, saiz, berat, tapak, isi set, handle) = shot baru (bukti), cara guna / suasana = AI situasi. Ayat panjang (> 5 s) boleh pecah dua visual dalam satu nilai vis.
+Senarai shoot: semua shot tangan untuk SEMUA video produk ni + VID 5 (faceless, tangan + VO baru ±50 s), dirakam sekali jalan. Kod {pf}1, {pf}2, ... Setiap shot ada ayat lama yang ia tutup (shot untuk VID 5 sahaja = "Untuk VID 5 (VO)"). Shot yang sama boleh dipakai beberapa ayat dengan sudut lain. Skrip VO VID 5: 10-13 ayat, fakta dari transkrip SAHAJA, ayat terakhir = soalan penutup.
 Peraturan output: 3 atau 4 video ikut panjang rakaman (rakaman pendek bawah 90 s = 2 video). Setiap video 25-60 s. Hook 3 pilihan, ayat paling kuat; hook tiada dua video sama. Jangan guna ayat yang ada dalam "off". Ikut susunan cerita asal dalam body. Hanya indeks yang wujud. Gambar AI yang ada: {imgs}."""
 
 
@@ -96,10 +103,14 @@ def main():
         L = transcribe(p["src"], os.path.join(proj, "suara-raw.mp3"))
         json.dump(L, open(tf, "w"), ensure_ascii=False)
     ex = json.load(open(EX))
-    exs = {"off": {str(i): l["off"] for i, l in enumerate(ex["lines"]) if l.get("off")}, "vids": ex["vids"]}
+    exs = {"off": {str(i): l["off"] for i, l in enumerate(ex["lines"]) if l.get("off")}, "vids": ex["vids"], "shots": ex.get("shots", []), "vo5": ex.get("vo5", []), "note": ex.get("sbNote", "")}
+    pf = (pid.split("-")[0][:1] + (pid.split("-")[1][:1] if "-" in pid else "x")).upper()   # awalan kod shot, cth periuk-pink = PP
     imgs = [{"k": "A%d" % (n + 1), "file": im["file"]} for n, im in enumerate(ok)]
     prompt = PROMPT.format(rules=rules(), name=p["name"], lines="\n".join(f"{i}: {json.dumps(l, ensure_ascii=False)}" for i, l in enumerate(L)),
-                           example=json.dumps(exs, ensure_ascii=False), imgs=", ".join(x["k"] for x in imgs) or "tiada")
+                           example=json.dumps(exs, ensure_ascii=False), imgs=", ".join(x["k"] for x in imgs) or "tiada", pf=pf)
+    if p.get("mode") == "B":   # 18 Dis 2026 (Mira): produk dah tiada di rumah = tiada shoot; shot produk = Nazarte (MiniMax H3 + 3 gambar produk)
+        prompt += ("\nPENTING: Mira TIADA produk ni lagi, jadi TIADA shot baru dan TIADA VID 5. Ganti setiap 'shot baru' dengan "
+                   "'AI produk (Nazarte MiniMax H3): ...' (produk sahaja, tanpa muka, 2-3 s). \"shots\" dan \"vo5\" = senarai kosong.")
     log("claude", model, len(prompt), "aksara")
     t0 = time.time()
     res, use = ask(model, prompt)
@@ -110,6 +121,10 @@ def main():
         v["hooks"] = [i for i in v.get("hooks", []) if 0 <= i < nL and i not in offs][:3]
         v["end"] = [i for i in v.get("end", []) if 0 <= i < nL and i not in offs]
         v["body"] = [i for i in v.get("body", []) if 0 <= i < nL and i not in offs and i not in v["end"]]
+    codes = {x[0] for x in res.get("shots") or [] if isinstance(x, list) and x}
+    bad = sorted({c for v in res["vids"] for c in re.findall(r"\b%s\d+\b" % pf, " ".join((v.get("vis") or {}).values())) if c not in codes})
+    if not codes or bad:
+        log("AMARAN senarai shoot", "tiada" if not codes else "kod tiada dalam senarai: " + ", ".join(bad))
     lines = []
     for i, (s, e, t) in enumerate(L):
         d = {"s": s, "e": e, "t": (res.get("fix") or {}).get(str(i)) or t}
@@ -117,7 +132,9 @@ def main():
             d["off"] = res["off"][str(i)]
         lines.append(d)
     plan = {"id": pid, "name": name, "src": os.path.basename(p["src"]), "srcPath": p["src"], "dur": p.get("dur", 0), "lines": lines,
-            "vids": res["vids"], "imgs": imgs, "bank": os.path.join(BANK, pid), "by": model, "usage": use}
+            "vids": res["vids"], "imgs": imgs, "bank": os.path.join(BANK, pid), "by": model, "usage": use,
+            "shots": res.get("shots") or [], "vo5": res.get("vo5") or [], "sbNote": res.get("note") or "",
+            "short": name, "foot": name.upper()[:24]}
     json.dump(plan, open(os.path.join(proj, "plan.json"), "w"), ensure_ascii=False, indent=1)
     log("plan", os.path.join(proj, "plan.json"))
     if "--no-seed" not in a:

@@ -22,9 +22,9 @@ HOME = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HOME)
 STATE = os.path.join(HOME, "cache", "aiauto.json")
 LOG = os.path.join(HOME, "logs", "aiauto.log")
-MAX = 3
+MAX = 5   # 18 Dis 2026 (Mira): 5 produk shoot seminggu = 5 storyboard dibuka serentak
 DRY = "--dry" in sys.argv
-RANK = {"img": 0, "flow": 1, "sb": 2, "sbw": 3, "muse": 4, "draft": 5, "check": 6, "done": 9}
+RANK = {"img": 0, "flow": 1, "sb": 2, "sbw": 3, "muse": 4, "shoot": 5, "draft": 6, "check": 7, "done": 9}
 
 
 def log(*a):
@@ -71,12 +71,17 @@ def stage(d, s, a, ed):
             return "flow"
     if not (a.get("status") == "lulus" or (t.get("sb") or {}).get("st") == "lulus"):
         return "sbw" if (t.get("sb") or {}).get("st") == "tunggu" else "sb"
+    # 18 Dis 2026 (Mira): langkah Shoot. Lepas storyboard lulus, tunggu Mira tekan Shot done (aibanksel.shot).
+    # Final lama dari footage lama sahaja (cth Seashell VID 1 v4) tak dikira siap: siap = final SELEPAS shoot.
+    shot = s.get("shot") or 0
     if (t.get("muse") or {}).get("st") != "siap":
         return "muse"
-    if ed and ed["final"] and not ed["open"]:
-        return "done"
+    if not shot:
+        return "shoot"
     if ed and ed["open"]:
         return "check"
+    if ed and ed["final"] and (ed.get("at") or 0) > shot:
+        return "done"
     return "draft"
 
 
@@ -84,7 +89,7 @@ def first_since(st, d, s, a, ed, now):
     """Bila langkah sekarang bermula, untuk produk yang belum pernah dilihat (kali pertama sahaja)."""
     t = d.get("tr") or {}
     c = {"flow": (t.get("flow") or {}).get("at"), "sbw": (t.get("sb") or {}).get("at"), "sb": (t.get("flow") or {}).get("at"),
-         "muse": a.get("at") or (t.get("sb") or {}).get("at"), "draft": a.get("at"), "check": (ed or {}).get("at"),
+         "muse": a.get("at") or (t.get("sb") or {}).get("at"), "shoot": a.get("at"), "draft": s.get("shot") or a.get("at"), "check": (ed or {}).get("at"),
          "done": (ed or {}).get("at"), "img": s.get("at") or d.get("updated")}.get(st)
     return int(c or now)
 
