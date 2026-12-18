@@ -1,70 +1,82 @@
 <!doctype html><html lang="ms"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Shoot Video AI · semua produk</title>
+<title>Shoot Video AI · template</title>
 <style>
-/* Senarai shoot GABUNGAN semua produk Video AI (18 Dis 2026, Mira: shoot sekali jalan). Dijana dari storyboard; tick disimpan dalam phone. */
+/* TEMPLATE shoot Video AI (18 Dis 2026 petang, Mira: ganti senarai ikut scene; tiada masak, AI buat). 8 shot sama setiap produk,
+   gambar contoh sudut = Codex (CODEX GAMBAR/2026-12-18 Contoh sudut shoot AI, Mira lulus). Claude pilih shot ikut ayat masa edit.
+   Dalam Studio: produk + shot khas + skrip VO VID 5 dari parent.abShootList(). Tick disimpan dalam phone. */
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#10140f);--ink:light-dark(#1c2620,#e8efe9);--soft:light-dark(#5c6b62,#a6b5ab);--line:light-dark(#dfe6e1,#26302a);--card:light-dark(#f4f7f5,#171e19);--ai:#5E7F6E;--go:light-dark(#b3261e,#ff8a80)}
 *{box-sizing:border-box;min-width:0}
-html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-.w{max-width:680px;margin:0 auto;padding:18px max(16px,env(safe-area-inset-left,0px)) 48px max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
-h1{font-size:26px;line-height:1.1;margin:0}h2{font-size:21px;margin:0;line-height:1.15}h3{font-size:16px;margin:0 0 8px}
+.w{max-width:720px;margin:0 auto;padding:18px max(16px,env(safe-area-inset-left,0px)) 48px max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+h1{font-size:26px;line-height:1.1;margin:0}h2{font-size:21px;margin:0;line-height:1.15}
 p{margin:0}.soft{color:var(--soft);font-size:14px}
-.top{display:flex;flex-direction:column;gap:8px}
-.cnt{font-weight:700;font-size:15px;color:var(--ai)}
+.top{display:flex;flex-direction:column;gap:6px}
 .how{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;font-size:15px}
 .how b{color:var(--go)}
-.jump{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:2}.jump::-webkit-scrollbar{display:none}
-.jump a{flex:none;white-space:nowrap;font-size:13px;font-weight:700;text-decoration:none;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:99px;padding:6px 11px}
-.jump a i{font-style:normal;color:var(--ai);margin-left:4px}
-section{display:flex;flex-direction:column;gap:10px;scroll-margin-top:52px}
+.tp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(min-width:620px){.tp{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.t{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.t img{width:100%;aspect-ratio:9/16;object-fit:cover;display:block;background:var(--line)}
+.t div{padding:8px 10px 10px;display:flex;flex-direction:column;gap:2px}
+.t b{font-size:15px;line-height:1.25}.t b i{font-style:normal;color:var(--ai);margin-right:5px}
+.t span{font-size:13px;color:var(--soft);line-height:1.35}
 .ph{display:flex;flex-direction:column;gap:3px;border-top:3px solid var(--ai);padding-top:12px}
-.cards{display:flex;flex-direction:column;gap:8px}
-label.c{display:grid;grid-template-columns:48px 1fr 28px;gap:4px 10px;align-items:start;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--ai);border-radius:12px;padding:11px}
-label.c.done{opacity:.5}
-.k{font-weight:800;font-size:17px;color:var(--ai)}
-.sh{font-weight:600}
-.ay{grid-column:2/4;font-size:14px;color:var(--soft)}
-.v{grid-column:2/4;font-size:13px;font-weight:600}
-input{width:24px;height:24px;accent-color:var(--ai);margin:0}
+section{display:flex;flex-direction:column;gap:10px}
+.ticks{display:flex;flex-wrap:wrap;gap:6px}
+.ticks label{flex:1 0 calc(25% - 6px);display:flex;align-items:center;justify-content:center;gap:6px;font-weight:700;font-size:15px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 6px;cursor:pointer}
+.ticks label.done{background:var(--ai);color:#fff;border-color:var(--ai)}
+.ticks input{width:18px;height:18px;accent-color:#fff;margin:0}
+.kh{display:flex;flex-direction:column;gap:6px}
+.kh div{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--go);border-radius:10px;padding:9px 11px;font-size:15px}
+.kh div b{color:var(--go);margin-right:6px}.kh small{display:block;color:var(--soft);font-size:13px}
 details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
 summary{font-weight:700;cursor:pointer}
 ol{margin:10px 0 0;padding-left:22px;display:flex;flex-direction:column;gap:8px}
-ol span{display:block;font-size:12px;font-weight:700;color:var(--ai)}
 button{font:inherit;font-size:14px;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
 </style></head><body><div class="w">
 <div class="top">
-<p class="soft">Video AI · semua produk · shoot sekali jalan</p>
-<h1 id="h1">59 shot, 4 produk</h1>
-<p class="cnt" id="cnt"></p>
+<p class="soft">Video AI · sama untuk semua produk</p>
+<h1>8 shot setiap produk</h1>
+<p class="soft">Tangan sahaja, satu meja. Masak, dapur dan hidang = AI, tak perlu shoot.</p>
 </div>
 <div class="how">
-<p><b>Cara:</b> tangan sahaja, lengan panjang, phone menegak, 6–8 saat setiap shot.</p>
-<p>Kaunter dapur atau meja makan dekat tingkap (cahaya siang). Produk penuh dalam frame, di tengah.</p>
-<p>Siap satu produk: letak klip dalam <b>Desktop › FOOTAGE › nama folder</b> (tertulis bawah nama produk), rakam VO VID 5 dalam Voice Memo, kemudian tekan <b>Shot done</b> pada produk tu dalam page Video AI.</p>
-<p class="soft">Setiap shot: kod, apa dirakam, ayat lama yang shot tu tutup, video mana. VID 5 = video tangan + VO baru.</p>
+<p><b>Cara:</b> phone menegak 1x, produk di tengah dan penuh dalam frame, rakam 6 saat, diam 2 saat di awal dan di hujung.</p>
+<p>Lap produk dulu. Lengan panjang. Meja kosong, cahaya tingkap.</p>
+<p>Ulang 8 shot yang sama untuk setiap produk. Claude susun sendiri masa edit.</p>
+<p>Siap satu produk: letak klip dalam <b>Desktop › FOOTAGE › nama folder</b>, rakam VO VID 5, tekan <b>Shot done</b> dalam page Video AI.</p>
 </div>
-<nav class="jump" id="jump"></nav>
+<div class="tp" id="tp"></div>
 <div id="all"></div>
 <div><button id="reset" type="button">Kosongkan semua tick</button></div>
 </div>
 <script>
-let D=[{"id": "ecowin-seashell", "name": "Ecowin Seashell", "folder": "SEASHELL", "note": "Storyboard lulus. VID 1 dah final dari footage lama; shot ni untuk VID 1–5.", "shots": [["S1", "Periuk Coconut sebelah Seashell, jari ketuk Coconut", "\"Coconut Series dia buat daripada aluminium alloy dengan coating batu\"", "VID 1"], ["S2", "Jari sapu bahagian dalam, nampak kilat", "\"Luar dalam ceramic… dia shiny\"", "VID 1, 3, 5"], ["S3", "Sebelah tangan angkat wok", "\"Sebab dia lebih ringan\"", "VID 1, 5"], ["S4", "Gerak perlahan ikut alur sampai pemegang emas", "\"Design dia macam bentuk cengkerang\"", "VID 1, 4, 5"], ["S5", "Set penuh atas meja, tangan letak penutup", "\"Periuk ni datang dengan 4 pieces periuk\"", "VID 1, 2, 5"], ["S6", "Setiap periuk dari atas, 4 klip: wok, casserole, frying pan, saucepan", "\"Deep wok 28cm… casserole 24cm… frying pan 24cm… 18cm saucepan\"", "VID 2, 5"], ["S7", "Penutup casserole dipindah ke frying pan", "\"Satu penutup ni boleh kongsi 2 periuk\"", "VID 2, 5"], ["S8", "Terbalikkan periuk, tunjuk tapak", "\"Belakang dia pakai aluminium alloy conductor\"", "VID 3"], ["S9", "Atas dapur gas, kemudian dapur induksi", "\"Dapur gas boleh, induction cooker boleh\"", "VID 3, 5"], ["S10", "Goreng telur, telur meluncur", "\"Masak apa pun tak melekat\"", "VID 3, 5"], ["S11", "Bilas bawah paip, terus bersih", "\"Cuci pun senang\"", "VID 3, 5"], ["S12", "Set tersusun di rak dapur, kamera undur", "\"Saya dah ada banyak periuk Ecowin\"", "VID 4, 5"], ["S13", "Tangan angkat penutup, nampak set di bawah", "Pembuka VID 5 sahaja (VO)", "VID 5"]], "vo": [["Cari periuk putih yang ringan? Tengok yang ni dulu.", "S13"], ["Ni set Ecowin Seashell. Design dia macam cengkerang.", "S4"], ["Dalam set ada empat periuk.", "S5"], ["Deep wok 28cm, casserole 24cm, frying pan 24cm, saucepan 18cm.", "S6"], ["Penutup casserole ni boleh kongsi dengan frying pan.", "S7"], ["Yang Mira paling suka, dia ringan. Sebelah tangan pun boleh angkat.", "S3"], ["Luar dalam ceramic coating, sebab tu dia berkilat.", "S2"], ["Goreng telur, tak melekat langsung.", "S10"], ["Cuci pun senang. Bilas je dah bersih.", "S11"], ["Dapur gas boleh, induction pun boleh.", "S9"], ["Susun atas rak pun dah jadi deko dapur.", "S12"], ["Antara empat periuk ni, yang mana satu pilihan hati korang?", "S5, sudut lain"]], "vids": "VID 1–4 AI + VID 5 VO"}, {"id": "pressure-wok-28", "name": "Pressure Wok 28cm", "folder": "PRESSURE WOK", "note": "4 video AI ±30–40 s + VID 5 VO. Perlu masak daging + pau / kuih untuk shot W7, W12. Storyboard baru: tunggu Mira lulus.", "shots": [["W1", "Wok penuh atas dapur, kamera masuk perlahan", "\"Ini adalah periuk pressure pot Ecowin\"", "VID 1, 5"], ["W2", "Close-up getah silikon tepi penutup, jari tekan", "\"Penutup tepi periuk ni silikon… getah berkedap\"", "VID 1, 5"], ["W3", "Tekan injap atas penutup, wap keluar", "\"Korang boleh tekan untuk dia mengeluarkan wap\"", "VID 1, 5"], ["W4", "Tutup penutup perlahan sampai rapat", "\"Bila korang tutup memang akan betul-betul rapat\"", "VID 1, 5"], ["W5", "Angkat penutup, nampak melekat (seal)", "\"Tengok dia melekat\"", "VID 1"], ["W6", "Wok tertutup atas api, wap sikit dari injap", "\"Supaya udara panas kat dalam ni\"", "VID 1"], ["W7", "Senduk tekan daging lembut dalam wok", "\"Daging tu cepat masak. Cepat lembut\"", "VID 1, 5"], ["W8", "Tangan letak wok atas dapur", "\"Korang boleh option pilih kuali macam ni\"", "VID 1, 5"], ["W9", "Dua kotak berasingan atas lantai, buka kotak kedua", "\"Dia datang dengan kotak berasingan\"", "VID 2"], ["W10", "Keluarkan steamer dari kotak", "\"Korang akan dapat sekali dengan ni\"", "VID 2"], ["W11", "Letak steamer atas wok, muat cantik", "\"Just nice\"", "VID 2, 5"], ["W12", "Pau / kuih dalam steamer, buka penutup, wap naik", "\"Korang nak steam pau\"", "VID 2, 5"], ["W13", "Tumis dalam wok", "\"Untuk tumis-tumis\"", "VID 2"], ["W14", "Wok + steamer + penutup tersusun atas dapur", "\"Lagi macam-macam korang boleh masak\"", "VID 2, 5"], ["W15", "Close-up coating dalam, kilat bila wok digerak", "\"Coating dia adalah synthetic diamond\"", "VID 3, 5"], ["W16", "Kotak: tulisan PFOA free / FDA", "\"Dia tetap PFOA free, FDA approved\"", "VID 3"], ["W17", "Goreng telur, telur meluncur", "\"Lepas tu tak melekat\"", "VID 3, 5"], ["W18", "Tumis sekali kacau, angkat lauk", "\"Korang tak perlu nak sentiasa nak kacau-kacau\"", "VID 3"], ["W19", "Tunjuk dasar dalam lepas masak, bersih", "\"Dekat bawah dia tak senang hangit\"", "VID 3, 5"], ["W20", "Wok penuh di tengah frame, sudut rendah", "\"Dan dia kualiti tinggi\"", "VID 3"], ["W21", "Wok 28cm penuh di tengah (untuk sticker 28cm)", "\"Yang ini saiz 28cm\"", "VID 4, 5"], ["W22", "Pusing wok, tunjuk tulisan 28cm di tapak", "\"Kat belakang ni dia tulis 28cm punya wok\"", "VID 4"], ["W23", "Angkat wok penuh lauk", "\"Dia akan jadi agak berat sedikit\"", "VID 4"], ["W24", "Close-up handle rubber silicone", "\"Handle yang ni dia bagi rubber silicone\"", "VID 4, 5"], ["W25", "Pegang handle masa api menyala", "\"Jadi dia pegang tak panas\"", "VID 4, 5"], ["W26", "Pegang pemegang penutup", "\"Yang ni pun sama\"", "VID 4"], ["W27", "Letak wok atas dapur, tangan tunjuk wok", "\"Korang nak masak atas dapur… boleh consider\"", "VID 4"]], "vo": [["Nak masak daging cepat lembut, tapi tak nak guna pressure cooker?", "W1"], ["Ni Ecowin pressure wok, saiz 28cm.", "W21"], ["Tepi penutup ada getah silikon.", "W2"], ["Bila tutup, dia rapat betul.", "W4"], ["Tekan atas ni, wap keluar.", "W3"], ["Sebab tu daging cepat masak, cepat lembut.", "W7"], ["Coating dalam synthetic diamond, berkilat.", "W15"], ["Goreng telur pun tak melekat.", "W17"], ["Bawah dia tak senang hangit.", "W19"], ["Handle getah silikon, pegang tak panas.", "W24, W25"], ["Datang dengan steamer, boleh stim pau, stim ikan.", "W11, W12"], ["Boleh masak atas semua jenis dapur.", "W8"], ["Korang masak daging guna pressure cooker, atau atas dapur macam ni?", "W14"]], "vids": "VID 1–4 AI + VID 5 VO"}, {"id": "coconut-putih-32-a", "name": "Coconut Putih 32cm", "folder": "COCONUT 32", "note": "Suara lama pendek (±35 s ayat boleh pakai): 2 video AI ±25 s + VID 5 VO. Storyboard baru: tunggu Mira lulus.", "shots": [["C1", "Periuk 32cm penuh atas kaunter, kamera masuk perlahan", "\"Ini dia periuk Ecowin Coconut Series, size 32cm\"", "VID 1, 2, 5"], ["C2", "Tangan buka penutup, tunjuk dalam periuk", "Pembuka VID 5 (VO)", "VID 5"], ["C3", "Banding saiz: periuk 32cm sebelah periuk lebih kecil", "\"Saya tak ada lagi periuk yang 30cm\"", "VID 1, 5"], ["C4", "Close-up pemegang silikon, jari picit", "\"Ini handle dia\"", "VID 1, 5"], ["C5", "Ketuk pemegang dengan kuku (bukan kayu)", "\"Handle dia bukan kayu tapi dia rubber silicone\"", "VID 1, 5"], ["C6", "Siram air paip atas pemegang", "\"Bagi ringan, waterproof dan tak mudah berkulat\"", "VID 1, 2, 5"], ["C7", "Angkat periuk dengan sebelah tangan", "\"Bagi ringan\"", "VID 2, 5"], ["C8", "Screwdriver + skru extra atas meja", "\"Ecowin akan bagi screwdriver dengan extra screw\"", "VID 2, 5"], ["C9", "Pasang handle dengan screwdriver", "\"So, pasang handle dekat sini\"", "VID 2, 5"], ["C10", "Periuk siap pasang, letak atas dapur", "\"Ini dia periuk… 32cm\" (VID 2)", "VID 2, 5"], ["C11", "Susun periuk Ecowin lain di rak, tangan letak Coconut di depan", "\"Korang tahu kenapa kita obses sangat dengan periuk Ecowin\"", "VID 1, 5"]], "vo": [["Periuk paling besar dalam dapur Mira sekarang.", "C1"], ["Ni Ecowin Coconut Series, saiz 32cm.", "C1"], ["Buka penutup, tengok dalam dia. Luas.", "C2"], ["Banding dengan periuk lain, nampak beza saiz dia.", "C3"], ["Handle dia bukan kayu, tapi rubber silicone.", "C4, C5"], ["Kena air pun tak apa, tak mudah berkulat.", "C6"], ["Walaupun besar, Mira boleh angkat sebelah tangan.", "C7"], ["Dalam kotak ada screwdriver dengan skru extra.", "C8"], ["Pasang handle sendiri, kejap je.", "C9"], ["Letak atas dapur, siap untuk masak.", "C10"], ["Korang pilih periuk besar macam ni, atau saiz sederhana?", "C11"]], "vids": "VID 1–2 AI + VID 5 VO"}, {"id": "pot-pink", "name": "Pot Pink Ecowin", "folder": "POT PINK", "note": "Video lama hampir semua promo live: hanya 6 ayat boleh pakai. 1 video AI ±16 s + VID 5 VO. Storyboard baru: tunggu Mira lulus.", "shots": [["P1", "Keluarkan periuk pink dari kotak", "\"Dan kali ini adalah periuk yang ditunggu-tunggu\"", "VID 1, 5"], ["P2", "Close-up kilat seramik pink, pusing periuk perlahan", "\"Highly requested pots adalah pots warna pink\"", "VID 1, 5"], ["P3", "Set periuk pink tersusun atas kaunter, kamera undur", "\"Akhirnya diorang dah bawa masuk periuk pink\"", "VID 1, 5"], ["P4", "Buka penutup, tunjuk dalam periuk", "Untuk VID 5 (VO)", "VID 5"], ["P5", "Masak lauk harian dalam periuk pink", "Untuk VID 5 (VO)", "VID 5"], ["P6", "Angkat periuk pink ke meja makan", "Untuk VID 5 (VO)", "VID 5"], ["P7", "Bilas periuk di sinki, lap", "Untuk VID 5 (VO)", "VID 5"], ["P8", "Periuk pink atas dapur, api menyala, sudut rendah", "Penutup VID 5 (VO)", "VID 5"]], "vo": [["Periuk warna pink ni paling ramai minta dekat Mira.", "P3"], ["Lama Mira pujuk Ecowin bawa masuk.", "P1"], ["Akhirnya sampai juga.", "P1"], ["Tengok kilat dia bila kena cahaya.", "P2"], ["Buka penutup, tengok dalam dia.", "P4"], ["Masak lauk harian pun nampak cantik.", "P5"], ["Siap masak, terus letak atas meja.", "P6"], ["Lepas guna, bilas dan lap.", "P7"], ["Susun atas kaunter, dapur terus nampak ceria.", "P3"], ["Korang team pink, atau team putih?", "P8"]], "vids": "VID 1–1 AI + VID 5 VO"}];
-/* Dalam Studio: senarai terkini dari page Video AI (produk storyboard / shoot, tiada Mod B). Dibuka sendiri = salinan masa page dijana. */
+const T=[['T1','Hero','Serong 45°, paras meja. Tiada tangan, tolak phone masuk perlahan.'],
+['T2','Pusing perlahan','Paras meja. Dua tangan pusing produk, nampak corak dan kilat.'],
+['T3','Buka penutup','Dari atas. Angkat penutup, nampak bahagian dalam.'],
+['T4','Sapu coating','Dari atas, dekat. Satu jari sapu bahagian dalam.'],
+['T5','Pemegang','Dekat. Jari genggam pemegang.'],
+['T6','Tapak','Dua tangan terbalikkan produk ke arah phone.'],
+['T7','Angkat sebelah tangan','Dari sisi. Angkat dengan sebelah tangan, senang.'],
+['T8','Set penuh','Sikit dari atas. Semua isi set tersusun (satu produk: letak sebelah periuk lain).']];
+/* salinan bila page dibuka sendiri (bukan dalam Studio) */
+let D=[{id:'ecowin-seashell',name:'Ecowin Seashell',folder:'SEASHELL',khas:[],vo:[]},
+{id:'coconut-putih-32-a',name:'Coconut Putih 32cm',folder:'COCONUT 32',khas:[['K1','Tanggal dan pasang handle dengan screwdriver (skru extra atas meja)','handle boleh tanggal, skru extra']],vo:[]},
+{id:'pressure-wok-28',name:'Pressure Wok 28cm',folder:'PRESSURE WOK',khas:[['K1','Tekan injap atas penutup, wap keluar','injap tekanan'],['K2','Keluarkan steamer, letak atas wok, muat','steamer termasuk']],vo:[]},
+{id:'pot-pink',name:'Pot Pink',folder:'POT PINK',khas:[],vo:[]}];
 try{if(parent!==window&&typeof parent.abShootList==='function'){const L=parent.abShootList();if(L&&L.length)D=L}}catch(e){}
-const KEY='shootai-shoot-v1';let done={};try{done=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){done={}}
-/* tick lama page Seashell dibawa masuk sekali */
-try{const o=JSON.parse(localStorage.getItem('shootseashellai-v1')||'{}');Object.keys(o).forEach(k=>{if(o[k]&&!(k in done))done[k]=true})}catch(e){}
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const nDone=p=>p.shots.filter(s=>done[s[0]]).length;
-const A=document.getElementById('all'),J=document.getElementById('jump');
-A.innerHTML=D.map(p=>`<section id="${p.id}"><div class="ph"><h2>${esc(p.name)}</h2><p class="soft">${p.shots.length} shot · ${esc(p.vids)} · FOOTAGE › <b>${esc(p.folder)}</b></p><p class="soft">${esc(p.note)}</p></div>
-<div class="cards">${p.shots.map(s=>`<label class="c${done[s[0]]?' done':''}" for="${s[0]}"><span class="k">${s[0]}</span><span class="sh">${esc(s[1])}</span><input type="checkbox" id="${s[0]}" ${done[s[0]]?'checked':''}><span class="ay">Ayat: ${esc(s[2])}</span><span class="v">${esc(s[3])}</span></label>`).join('')}</div>
-<details><summary>Skrip VO VID 5 · ${esc(p.name)}</summary><p class="soft" style="margin-top:6px">Ubah ikut cara Mira cakap. Satu take dalam Voice Memo. Kod hijau = shot yang keluar masa ayat tu.</p><ol>${p.vo.map(v=>`<li>${esc(v[0])}<span>${esc(v[1])}</span></li>`).join('')}</ol></details></section>`).join('');
-document.getElementById('h1').textContent=D.reduce((a,p)=>a+p.shots.length,0)+' shot, '+D.length+' produk';
-const cnt=()=>{const n=D.reduce((a,p)=>a+nDone(p),0),t=D.reduce((a,p)=>a+p.shots.length,0);document.getElementById('cnt').textContent=n+' / '+t+' shot dah rakam';
-  J.innerHTML=D.map(p=>`<a href="#${p.id}">${esc(p.name)}<i>${nDone(p)}/${p.shots.length}</i></a>`).join('')};cnt();
-A.addEventListener('change',e=>{const t=e.target;if(t.type!=='checkbox')return;done[t.id]=t.checked;t.closest('label').classList.toggle('done',t.checked);try{localStorage.setItem(KEY,JSON.stringify(done))}catch(_){}cnt()});
-const rb=document.getElementById('reset');rb.addEventListener('click',()=>{if(rb.dataset.sure){done={};try{localStorage.removeItem(KEY);localStorage.removeItem('shootseashellai-v1')}catch(_){}A.querySelectorAll('input').forEach(i=>{i.checked=false;i.closest('label').classList.remove('done')});cnt();rb.textContent='Kosongkan semua tick';delete rb.dataset.sure}else{rb.dataset.sure=1;rb.textContent='Tekan sekali lagi untuk kosongkan'}});
+document.getElementById('tp').innerHTML=T.map(t=>`<div class="t"><img src="ex/${t[0].toLowerCase()}.jpg" alt="${esc(t[1])}" loading="lazy"><div><b><i>${t[0]}</i>${esc(t[1])}</b><span>${esc(t[2])}</span></div></div>`).join('');
+const KEY='shootai-tpl-v1';let done={};try{done=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){done={}}
+const codes=p=>T.map(t=>t[0]).concat((p.khas||[]).map(k=>k[0]));
+const A=document.getElementById('all');
+A.innerHTML=D.map(p=>{const c=codes(p),n=c.filter(k=>done[p.id+':'+k]).length;
+  return `<section id="${esc(p.id)}"><div class="ph"><h2>${esc(p.name)}</h2><p class="soft"><span class="n">${n}</span> / ${c.length} shot · FOOTAGE › <b>${esc(p.folder)}</b></p></div>
+  <div class="ticks">${c.map(k=>{const id=p.id+':'+k;return `<label class="${done[id]?'done':''}"><input type="checkbox" data-id="${esc(id)}" ${done[id]?'checked':''}>${k}</label>`}).join('')}</div>
+  ${(p.khas||[]).length?`<div class="kh"><p class="soft">Shot khas produk ni sahaja:</p>${p.khas.map(k=>`<div><b>${esc(k[0])}</b>${esc(k[1])}<small>${esc(k[2]||'')}</small></div>`).join('')}</div>`:''}
+  ${(p.vo||[]).length?`<details><summary>Skrip VO VID 5 · ${p.vo.length} ayat</summary><p class="soft" style="margin-top:6px">Ubah ikut cara Mira cakap. Satu take dalam Voice Memo.</p><ol>${p.vo.map(v=>`<li>${esc(v[0])}</li>`).join('')}</ol></details>`:''}</section>`}).join('');
+A.addEventListener('change',e=>{const t=e.target;if(t.type!=='checkbox')return;done[t.dataset.id]=t.checked;t.closest('label').classList.toggle('done',t.checked);try{localStorage.setItem(KEY,JSON.stringify(done))}catch(_){}
+  const s=t.closest('section');s.querySelector('.n').textContent=s.querySelectorAll('input:checked').length});
+const rb=document.getElementById('reset');rb.addEventListener('click',()=>{if(rb.dataset.sure){done={};try{localStorage.removeItem(KEY)}catch(_){}A.querySelectorAll('input').forEach(i=>{i.checked=false;i.closest('label').classList.remove('done')});A.querySelectorAll('.n').forEach(x=>x.textContent='0');rb.textContent='Kosongkan semua tick';delete rb.dataset.sure}else{rb.dataset.sure=1;rb.textContent='Tekan sekali lagi untuk kosongkan'}});
 if(location.hash){const x=document.getElementById(location.hash.slice(1));if(x)setTimeout(()=>x.scrollIntoView(),60)}
 </script>
 </body></html>

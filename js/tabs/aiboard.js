@@ -14,7 +14,7 @@ const AB_SEG=['Images','Flow','Storyboard','Shoot','Hook','Draft','Final'];
 const abDayLbl=n=>n<1?'today':n===1?'1 day':n+' days';
 const abTc=t=>t&&t===t.toUpperCase()?t.toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase()).replace(/(\d)Cm\b/g,'$1cm'):t;   /* nama Bank HURUF BESAR = Huruf Awal */
 const abName=d=>{const e=get('aied',d.id);return abTc((e&&e.short)||(e&&e.name)||d.name||d.id)};
-const abShots=id=>((get('aied',id)||{}).shots||[]);
+const abShots=id=>{const e=get('aied',id)||{};return (e.vids||[]).length&&(e.vo5||[]).length?Array(8+(e.khas||[]).length).fill(0):[]};   /* 18 Dis petang: template 8 shot + khas (bukan senarai ikut scene) */
 /* gambar kecil produk: gambar AI Bank (Mira + produk), kalau tiada = gambar storyboard */
 function abThumbs(d){const e=get('aied',d.id)||{},I=((d.imgs||[]).length?d.imgs:e.imgs||[]).filter(im=>im&&im.id),sel=bkSel(d.id).img||{};
   const ok=I.filter(im=>sel[im.k]==='ok'),P=(ok.length?ok:I).slice(0,3);
@@ -68,8 +68,9 @@ function abAll(){return bkBoardList().map(abInfo)}
 function abTurn(A0){return (A0||abAll()).filter(o=>o.who==='you'||o.fix==='drop')}
 function abStuck(A0){return (A0||abAll()).filter(o=>o.late&&o.who!=='you'&&o.fix!=='drop')}
 /* senarai shoot gabungan untuk guides/ai-shoot (page tu panggil parent.abShootList()) */
-function abShootList(){try{return abAll().filter(o=>abShots(o.d.id).length&&o.i>=0&&o.i<=3&&o.d.mode!=='B').sort((a,b)=>(b.i===3)-(a.i===3)||b.i-a.i).map(o=>{const e=get('aied',o.d.id)||{};
-  return {id:o.d.id,name:abName(o.d),folder:e.foot||abName(o.d).toUpperCase(),note:(e.sbNote||'')+(o.i===2?' Storyboard belum lulus.':''),shots:e.shots,vo:e.vo5||[],vids:`VID 1–${(e.vids||[]).length} AI + VID 5 VO`}})}catch(e){return null}}
+/* 18 Dis petang (Mira): template 8 shot sama semua produk; produk = storyboard / shoot (bukan Mod B), khas = aied.khas */
+function abShootList(){try{return abAll().filter(o=>(o.i===2||o.i===3)&&o.d.mode!=='B'&&abShots(o.d.id).length).sort((a,b)=>(b.i===3)-(a.i===3)||b.i-a.i).map(o=>{const e=get('aied',o.d.id)||{};
+  return {id:o.d.id,name:abName(o.d),folder:e.foot||abName(o.d).toUpperCase(),khas:e.khas||[],vo:e.vo5||[]}})}catch(e){return null}}
 const abOpenB=(o,lab,k,cls)=>`<button type="button" class="abbt ${cls||''}" data-act="abOpen" data-id="${esc(o.d.id)}" data-k="${k}">${esc(lab)}</button>`;
 /* butang satu baris Your turn */
 function abBtn(o){if(o.fix==='drop')return `<button type="button" class="abbt" data-act="bkDropP" data-id="${esc(o.d.id)}">Drop</button>`;
