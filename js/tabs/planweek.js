@@ -53,7 +53,18 @@ function pwSide(sel,G,plan,sv){const L=pwCands(sel,G,plan,sv),x=new Date(sel.d+'
       <button type="button" class="btn solid tab pwput" data-act="pwPut"${pk&&!schedBusy?'':' disabled'}>${pk?'Put '+esc(pk.nm)+' here':'Pick a video above'}</button>
       <p class="meta">Its old slot is filled again by the app. Videos already ticked on a platform are not shown.</p>`
      :`<p class="meta">No finished video waits for this slot. It fills by itself when the next ${sel.k==='C'?'creative':sel.k==='A'?'Video AI':'hard sell'} final is ready.</p>`}
-</aside>`}
+    ${pwIg(sel,G,plan,sv,pk)}</aside>`}
+/* grid IG akaun slot ni (mockup "IG grid after this week"): 9 post IG terbaru sampai hujung minggu dipapar, slot dipilih = petak putus
+   (atau cover video yang dipilih). Hard sell slot @miracikcit pergi IG @miracikcitjuga (SCHED_XT), Bonda IG = @miracikcit: tiada petak slot. 0 token, baca sahaja. */
+function pwIg(sel,G,plan,sv,pk){const ig=sel.a==='miracikcit'||sel.a===BONDA?'miracikcit':'miracikcitjuga',X=schedX(G,plan),T=[],td=ymd(nowMY()),end=addDays(td,(+ui.pwOff||0)+6);
+  G.forEach(g=>g.rows.forEach(r=>{const v=plan.get(schKey(r));if(!v||v.status==='Excluded'||(pk&&schKey(r)===pk.k))return;let d=v.date,t=v.time||'',a=v.acc;
+    if(schedXNeed(r,v)){const x=X.get(schKey(r));if(!x||!x.date)return;d=x.date;t=x.time||'';a='miracikcitjuga'}else if(v.acc===BONDA)a='miracikcit';
+    if(a!==ig||!d||d>end||!rowRoute(r).some(p=>p.pl==='ig'&&!p.none))return;const f=sv?rowFile(r,sv):null;T.push({d,t,f,nm:g.name})}));
+  const here=(sel.a==='miracikcit'&&sel.k==='C')||(sel.a!=='miracikcit'&&sel.a!==BONDA);
+  if(here)T.push({d:sel.d,t:sel.t,here:1,f:pk&&pk.f,nm:pk?pk.nm:''});
+  T.sort((x,y)=>(y.d+y.t).localeCompare(x.d+x.t));const L=T.slice(0,9);if(!L.length)return '';
+  return `<h3 class="pwigh">IG grid · @${esc(ig)}</h3><div class="pwig">${L.map(x=>`<span class="${x.here?'hr':''}" title="${esc(x.nm+' · '+bk4Day(x.d))}">${x.f&&x.f.drive?bk4Img(x.f.drive):''}${x.here&&!x.f?'<b>＋ here</b>':''}</span>`).join('')}</div>
+   ${here?'':`<p class="meta" style="font-size:11px">${sel.a===BONDA?'Bonda IG posts go to @miracikcit.':'Hard sell IG from this slot goes to @miracikcitjuga.'}</p>`}`}
 A.pwSlot=el=>{if(el.dataset.x){ui.pwSel=null;ui.pwPick='';render(true);return}
   const s={d:el.dataset.d,t:el.dataset.t,a:el.dataset.a,k:el.dataset.k},o=ui.pwSel;
   ui.pwSel=o&&o.d===s.d&&o.t===s.t&&o.a===s.a?null:s;ui.pwPick='';render(true)};

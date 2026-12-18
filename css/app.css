@@ -2950,17 +2950,17 @@ img.rplg{width:32px;height:32px;border-radius:0;background:none;object-fit:conta
   .pwmain{min-width:0}
   button.pwe{background:none;font:inherit;font-size:10.5px;font-weight:600;cursor:pointer;width:100%}
   button.pwe:hover,button.pwe.on{background:color-mix(in srgb,var(--ac) 14%,transparent)}
-  button.pwe.on{outline:3px solid var(--c);outline-offset:1px}
+  button.pwe.on{outline:3px solid #9A4F5D;outline-offset:1px}
   .pwside{position:sticky;top:12px;display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:16px;background:rgba(255,255,255,.7);border:1px solid rgba(46,39,35,.12)}
   .pwside h3{margin:0;font-size:15px;font-weight:600}
   .pwsh{display:flex;align-items:center;justify-content:space-between;gap:8px}
-  .pwhand{font-weight:600;color:var(--c);font-size:13px}
+  .pwhand{font-weight:600;color:#9A4F5D;font-size:13px}
   .pwtray{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
   .pwtv{display:flex;flex-direction:column;gap:3px;border:0;padding:0;background:none;cursor:pointer;text-align:left;font:inherit;color:var(--ink);min-width:0}
   .pwtc{display:block;aspect-ratio:9/14;border-radius:8px;overflow:hidden;background:#E4D6CB}.pwtc img{width:100%;height:100%;object-fit:cover;display:block}
-  .pwtv.on .pwtc{outline:3px solid var(--c);outline-offset:1px}
+  .pwtv.on .pwtc{outline:3px solid #9A4F5D;outline-offset:1px}
   .pwtv b{font-size:10.5px;font-weight:600;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pwtv small{font-size:9.5px;color:var(--muted)}
-  .pwput{width:100%;background:var(--c)!important;border-color:var(--c)!important;color:#fff!important}.pwput[disabled]{opacity:.45}
+  .pwput{width:100%;background:#9A4F5D!important;border-color:#9A4F5D!important;color:#fff!important}.pwput[disabled]{opacity:.45}
 }
 
 /* 18 Dis 2026: seret cover dalam grid minggu (Mac) */
@@ -2968,8 +2968,26 @@ img.rplg{width:32px;height:32px;border-radius:0;background:none;object-fit:conta
   .pwv.mv{cursor:grab}.pwv.mv:active{cursor:grabbing}
   .pwk.drag .pwv.dragging{opacity:.4}
   .pwk.drag .pwe:not(.can),.pwk.drag .pwv:not(.can):not(.dragging){opacity:.35}
-  .pwk.drag .can{outline:2px dashed var(--c);outline-offset:1px}
-  .pwk.drag .can.over{outline:3px solid var(--c);background:rgba(154,79,93,.14)}
+  .pwk.drag .can{outline:2px dashed #9A4F5D;outline-offset:1px}
+  .pwk.drag .can.over{outline:3px solid #9A4F5D;background:rgba(154,79,93,.14)}
   .pwun{white-space:nowrap;max-width:260px;overflow:hidden;text-overflow:ellipsis}
   .pill.pwbusy{background:#fff7e0}
+}
+
+/* 18 Dis 2026: Footage › Send to a project */
+.flc{position:relative}.flc .flck{position:absolute;left:5px;top:5px;width:20px;height:20px;border-radius:50%;background:var(--c,#9A4F5D);color:#fff;font-size:12px;line-height:20px;text-align:center}
+.flpk{width:100%;margin-top:8px}
+.flbar{position:sticky;bottom:calc(env(safe-area-inset-bottom,0px) + 92px);z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px;padding:8px 10px;border-radius:16px;background:rgba(255,255,255,.92);border:1px solid rgba(46,39,35,.14);box-shadow:0 6px 22px rgba(46,39,35,.14)}
+.flbt2{display:flex;gap:3px;align-items:center}.flbt2 i{display:block;width:24px;height:42px;border-radius:5px;background-color:#E4D6CB}.flbt2 b{font-size:11px;margin-left:3px}
+.flbn{font-weight:600;font-size:13px}
+.flsp{display:flex;flex-direction:column;gap:6px;max-height:52vh;overflow:auto;margin:10px 0}
+.flspr{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:12px;border:1px solid rgba(46,39,35,.12);background:rgba(255,255,255,.7);cursor:pointer}
+.flspr span{display:flex;flex-direction:column;gap:4px;flex:1;min-width:0}.flspr small{color:var(--muted);font-size:11px}.flspr .inp{font-size:16px}
+@media (min-width:1024px){.flbar{bottom:16px}}
+
+@media (min-width:1024px){
+  .pwigh{margin:6px 0 0!important;font-size:13px!important}
+  .pwig{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;border-radius:8px;overflow:hidden}
+  .pwig span{position:relative;aspect-ratio:3/4;background:#E4D6CB;overflow:hidden}.pwig img{width:100%;height:100%;object-fit:cover;display:block}
+  .pwig .hr{outline:2px dashed #9A4F5D;outline-offset:-2px;display:flex;align-items:center;justify-content:center}.pwig .hr b{position:absolute;font-size:11px;color:#9A4F5D}
 }

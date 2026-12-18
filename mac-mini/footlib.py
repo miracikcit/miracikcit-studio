@@ -11,10 +11,16 @@ TUNJUK sahaja: fail asal tak dipindah / dipadam / dinamakan semula. Salinan yang
 Docs (koleksi `footlib`): idx {n, sprites[], cols, per, built, skipped}, c-<k> {part, clips[[id, sprite_i, tempat, desc, kat, shot, len, prev, used[], src (nama rakaman asal: klip satu rakaman dikumpul)]]}.
 Doc `footlib/rm` {ids[]} ditulis Studio bila Mira tekan "Not good · remove" (skrip tak sentuh).
 
+Send to a project (18 Dis 2026, sambungan Pusingan 1): job `fl_send` {ids[], key "<folder utama>/<projek>", new}
+-> job_send: SALIN kualiti penuh setiap klip ke folder projek sebagai `LIB <tempat> <id>.<ext>` (klip library pendek = salin terus,
+potongan dari raw panjang = ffmpeg crf 16 tepat ikut in0 + len). Fail asal tak disentuh. Projek baru = 05. CREATIVE sahaja (peraturan
+folder video baru). Rekod `footlib/sent` {m: {id: [nama projek]}} untuk "Sent to" dalam Studio.
+
   python3 footlib.py build        bina / kemaskini (klip yang dah ada cache tak dibuat semula)
   python3 footlib.py build --dry  kira sahaja, tiada upload
+  python3 footlib.py send '<json>' uji job_send dari Terminal
 """
-import hashlib, json, os, re, subprocess, sys, tempfile, time, urllib.request, mimetypes
+import hashlib, json, os, re, shutil, subprocess, sys, tempfile, time, urllib.request, mimetypes
 
 HOME = os.path.expanduser("~/MiracikcitTranscribe")
 CFG = json.load(open(os.path.join(HOME, "config.json")))
@@ -144,7 +150,7 @@ def build(dry=False):
         i = cid(k)
         tp = os.path.join(CACHE, i + ".jpg")
         if not os.path.exists(tp):
-            c = kapsyen.buka(c)
+            # 18 Dis: c dari kapsyen.clips() DAH dibuka; buka() kali kedua set in0 = 0 (potongan raw mula dari saat 0, salah)
             if dry or not thumb(c, tp):
                 skipped["tiada"] += 0 if dry else 1
                 if not dry:
@@ -158,7 +164,7 @@ def build(dry=False):
     for n, (i, k, c, v) in enumerate(pick):
         if c.get("drive") or st["prev"].get(i):
             continue
-        c2 = kapsyen.buka(c)
+        c2 = c
         if not c2.get("path") or not os.path.exists(c2["path"]):
             continue
         pf = pf or folder("FOOTAGE", "BEST", "PREVIEW")
@@ -176,6 +182,7 @@ def build(dry=False):
     pick.sort(key=lambda r: (r[2].get("tempat") or "", r[2].get("nn") or 0))
     sig = hashlib.sha1("|".join(r[0] for r in pick).encode()).hexdigest()[:12]
     sprites = st.get("sprites") if st.get("sig") == sig else None
+    lama = [] if sprites else list(st.get("sprites") or [])   # sprite lama dibuang dari Drive selepas idx baru ditulis
     if not sprites:
         sf, sprites = folder("FOOTAGE", "BEST"), []
         for s in range(0, len(pick), PER):
@@ -217,11 +224,105 @@ def build(dry=False):
         call("dset", path="footlib/c-%d" % k2, data=None)
     put("idx", {"n": len(rows), "parts": len(parts), "sprites": sprites, "cols": COLS, "per": PER, "cell": [W, H],
                 "built": int(time.time() * 1000), "skipped": skipped})
+    for fid in lama:
+        if fid not in sprites:
+            try:
+                call("dtrash", id=fid)
+            except Exception:
+                pass
     print("Siap: %d klip, %d sprite, %d bahagian" % (len(rows), len(sprites), len(parts)))
 
+
+
+# ---------- Send to a project (job fl_send) ----------
+MAINS = ("01. HARD SELL", "02. SOFT SELL VO", "03. VLOG & RUMAH", "04. MASAK", "05. CREATIVE")
+FP = FF.replace("ffmpeg", "ffprobe")
+
+
+def _dur(p):
+    try:
+        out = subprocess.run([FP, "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", p],
+                             capture_output=True, text=True, timeout=30).stdout.strip()
+        return float(out or 0)
+    except Exception:
+        return 0.0
+
+
+def _safe(t):
+    return re.sub(r"\s+", " ", re.sub(r"[^\w &+-]", "", str(t or ""), flags=re.U)).strip()[:30] or "Clip"
+
+
+def job_send(inp, sheet=None):
+    ids = [str(x) for x in (inp.get("ids") or [])][:40]
+    key = str(inp.get("key") or "").strip().strip("/")
+    p = key.split("/")
+    if not ids:
+        raise RuntimeError("Tiada klip dipilih")
+    if len(p) != 2 or p[0] not in MAINS or not p[1].strip() or p[1].startswith(".") or ".." in key:
+        raise RuntimeError("Projek tak sah: " + key)
+    dest = os.path.join(EDITS, p[0], p[1])
+    if inp.get("new"):
+        if p[0] != "05. CREATIVE":
+            raise RuntimeError("Projek baru hanya dalam 05. CREATIVE")
+        name = _safe(p[1]).strip()
+        if not name:
+            raise RuntimeError("Nama projek kosong")
+        dest = os.path.join(EDITS, p[0], name)
+        key = p[0] + "/" + name
+        os.makedirs(dest, exist_ok=True)
+    elif not os.path.isdir(dest):
+        raise RuntimeError("Folder projek tiada di Mac: " + key)
+    desc = kapsyen.load_desc()
+    idk = {cid(k): k for k in desc}
+    by = {c["kunci"]: c for c in kapsyen.clips()}
+    done, miss = [], []
+    for i in ids:
+        c = by.get(idk.get(i, ""))   # dah dibuka oleh clips(); jangan buka() lagi (in0 jadi 0)
+        src = (c or {}).get("path") or ""
+        if not src or not os.path.exists(src):
+            miss.append(i)
+            continue
+        a, n = float(c.get("in0") or 0), float(c.get("len") or 0)
+        whole = a < 0.05 and (not n or abs(_dur(src) - n) < 0.5)
+        ext = os.path.splitext(src)[1].lower() if whole else ".mp4"
+        out = os.path.join(dest, "LIB %s %s%s" % (_safe(c.get("tempat")), i[:6], ext))
+        if os.path.exists(out):
+            done.append(i)
+            continue
+        tmp = out + ".part" + ext
+        try:
+            if whole:
+                shutil.copy2(src, tmp)
+            else:
+                subprocess.run([FF, "-y", "-loglevel", "error", "-ss", "%.3f" % a, "-i", src, "-t", "%.3f" % (n or 6),
+                                "-map", "0:v:0", "-map", "0:a:0?", "-c:v", "libx264", "-preset", "medium", "-crf", "16",
+                                "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", tmp],
+                               check=True, timeout=600)
+            if not os.path.isfile(tmp) or os.path.getsize(tmp) < 2000:
+                raise RuntimeError("salinan kosong")
+            os.replace(tmp, out)
+            done.append(i)
+        except Exception:
+            if os.path.exists(tmp):
+                os.remove(tmp)
+            miss.append(i)
+    if done:
+        try:
+            cur = ((call("dget", path="footlib/sent") or {}).get("doc") or {}).get("m") or {}
+        except Exception:
+            cur = {}
+        nm = key.split("/")[1]
+        for i in done:
+            cur[i] = sorted(set((cur.get(i) or []) + [nm]))
+        put("sent", {"m": cur})
+    if not done:
+        raise RuntimeError("Tiada klip dapat disalin (rakaman asal tiada di Mac)")
+    return {"n": len(done), "miss": len(miss), "key": key}
 
 if __name__ == "__main__":
     if sys.argv[1:2] == ["build"]:
         build(dry="--dry" in sys.argv)
+    elif sys.argv[1:2] == ["send"]:
+        print(job_send(json.loads(sys.argv[2])))
     else:
         print(__doc__)

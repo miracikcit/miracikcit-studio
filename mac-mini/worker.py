@@ -2939,6 +2939,9 @@ def studio_jobs(sheet, cfg):
             elif j["type"] == "ft_best":   # 13 Dis: Try again klip terbaik (0 token)
                 import footage
                 outp = footage.job_ft_best(inp, sheet, drive_upload)
+            elif j["type"] == "fl_send":   # 18 Dis: Footage › Best clips › Send to a project (footlib.py, salin kualiti penuh ke folder projek, 0 token)
+                import footlib
+                outp = footlib.job_send(inp, sheet)
             elif j["type"] in ("broll_done", "broll_start", "brtag"):
                 raise RuntimeError("B-Roll Picker dah dibuang (3 Dis 2026). Guna Tapis footage dalam app Editor.")
             elif j["type"] == "disk_now":
