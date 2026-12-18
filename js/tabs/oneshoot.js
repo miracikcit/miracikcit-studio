@@ -63,12 +63,14 @@ function osPart0(d,p,r,e){const id=d.id,ep=edParts(e).find(x=>x.id===p.k)||null,
     return fin('vo')?go('Make Shorts','Low','Versi tulisan English dari video VO yang dah final.'):{st:'After the VO video is final',tone:'var(--muted)',ds:'Shorts dibuat dari video VO yang dah final.'}}
   if(p.t==='story'){const L=(S.stories||[]).filter(x=>x.os===id);
     if(L.length>=(p.clip?1:0)+(p.photo?1:0)&&L.every(x=>/^(ok|posted|buang)$/.test(x.st||'')))return {done:1};   /* 18 Dis: Discard = tiada ganti, baris selesai */
-    if(L.some(x=>x.st==='semak'))return {st:'Ready to approve',tone:'var(--warn)',ds:'Gambar dan klip: lulus dalam tab Photo & Stories.',btn:`<button class="btn sm solid" data-act="${L.some(x=>x.st==='semak'&&typeof stIsPh==='function'&&stIsPh(x))?'pp2StGo':'go'}" data-id="ready">Approve</button>`};
+    const eb=`<button class="btn sm solid" data-act="stEditP" data-id="${esc(id)}" data-x="${esc(d.key||r.key||'')}">Edit Stories</button>`;   /* 18 Dis: satu butang, buka Photo Editor terus (stphoto.js) */
+    if(ui.stAfter&&ui.stAfter.os===id)return busy('Mac mini is making Stories · the editor opens by itself');
+    if(L.some(x=>x.st==='semak'))return {st:'Ready to approve',tone:'var(--warn)',ds:'Buka terus dalam Photo Editor: ubah ayat, sticker atau gambar, kemudian APPROVE.',btn:eb};
     /* 18 Dis 2026 (Mira lulus lakaran CpJhL7pDUp3Q5tqo9LAc9n): Stories dibuat SEKALI masa Start (sesi tengok footage pilih momen + ayat, Mac mini buat set). Tiada butang Make Stories. */
     if(L.some(x=>x.st==='buat')||d.stRun||p.ph==='q')return busy('Mac mini is making Stories');
-    if(d.stErr)return {st:'Stories not made',tone:'var(--bad)',ds:String(d.stErr)};
+    if(d.stErr)return {st:'Stories not made',tone:'var(--bad)',ds:String(d.stErr)+' · Edit Stories = Mac mini cuba pilih sendiri (0 token).',btn:eb};
     if(d.st==='scan')return {st:'Made after Claude watches the footage',tone:'var(--muted)',ds:'Tiada kos tambahan. Gambar dapat satu ayat, boleh ubah dalam Photo Editor.'};
-    return {st:'No Stories yet',tone:'var(--muted)',ds:'Projek ni dimulakan sebelum Stories dibuat masa Start.'}}
+    return {st:'No Stories yet',tone:'var(--muted)',ds:'Edit Stories: Mac mini pilih gambar dari footage (0 token), kemudian editor dibuka.',btn:eb}}
   return {st:p.st||''}}
 function osRows(r,e){if(!osOn(r))return '';const d=get('oneshoot',sbIdOf(r.key)),jk='os:'+sbIdOf(r.key),er=jbErr(jk);
   const err=er?`<div class="kalwarn jbf"><b>Did not work</b><span>${esc(er.m)}</span></div>`:'';

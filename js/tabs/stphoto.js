@@ -24,7 +24,7 @@ A.stEdit=async el=>{const d=get('stories',el.dataset.id);if(!d||(ui.stEdBusy&&!u
       fs.push(new File([b],'S'+(i+1)+'.jpg',{type:'image/jpeg'}));ui.stEdBusy.pct=Math.round((i+1)/its.length*95);render(true)}}
   catch(e){ui.stEdBusy={id:d.id,n:its.length,err:1};render(true);return}
   await peSave();const t=peClear();t.pe2=1;t.seg='buat';t.stId=d.id;thAddImgs(fs);
-  t.imgs.forEach((im,i)=>{const it=its[i];im.stK=it.k;if(it.type==='clip'){im.stClip=1;im.stDur=it.dur||0;im.file=null}im.ratio='9:16';im.pre='asli';im.e=Object.assign({},TH_PRE.asli);im.deco.t='';
+  t.imgs.forEach((im,i)=>{const it=its[i];im.stK=it.k;if(it.type==='clip'){im.stClip=1;im.stDur=it.dur||0;im.file=null}else{im.stBlank=it.blank||'';im.stAlt=(it.alt||[]).slice()}   /* 18 Dis: Change photo */im.ratio='9:16';im.pre='asli';im.e=Object.assign({},TH_PRE.asli);im.deco.t='';
     let L=Ls[i];
     if(!L){L=plDef('free',im,[]);L.lines=it.line&&it.blank?[{t:it.line,f:'s',sz:84,x:.5,y:it.pos==='mid'?.5:it.pos==='low'?.68:.2,al:'c',m:1,c:'#ffffff'}]:[];if(it.line&&it.blank)L.sh=Math.max(L.sh||0,35)}
     L.els=L.els||[];im.deco.L=L});
@@ -56,16 +56,18 @@ A.stApprove=async()=>{const t=thUi(),d=get('stories',t.stId);if(!d||t.stBusy)ret
         const L=im.deco.L||{},txt=(L.lines||[]).map(l=>String(l.t||'').trim()).filter(Boolean).join(' · ');const it=Object.assign({},o,{k,type:'clip',blank:o.blank||o.drive,ov,line:txt});delete it.L;delete it.Lf;Object.assign(it,await stKeepL(L,d.id+'_'+k+'_'+stamp,up));items.push(it);clips++;set(Math.round((i+1)/t.imgs.length*94));continue}
       const b=await new Promise(z=>stWmDraw(thCompose(im,1920,'9:16')).toBlob(z,'image/jpeg',.9));if(!b)throw new Error('jpeg');
       const name=d.id+'_'+k+'_'+stamp+'.jpg',f=new File([b],name,{type:'image/jpeg'}),id=await up(f);
-      const blank=o.blank||o.drive||(im.file?await up(new File([im.file],d.id+'_'+k+'_'+stamp+'_blank.'+(/png/.test(im.file.type)?'png':'jpg'),{type:im.file.type||'image/jpeg'})):'');   /* slide yang Mira tambah sendiri: gambar asasnya jadi blank supaya set kekal boleh diedit */
+      const blank=im.stBlank||o.blank||o.drive||(im.file?await up(new File([im.file],d.id+'_'+k+'_'+stamp+'_blank.'+(/png/.test(im.file.type)?'png':'jpg'),{type:im.file.type||'image/jpeg'})):'');   /* slide yang Mira tambah sendiri: gambar asasnya jadi blank supaya set kekal boleh diedit */
       if(o.drive&&o.drive!==blank)gone.push(o.drive);
-      const L=im.deco.L||{},txt=(L.lines||[]).map(l=>String(l.t||'').trim()).filter(Boolean).join(' · ');items.push(Object.assign({k,type:'photo',name,drive:id,size:b.size,blank,line:txt,pos:o.pos||'top'},await stKeepL(L,d.id+'_'+k+'_'+stamp,up)));
+      const L=im.deco.L||{},txt=(L.lines||[]).map(l=>String(l.t||'').trim()).filter(Boolean).join(' · ');items.push(Object.assign({k,type:'photo',name,drive:id,size:b.size,blank,line:txt,pos:o.pos||'top'},im.stAlt&&im.stAlt.length?{alt:im.stAlt.slice()}:{},await stKeepL(L,d.id+'_'+k+'_'+stamp,up)));
       cache.push([d.id+'|'+k,f,id]);set(Math.round((i+1)/t.imgs.length*94))}
     (d.items||[]).forEach(it=>{if(it.Lf)gone.push(it.Lf);const kb=it.blank||it.drive;if(!items.some(x=>x.blank&&x.blank===kb)){if(it.blank)gone.push(it.blank);if(it.drive&&it.drive!==it.blank)gone.push(it.drive)}});   /* slide yang Mira buang */
+    const keepA=new Set(items.flatMap(x=>x.alt||[]).concat(items.map(x=>x.blank)));for(let j=gone.length-1;j>=0;j--)if(keepA.has(gone[j]))gone.splice(j,1);   /* 18 Dis: gambar ganti kekal sampai sweep (set posted) */
     const cur=get('stories',d.id)||d;if(cur.st==='buang')throw new Error('this set was discarded');
     (cur.items||[]).forEach(it=>delete STV[d.id+'|'+it.k]);cache.forEach(c=>{STV[c[0]]={file:c[1],pct:100,drv:c[2]}});save('stories',Object.assign({},cur,{items,st:'ok',okAt:cur.st==='ok'&&cur.okAt?cur.okAt:Date.now(),old:[...new Set(gone)],p:cur.p||{},ovBusy:clips?Date.now():0,ovErr:''}));
     if(clips)stOvGo(d.id);
     const n=peClear();n.seg='ready';n.pe2=0;ui.pp2K='st';if(typeof pp2Sig==='function')n.lst=pp2Sig(n);render(true);window.scrollTo(0,0);
-    const o=stPlan().find(x=>x.d.id===d.id);toast('Approved'+(o&&o.date?' · '+(o.date===ymd(nowMY())?'post it today':'planned for '+tpDayLbl(o.date)):'')+' · '+stAccOf(d))}
+    const o=stPlan().find(x=>x.d.id===d.id);toast('Approved'+(o&&o.date?' · '+(o.date===ymd(nowMY())?'post it today':'planned for '+tpDayLbl(o.date)):'')+' · '+stAccOf(d));
+    const nx=d.os&&stNextEd(d.os);if(nx&&nx.st==='semak')setTimeout(()=>A.stEdit({dataset:{id:nx.id}}),700)}   /* 18 Dis: set seterusnya projek sama (cth klip lepas gambar) terus dibuka */
   catch(e){t.stBusy=0;render(true);toast('Could not save the Story: '+String(e&&e.message||e).slice(0,70)+'. Try Approve again')}};
 
 /* editor gelap dalam mod Story: DONE jadi APPROVE, jalur nama set + Discard */
@@ -75,7 +77,7 @@ V.threads=()=>{let h=stV0();const t=thUi(),B=ui.stEdBusy;
     h=h.includes('<div class="pp2new">')?h.replace('<div class="pp2new">',bar+'<div class="pp2new">'):bar+h}
   if(t.stId&&h.includes('data-act="pdDone"')){const d=get('stories',t.stId)||{};
     h=h.replace('<button type="button" class="pd-done" data-act="pdDone">DONE</button>','<button type="button" class="pd-done pd-ap" data-act="stApprove">APPROVE</button>')
-      .replace('<div class="pd-strip">',`<div class="pd-stb"><span><b>Story</b> · ${esc(stTitle(d))} · ${esc(stAccOf(d))}${d.kind==='hardsell'?(d.link?' · link ✓':' · no link yet'):''}${(t.imgs[t.sel]||{}).stClip?` · <b>▶ clip${t.imgs[t.sel].stDur?' '+Math.round(t.imgs[t.sel].stDur)+' s':''}</b>: text and stickers go on the video when you approve`:''}</span><button type="button" data-act="stEdDiscard">Discard</button></div><div class="pd-strip">`)}
+      .replace('<div class="pd-strip">',`<div class="pd-stb"><span><b>Story</b> · ${esc(stTitle(d))} · ${esc(stAccOf(d))}${d.kind==='hardsell'?(d.link?' · link ✓':' · no link yet'):''}${(t.imgs[t.sel]||{}).stClip?` · <b>▶ clip${t.imgs[t.sel].stDur?' '+Math.round(t.imgs[t.sel].stDur)+' s':''}</b>: text and stickers go on the video when you approve`:''}</span>${((t.imgs[t.sel]||{}).stAlt||[]).length?'<button type="button" class="stchg" data-act="stChg">Change photo</button>':''}<button type="button" data-act="stEdDiscard">Discard</button></div><div class="pd-strip">`)}
   else if(!t.stId&&h.includes('<div class="pp2new">'))
     h=h.replace(/(<div class="pp2new">[\s\S]*?<\/div>)/,(m)=>m+`<button type="button" class="stmk" data-act="stMakeAsk">${IC.plus}Make Story from a project<small>Mac mini picks the photos · no Claude</small></button>`+stfCards());
   return h};
@@ -90,3 +92,32 @@ A.stMakeAsk=()=>{const L=stProjList();
     <div class="btns" style="margin-top:12px"><button class="btn" data-act="closeModal">Close</button></div>`)};
 A.stMakeGo=el=>{const key=el.dataset.x;if(typeof A.closeModal==='function')A.closeModal();
   jobGo('story:auto:'+key,'story_auto',{key,manual:1},{est:70,lab:'Mac mini is picking photos'}).then(()=>toast('Mac mini is picking photos (about a minute)')).catch(e=>{const m=String(e&&e.message||e).slice(0,140);stfPut(key,{m,at:Date.now()});toast('Mac mini could not make it: '+m.slice(0,90));render(true)})};
+
+/* ---------- 18 Dis 2026 (Mira lulus lakaran CpJhL7pDUp3Q5tqo9LAc9n): Edit Stories dari kad projek + Change photo ----------
+   - A.stEditP (butang Edit Stories, baris Stories One Shoot): buka set projek tu SAHAJA terus dalam Photo Editor mod Story (yang tunggu approve dulu, gambar dulu).
+     Projek tanpa set = job story_auto manual (Mac mini, 0 token) untuk gambar (+ klip kalau One Shoot minta klip), editor dibuka sendiri bila set sampai.
+   - Change photo: setiap gambar ada 2-3 gambar ganti (item.alt, dibuat stories.py auto). Tukar = ambil dari Drive, lapisan tulisan / sticker kekal. 0 token.
+   - Approve / Discard kekal; Discard tak buat set ganti. */
+function stNextEd(os){return stAll().filter(x=>x.os===os&&stEditable(x)).sort((a,b)=>((b.st==='semak')-(a.st==='semak'))||(((a.sort||'gambar')==='klip')-((b.sort||'gambar')==='klip'))||((a.created||0)-(b.created||0)))[0]||null}
+A.stEditP=el=>{const os=el.dataset.id,key=el.dataset.x,d=get('oneshoot',os)||{},nx=stNextEd(os);if(nx){A.stEdit({dataset:{id:nx.id}});return}
+  if(stAll().some(x=>x.os===os&&x.st==='buat')||ui.stAfter){toast('Mac mini is still making the Stories');return}
+  if(!key){toast('Project folder not found');return}
+  const pk=d.pick||{},J=[];if(pk.photo||!pk.clip)J.push(['story:auto:'+key,'gambar']);if(pk.clip)J.push(['story:autk:'+key,'klip']);   /* 'autk' sama panjang dengan 'auto' (JB_DONE slice 11) */
+  const a=ui.stAfter={os,t:Date.now()};render(true);
+  Promise.all(J.map(([k,sort])=>jobGo(k,'story_auto',{key,kind:'creative',sort,os,manual:1},{est:70,lab:'Mac mini is picking'}))).then(()=>toast('Mac mini is making the Stories (about a minute). The editor opens by itself'))
+    .catch(e=>{if(ui.stAfter===a)ui.stAfter=null;toast('Mac mini could not make it: '+String(e&&e.message||e).slice(0,90));render(true)})};
+const stJD0=JB_DONE.story_auto;JB_DONE.story_auto=(key,r)=>{stJD0(key,r);const a=ui.stAfter;if(!a)return;let n=0;
+  const tick=()=>{if(ui.stAfter!==a)return;const x=stNextEd(a.os);if(x){ui.stAfter=null;A.stEdit({dataset:{id:x.id}});return}if(++n<30)setTimeout(tick,1500);else{ui.stAfter=null;render(true)}};tick()};
+const stJF0=JB_FAIL.story_auto;JB_FAIL.story_auto=(key,m)=>{stJF0(key,m);if(ui.stAfter&&!jbOf('story:auto:'+key.slice(11))&&!jbOf('story:autk:'+key.slice(11)))ui.stAfter=null;render(true)};
+const stImgU=id=>'https://lh3.googleusercontent.com/d/'+encodeURIComponent(id);
+A.stChg=()=>{const t=thUi(),im=t.imgs[t.sel];if(!im||!(im.stAlt||[]).length)return;
+  modal(`<h2>Change photo</h2><p class="meta">Pilih gambar lain dari momen yang sama. Tulisan dan sticker kekal.</p>
+    <div class="stchgg">${[im.stBlank].concat(im.stAlt).filter(Boolean).map((id,i)=>`<button type="button" data-act="stChgGo" data-x="${esc(id)}"${i?'':' class="on" disabled'}><img src="${esc(stImgU(id))}=w300" alt="" loading="lazy" referrerpolicy="no-referrer"><span>${i?'Use this':'Now'}</span></button>`).join('')}</div>
+    <div class="btns" style="margin-top:12px"><button class="btn" data-act="closeModal">Cancel</button></div>`)};
+A.stChgGo=async el=>{const t=thUi(),im=t.imgs[t.sel],id=el.dataset.x;if(!im||!id||id===im.stBlank)return;if(typeof A.closeModal==='function')A.closeModal();toast('Changing photo…');
+  try{const r=await fetch(stImgU(id)+'=w1080',{referrerPolicy:'no-referrer'}),b=r.ok?await r.blob():null;if(!b||!/^image\//.test(b.type))throw new Error('photo');
+    const cur=thUi().imgs.find(x=>x===im);if(!cur)return;
+    cur.stAlt=cur.stAlt.filter(x=>x!==id).concat(cur.stBlank?[cur.stBlank]:[]);cur.stBlank=id;
+    const f=new File([b],(cur.name||'S')+'.jpg',{type:'image/jpeg'}),url=URL.createObjectURL(f),old=cur.url,img=new Image();
+    cur.file=f;cur.url=url;cur.F={};img.onload=()=>{cur.el=img;try{URL.revokeObjectURL(old)}catch(e){}render(true)};img.src=url;toast('Photo changed')}
+  catch(e){toast('Could not get that photo from Drive. Try again')}};
