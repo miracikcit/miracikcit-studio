@@ -95,8 +95,9 @@ def queue(sheet):
     sel = {x["p"][10:]: x["d"] for x in pulled if x["p"].startswith("aibanksel/") and x.get("d")}
     if any(x["p"] == "tpbank/on" and (x.get("d") or {}).get("ai") is False for x in pulled):
         return []   # 10 Dis 2026 (Mira): Bank › Video AI OFF = Flow tak jalan
-    ab = next((x.get("d") for x in pulled if x["p"] == "sync/aiboard"), None) or {}
-    act = set(ab.get("act") or []) if time.time() * 1000 - (ab.get("at") or 0) < 2 * 864e5 else None   # 15 Dis (Mira D): had 3 produk serentak (aiauto.py)
+    # 18 Dis 2026 (Mira): Flow jalan untuk SEMUA produk yang gambar dah lulus sampai habis (kredit percuma).
+    # Had 3 produk (aiauto act) dulu buat Flow kosong 10-17 Dis sebab 3 produk aktif dah lepas Flow.
+    act = None
     P = {p["id"]: p for p in json.load(open(os.path.join(BANK, "_bulk/produk.json")))}
     out = []
     for pid, d in sorted(bank.items(), key=lambda kv: kv[1].get("ord", 0)):

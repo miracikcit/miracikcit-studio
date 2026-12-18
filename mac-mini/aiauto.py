@@ -149,7 +149,8 @@ def main():
                 acts.append(("draf", pid, want))
             if o["st"] == "sb" and not o["s"].get("sbreq") and ((o["d"].get("tr") or {}).get("sb") or {}).get("st") != "gagal":
                 acts.append(("sb", pid, None))
-            if (o["st"] == "draft" and o["e"] and not busy and "07:00" <= hm < "21:00" and tries.get(pid, 0) < 2
+            # 18 Dis 2026 (Mira): draf video AI hanya lepas shoot siap (aibanksel.shot), jangan draf dari footage lama sahaja
+            if (o["st"] == "draft" and o["e"] and o["s"].get("shot") and not busy and "07:00" <= hm < "21:00" and tries.get(pid, 0) < 2
                     and (o["s"].get("drafreq") or 0) < now - 6 * 3600e3):
                 acts.append(("draft", pid, None))
                 busy = True
