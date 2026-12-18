@@ -78,7 +78,7 @@ V.ready=()=>{const sv=sheetView();const items=appReady(sv);
   let body='';
   if(seg==='today')body=tpSchedule(sv,plan,allG,o=>tpVid(o.r,1,1));
   else if(seg==='bank')body=tpBank(sv,plan,allG);
-  else if(seg==='plan')body=`<p class="tpday" style="padding-top:0">Next 14 days · every slot</p>`+tpPlan14(plan,allG)+`<p class="tpday" style="margin-top:14px">Posts by platform</p>`+tpBoard(ymd(nowMY()),tpCounts(plan,allG,schedX(allG,plan)));
+  else if(seg==='plan')body=(typeof tpWeek==='function'?tpWeek(plan,allG,sv):'')+`<p class="tpday" style="padding-top:0">Next 14 days · every slot</p>`+tpPlan14(plan,allG)+`<p class="tpday" style="margin-top:14px">Posts by platform</p>`+tpBoard(ymd(nowMY()),tpCounts(plan,allG,schedX(allG,plan)));
   else{/* 11 Dis 2026 (Mira lulus lakaran 5, artifact 9xtJYWVsBPpFqYQv99JNeL): To Post = baris kecil (gaya baris Schedule) ikut hari + tab akaun dengan grid IG (tpseg.js tpPostView) */
     const X=schedX(allG,plan),day=ui.tpCardDay||'',W=tpPostView(sv,plan,X,groups,day,o=>tpVid(o.r,1,1));
     body=(day?tpCardDayBar(day,W.n)+W.list:`<label class="tpq"><span aria-hidden="true">⌕</span><input type="search" id="tpQ" value="${esc(ui.tpQ||'')}" placeholder="Search product or hook" autocomplete="off" aria-label="Search product or hook"></label>`

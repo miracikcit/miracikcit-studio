@@ -7,15 +7,15 @@ const EDAPP='https://miracikcit.github.io/miracikcit-studio/editor/?app=1';   /*
    Studio (standalone): helaian "tekan ikon Editor di Home Screen" + Copy link. Dalam browser biasa: tab baru. */
 const edStandalone=()=>!!(navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches));
 
-function route(){let h=location.hash.slice(1);if(h==='gaya'||h==='resipi')h='inspiration';if(h==='lab')h='media-kit';if(h==='inspire')h='inspiration';if(h==='b-roll'||h==='broll'||h==='footage'){h='pertama';ui.ptSeg='footage'}if(h==='links'||h==='jobs'||h==='products'){ui.sgTab='jobs';try{localStorage.setItem('ms:sgTab','jobs')}catch(e){}h='to-shoot';history.replaceState(null,'','#to-shoot')}if(h==='shot')h='to-edit';if(h==='design')h='threads';if(h==='editor'||h==='lagi')h='home';   /* 12 Dis 2026: tab Editor Studio dibuang */ui.view=TAB[h]?h:'home';render(true);window.scrollTo(0,0)}
+function route(){let h=location.hash.slice(1);if(h==='gaya'||h==='resipi')h='inspiration';if(h==='lab')h='media-kit';if(h==='inspire')h='inspiration';if(h==='b-roll'||h==='broll'){h='pertama';ui.ptSeg='footage'}   /* 18 Dis 2026: #footage = skrin Footage › Best clips (footlib.js) */if(h==='links'||h==='jobs'||h==='products'){ui.sgTab='jobs';try{localStorage.setItem('ms:sgTab','jobs')}catch(e){}h='to-shoot';history.replaceState(null,'','#to-shoot')}if(h==='shot')h='to-edit';if(h==='design')h='threads';if(h==='editor'||h==='lagi')h='home';   /* 12 Dis 2026: tab Editor Studio dibuang */ui.view=TAB[h]?h:'home';render(true);window.scrollTo(0,0)}
 window.addEventListener('hashchange',route);
 function render(force){dataBump();
   if(!force&&window.plHold){renderPending=true;return}   /* 3 Dis: Photo Editor sedang seret slide, sync tunggu jari lepas */
   const ae=document.activeElement;
   if(!force&&ae&&ae.closest&&ae.closest('#main')&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)&&ae.type!=='checkbox'){renderPending=true;return}
   renderPending=false;const t=TAB[ui.view];
-  const nv=NAV.includes(ui.view)?ui.view:'';   /* tab luar menu = tiada butang menu menyala */
-  $('#nav').innerHTML=NAV.map(k=>TAB[k]).map(v=>`<a href="${v.k==='editor'?EDAPP:'#'+v.k}"${v.k==='editor'?' data-act="edGo"':''} class="${nv===v.k?'on':''}" style="--c:${v.c}"${nv===v.k?' aria-current="page"':''}>${NAVI[v.k]?`<img class="navi" src="img/nav/${NAVI[v.k]}.webp" alt="" width="32" height="32">`:v.ic}<span>${NAVL[v.k]||navLabel(v.l)}</span>${v.k==='to-edit'&&typeof teMeN==='function'&&teMeN()?`<b class="navb" aria-label="${teMeN()} waiting for you">${teMeN()}</b>`:''}</a>`).join('');
+  const nv=NAVM.includes(ui.view)?ui.view:'';document.body.classList.toggle('wide',WIDE.includes(ui.view)&&(ui.view!=='ready'||(typeof tpSegGet==='function'&&tpSegGet()==='plan')));   /* tab luar menu = tiada butang menu menyala */
+  $('#nav').innerHTML=NAVM.map(k=>TAB[k]).map(v=>`<a href="${v.k==='editor'?EDAPP:'#'+v.k}"${v.k==='editor'?' data-act="edGo"':''} class="${nv===v.k?'on':''}${NAV.includes(v.k)?'':' mx'}" style="--c:${v.c}"${nv===v.k?' aria-current="page"':''}>${NAVI[v.k]?`<img class="navi" src="img/nav/${NAVI[v.k]}.webp" alt="" width="32" height="32">`:v.ic}<span>${NAVL[v.k]||navLabel(v.l)}</span>${v.k==='to-edit'&&typeof teMeN==='function'&&teMeN()?`<b class="navb" aria-label="${teMeN()} waiting for you">${teMeN()}</b>`:''}</a>`).join('');
   const on=$('#nav a.on');if(on&&force)on.scrollIntoView({inline:'center',block:'nearest'});
   const d=new Date();$('#today').textContent=TP_DOW[d.getDay()]+', '+d.getDate()+' '+TP_MON[d.getMonth()];
   const m=$('#main');m.style.setProperty('--c',t.c);
@@ -40,6 +40,7 @@ const head=(sub,right)=>{const t=TAB[ui.view];return `<div class="head"><div><p 
 const searchBox=(k,ph)=>`<div class="search">${IC.search}<input class="inp" id="q-${k}" data-q="${k}" value="${esc(ui.q[k]||'')}" placeholder="${esc(ph)}" autocomplete="off"></div>`;
 const hit=(k,...s)=>{const q=(ui.q[k]||'').trim().toLowerCase();return !q||s.join(' ').toLowerCase().includes(q)};
 const V={},AFTER={},A={};
+const WIDE=['footage','ready','to-edit'];   /* 18 Dis 2026: page lebar di Mac (body.wide, app.css blok MAC); page lain kekal 860 px */
 /* butang Editor (lihat nota EDAPP di atas). Mesti selepas `const A` */
 /* 11 Dis 2026 malam (Mira, lakaran TXHWturnyb4bXWBZAjGYVY): pop up besar = logo Editor + 3 langkah (ikon Home Screen, tab yang menyala ikut link, nama video). Tab: ?v= Video Draft, ?sb= Storyboard, ?ft= Footage. */
 const ED_TABS=[['draft','Video Draft'],['storyboard','Storyboard'],['footage','Footage']];

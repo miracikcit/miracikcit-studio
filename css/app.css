@@ -2861,3 +2861,85 @@ img.rplg{width:32px;height:32px;border-radius:0;background:none;object-fit:conta
 .stchgg button.on{border-color:var(--c)}
 .stchgg img{width:100%;height:100%;object-fit:cover;display:block}
 .stchgg span{position:absolute;left:0;right:0;bottom:0;padding:4px;font-size:12px;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.65))}
+
+/* ===== MAC + FOOTAGE (18 Dis 2026, Pusingan 1 "Studio di Mac + Footage"; mockup GEN4Ht9khdj8Z47MGBYyJy) =====
+   Phone (< 1024 px) TAK berubah: menu bawah 5 butang, butang Footage (.nav a.mx) disorok, Footage = petak Home.
+   Mac (>= 1024 px): menu jadi rel kiri 96 px; page biasa kekal 860 px; page dalam WIDE (shell.js) guna lebar penuh (body.wide). */
+.nav a.mx{display:none}
+.flq{margin-bottom:10px}
+.flb{display:flex;flex-direction:column;gap:12px}
+.flf{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.flf::-webkit-scrollbar{display:none}
+.flfb{flex:none;display:flex;align-items:center;gap:6px;border:1px solid rgba(255,255,255,.9);background:rgba(255,255,255,.55);border-radius:99px;padding:6px 12px;font:500 12.5px var(--font);color:var(--muted);cursor:pointer;white-space:nowrap}
+.flfb b{font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+.flfb.on{background:var(--c);border-color:var(--c);color:#fff}.flfb.on b{color:#fff}
+.flh{flex:none;align-self:center;margin:0 0 0 8px;font:600 10px var(--font);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.flg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.flc{position:relative;aspect-ratio:9/14;border:0;padding:0;border-radius:10px;overflow:hidden;cursor:pointer;background:#E4D6CB}
+.flc .flim{position:absolute;inset:0}
+.flc i{position:absolute;right:5px;top:4px;color:#fff;font:600 10px var(--font);font-style:normal;text-shadow:0 1px 3px rgba(0,0,0,.8)}
+.flc em{position:absolute;left:5px;bottom:5px;border-radius:6px;padding:1px 6px;font:600 9.5px/1.5 var(--font);font-style:normal;background:rgba(255,255,255,.92);color:var(--ink)}
+.flc em.n{background:#3F7D6B;color:#fff}
+.flc.on{outline:3px solid var(--c);outline-offset:1px}
+.fls{display:none}.fls.in{display:flex}
+.fls{flex-direction:column;gap:8px;min-width:0}
+.flpv{aspect-ratio:9/14;max-height:62vh;border-radius:14px;overflow:hidden;background:#1d1a19;position:relative}
+.flpv iframe{position:absolute;inset:0;width:100%;height:100%;border:0}.flpv span{position:absolute;inset:0}
+.flt{margin:4px 0 0;font-size:15px;line-height:1.3;font-weight:500}
+.flkv{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line,rgba(46,39,35,.12));padding:5px 0;font-size:13px}.flkv span{color:var(--muted);flex:none}.flkv b{font-weight:500;text-align:right;overflow-wrap:anywhere}
+.flnu{color:#3F7D6B}
+.flbt{margin-top:6px;flex-wrap:wrap}.flbad{color:var(--bad)}
+.flsx{padding:30px 10px;text-align:center}
+@media (min-width:1024px){
+  .nav{left:0;right:auto;top:0;bottom:0;width:96px;padding:12px 0 12px max(8px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;align-items:center;gap:8px}
+  .nav .in{flex-direction:column;align-items:center;max-width:none;margin:0;flex:1 1 auto;width:84px;border-radius:24px;overflow-y:auto;padding:8px 4px;gap:4px}
+  .nav a,.nav a.mx,.nav .in.n5 a{display:flex;flex:0 0 auto;min-width:0;width:74px;padding:9px 2px 7px;font-size:8.5px}
+  .nav .navi{width:36px;height:36px}
+  .nav .gback{width:44px;height:44px}
+  .wrap{max-width:none;padding-left:calc(112px + env(safe-area-inset-left,0px));padding-right:28px;padding-bottom:40px}
+  .wrap>.brandbar,#main{max-width:860px;margin-left:auto;margin-right:auto}
+  body.wide .wrap>.brandbar,body.wide #main{max-width:1560px}
+  .toast{bottom:28px}.totop{bottom:28px}.carbar{bottom:16px}
+  .flb{display:grid;grid-template-columns:200px minmax(0,1fr) 320px;align-items:start;gap:16px}
+  .flf{flex-direction:column;overflow:visible;gap:3px;position:sticky;top:84px;max-height:calc(100vh - 100px);overflow-y:auto}
+  .flfb{justify-content:space-between;border-radius:10px;background:none;border-color:transparent;padding:6px 10px}
+  .flfb:hover{background:rgba(255,255,255,.5)}
+  .flfb.on{background:#fff;border-color:#fff;color:var(--ink);box-shadow:0 1px 6px rgba(46,39,35,.08)}.flfb.on b{color:var(--ink)}
+  .flh{margin:10px 10px 2px;align-self:auto}
+  .flg{grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px}
+  .fls{display:flex;position:sticky;top:84px;max-height:calc(100vh - 100px);overflow-y:auto;background:rgba(255,255,255,.55);border:1px solid rgba(255,255,255,.9);border-radius:18px;padding:14px}
+}
+/* Plan › minggu bergambar (planweek.js): Mac sahaja */
+.pwk{display:none}
+@media (min-width:1024px){
+  .pwk{display:block;margin-bottom:18px}
+  .pwtop{display:flex;align-items:center;gap:10px;margin-bottom:10px}.pwtop h2{margin:0;font-size:20px;font-weight:500}
+  .pill.pwred{background:var(--bad);color:#fff;border-color:var(--bad)}
+  .pwg{display:grid;grid-template-columns:120px repeat(7,minmax(0,1fr));gap:6px;align-items:stretch}
+  .pwh{text-align:center;font-size:11px;font-weight:600;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}.pwh b{display:block;font-size:17px;color:var(--ink);letter-spacing:0}
+  .pwh.td b{background:var(--c);color:#fff;border-radius:99px;width:30px;margin:0 auto}
+  .pwa{display:flex;align-items:center;gap:7px;font-size:12px;min-width:0}.pwa b{font-weight:600;overflow:hidden;text-overflow:ellipsis}.pwa .tpac img{width:30px;height:30px;border-radius:50%}
+  .pwd{display:flex;flex-direction:column;gap:4px;padding:4px;border-radius:12px;background:rgba(255,255,255,.4);border:1px solid rgba(255,255,255,.8);min-width:0}
+  .pwd.td{background:rgba(255,255,255,.75)}
+  .pwv{display:flex;gap:6px;align-items:center;border:0;border-left:3px solid var(--kc);border-radius:8px;background:rgba(255,255,255,.85);padding:3px;cursor:pointer;text-align:left;font:inherit;color:var(--ink);min-width:0}
+  .pwv.fin{opacity:.55}
+  .pwc{flex:none;width:34px;height:48px;border-radius:5px;overflow:hidden;background:#E4D6CB}.pwc img{width:100%;height:100%;object-fit:cover;display:block}
+  .pwn{display:flex;flex-direction:column;min-width:0;line-height:1.2}.pwn i{font-style:normal;font-size:10px;font-weight:600;color:var(--kc)}.pwn b{font-size:11px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pwn small{font-size:9.5px;color:var(--muted)}
+  .pwe{display:flex;align-items:center;justify-content:center;min-height:30px;border:1.5px dashed var(--ac);border-radius:8px;color:var(--ac);font-size:10.5px;font-weight:600}
+  .pwx{display:block;min-height:30px}
+  .pwk-d{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--kc);margin-right:4px}
+}
+/* Tab Video lebar (planweek.js teMacX): Mac sahaja */
+.temx{display:none}
+@media (min-width:1024px){
+  .temx{display:flex;flex-direction:column;gap:5px;margin-top:6px}
+  .tefs{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;max-width:420px}
+  .tefs i{display:block;aspect-ratio:1;border-radius:5px;background-color:#E4D6CB;position:relative}
+  .tefs b{position:absolute;inset:0;display:grid;place-items:center;background:rgba(46,39,35,.45);color:#fff;font-size:11px;border-radius:5px}
+  .tesz{font-style:normal;font-size:11px;font-weight:600;color:var(--muted);align-self:flex-start;border:1px solid rgba(46,39,35,.12);border-radius:99px;padding:1px 8px;background:rgba(255,255,255,.6)}
+  body.wide .tpdg .tpmbox{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start;background:none;border:0;box-shadow:none;overflow:visible}
+  body.wide .tpdg .tpmbox>.ter{border-top:0;border-radius:16px;overflow:hidden;background:rgba(255,255,255,.82);border:1px solid rgba(255,255,255,.9);border-left:5px solid var(--kc,#D6C4B6);box-shadow:0 4px 14px rgba(110,90,78,.08)}
+  body.wide .tpdg .tpmbox>.ter[open]{grid-column:1/-1}
+}
+.flc u{position:absolute;right:5px;bottom:5px;border-radius:6px;padding:1px 6px;font:600 9.5px/1.5 var(--font);text-decoration:none;background:rgba(46,39,35,.72);color:#fff}
+.flpt{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+@media (min-width:1024px){.flg{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}}

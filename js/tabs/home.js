@@ -86,7 +86,7 @@ const HM_TOOLS=[
  ['Video tools',[['youtube','YouTube','youtube',()=>(S.ytplan||[]).filter(y=>!y.done&&!y.skip&&!ytOk(y)).length,1],['pov','POV','pov',()=>pvWait(),1],['aied','Video AI','aied',()=>typeof abYouN==='function'?abYouN():0,1],['plans','Plans','plans',()=>pl2Counts(pl2Featured())[2],1],
   ['kalendar','Shoot cal','kalendar',()=>kalItems().filter(it=>it.shootDate&&it.shootDate>=ymd(nowMY())).length,0],['guides','Guides','guides'],['kit','Kit Mira','kit'],['tests','Tests','tests',()=>tsAll().filter(d=>tsDue(d)||d.st==='wait').length,1]]],
  ['Ideas & style',[['ideas','Ideas','ideas',()=>sgIdeaL().length,0],['inspiration','Gaya','inspiration'],['caption','Caption','caption'],['reference','Reference','reference']]],
- ['Files & records',[['pertama','PERTAMA','pertama'],['insight','Insight','insight',()=>insAge(insDoc())>=28?'!':0,1],['transcribe','Transcribe','transcribe'],['media-kit','Media Kit','mediakit']]]];
+ ['Files & records',[['footage','Footage','footage'],['pertama','PERTAMA','pertama'],['insight','Insight','insight',()=>insAge(insDoc())>=28?'!':0,1],['transcribe','Transcribe','transcribe'],['media-kit','Media Kit','mediakit']]]];
 const hmTools=()=>HM_TOOLS.map(([t,L])=>`<p class="hsec">${esc(t)}</p><div class="hm4">${L.map(([k,l,ic,f,red])=>{const n=f?hmTry(f,0):0;return `<button type="button" class="hmt tool glass" data-act="go" data-id="${k}" style="--c:${TAB[k].c}"><span class="hmi">${IC[ic]}</span><span class="l">${l}</span>${n?`<em class="${red?'r':''}" aria-label="${red?n+' waiting for you':n}">${n}</em>`:''}</button>`}).join('')}</div>`).join('');
 /* kad lama dilipat satu baris; isinya dilukis hanya bila dibuka */
 function hmFold(k,num,title,body,c,hot){const on=!!(ui.hmO||{})[k];

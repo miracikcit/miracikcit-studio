@@ -10,6 +10,7 @@
 5. Sorok fail kerja Claude projek AKTIF (masih perlu untuk render) (skrip, json, build, sb, editor ...) dalam CLAUDE EDITS supaya Finder Mira bersih.
    Guna flag macOS `hidden` sahaja: laluan tak berubah, skrip tetap jalan.
 6. Simpanan kod Mac mini (samakan.py) dan penjaga malam (penjaga.py -> Studio sync/penjaga), 13 Dis.
+7. Footage › Best clips Studio (footlib.py build), 18 Dis.
 `python3 kemas_malam.py --lihat` = tunjuk apa akan dibuat, tanpa ubah apa-apa.
 """
 import json, os, re, shutil, subprocess, sys, time, urllib.request
@@ -261,6 +262,13 @@ if __name__ == "__main__":
             step()
         except Exception as e:
             say("GAGAL", getattr(step, "__name__", "langkah"), repr(e))
+    # 18 Dis 2026 (Pusingan 1 Footage): Best clips Studio dikemas kini (klip cantik 3 baru dari desc.json). Tunjuk sahaja, 0 token
+    if not LIHAT:
+        try:
+            import footlib
+            footlib.build()
+        except Exception as e:
+            say("GAGAL footlib", repr(e))
     # 13 Dis: simpanan kod (jalan -> repo sahaja) dan penjaga malam. Sengaja di hujung: selepas semua kemas siap
     try:
         import samakan

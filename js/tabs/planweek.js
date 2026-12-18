@@ -1,0 +1,35 @@
+/* ---------- PLAN › minggu bergambar (18 Dis 2026, Pusingan 1 "Studio di Mac + Footage"; mockup GEN4Ht9khdj8Z47MGBYyJy skrin 1) ----------
+   Mac sahaja (>= 1024 px, CSS .pwk); phone kekal Overview 14 hari sedia ada. Satu baris setiap akaun, satu lajur setiap hari.
+   Setiap video = cover (salinan Drive final) + masa + nama; slot kosong = garis putus. Tekan video = kad posting (A.tpSq).
+   Data sama dengan tpPlan14 (schedPlan + schedSlots), 0 token, tiada tulis. Dulang "Ready to place" + seret = BELUM (pusingan lain). */
+const PW_KC={h:'#9A4F5D',c:'#4A7FB5',p:'#C2548A',ai:'#5E7F6E'};
+function tpWeek(plan,G,sv){const td=ymd(nowMY()),off=Math.max(0,Math.min(7,+ui.pwOff||0)),d0=addDays(td,off);
+  const days=Array.from({length:7},(_,i)=>addDays(d0,i));const by={};
+  G.forEach(g=>g.rows.forEach(r=>{const v=plan.get(schKey(r));if(!v||!v.date||v.status==='Excluded'||v.date<d0||v.date>days[6])return;(by[v.date+'|'+v.acc]=by[v.date+'|'+v.acc]||[]).push({r,v,g})}));
+  const accs=SCHED_ACCV().concat(['abgwah']);let empty=0;
+  const tile=(o,s)=>{if(!o){if(tpSlotOff(s.k))return '';empty++;return `<span class="pwe" style="--ac:${ACC_CL[s.a]||'#999'}">＋ empty · ${esc(timeLbl(s.t))}</span>`}
+    const r=o.r,f=sv?rowFile(r,sv):null,k=tpKind(r,f),pa=o.v.status==='Posted'||tpPostedAll(r),sc=!pa&&tpDone(r),nm=o.g.name+(r.vid?' · '+r.vid:'');
+    return `<button type="button" class="pwv${pa?' fin':''}" style="--kc:${PW_KC[k[0]]||'#999'}" data-act="tpSq" data-id="rv-${r.tab}-${r.row}" aria-label="${esc(nm+', '+timeLbl(o.v.time)+(pa?', posted':sc?', scheduled':', not scheduled yet'))}">
+      <span class="pwc">${f&&f.drive?bk4Img(f.drive):''}</span><span class="pwn"><i>${esc(timeLbl(o.v.time))}</i><b>${esc(nm)}</b><small>${pa?'✓ posted':sc?'scheduled':'not scheduled'}</small></span></button>`};
+  const cell=(d,a)=>{const ai=a==='abgwah',ja=ai?'miracikcitjuga':a,L=(by[d+'|'+ja]||[]).filter(q=>ai?isAiRow(q.r):true);
+    const S0=schedSlots(d).filter(s=>s.a===ja&&(!ai||s.k==='A'));
+    const P=S0.map(s=>{const o=L.find(q=>q.v.time===s.t);if(o)L.splice(L.indexOf(o),1);return [o,s]}).concat(L.map(o=>[o,null]));
+    P.sort((x,y)=>String((x[0]&&x[0].v.time)||(x[1]&&x[1].t)||'').localeCompare(String((y[0]&&y[0].v.time)||(y[1]&&y[1].t)||'')));
+    const h=P.map(([o,s])=>tile(o,s)).join('');return `<div class="pwd${d===td?' td':''}">${h||'<span class="pwx"></span>'}</div>`};
+  const rows=accs.map(a=>`<div class="pwa"><span class="tpac ${accK(a)}"><img src="icons/acc-${accK(a)}.jpg" alt="" width="30" height="30"></span><b>${esc(a===BONDA?'Bonda':a)}</b></div>${days.map(d=>cell(d,a)).join('')}`).join('');
+  const hd=days.map(d=>{const x=new Date(d+'T00:00:00');return `<div class="pwh${d===td?' td':''}">${TP_DOW[x.getDay()]}<b>${x.getDate()}</b></div>`}).join('');
+  const x0=new Date(d0+'T00:00:00'),x1=new Date(days[6]+'T00:00:00');
+  return `<section class="pwk"><div class="pwtop"><h2>This week</h2><span class="pill${empty?' pwred':''}">${empty?empty+' empty slot'+(empty>1?'s':''):'Every slot filled'}</span><span style="flex:1"></span>
+    <button type="button" class="btn sm" data-act="pwOff" data-x="-7"${off?'':' disabled'} aria-label="Previous week">‹</button><span class="pill">${x0.getDate()} ${TP_MON[x0.getMonth()]} – ${x1.getDate()} ${TP_MON[x1.getMonth()]}</span><button type="button" class="btn sm" data-act="pwOff" data-x="7"${off>=7?' disabled':''} aria-label="Next week">›</button></div>
+   <div class="pwg"><div></div>${hd}${rows}</div>
+   <div class="p14leg"><span><i class="pwk-d" style="--kc:${PW_KC.h}"></i>Hard sell</span><span><i class="pwk-d" style="--kc:${PW_KC.c}"></i>Creative</span><span><i class="pwk-d" style="--kc:${PW_KC.p}"></i>POV</span><span><i class="pwk-d" style="--kc:${PW_KC.ai}"></i>Video AI</span><span>Click a video to open its posting card</span></div></section>`}
+A.pwOff=el=>{ui.pwOff=Math.max(0,Math.min(7,(+ui.pwOff||0)+(+el.dataset.x||0)));render(true)};
+/* ---------- Tab Video versi lebar (18 Dis 2026, mockup skrin 3) ----------
+   Mac sahaja (.temx disorok di phone): jalur 8 gambar klip projek (sprite footset, 0 token) + saiz folder di Mac (sync/footinv, tuil storan 3:
+   tunjuk sahaja, tiada fail dipindah). Baris Video jadi 2 lajur di Mac (app.css). */
+function teSize(key){const R=(S.sync.footinv||{}).rows||[];const x=R.find(o=>o.key===key);return x&&x.size?x.size:0}
+function teMacX(r){if(r.kind!=='f')return '';const d=typeof fsOf==='function'?fsOf(r.key):null,sz=teSize(r.key);
+  const sp=(d&&d.sprite)||{},F=(d&&d.files)||[],c=sp.cols||8,rw=sp.rows||1,mx=8;
+  const P=F.length>mx?Array.from({length:mx},(_,k)=>Math.round(k*(F.length-1)/(mx-1))):F.map((_,i)=>i);
+  const strip=sp.id&&F.length?P.map((i,k)=>`<i style="background-image:url(${ptImg(sp.id,c*120)});background-size:${c*100}% ${rw*100}%;background-position:${c>1?(i%c)/(c-1)*100:0}% ${rw>1?Math.floor(i/c)/(rw-1)*100:0}%">${k===mx-1&&F.length>mx?`<b>+${F.length-mx}</b>`:''}</i>`).join(''):'';
+  return strip||sz?`<span class="temx">${strip?`<span class="tefs">${strip}</span>`:''}${sz?`<em class="tesz">${gb(sz)} on Mac</em>`:''}</span>`:''}
