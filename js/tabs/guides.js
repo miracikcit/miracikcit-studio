@@ -4,6 +4,7 @@
    dalam phone (localStorage page tu). Tambah panduan baru: salin page ke guides/<id>/, tambah satu baris dalam GUIDES, deploy.
    Masuk: Lagi › Alat › Shoot Guides, dan butang Guides dalam Shoot › Creative. */
 const GUIDES=[
+  {id:'seashell-ai',t:'Ecowin Seashell · Video AI',d:'13 hand shots for 5 videos (4 AI + 1 faceless VO), each with the old sentence it covers, plus the VO script.',n:13,cover:'guides/seashell-ai/ex/cover.jpg',from:'Video AI · 18 Dec 2026',tone:'#5E7F6E'},
   {id:'hotel',t:'Hotel & holiday',d:'35 shots in 7 parts: hook, wow, sunset, arrival, room, details, night. Angle, how to film, when.',n:35,cover:'guides/hotel/ex/02.jpg',from:'Villa reel · 9 Dec 2026',tone:'#2F7D32'}
 ];
 const gdDone=g=>{try{const o=JSON.parse(localStorage.getItem('shoot'+g.id+'-v1')||'{}');return Object.values(o).filter(Boolean).length}catch(e){return 0}};
