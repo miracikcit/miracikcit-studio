@@ -2962,3 +2962,14 @@ img.rplg{width:32px;height:32px;border-radius:0;background:none;object-fit:conta
   .pwtv b{font-size:10.5px;font-weight:600;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pwtv small{font-size:9.5px;color:var(--muted)}
   .pwput{width:100%;background:var(--c)!important;border-color:var(--c)!important;color:#fff!important}.pwput[disabled]{opacity:.45}
 }
+
+/* 18 Dis 2026: seret cover dalam grid minggu (Mac) */
+@media (min-width:1024px){
+  .pwv.mv{cursor:grab}.pwv.mv:active{cursor:grabbing}
+  .pwk.drag .pwv.dragging{opacity:.4}
+  .pwk.drag .pwe:not(.can),.pwk.drag .pwv:not(.can):not(.dragging){opacity:.35}
+  .pwk.drag .can{outline:2px dashed var(--c);outline-offset:1px}
+  .pwk.drag .can.over{outline:3px solid var(--c);background:rgba(154,79,93,.14)}
+  .pwun{white-space:nowrap;max-width:260px;overflow:hidden;text-overflow:ellipsis}
+  .pill.pwbusy{background:#fff7e0}
+}
