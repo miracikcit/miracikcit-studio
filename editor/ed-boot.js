@@ -288,6 +288,33 @@
       if (!re && k > 8 && (v.error || v.networkState === 3)) { re = true; ['mv', 'mvb'].forEach(id => { try { const x = document.getElementById(id); if (x && x.readyState === 0) x.load(); } catch (e) {} }); }
     }, 500);
   }
+  /* 19 Dis 2026 (Mira "Bina semua", lakaran KN9KXunPqvzxm5zaooaZos idea 4): scene yang dibuang (Filter atau ✕ dalam Tukar Klip) dikongsi SEMUA video projek.
+     Sumber: ftap/<id> (bahagian x / ditanda m) + ftsel/<id>.cut {fail: [[a,b]]}. key projek = folder fail raw dalam CLAUDE EDITS. Tulis ftsel (app SAHAJA) + ft_save (tapis.json ikut). */
+  const ftId = k => 'ed-f-' + String(k).toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 40);
+  const ftKeyOf = abs => { const m = String(abs || '').match(/\/CLAUDE EDITS\/(.+)\/([^/]+)$/); return m ? { key: m[1], f: m[2] } : null; };
+  const FTC = {};
+  async function ftLoad(key) { if (!base) return null; const id = ftId(key); const [t, s] = await Promise.all([once('ftap/' + id), once('ftsel/' + id)]); if (!t || t.key !== key) return null;
+    const sel = s || {}, dec = sel.dec || {}, rm = {};
+    (t.files || []).forEach(f => (f.segs || []).forEach(sg => { const k = f.f + '|' + String(+sg[0]), d = dec[k]; if (d === 'x' || (sg[2] === 'm' && d !== 'g')) (rm[f.f] = rm[f.f] || []).push([+sg[0], +sg[1], d === 'x' ? 'f' : 'm']); }));
+    Object.entries(sel.cut || {}).forEach(([f, L]) => (L || []).forEach(c => (rm[f] = rm[f] || []).push([+c[0], +c[1], 'c'])));
+    return FTC[key] = { id, rm, sel, t }; }
+  window.ED_FT = {
+    keyOf: ftKeyOf,
+    /* {key: {rm: {fail: [[a, b, sumber f Filter | m Mac mini | c Tukar Klip]]}}} untuk fail raw yang diberi */
+    async load(abss) { const ks = [...new Set((abss || []).map(a => (ftKeyOf(a) || {}).key).filter(Boolean))], out = {};
+      await Promise.all(ks.map(async k => { try { const r = await ftLoad(k); if (r) out[k] = r; } catch (e) {} })); return out; },
+    /* on = true buang [a, b] dari projek; false = pulangkan (julat c yang bertindih dibuang dari cut) */
+    async cut(abs, a, b, on) { const w = ftKeyOf(abs); if (!w || !base) throw err('ft', 'Footage ni bukan dari folder projek'); const r = FTC[w.key] || await ftLoad(w.key); if (!r) throw err('ft', 'Footage projek ni belum ditapis');
+      const fresh = (await once('ftsel/' + r.id)) || {}, cut = Object.assign({}, fresh.cut || {}), L = (cut[w.f] || []).slice();
+      if (on) L.push([+(+a).toFixed(2), +(+b).toFixed(2)]); const nl = on ? L : L.filter(c => !(c[0] < b - .05 && c[1] > a + .05)); if (nl.length) cut[w.f] = nl; else delete cut[w.f];
+      const dec = Object.assign({}, fresh.dec || {});
+      if (!on) ((r.t.files || []).find(f => f.f === w.f) || { segs: [] }).segs.forEach(sg => { if (!(+sg[0] < b - .05 && +sg[1] > a + .05)) return; const k = w.f + '|' + String(+sg[0]);
+        if (dec[k] === 'x') delete dec[k]; else if (sg[2] === 'm') dec[k] = 'g'; });   /* pulangkan scene yang dibuang di Filter / ditanda Mac mini juga */
+      const doc = Object.assign({}, fresh, { cut, dec, at: Date.now() }); delete doc.id; await base.doc('ftsel/' + r.id).set(doc);
+      for (let i = 0; i < 60; i++) { const dc = base.doc('ftsel/' + r.id); if (!(dc.pending && dc.pending())) break; await new Promise(z => setTimeout(z, 1500)); }
+      studioCall('job_add', { type: 'ft_save', input: { id: r.id } }).catch(() => {});
+      return ftLoad(w.key); }
+  };
   /* 23 Nov: footage dari folder lain (job ed_foot di Mac mini, 0 token) */
   window.ED_FOOT = {
     job: input => studioCall('job_add', { type: 'ed_foot', input }),

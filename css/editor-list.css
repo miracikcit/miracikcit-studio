@@ -319,6 +319,9 @@ body.edapp{font-size:13px}
 .ft-rx svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .ft-rec.out{opacity:.55}.ft-rec.out .inf b{text-decoration:line-through}.ft-rec.out .ft-rx{background:var(--el-bad);border-color:var(--el-bad);color:#fff}
 .ft-left{margin:0;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}.ft-left b{color:var(--ink);font-size:14px}.ft-left .w{color:var(--el-warn)}
+.ft-pile{position:relative;aspect-ratio:9/16;border-radius:9px;border:2.5px solid var(--el-bad);background:#23262e center/cover no-repeat;padding:0;cursor:pointer;color:#fff;display:grid;align-content:center;justify-items:center;gap:2px;box-shadow:4px -4px 0 -1px #3a3a4c,8px -8px 0 -2px #2b2b3a;margin:8px 8px 0 0}
+.ft-pile::before{content:"";position:absolute;inset:0;border-radius:6px;background:rgba(120,24,20,.62)}.ft-pile b,.ft-pile span{position:relative;font-size:11px;font-weight:800;text-align:center}.ft-pile span{font-size:9.5px;font-weight:600;opacity:.85}
+.ft-pile.op{box-shadow:none;margin:0;border-style:dashed}
 .ft-c.m{border-color:var(--el-bad)}.ft-c.m::after{content:"";position:absolute;inset:0;background:rgba(190,40,34,.42)}.ft-c.m em{background:var(--el-bad);color:#fff;z-index:1}
 
 /* 2 Dis 2026 (Mira): bar Lulus footage melekat di bawah skrin (ed-ft.js bar()) */

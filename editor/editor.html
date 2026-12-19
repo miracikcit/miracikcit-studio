@@ -2140,9 +2140,19 @@ html.tfon #fbFloat { display: none; }
 
 /* p118: ukur kotak huruf highlight tanpa animasi (bzRect) */
 .bzm, .bzm * { animation: none !important; transition: none !important; }
+
+/* p122 (19 Dis 2026): ✕ buang scene dari projek, lipatan Dibuang, lencana Ganti */
+.tfcw { position: relative; min-width: 0; }
+.tfcw .tfc { width: 100%; }
+.tfx2 { position: absolute; right: 4px; top: 4px; width: 24px; height: 24px; border-radius: 50%; border: 1px solid rgba(255,255,255,.3); background: rgba(0,0,0,.55); color: #fff; font-size: 12px; line-height: 1; padding: 0; display: grid; place-items: center; cursor: pointer; }
+.tfx2.un { background: #58c7d6; border-color: #58c7d6; color: #06252a; font-weight: 700; }
+.tfc.rm { opacity: .45; filter: grayscale(.8); }
+.tfc.bad { box-shadow: inset 0 0 0 3px #ef7d74; }
+.tfrmf { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; padding: 9px 12px; border-radius: 10px; border: 1px solid #3a3a42; background: rgba(255,255,255,.05); color: #b9b9c6; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.clip .tfbad { position: absolute; left: 4px; top: 50%; transform: translateY(-50%); z-index: 3; font-style: normal; font-size: 9.5px; font-weight: 800; padding: 2px 5px; border-radius: 6px; background: #ef7d74; color: #2a0b08; pointer-events: none; }
 </style>
-<link rel="stylesheet" href="../../ed-capcut.css?v=acd84171cf">
-<link rel="stylesheet" href="../../../fonts/own.css?v=acd84171cf">
+<link rel="stylesheet" href="../../ed-capcut.css?v=4c1718b9a5">
+<link rel="stylesheet" href="../../../fonts/own.css?v=4c1718b9a5">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="i-fback" viewBox="0 0 24 24"><path d="M15 6L7 12l8 6z" fill="currentColor"/><path d="M18 5v14"/></symbol>
@@ -2259,9 +2269,9 @@ html.tfon #fbFloat { display: none; }
 <audio id="vo" preload="metadata"></audio>
 <audio id="bgm" loop preload="none"></audio>
 
-<script src="../../../js/config.js?v=acd84171cf"></script>
-<script src="../../../js/runtime.js?v=acd84171cf"></script>
-<script src="../../ed-boot.js?v=acd84171cf"></script>
+<script src="../../../js/config.js?v=4c1718b9a5"></script>
+<script src="../../../js/runtime.js?v=4c1718b9a5"></script>
+<script src="../../ed-boot.js?v=4c1718b9a5"></script>
 <script>window.EMJ_BASE = "../../../emoji/";</script>
 <script>
 const T0 = performance.now(), DIAG = { id: Date.now().toString(36), ua: navigator.userAgent.slice(0, 120), w: innerWidth, marks: {}, long: [], taps: [] };
@@ -3371,7 +3381,7 @@ function doSwap(n) {
 /* p100: TUKAR FOOTAGE + butang Claude (9 Dis 2026, Mira lulus lakaran https://claude.ai/artifact/8GLdibTxdNNVGQRgX3zYA3). Butiran: patches/p100_tukar_footage.py
    TF.cat = cat/cat.json (vids [{f, abs, n, d, i, st, k}], raw {fail klip: [video, saat, laju, blur, gabung]}, sh helaian, cov kulit); TF.pend = tukar yang Mac mini sedang sediakan. */
 const TF = { cat: null, catSt: "", catT0: 0, catReal: 0, catMsg: "", open: false, sel: -1, v: 0, pk: null, asal: false, cm: false, od: [], busy: false, res: false, cT0: 0, cReal: 0, usage: null,
-  pend: [], job: "", jT0: 0, jReal: 0, jSeen: 0, dl: -1, img: {}, tk: 0 };
+  pend: [], job: "", jT0: 0, jReal: 0, jSeen: 0, dl: -1, img: {}, tk: 0, ft: null, rmOpen: false, badT: 0 };   /* p122: ft = {abs: [[a, b, sumber]]} scene dibuang */
 let tfBigOn = (() => { try { return localStorage.getItem("edTFbig") === "1"; } catch (e) { return false; } })();   /* p101 */
 const TF_CL = '<svg viewBox="0 0 24 24" fill="none" stroke="#e58a6b" stroke-width="2.3" stroke-linecap="round" aria-hidden="true"><path d="M12 2.5v6M12 15.5v6M2.5 12h6M15.5 12h6M5.3 5.3l4.2 4.2M14.5 14.5l4.2 4.2M18.7 5.3l-4.2 4.2M9.5 14.5l-4.2 4.2"/></svg>';
 const tfCan = () => !!window.ED_FOOT && !!D && !isTalk();
@@ -3414,7 +3424,7 @@ function tfJobPct() { if (!TF.job) return 0; if (TF.dl >= 0) return Math.round(8
 async function tfLoad(ask) {
   if (TF.cat || TF.catSt === "load" || TF.catSt === "job") return;
   TF.catSt = "load";
-  try { const r = await fetch("cat/cat.json?r=" + Date.now(), { cache: "no-store" }); if (r.ok) { const c = await r.json(); if (c && c.vids && c.vids.length) { TF.cat = c; TF.catSt = "ok"; tfRender(); paintThumbs(); tfCheck(); return; } } } catch (e) {}
+  try { const r = await fetch("cat/cat.json?r=" + Date.now(), { cache: "no-store" }); if (r.ok) { const c = await r.json(); if (c && c.vids && c.vids.length) { TF.cat = c; TF.catSt = "ok"; tfRender(); paintThumbs(); tfCheck(); tfFtLoad(); return; } } } catch (e) {}
   TF.catSt = ""; if (ask) tfCatJob(false); else tfRender();
 }
 function tfCheck() {   /* gambar footage disemak semula 3 hari sekali (footage baru dalam folder projek) */
@@ -3506,7 +3516,26 @@ function tfPaint(cv, c) {   /* klip yang sedang disediakan: gambar scene baru te
   const p = TF.cat && TF.pend.find(x => x.id === c.id); if (!p) return false; const q = tfCell(p.g), im = tfImg(q.n); if (!im.complete || !im.naturalWidth) return false;
   const g = cv.getContext("2d"), sw = im.naturalWidth / q.cols, sh = im.naturalHeight / q.rows; for (let x = 0; x < cv.width; x += 33) g.drawImage(im, q.x * sw, q.y * sh, sw, sh, x, 0, 33, 58); return true;
 }
-const tfMark = c => TF.pend.some(p => p.id === c.id) ? `<em class="tfp"><i class="fbsp"></i><q>${tfJobPct()}%</q></em><u class="tfu" style="width:${tfJobPct()}%"></u>` : "";
+const tfMark = c => TF.pend.some(p => p.id === c.id) ? `<em class="tfp"><i class="fbsp"></i><q>${tfJobPct()}%</q></em><u class="tfu" style="width:${tfJobPct()}%"></u>` : tfBad(c) ? '<em class="tfbad">Ganti</em>' : "";
+/* p122: scene dibuang dari projek */
+const tfRng = (V, i) => [i * V.st, Math.min(V.d, (i + 1) * V.st)];
+const tfRmOf = (V, a, b) => { const L = (TF.ft && V && TF.ft[V.abs]) || []; return L.find(r => Math.min(b, r[1]) - Math.max(a, r[0]) >= Math.min(.5 * (b - a), 1)) || null; };
+function tfBad(c) { if (!TF.cat || !TF.ft || !c) return false; const w = tfWhere(c); if (!w) return false; const r = TF.cat.raw[c.file]; return !!tfRmOf(TF.cat.vids[w.v], w.t, w.t + (c.out - c.in) * ((r && r[2]) || 1)); }
+async function tfFtLoad() {
+  if (!window.ED_FT || !TF.cat) return; let o; try { o = await window.ED_FT.load(TF.cat.vids.map(v => v.abs)); } catch (e) { return; }
+  const m = {}; TF.cat.vids.forEach(v => { const w = window.ED_FT.keyOf(v.abs), r = w && o[w.key]; if (r) m[v.abs] = r.rm[w.f] || []; }); TF.ft = m;
+  tfRender(); drawTimeline(); const n = S.clips.filter(tfBad).length;
+  if (n && !TF.badT) { TF.badT = Date.now(); toast(n + " klip guna scene yang dibuang. Tekan klip bertanda Ganti, kemudian Tukar footage"); }
+}
+async function tfRmSet(V, i, on) {
+  if (!window.ED_FT || !window.ED_FT.keyOf(V.abs)) return toast("Footage ni bukan dari folder projek, tak boleh dibuang dari sini");
+  const [a, b] = tfRng(V, i), old = ((TF.ft || {})[V.abs] || []).slice(); TF.ft = TF.ft || {};
+  TF.ft[V.abs] = on ? old.concat([[a, b, "c"]]) : old.filter(r => !(r[0] < b - .05 && r[1] > a + .05));
+  if (TF.pk && TF.pk.v === TF.v && TF.pk.i === i) TF.pk = null; tfRender(); drawTimeline();
+  try { const r = await window.ED_FT.cut(V.abs, a, b, on), w = window.ED_FT.keyOf(V.abs); if (r) TF.ft[V.abs] = r.rm[w.f] || []; }
+  catch (e) { TF.ft[V.abs] = old; tfRender(); drawTimeline(); return toast(String((e && e.message) || "Tak dapat simpan").slice(0, 80)); }
+  tfRender(); drawTimeline(); toast(on ? "Dibuang dari projek. Video lain yang guna scene ni ditanda untuk ganti" : "Scene dipulangkan ke projek");
+}
 let tfPvK = "";
 function tfPv() {
   const el = $("tfPv"); if (!el) return; let g = -1, tag = "", cmp = false;
@@ -3575,8 +3604,10 @@ function tfRender(jump) {
     const V = C.vids[TF.v] || C.vids[0], w = tfWhere(c), h = w && w.v === TF.v ? tfNear(TF.v, w.t) : -1;
     const g0 = (C.vids[0] && C.vids[0].g) || "", gl = g => { if (!g || g === g0) return "Projek ni"; const a = g0.split(" "), b = g.split(" "); let k = 0; while (k < a.length && k < b.length && a[k] === b[k]) k++; return k >= b.length || k < 2 ? g : b.slice(k).join(" "); };
     const vs = C.vids.map((x, j) => (C.vids.some(y => y.g && y.g !== g0) && (j === 0 || x.g !== C.vids[j - 1].g) ? `<span class="tfg" title="${esc(x.g || "")}">${esc(gl(x.g))}</span>` : "") + `<button type="button" class="tfv" data-tfv="${j}" aria-pressed="${j === TF.v}" aria-label="Video ${j + 1}, ${tfFm(x.d)}${w && w.v === j ? ", dipakai klip ni" : ""}" style="${tfCov(j)}"><small>${tfFm(x.d)}</small>${w && w.v === j ? "<i></i>" : ""}</button>`).join("") + `<button type="button" class="tfv tffold" id="tfFold">Folder lain</button>`;
-    const gr = Array.from({ length: V.k }, (_, i) => { const t = tfSc(V, i), on = TF.pk && TF.pk.v === TF.v && TF.pk.i === i, sht = i !== h && t + len > V.d + .05;
-      return `<button type="button" class="tfc${sht ? " sh" : ""}${i === h ? " now" : ""}" data-tfk="${i}" aria-pressed="${!!on}" aria-label="Scene ${tfFm(t)}${i === h ? ", dipakai sekarang" : sht ? ", pendek" : ""}" style="${tfBg(V.i + i)}"><b>${i === h ? "Sekarang" : sht ? "Pendek" : tfFm(t)}</b>${on ? "<s>✓</s>" : ""}</button>`; }).join("");
+    const rmd = i => !!tfRmOf(V, ...tfRng(V, i)), cl = (i, rm) => { const t = tfSc(V, i), on = TF.pk && TF.pk.v === TF.v && TF.pk.i === i, sht = i !== h && t + len > V.d + .05;   /* p122 */
+      return `<div class="tfcw"><button type="button" class="tfc${sht ? " sh" : ""}${i === h ? " now" : ""}${rm ? " rm" : ""}${i === h && rmd(i) ? " bad" : ""}" data-tfk="${i}" aria-pressed="${!!on}" aria-label="Scene ${tfFm(t)}${i === h ? ", dipakai sekarang" : rm ? ", dibuang" : sht ? ", pendek" : ""}" style="${tfBg(V.i + i)}"><b>${i === h ? "Sekarang" : sht ? "Pendek" : tfFm(t)}</b>${on ? "<s>✓</s>" : ""}</button>${on ? "" : rm ? `<button type="button" class="tfx2 un" data-tfun="${i}" aria-label="Pulangkan scene ${tfFm(t)}">↺</button>` : `<button type="button" class="tfx2" data-tfrm="${i}" aria-label="Buang scene ${tfFm(t)} dari projek">✕</button>`}</div>`; };
+    const ix = Array.from({ length: V.k }, (_, i) => i), rmI = ix.filter(i => i !== h && rmd(i));
+    const gr = ix.filter(i => !rmI.includes(i)).map(i => cl(i, false)).join("") + (rmI.length ? `<button type="button" class="tfrmf" id="tfRmF" aria-expanded="${TF.rmOpen}">Dibuang · ${rmI.length} <span>${TF.rmOpen ? "‹" : "›"}</span></button>` + (TF.rmOpen ? rmI.map(i => cl(i, true)).join("") : "") : "");
     body = `<div class="tfvs" id="tfVs">${vs}</div><div class="tfgr" id="tfGr">${gr}</div>`;
     yes = `<button type="button" class="tfbig" id="tfYes"${TF.pk ? "" : " disabled"}>${TF.pk ? "✓ Guna scene ni" : "Pilih satu scene"}</button>`;
   } else {
@@ -3602,12 +3633,15 @@ function tfClick(e) {
   if (b.id === "tfPr") return tfGoClip(sel - 1);
   if (b.id === "tfNx") return tfGoClip(sel + 1);
   if (b.id === "tfCb") { if (TF.busy) return; if (TF.cm && TF.res) tfApplyOd(); TF.cm = !TF.cm; TF.res = false; TF.pk = null; TF.asal = false; if (TF.cm) { const c = S.clips[sel]; TF.od = c ? [{ id: c.id, q: "" }] : []; } return tfRender(1); }
+  if (d.tfrm !== undefined || d.tfun !== undefined) return tfRmSet(TF.cat.vids[TF.v], +(d.tfrm !== undefined ? d.tfrm : d.tfun), d.tfrm !== undefined);   /* p122 */
+  if (b.id === "tfRmF") { TF.rmOpen = !TF.rmOpen; return tfRender(); }
   if (b.id === "tfFold") { tfClose(); swapOpen = true; swapTab = "fold"; drawPanel(); swapLoad(); return setTimeout(() => { const el = document.querySelector(".swbox, #swapBox"); if (el) el.scrollIntoView({ block: "nearest", behavior: "smooth" }); }, 120); }
   if (d.tfv !== undefined) { TF.v = +d.tfv; tfRender(); const g = $("tfGr"); if (g) g.scrollTop = 0; return; }
   if (d.tfk !== undefined) {
     const V = TF.cat.vids[TF.v], i = +d.tfk, c = S.clips[sel], w = tfWhere(c), t = tfSc(V, i);
     if (w && w.v === TF.v && i === tfNear(TF.v, w.t)) return toast("Scene ni yang dipakai sekarang. Pilih yang lain");
     if (b.classList.contains("sh")) return toast("Baki video lebih pendek dari klip. Pilih scene lebih awal");
+    if (b.classList.contains("rm")) return toast("Scene ni dah dibuang dari projek. Tekan ↺ untuk pulangkan");   /* p122 */
     TF.pk = { v: TF.v, i, t, g: V.i + i }; TF.asal = false; return tfRender();
   }
   if (b.id === "tfYes" && !TF.cm) {

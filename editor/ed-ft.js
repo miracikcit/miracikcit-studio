@@ -11,7 +11,7 @@
   /* semak sensitif diukur 1 Dis pada salinan: 18 bahagian (satu grid) = 6.4k token masuk + 0.3k keluar. Anggaran: 4k asas + 70 setiap bahagian. */
   const sensTok = d => { let n = 0; (d.files || []).forEach(f => { n += (f.segs || []).length; }); return [4000 + 70 * n, 'Sonnet L']; };
   const tk = (n, note, m) => typeof window.tok === 'function' ? window.tok(n, note || '', m || '') : `<span class="tokn${n ? '' : ' free'}">${n ? '~' + Math.round(n / 1000) + 'k' : '0 token'}</span>`;
-  let E = null; const U = { pend: {}, spr: {}, saveT: {}, err: {}, sens: {} };
+  let E = null; const U = { pend: {}, spr: {}, saveT: {}, err: {}, sens: {}, pile: {} };
   const now = () => Date.now(), stale = (t, m) => t && now() - t > m * 60000;
   const est = (t0, secs, lo = 3, hi = 95) => Math.max(lo, Math.min(hi, Math.round(lo + (hi - lo) * (now() - (t0 || now())) / (secs * 1000))));
   const docs = () => (E.T.ftap || []).filter(d => d && d.v && !d.hidden);
@@ -90,8 +90,14 @@
       ${bar(d, sel, t)}</div>`; }
   /* satu rakaman: petak bahagian (idea 3 ganti dengan gambar setiap 2 s + lorek) */
   function fileView(d, sel, f, fi, head) {
-    const g = (f.segs || []).map((sg, k) => { const s = stOf(d, sel, f, sg), why = s === 'w' || s === 'm' ? whyOf(d, f, sg) : '';
-      return `<button class="ft-c ${s}${sg[4] && s === 'g' && sel.gaya === 'potong' ? ' pick' : ''}" data-act="ftTog" data-f="${esc(f.f)}" data-a="${+sg[0]}" style="${cellBg(d, (f.c0 || 0) + k)}" aria-label="${mmss(sg[0])} hingga ${mmss(sg[1])}, ${s === 'x' ? 'dibuang' : s === 'm' ? 'ditanda: ' + esc(why) : s === 'w' ? 'ragu: ' + esc(why) : 'elok'}"><i>${mmss(sg[0])}</i>${why ? `<em>${esc(why)}</em>` : ''}</button>`; }).join('');
+    const cellB = (sg, k) => { const s = stOf(d, sel, f, sg), why = s === 'w' || s === 'm' ? whyOf(d, f, sg).replace(/^sama ×\d+$/, 'sama') : '';
+      return `<button class="ft-c ${s}${sg[4] && s === 'g' && sel.gaya === 'potong' ? ' pick' : ''}" data-act="ftTog" data-f="${esc(f.f)}" data-a="${+sg[0]}" style="${cellBg(d, (f.c0 || 0) + k)}" aria-label="${mmss(sg[0])} hingga ${mmss(sg[1])}, ${s === 'x' ? 'dibuang' : s === 'm' ? 'ditanda: ' + esc(why) : s === 'w' ? 'ragu: ' + esc(why) : 'elok'}"><i>${mmss(sg[0])}</i>${why ? `<em>${esc(why)}</em>` : ''}</button>`; };
+    /* idea 2 (19 Dis): longgok "Sama ×N" = bahagian bersebelahan yang hampir sama; satu terbaik disimpan, lain dilipat. Tekan longgok = buka (tekan petak = simpan balik). */
+    const pk = {}, keepAt = {}; (f.dup || []).forEach(([kp, ids], gi) => { keepAt[kp] = gi; ids.forEach(i => { if (i !== kp) pk[i] = gi; }); });
+    const g = (f.segs || []).map((sg, k) => { if (pk[k] !== undefined) return U.pile[d.id + '|' + fi + '|' + pk[k]] ? cellB(sg, k) : '';
+      const gi = keepAt[k]; if (gi === undefined) return cellB(sg, k);
+      const ids = f.dup[gi][1].filter(i => i !== k), op = U.pile[d.id + '|' + fi + '|' + gi], back = ids.filter(i => stOf(d, sel, f, f.segs[i]) === 'g').length;
+      return cellB(sg, k) + `<button class="ft-pile${op ? ' op' : ''}" data-act="ftPile" data-k="${esc(d.id + '|' + fi + '|' + gi)}" aria-expanded="${!!op}" style="${cellBg(d, (f.c0 || 0) + ids[0])}"><b>Sama ×${ids.length + 1}</b><span>${back ? back + ' disimpan' : 'simpan 1'}</span></button>`; }).join('');
     const ft = fTally(d, sel, f);
     return `<div class="edlist sbv ftv">${head}<p class="ft-left"><b>Tinggal ${mmss(ft.keep)}</b> daripada ${mmss(f.dur || 0)}</p><div class="ft-g">${g}</div>
       <div class="ft-bar"><button class="el-btn go" data-act="ftBack">Siap</button></div></div>`; }
@@ -149,6 +155,7 @@
       if (sg[2] === 'm') { save(d, { dec: { [k]: s === 'g' ? '' : 'g' } }); return; }
       const nx = s === 'x' ? (base === 'w' ? 'g' : '') : s === 'w' ? 'x' : base === 'w' ? '' : 'x'; save(d, { dec: { [k]: nx } }); };
     A.ftOkNo = () => { U.ask = null; E.render(true); };
+    A.ftPile = el => { const k = el.dataset.k; U.pile[k] = !U.pile[k]; E.render(true); };
     A.ftOk = el => { const d = cur(); if (!d) return; const sel = selOf(d.id), dec = {};
       (d.files || []).forEach(f => (f.segs || []).forEach(sg => { if (stOf(d, sel, f, sg) === 'w') dec[key(f, sg)] = 'g'; }));
       if (sensLeft(d, sel) && !el.dataset.y) { U.ask = d.id; E.render(true); return; }
