@@ -3010,3 +3010,28 @@ img.rplg{width:32px;height:32px;border-radius:0;background:none;object-fit:conta
 .ai-sh{display:flex;gap:10px;align-items:flex-start;background:#faf7fa;border:1px solid #ece6ec;border-radius:10px;padding:7px 9px;opacity:.6}.ai-sh.on{opacity:1;border-left:3px solid #5E7F6E}
 .ai-sh b{flex:none;width:34px;color:#5E7F6E}.ai-sh span{font-size:13.5px}.ai-sh small{display:block;color:#6f6470;font-size:12px}
 .ai-vo5{margin:8px 0;font-size:14px}.ai-vo5 ol{margin:8px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:5px}.ai-vo5 small{color:#5E7F6E;font-weight:600}
+
+/* ---------- HOME KEMAS (19 Dis 2026, lakaran 7v72gNxXzoeuVX2bdixzmV v5): Tracker lipat, Post today satu baris, 4 kumpulan alat lipat ---------- */
+.hfds{display:grid;gap:6px;margin-top:8px}.hfds.top{margin-top:10px}
+.hfd{border-radius:16px;overflow:hidden;display:block;min-width:0}
+.hfdh{font:inherit;color:var(--ink);background:none;border:0;width:100%;min-height:52px;padding:8px 12px;display:flex;align-items:center;gap:10px;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button.hfd.hfdh{border:1px solid var(--line)}
+.hfdh>img{flex:none;width:34px;height:34px;object-fit:contain}
+.hfdh .tx{flex:1;min-width:0;display:flex;flex-direction:column}.hfdh .tx b{font-size:15px;font-weight:600;line-height:1.25}
+.hfdh .tx small{font-size:12px;line-height:1.3;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hfdh>u{flex:none;text-decoration:none;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--bad);color:#fff;font-size:11.5px;font-weight:700;line-height:20px;text-align:center;font-variant-numeric:tabular-nums}
+.hfdh>i{flex:none;font-style:normal;color:var(--muted);transition:transform .2s}.hfdh>i.go{font-size:20px;line-height:1}.hfd.on>.hfdh>i{transform:rotate(180deg)}
+.hfdh svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block}
+.hfd.hot{border-color:rgba(196,48,43,.55);box-shadow:inset 0 0 0 .5px rgba(196,48,43,.55)}.hfd.hot .hfdh .tx small{color:#A93226;font-weight:600}
+.hfd>.hm4{margin:0;padding:2px 8px 10px}.hfd>.hm4 .hmt{background:rgba(255,255,255,.6);border:1px solid var(--line);border-radius:14px}
+.hmt.tool.stk{padding:8px 4px 8px;gap:3px}.hmt.tool.stk .hmi{height:40px}.hmt.tool.stk .hmi img{width:40px;height:40px}
+.hstk{flex:none;display:flex;padding-left:7px}.hstk .hpi{width:24px;height:30px;border-radius:5px;margin-left:-7px;border:1.5px solid #fff}
+.hpi{flex:none;display:block;width:34px;height:46px;border-radius:6px;background:#E4D6CB center/cover no-repeat}.hpi.cv{background-image:url(../img/nav/cover-proj.webp);background-size:cover}
+.hfdb{padding:0 8px 8px;display:grid;gap:5px}
+.htr{font:inherit;color:var(--ink);width:100%;display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.72);border:1px solid var(--line);border-radius:10px;padding:6px;text-align:left;cursor:pointer;min-width:0}
+.htr .tx{flex:1;min-width:0;display:flex;flex-direction:column}.htr .tx b{font-size:14px;font-weight:600;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.htr .tx small{font-size:12px;line-height:1.3;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.htr>em{flex:none;font-style:normal;font-size:11.5px;font-weight:600;background:#9A4F5D;color:#fff;border-radius:8px;padding:7px 9px;white-space:nowrap}.htr>em.q{background:#E4D6CB;color:var(--muted)}
+.htr.more{justify-content:center;min-height:34px;font-size:12.5px;color:var(--muted);background:none;border-style:dashed}
+.hfdb .tndn{margin:8px 4px 0}.hfdb .tnr{padding-left:4px;padding-right:4px}.hfdb .tndn+.tnr{border-top:0}
+.hfdh:focus-visible,.htr:focus-visible{outline:2px solid #C98F66;outline-offset:-2px}
+.hfd>.hm4.c3{grid-template-columns:repeat(3,minmax(0,1fr))}.hfd>.hm4.c5{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}.hfd>.hm4.c5 .hmt .l{font-size:11px}.hfd>.hm4.c5 .hmt.tool.stk .hmi,.hfd>.hm4.c5 .hmt.tool.stk .hmi img{width:36px;height:36px}
