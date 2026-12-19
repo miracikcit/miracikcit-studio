@@ -1,5 +1,5 @@
 /* ---------- HOME 3 KAD SWIPE (19 Dis 2026, Mira lulus lakaran Trvsoy2DzdgDEYjZiLuV2M: "Boleh bina") ----------
-   Di atas Tracker: TO DO · TO SHOOT · RECORD VO, kad panjang di-swipe ke kiri (gaya Overview To Post). 0 token.
+   Di atas Tracker: 3 sticker TO DO · TO SHOOT · RECORD VO = butang lipat (tekan = senarai jatuh di bawah; slider dibuang 19 Dis petang, Mira). 0 token.
    3 butang atas = sticker sahaja (tiada kotak, tiada label). Butang dalam baris = sticker bertulisan (HM_STK + H3_STK).
    TRACKER TAK DISENTUH (Mira): kad ni hanya MEMBACA hmTrRows() / todoRows() / voPending() / sgIdeaL(); tiada data baru kecuali
    items.hmHide (idea ✕ Not now: hilang dari kad ni sahaja, kekal dalam tab Ideas). Delete idea = tanya dulu.
@@ -56,23 +56,15 @@ A.h3Del=el=>{const id=el.dataset.id,it=get('items',id);if(!it)return;confirmBox(
 function hm3(L,R,T){const D=hmTry(()=>h3Data(L,R,T),null);if(!D)return '';const {todo,shoot,vo}=D,O=ui.hmO||{},done=L.filter(o=>o.done);
   const nT=todo.late.length+todo.me.length+todo.idle.length,nS=shoot.miss.length+shoot.up.length,nV=vo.length;
   const hot=[todo.late.length||R.some(r=>r.c==='r'&&r.act!=='vsHome')||todo.me.some(o=>/draft|storyboard|answer/i.test(o.bt||'')),shoot.miss.length||shoot.up.some(o=>o.late),vo.some(o=>o.late)];
-  /* kad yang ada benda lewat dibuka dulu (sekali; selepas tu ikut swipe Mira) */
-  if(ui.h3pg==null)ui.h3pg=todo.late.length?0:hot[1]&&!hot[0]?1:0;
-  const pg=[0,1,2].includes(ui.h3pg)?ui.h3pg:0,sec=(t,X)=>X.length?`<p class="tndn">${t}</p>`+X.map(h3Row).join(''):'';
+  /* 19 Dis petang (Mira tukar reka bentuk): TIADA slider. 3 sticker = butang lipat; tekan = senarai jatuh di bawah, tekan lagi = tutup. Tertutup setiap kali buka app. */
+  const pg=[0,1,2].includes(ui.h3pg)?ui.h3pg:-1,sec=(t,X)=>X.length?`<p class="tndn">${t}</p>`+X.map(h3Row).join(''):'';
   const cut=(X,k,mx,f)=>{const all=!!O[k]||X.length<=mx;return (all?X:X.slice(0,mx)).map(f).join('')+(X.length>mx?`<button type="button" class="htr more" data-act="hmFold" data-id="${k}">${all?'Show less':'+'+(X.length-mx)+' more'}</button>`:'')};
-  const tab=(i,im,l,n)=>`<button type="button" class="h3tb${hot[i]?' hot':''}" data-act="h3Pg" data-id="${i}" aria-pressed="${pg===i}" aria-label="${l}${n?', '+n:''}"><img src="img/nav/${im}.webp" alt="">${n?`<u>${n}</u>`:''}</button>`;
+  const tab=(i,im,l,n)=>`<button type="button" class="h3tb${hot[i]?' hot':''}" data-act="h3Pg" data-id="${i}" aria-expanded="${pg===i}" aria-label="${l}${n?', '+n:''}"><img src="img/nav/${im}.webp" alt="">${n?`<u>${n}</u>`:''}</button>`;
   const card=(t,n,note,body,empty)=>`<article class="h3c glass"><header><b>${t}</b>${n?`<u>${n}</u>`:''}<small>${note}</small></header>${n||body?body:''}${n?'':`<p class="h3e">${empty}</p>`}</article>`;
   const cTodo=card('To do',nT,'needs you',sec('Late',todo.late)+sec(todo.late.length?'Needs you':'',todo.me).replace('<p class="tndn"></p>','')+(todo.idle.length?`<p class="tndn">Not started · footage is in</p>`+cut(todo.idle,'h3I',3,h3Row):'')
     +(done.length?`<button type="button" class="htr more dn" data-act="hmFold" data-id="h3D">✓ Done today · ${done.length}</button>${O.h3D?done.map(o=>`<div class="tnr dn"><i aria-hidden="true">${IC.check}</i><span>${esc(tdEn(o.title))}</span></div>`).join(''):''}`:''),'Nothing waits for you ♡');
   const cShoot=card('To shoot',nS,'footage',sec('Footage missing · video is stuck',shoot.miss)+sec('Upcoming',shoot.up)+(shoot.ideas.length?`<p class="tndn">Ideas · ${shoot.ideas.length}</p>`+cut(shoot.ideas,'h3Id',3,h3Idea):''),'Nothing to shoot ♡');
   const cVo=card('Record VO',nV,'to record',vo.map(h3Row).join(''),'Nothing to record ♡');
   return `<div class="h3"><div class="h3tabs" role="group" aria-label="To do, To shoot, Record VO">${tab(0,'t-todo','To do',nT)}${tab(1,'t-to-shoot','To shoot',nS)}${tab(2,'t-vo','Record VO',nV)}</div>
-    <div class="h3sw" id="h3sw">${cTodo}${cShoot}${cVo}</div></div>`}
-/* tekan sticker = lompat ke kad; swipe = sticker menyala ikut kad; kad diingat (ui.h3pg) bila skrin dilukis semula */
-let h3Lock=0;
-const h3Left=(sc,i)=>{const c=sc.children[i];return c?c.offsetLeft-sc.children[0].offsetLeft:0};
-const h3Mark=i=>document.querySelectorAll('.h3tb').forEach((b,j)=>b.setAttribute('aria-pressed',j===i?'true':'false'));
-A.h3Pg=el=>{const i=+el.dataset.id,sc=document.getElementById('h3sw');ui.h3pg=i;h3Mark(i);h3Lock=Date.now()+700;if(sc)sc.scrollTo({left:h3Left(sc,i),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})};
-document.addEventListener('scroll',e=>{const sc=e.target;if(!sc||sc.id!=='h3sw'||Date.now()<h3Lock)return;let i=0,b=1e9;[...sc.children].forEach((c,j)=>{const d=Math.abs(h3Left(sc,j)-sc.scrollLeft);if(d<b){b=d;i=j}});
-  if(sc.scrollLeft+sc.clientWidth>=sc.scrollWidth-4)i=sc.children.length-1;if(i!==ui.h3pg){ui.h3pg=i;h3Mark(i)}},true);
-{const prev=AFTER.home;AFTER.home=()=>{prev&&prev();const sc=document.getElementById('h3sw');if(sc&&ui.h3pg){h3Lock=Date.now()+300;sc.scrollLeft=h3Left(sc,ui.h3pg)}}}
+    ${pg<0?'':`<div class="h3dd">${[cTodo,cShoot,cVo][pg]}</div>`}</div>`}
+A.h3Pg=el=>{const i=+el.dataset.id;ui.h3pg=ui.h3pg===i?-1:i;ui.h3x='';render(true)};

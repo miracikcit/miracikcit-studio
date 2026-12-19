@@ -3082,3 +3082,6 @@ button.hfd.hfdh{border:1px solid var(--line)}
 @media(min-width:1024px){.h3c{flex-basis:340px}}
 @media(prefers-reduced-motion:reduce){.h3tb{transition:none}}
 .h3i.x{flex-wrap:wrap}.h3i.x .h3m{flex:1 0 100%}.h3i.x .h3t{flex:1}.h3c .htr .tx b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+/* 19 Dis petang (Mira): 3 kad bukan slider lagi; sticker = butang lipat, satu senarai dibuka di bawah */
+.h3tb{opacity:1}.h3tb[aria-pressed="true"]{transform:none}.h3tb[aria-expanded="true"]{transform:scale(1.06)}.h3tb[aria-expanded="true"]::after{content:"";position:absolute;left:50%;bottom:0;width:22px;height:4px;margin-left:-11px;border-radius:2px;background:#9A4F5D}
+.h3:has(.h3dd) .h3tb[aria-expanded="false"]{opacity:.5}.h3dd{padding-top:4px}.h3dd .h3c{width:100%}
