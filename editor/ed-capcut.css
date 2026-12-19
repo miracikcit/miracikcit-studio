@@ -158,7 +158,7 @@ html.pwa.edtab-Potong .transport .cctc, html.pwa.edtab-Cut .transport .cctc { mi
   border-radius: 20px; background: var(--fg); color: var(--bg); font-size: 15px; touch-action: none; user-select: none; -webkit-user-select: none; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,.18); }
 .cczoom b { font-size: 14px; font-weight: 400; }
 .cczoom span { font-size: 16px; opacity: .7; }
-.cczoom i { position: absolute; left: 0; bottom: 0; height: 3px; background: #9fe3d2; }
+.cczoom i { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--acc); }
 .cczoom.on { transform: scale(1.06); }
 html.pwa.edsheet .cczoom { display: none; }
 .ccplay2 { position: absolute; right: 6px; bottom: 22%; z-index: 5; display: grid; place-items: center; width: 52px; height: 52px; padding: 0; border: 0; border-radius: 50%;
@@ -170,9 +170,12 @@ html.pwa.edtab-Highlight .edshd { display: none !important; }
 /* ===== Fasa 2 (24 Nov 2026, Mira lulus lakaran v2): tema gelap kaca; tab utama di tepi kiri video (Cut, Title, Caption, Highlight, Effects, Adjust, MORE);
    tepi kanan: DONE, masa, besarkan, main; SATU edit bar (mula, split, buang, undo, zoom, lompat ‹ ›); playhead tetap di tengah (seret timeline = scrub);
    ruang pilih besar dalam tab selain Cut; butang + footage di hujung kanan timeline. Hanya lapisan PWA; enjin src/ tak berubah. ===== */
-html.pwa { --bg: #0d0d11; --panel: #17171c; --panel2: #1f1f26; --line: rgba(255,255,255,.13); --fg: #f3f1ee; --muted: #aaa5a1; --brown: #d9b48a; --brownsoft: rgba(217,180,138,.24);
-  --glass: rgba(255,255,255,.07); --glass2: rgba(255,255,255,.12); color-scheme: dark; }
-html.pwa body { background: radial-gradient(120% 60% at 15% 0%, #2a2440 0%, transparent 60%), radial-gradient(100% 50% at 100% 30%, #123438 0%, transparent 60%), #0d0d11; }
+/* 19 Dis 2026 (Mira: rupa Latte + espresso, mockup UjZ5HHdZ23xzaxZXbtudpW): tema gelap kaca DITUKAR jadi Latte. Keputusan Mira: panel, butang, timeline = Latte;
+   kawasan terus sekeliling video KEKAL GELAP (--stage-dk) supaya warna Adjust dinilai betul; teal = espresso (--acc). */
+html.pwa { --bg: #EFE4D8; --panel: #FAF3EA; --panel2: #F3E8DC; --line: #DFCFBE; --fg: #33261D; --muted: #8C7868; --brown: #5A3E2E; --brownsoft: #E6D6C8;
+  --glass: rgba(255,255,255,.55); --glass2: rgba(255,255,255,.82); --acc: #5A3E2E; --acc2: #7B5F50; --acc-ink: #fff; --on-fg: #FAF3EA; --sheet: rgba(250,243,234,.96);
+  --stage-dk: #1E1814; --gsh: inset 0 1px 0 rgba(255,255,255,.95), 0 4px 14px rgba(80,50,30,.10); color-scheme: light; }
+html.pwa body { background: radial-gradient(120% 55% at 0% 0%, rgba(90,62,46,.16), transparent 62%), radial-gradient(110% 50% at 100% 45%, rgba(255,255,255,.7), transparent 60%), radial-gradient(120% 50% at 20% 100%, rgba(90,62,46,.10), transparent 60%), #EFE4D8; }
 html.pwa .app { background: transparent; border: 0; border-radius: 0; }
 .ccside, .ccmore, .ccmenu, .ccadd, .ccjump { display: none; }
 @media (min-width: 0px) {
@@ -183,19 +186,19 @@ html.pwa .app { background: transparent; border: 0; border-radius: 0; }
 
   /* rel tab kiri */
   html.pwa .stagecol .tabs { left: 4px; top: 6px; bottom: 50px; width: 86px; gap: 2px; padding: 4px; border-radius: 16px; background: var(--glass); border: 1px solid var(--line);
-    -webkit-backdrop-filter: blur(18px) saturate(140%); backdrop-filter: blur(18px) saturate(140%); overflow: hidden; }
+    -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); overflow: hidden; }
   html.pwa .stagecol .tab, html.pwa .stagecol .tab.ictab { flex: 1 1 0; min-height: 30px; max-height: 44px; height: auto; display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 6px;
     padding: 0 8px; border: 0; border-radius: 11px; background: none; color: var(--muted); font: 600 12px var(--display); text-align: left; }
   html.pwa .stagecol .tab .tl { display: inline !important; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   html.pwa .stagecol .tab .ic, html.pwa .stagecol .tab.ictab .ic { width: 15px; height: 15px; flex: none; }
-  html.pwa .stagecol .tab[aria-selected="true"] { background: var(--fg); color: #0d0d11; }
+  html.pwa .stagecol .tab[aria-selected="true"] { background: var(--fg); color: var(--on-fg); }
   html.pwa .stagecol .tab[data-tab="Sticker"], html.pwa .stagecol .tab[data-tab="Bunyi"], html.pwa .stagecol .tab[data-tab="Style Board"], html.pwa .stagecol .tab[data-tab="Siap"] { display: none !important; }
   html.pwa .ccmore { display: block; position: absolute; left: 4px; bottom: 8px; width: 86px; height: 36px; z-index: 5; border: 1px solid var(--line); border-radius: 12px; background: var(--glass); color: var(--fg);
     font: 700 12px var(--display); letter-spacing: .06em; -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
-  html.pwa .ccmore.on { background: var(--fg); color: #0d0d11; }
+  html.pwa .ccmore.on { background: var(--fg); color: var(--on-fg); }
   html.pwa.edbig .ccmore { display: none; }
   html.pwa .ccmenu:not([hidden]) { display: flex; order: 2; flex: none; align-items: center; gap: 2px; margin: 6px 6px 0; padding: 4px 6px; border-radius: 16px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
-    background: var(--glass); border: 1px solid var(--line); -webkit-backdrop-filter: blur(18px) saturate(140%); backdrop-filter: blur(18px) saturate(140%); }
+    background: var(--glass); border: 1px solid var(--line); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
   html.pwa .ccmenu::-webkit-scrollbar { display: none; }
   html.pwa .ccmenu button { flex: none; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--fg); }
   html.pwa .ccmenu button:active { background: var(--glass2); }
@@ -208,26 +211,26 @@ html.pwa .app { background: transparent; border: 0; border-radius: 0; }
   html.pwa .ccside .ccrow .ccdone { font-size: 12px; letter-spacing: .02em; padding: 0; }
   html.pwa .ccside .ccback { order: -3; flex: 0 0 30px; height: 40px; display: grid; place-items: center; border-radius: 12px; background: var(--glass); border: 1px solid var(--line); color: var(--fg); }
   html.pwa .ccside .ccback svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-  html.pwa .ccside .ccback:focus-visible { outline: 2px solid #58c7d6; outline-offset: 2px; }
-  html.pwa .ccside .ccdone { flex: 1; min-width: 0; width: 100%; height: 40px; border: 0; border-radius: 13px; background: #58c7d6; color: #06262b; font: 800 13px var(--display); letter-spacing: .06em; }
+  html.pwa .ccside .ccback:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+  html.pwa .ccside .ccdone { flex: 1; min-width: 0; width: 100%; height: 40px; border: 0; border-radius: 13px; background: var(--acc); color: var(--acc-ink); font: 800 13px var(--display); letter-spacing: .06em; }
   html.pwa .ccside .cctc2 { font: 600 11px var(--mono); color: var(--fg); font-variant-numeric: tabular-nums; text-align: center; }
   html.pwa .ccside .ccsv { font: 500 10px/1.25 var(--display); color: var(--muted); text-align: center; max-width: 100%; overflow-wrap: anywhere; }
-  html.pwa .ccside .ccsv.err { color: #ff8a80; font-weight: 700; }
+  html.pwa .ccside .ccsv.err { color: #B5483F; font-weight: 700; }
   html.pwa .ccside .sp { flex: 1; }
   html.pwa .ccside .ccbig { position: static; width: 36px; height: 36px; border-radius: 10px; background: var(--glass); border: 1px solid var(--line); color: var(--fg); }
-  html.pwa .ccside .ccplay2 { position: static; width: 58px; height: 58px; background: var(--fg); color: #0d0d11; box-shadow: 0 6px 18px rgba(0,0,0,.5); }
+  html.pwa .ccside .ccplay2 { position: static; width: 58px; height: 58px; background: var(--fg); color: var(--on-fg); box-shadow: 0 6px 18px rgba(0,0,0,.5); }
   html.pwa.edbig .ccside { right: 2px; width: 60px; }
   html.pwa.edbig .ccside .ccdone, html.pwa.edbig .ccside .cctc2, html.pwa.edbig .ccside .ccsv { display: none; }
 
   /* edit bar: mula, split, buang, undo, zoom, lompat */
   html.pwa .transport, html.pwa.edsheet .transport, html.pwa.edtab-Potong .transport, html.pwa.edtab-Cut .transport { justify-content: flex-start; gap: 2px; padding: 4px 6px; margin: 0 6px; border-radius: 16px; overflow: visible;
-    background: var(--glass); border: 1px solid var(--line); -webkit-backdrop-filter: blur(18px) saturate(140%); backdrop-filter: blur(18px) saturate(140%); }
+    background: var(--glass); border: 1px solid var(--line); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
   html.pwa .transport > .chip:not(.cc), html.pwa .transport > label, html.pwa .transport .cctc, html.pwa .transport .ccsep, html.pwa .transport .cctool, html.pwa .transport .ccswap,
   html.pwa .transport [data-p="fBack"], html.pwa .transport [data-p="fFwd"], html.pwa .transport [data-p="play"] { display: none !important; }
   html.pwa .transport .chip.cc, html.pwa.edtab-Potong .transport .cc, html.pwa.edtab-Cut .transport .cc { width: 44px !important; min-width: 44px !important; height: 44px; border: 0; border-radius: 12px; background: none; color: var(--fg); }
   html.pwa .transport .chip.cc .ic { width: 21px; height: 21px; }
   html.pwa .cczoom, html.pwa.edsheet .cczoom { display: flex; position: static; flex: 1 1 60px; min-width: 60px; width: auto; height: 40px; margin: 0 4px; background: var(--glass2); color: var(--fg); box-shadow: none; position: relative; }
-  html.pwa .cczoom i { background: #58c7d6; }
+  html.pwa .cczoom i { background: var(--acc); }
   html.pwa .ccjump { display: flex; flex: none; border: 1px solid var(--line); border-radius: 13px; overflow: hidden; }
   html.pwa .ccjump button { width: 44px; height: 42px; border: 0; background: none; color: var(--fg); display: grid; place-items: center; padding: 0; }
   html.pwa .ccjump button + button { border-left: 1px solid var(--line); }
@@ -240,30 +243,30 @@ html.pwa .app { background: transparent; border: 0; border-radius: 0; }
 
   /* + footage di hujung kanan timeline (tab Cut) */
   html.pwa.edtab-Potong .ccadd { display: grid; place-items: center; position: absolute; right: 6px; bottom: 6px; z-index: 8; width: 42px; height: 42px; padding: 0; border-radius: 50%; border: 1px solid var(--line);
-    background: rgba(40,40,50,.78); color: var(--fg); font: 400 26px/1 var(--display); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: 0 4px 14px rgba(0,0,0,.5); }
+    background: var(--glass2); color: var(--fg); font: 400 26px/1 var(--display); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: 0 4px 14px rgba(0,0,0,.5); }
 
   /* ruang pilih besar */
   html.pwa.edsheet:not(.edtab-Caption) .edshd { display: none !important; }
   html.pwa.edsheet .controls { margin: 6px 6px 0; padding: 12px 10px 24px; border-radius: 18px 18px 0 0; background: var(--glass); border: 1px solid var(--line); border-bottom: 0;
-    -webkit-backdrop-filter: blur(18px) saturate(140%); backdrop-filter: blur(18px) saturate(140%); }
+    -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
   html.pwa.edsheet .edshd { background: var(--glass); border-color: var(--line); }
   html.pwa.edtab-Effects #panel .grid .opt, html.pwa.edtab-Sticker #panel .grid .opt, html.pwa.edtab-Title #panel .grid .opt, html.pwa.edtab-StyleBoard #panel .grid .opt { min-height: 96px; }
   html.pwa .rbar, html.pwa .ed { background: transparent; }
 }
 /* Fasa 2: warna cerah yang ditulis terus dalam enjin, digelapkan untuk tema kaca */
 html.pwa .stagecol { background: transparent !important; border-bottom: 0 !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
-html.pwa .lenbar { background: rgba(255,120,110,.12) !important; color: #ffb4ab; margin: 6px 6px 0; padding: 6px 10px; border-radius: 10px; font-size: 12px; }
+html.pwa .lenbar { background: rgba(255,120,110,.12) !important; color: #A6433C; margin: 6px 6px 0; padding: 6px 10px; border-radius: 10px; font-size: 12px; }
 html.pwa .lenbar:empty { display: none; }
-html.pwa .track { background: rgba(255,255,255,.07) !important; }
+html.pwa .track { background: var(--glass) !important; }
 html.pwa .chip { background: var(--glass2); color: var(--fg); }
-html.pwa .chip[aria-pressed="true"] { background: var(--fg); color: #0d0d11; }
+html.pwa .chip[aria-pressed="true"] { background: var(--fg); color: var(--on-fg); }
 /* Fasa 2: kotak dalam panel yang putih lutsinar dalam enjin → kaca gelap; keadaan dipilih = cerah dengan tulisan gelap */
 html.pwa #panel .note, html.pwa #panel .fold, html.pwa #panel .pool > div, html.pwa #panel .sfxrow, html.pwa #panel .words, html.pwa #panel .preset, html.pwa #panel .btab,
 html.pwa .catbar, html.pwa #panel .finprompt { background: var(--glass) !important; color: var(--fg); border-color: var(--line); }
-html.pwa .catbar { background: rgba(22,22,28,.86) !important; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+html.pwa .catbar { background: var(--sheet) !important; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
 html.pwa #panel .cat { color: var(--fg); }
-html.pwa #panel .cat[aria-pressed="true"], html.pwa #panel .btab[aria-selected="true"] { background: var(--fg) !important; color: #0d0d11 !important; }
-html.pwa #panel .preset[aria-pressed="true"] { background: var(--glass2) !important; outline: 2px solid #58c7d6; }
+html.pwa #panel .cat[aria-pressed="true"], html.pwa #panel .btab[aria-selected="true"] { background: var(--fg) !important; color: var(--on-fg) !important; }
+html.pwa #panel .preset[aria-pressed="true"] { background: var(--glass2) !important; outline: 2px solid var(--acc); }
 html.pwa #panel .lkb { background: rgba(0,0,0,.55) !important; color: #fff; }
 html.pwa #panel .e-strike.eu { color: #1d1b1a; }
 @media (min-width: 0px) {
@@ -295,18 +298,18 @@ html.pwa #panel .lab span, html.pwa #panel .lab b { color: var(--fg); letter-spa
 html.pwa #panel h3 { font: 600 12px/1.25 var(--display); color: var(--fg); }
 html.pwa #panel .chip { border: 1px solid var(--line); border-radius: 12px; padding: 9px 13px; font: 600 13px var(--display); }
 /* slider */
-html.pwa input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 30px; margin: 0; background: transparent; accent-color: #58c7d6; }
-html.pwa input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, #58c7d6 var(--fill, 50%), rgba(255,255,255,.18) var(--fill, 50%)); }
+html.pwa input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 30px; margin: 0; background: transparent; accent-color: var(--acc); }
+html.pwa input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, var(--acc) var(--fill, 50%), rgba(90,62,46,.14) var(--fill, 50%)); }
 html.pwa input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; margin-top: -9px; border-radius: 50%; background: #f3f1ee; border: 0; box-shadow: 0 2px 8px rgba(0,0,0,.55); }
-html.pwa input[type=range]::-moz-range-track { height: 4px; border-radius: 2px; background: rgba(255,255,255,.18); }
-html.pwa input[type=range]::-moz-range-progress { height: 4px; border-radius: 2px; background: #58c7d6; }
+html.pwa input[type=range]::-moz-range-track { height: 4px; border-radius: 2px; background: rgba(90,62,46,.14); }
+html.pwa input[type=range]::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--acc); }
 html.pwa input[type=range]::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: #f3f1ee; border: 0; box-shadow: 0 2px 8px rgba(0,0,0,.55); }
 /* kad preset / pilihan */
 html.pwa #panel .presets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 html.pwa #panel .pwrap { position: relative; min-width: 0; }
 html.pwa #panel .preset { width: 100%; padding: 5px 5px 8px; border: 1px solid var(--line); border-radius: 14px; font: 600 12px var(--display); color: var(--fg); overflow: hidden; }
 html.pwa #panel .preset i { border-radius: 10px; overflow: hidden; }
-html.pwa #panel .preset[aria-pressed="true"] { border-color: #58c7d6; outline: 2px solid #58c7d6; outline-offset: -1px; }
+html.pwa #panel .preset[aria-pressed="true"] { border-color: var(--acc); outline: 2px solid var(--acc); outline-offset: -1px; }
 /* butang suka / buang: kecil, satu warna (dulu emoji hijau / merah yang mengganggu) */
 html.pwa #panel .lk { display: flex; gap: 4px; }
 html.pwa #panel .pwrap .lk { position: absolute; top: 9px; right: 9px; z-index: 2; margin: 0; }
@@ -314,7 +317,7 @@ html.pwa #panel .lkb { width: 24px; height: 24px; min-width: 0; padding: 0; bord
   -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
 html.pwa #panel .lkb::before { font: 600 12px/1 var(--display); color: rgba(255,255,255,.85); }
 html.pwa #panel .lkb.y::before { content: "\2713"; } html.pwa #panel .lkb.n::before { content: "\2715"; font-size: 11px; }
-html.pwa #panel .lkb.y[aria-pressed="true"] { background: #58c7d6 !important; border-color: #58c7d6; } html.pwa #panel .lkb.y[aria-pressed="true"]::before { color: #06262b; }
+html.pwa #panel .lkb.y[aria-pressed="true"] { background: var(--acc) !important; border-color: var(--acc); } html.pwa #panel .lkb.y[aria-pressed="true"]::before { color: var(--acc-ink); }
 
 /* ----- Mac (19 Dis 2026, Mira lulus lakaran "Editor bentuk Mac" langkah 1; tetingkap lebar >= 900 px, sasaran saiz iPad melintang +-1180 x 820).
    Atas: rel tab | video besar | lajur Back / DONE / main, dan panel kerja di kanan untuk SEMUA tab (tak menimbus video).
@@ -349,7 +352,7 @@ html.pwa #panel .lkb.y[aria-pressed="true"] { background: #58c7d6 !important; bo
   /* panel kerja kanan: setinggi lajur video, skrol sendiri */
   html.pwa .controls, html.pwa.edsheet .controls { grid-area: panel; align-self: stretch; height: auto; min-height: 0; max-height: none; overflow-y: auto !important; overscroll-behavior: contain;
     margin: 6px 0 8px; padding: 14px; border: 1px solid var(--line); border-radius: 18px; background: var(--glass);
-    -webkit-backdrop-filter: blur(18px) saturate(140%); backdrop-filter: blur(18px) saturate(140%); }
+    -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
   html.pwa #panel .presets, html.pwa.edtab-Effects #panel .grid, html.pwa.edtab-Sticker #panel .grid, html.pwa.edtab-Title #panel .grid, html.pwa.edtab-StyleBoard #panel .grid {
     grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)) !important; }
   html.pwa.edsheet .catbar { top: -14px !important; }
@@ -362,26 +365,26 @@ html.pwa .transport [data-p="redo"] { order: 4; } html.pwa .transport .cczoom { 
 html.pwa .ccjump button { width: 40px; }
 html.pwa .ccveil:not([hidden]) { position: fixed; inset: 0; z-index: 59; background: rgba(0,0,0,.5); }
 html.pwa .ccdsheet:not([hidden]) { position: fixed; left: 10px; right: 10px; bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); z-index: 60; display: grid; gap: 8px; max-width: 460px; margin: 0 auto; padding: 12px; border-radius: 22px;
-  background: rgba(28,28,36,.84); border: 1px solid var(--line); -webkit-backdrop-filter: blur(24px) saturate(150%); backdrop-filter: blur(24px) saturate(150%); box-shadow: 0 18px 50px rgba(0,0,0,.6); }
+  background: var(--sheet); border: 1px solid var(--line); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); box-shadow: 0 18px 50px rgba(0,0,0,.6); }
 html.pwa .ccdsheet .big { display: grid; gap: 2px; min-height: 64px; padding: 10px 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--glass2); color: var(--fg); text-align: left; }
 html.pwa .ccdsheet .tgv { width: 100%; max-height: 62vh; border-radius: 14px; background: #000; } /* 18 Dis: Watch final */
 html.pwa .ccdsheet .big b { font: 800 17px var(--display); } html.pwa .ccdsheet .big span { font: 500 12px var(--display); color: var(--muted); }
-html.pwa .ccdsheet .big.fin { background: #58c7d6; border-color: #58c7d6; color: #06262b; } html.pwa .ccdsheet .big.fin span { color: rgba(6,38,43,.75); }
+html.pwa .ccdsheet .big.fin { background: var(--acc); border-color: var(--acc); color: var(--acc-ink); } html.pwa .ccdsheet .big.fin span { color: rgba(255,255,255,.8); }
 html.pwa .ccdsheet .x { min-height: 44px; border: 0; background: none; color: var(--muted); font: 600 14px var(--display); }
 html.pwa #panel .preset { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 html.pwa.edcmp .stage::after { content: "ASAL"; position: absolute; left: 8px; top: 8px; z-index: 9; padding: 4px 9px; border-radius: 8px; background: rgba(0,0,0,.6); color: #fff; font: 800 11px var(--display); letter-spacing: .1em; }
 /* 25 Nov (Mira): pemegang klip nipis warna teal supaya tak keliru dengan playhead putih; kawasan sentuh kekal lebar (28 px ke dalam klip) */
 /* 25 Nov (Mira, ikut CapCut): pemegang duduk DI LUAR klip yang dipilih, menindih klip sebelah; hujung dalam pemegang = titik potong.
    Kawasan sentuh 33 px (12 px ke luar, 5 px ke dalam). Butang transition di hujung klip yang dipilih dialih ke DALAM klip supaya tak tutup pemegang. */
-html.pwa .clip.sel { overflow: visible; outline: 2px solid #58c7d6; outline-offset: -2px; }
+html.pwa .clip.sel { overflow: visible; outline: 2px solid var(--acc); outline-offset: -2px; }
 html.pwa .clip.sel .thumbs { border-radius: 4px; }
-html.pwa .clip.sel::before { content: ""; position: absolute; inset: 0; z-index: 2; border-top: 2px solid #58c7d6; border-bottom: 2px solid #58c7d6; pointer-events: none; }
+html.pwa .clip.sel::before { content: ""; position: absolute; inset: 0; z-index: 2; border-top: 2px solid var(--acc); border-bottom: 2px solid var(--acc); pointer-events: none; }
 html.pwa .clip.sel .cname { max-width: calc(100% - 8px); overflow: hidden; text-overflow: ellipsis; }
-html.pwa .handle { width: 16px; background: #58c7d6; color: transparent; font-size: 0; z-index: 3; box-shadow: 0 0 0 1px rgba(0,0,0,.35); }
+html.pwa .handle { width: 16px; background: var(--acc); color: transparent; font-size: 0; z-index: 3; box-shadow: 0 0 0 1px rgba(0,0,0,.35); }
 html.pwa .handle.l { left: -16px; border-radius: 7px 0 0 7px; } html.pwa .handle.r { right: -16px; border-radius: 0 7px 7px 0; }
 html.pwa .handle::before { content: ""; position: absolute; top: 0; bottom: 0; }
 html.pwa .handle.l::before { left: -12px; right: -5px; } html.pwa .handle.r::before { right: -12px; left: -5px; }
-html.pwa .handle::after { content: ""; position: absolute; left: 7px; top: 50%; width: 2px; height: 16px; margin-top: -8px; border-radius: 1px; background: #06262b; }
+html.pwa .handle::after { content: ""; position: absolute; left: 7px; top: 50%; width: 2px; height: 16px; margin-top: -8px; border-radius: 1px; background: var(--acc-ink); }
 html.pwa .clen { left: 5px; top: 4px; font-size: 11px; } html.pwa .clen.jl { left: 27px; } html.pwa .clip.sel .spb { right: 5px; top: 24px; }
 html.pwa .jn.adjl { margin-left: 5px; } html.pwa .jn.adjr { margin-left: -23px; }
 html.pwa .jn { top: 0; margin-top: 1px; width: 18px; height: 18px; margin-left: -9px; border-radius: 6px; } html.pwa .jn .ic { width: 11px; height: 11px; }
@@ -390,7 +393,7 @@ html.pwa.edsnap .edph { background: #ffd24a; box-shadow: 0 0 10px #ffd24a; } htm
 /* Fasa 4 (24 Nov 2026): Adjust bahagian (ikon); makeup dibuang p99 / p110 */
 html.pwa #panel .gseg { background: var(--glass); border: 1px solid var(--line); margin-bottom: 8px; }
 html.pwa #panel .gseg button { color: var(--fg); opacity: .6; }
-html.pwa #panel .gseg button[aria-pressed="true"] { background: var(--glass2); color: #58c7d6; opacity: 1; }
+html.pwa #panel .gseg button[aria-pressed="true"] { background: var(--glass2); color: var(--acc); opacity: 1; }
 
 /* ===== 25 Nov 2026 (Mira): kotak pilihan gaya Adjust (3 lajur, tiada tulisan penerangan), bar bahagian ikon, rel tab ikon sahaja, butang safe zone ===== */
 html.pwa #panel [data-ccoff] { display: none !important; }
@@ -403,7 +406,7 @@ html.pwa #panel .grid .opt > h3 { margin: 5px 0 0 !important; font: 600 11px/1.2
 html.pwa #panel .grid .opt > p, html.pwa #panel .grid .opt > .tag, html.pwa #panel .grid .opt > .newtag, html.pwa #panel .grid .opt .optb > .chip { display: none !important; }
 html.pwa #panel .grid .opt .optb { display: contents; }
 html.pwa #panel .grid .opt .lk { position: absolute; top: 9px; right: 9px; z-index: 2; display: flex; gap: 4px; width: auto; margin: 0; }
-html.pwa #panel .grid .opt:has(> .mini[aria-pressed="true"]) { border-color: #58c7d6; outline: 2px solid #58c7d6; outline-offset: -1px; }
+html.pwa #panel .grid .opt:has(> .mini[aria-pressed="true"]) { border-color: var(--acc); outline: 2px solid var(--acc); outline-offset: -1px; }
 html.pwa #panel .grid .opt > .mini[aria-pressed="true"] { outline: 0; }
 /* rel tab: ikon sahaja, sempit */
 html.pwa .stagecol .tabs, html.pwa .ccmore { width: 46px; }
@@ -414,14 +417,14 @@ html.pwa .ccmore { font-size: 0; letter-spacing: 0; }
 html.pwa .ccmore::before { content: "\22EF"; font: 700 22px/1 var(--display); }
 /* safe zone */
 html.pwa .ccside .ccsafe { order: -1; }
-html.pwa .ccside .ccsafe[aria-pressed="true"] { background: #58c7d6; border-color: #58c7d6; color: #06262b; }
+html.pwa .ccside .ccsafe[aria-pressed="true"] { background: var(--acc); border-color: var(--acc); color: var(--acc-ink); }
 
 /* ===== p41 (30 Nov 2026, Mira lulus lakaran Set Gaya): tab Teks (Title + Caption + Highlight satu ikon rel) dan jalur Set gaya ===== */
 html.pwa .stagecol .tab[data-tab="Caption"], html.pwa .stagecol .tab[data-tab="Highlight"] { display: none !important; }
-html.pwa.edtab-Caption .stagecol .tab[data-tab="Title"], html.pwa.edtab-Highlight .stagecol .tab[data-tab="Title"] { background: var(--fg); color: #0d0d11; }
+html.pwa.edtab-Caption .stagecol .tab[data-tab="Title"], html.pwa.edtab-Highlight .stagecol .tab[data-tab="Title"] { background: var(--fg); color: var(--on-fg); }
 html.pwa #panel .ccteks { position: sticky; top: -12px; z-index: 6; display: flex; align-items: center; gap: 4px; margin-bottom: 8px; padding: 3px; border-radius: 14px; background: var(--glass); border: 1px solid var(--line); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
 html.pwa #panel .ccteks > button { flex: none; border: 0; background: none; color: var(--fg); opacity: .7; font: inherit; font-size: 12.5px; font-weight: 600; line-height: 1; padding: 9px 11px; border-radius: 11px; min-height: 0; }
-html.pwa #panel .ccteks > button[aria-pressed="true"] { background: var(--fg); color: #0d0d11; opacity: 1; }
+html.pwa #panel .ccteks > button[aria-pressed="true"] { background: var(--fg); color: var(--on-fg); opacity: 1; }
 html.pwa #panel .ccteks .ccslot { flex: 1; min-width: 0; display: flex; justify-content: flex-end; }
 html.pwa #panel .ccteks .ccpseg { position: static; margin: 0; border: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; width: max-content; }
 html.pwa #panel .ccteks .ccpseg button { width: 38px; }
@@ -436,12 +439,12 @@ html.pwa #panel .gsrow .gsbtn { display: flex; gap: 6px; }
 /* 30 Nov 2026 (Mira lulus): semasa main (body.edplay, ditetapkan oleh follow() dalam ed-boot.js), kabur kaca dimatikan pada bar yang ada video atau timeline BERGERAK di belakangnya:
    rel tab + MORE (video yang dibesarkan lalu di bawahnya) dan butang + footage (timeline lalu di bawahnya). Di situ iPhone kena kabur semula setiap frame.
    Warna latar digelapkan sikit supaya ikon kekal jelas. Bila pause, kaca kembali. Bar lain tak disentuh (tiada apa bergerak di belakangnya). */
-html.pwa body.edplay .stagecol .tabs, html.pwa body.edplay .ccmore { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background: rgba(26,26,34,.76) !important; }
-html.pwa body.edplay .ccadd { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background: rgba(40,40,50,.94) !important; }
+html.pwa body.edplay .stagecol .tabs, html.pwa body.edplay .ccmore { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background: var(--sheet) !important; }
+html.pwa body.edplay .ccadd { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background: var(--sheet) !important; }
 
 /* p52 (30 Nov 2026, Mira lulus lakaran A): susun baris highlight. Perkataan baris besar = teal; yang disorok = pudar bergaris. */
 html.pwa #panel .ttw { margin-top: 6px; }
-html.pwa #panel .ttw .chip.ttwd.big, html.pwa #panel .ttw .chip.ttwd[aria-pressed="true"] { background: #58c8d6; color: #06262b; border-color: #58c8d6; font-weight: 800; }
+html.pwa #panel .ttw .chip.ttwd.big, html.pwa #panel .ttw .chip.ttwd[aria-pressed="true"] { background: var(--acc); color: var(--acc-ink); border-color: var(--acc); font-weight: 800; }
 html.pwa #panel .ttrow .lab { margin: 0; }
 html.pwa #panel .ttstep { border-color: var(--line); background: var(--glass); }
 html.pwa #panel .ttstep button { color: var(--fg); }
@@ -466,13 +469,13 @@ html.pwa .edrow .edt { min-width: 34px; font-size: 11px; padding-top: 4px; }
 html.pwa .edrow .edws { gap: 1px 0; }
 html.pwa .edrow .w { padding: 1px 2.5px; }
 html.pwa .edrow .w.hlw { background: none; color: var(--fg); opacity: 1; font-weight: 700; border-bottom: 2px solid #cdb4f2; border-radius: 0; }
-html.pwa .edrow .w.hlw.now, html.pwa .edrow .w.now { background: #58c8d6; color: #06262b; border-radius: 4px; }
+html.pwa .edrow .w.hlw.now, html.pwa .edrow .w.now { background: var(--acc); color: var(--acc-ink); border-radius: 4px; }
 /* B3: gerakan caption = satu baris cip (nama sahaja); pratonton kecil dan ✓ ✕ disorok. */
 html.pwa #panel .capfxrow .grid { display: flex !important; flex-wrap: wrap; gap: 6px; }
 html.pwa #panel .capfxrow .opt { position: relative; width: auto; padding: 0; margin: 0; background: none; border: 0; box-shadow: none; }
 html.pwa #panel .capfxrow .opt .mini { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; z-index: 1; padding: 0; margin: 0; border: 0; }
 html.pwa #panel .capfxrow .opt h3 { margin: 0; padding: 7px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--glass2); color: var(--fg); font: 600 13px var(--display); white-space: nowrap; }
-html.pwa #panel .capfxrow .opt:has(.mini[aria-pressed="true"]) h3 { background: var(--fg); color: #0d0d11; border-color: var(--fg); }
+html.pwa #panel .capfxrow .opt:has(.mini[aria-pressed="true"]) h3 { background: var(--fg); color: var(--on-fg); border-color: var(--fg); }
 html.pwa #panel .capfxrow .opt p, html.pwa #panel .capfxrow .opt .lk, html.pwa #panel .capfxrow .opt .tags { display: none !important; }
 /* B4: Laras = satu kotak (mod, saiz, jarak, kedudukan), label di kiri. */
 html.pwa #panel > .row.capset { display: grid; grid-template-columns: 92px minmax(0, 1fr); align-items: center; gap: 4px 8px; margin: 0; padding: 8px 12px; border-radius: 0; border-top: 0; border-bottom: 0; }
@@ -492,11 +495,11 @@ html.pwa #panel .swbox { border: 1px solid var(--line); border-radius: 16px; }
 html.pwa #panel .swc, html.pwa #panel .fbit { background: var(--glass); border: 1px solid var(--line); color: var(--fg); }
 html.pwa #panel .swc b, html.pwa #panel .swc small, html.pwa #panel .fbit small { color: var(--fg); }
 html.pwa #panel .fbit small { font: 600 11px var(--display); padding: 2px 3px 1px; text-align: left; }
-html.pwa #panel .fbit[aria-pressed="true"] { outline: 3px solid #58c8d6; outline-offset: -1px; }
-html.pwa #panel .fbprog i { background: #58c8d6; }
+html.pwa #panel .fbit[aria-pressed="true"] { outline: 3px solid var(--acc); outline-offset: -1px; }
+html.pwa #panel .fbprog i { background: var(--acc); }
 html.pwa #panel .fbbusy span { color: var(--muted); }
 html.pwa #panel .swtabs .chip { padding: 8px 6px; font-size: 12px; }
-html.pwa #panel #fbAdd { width: 100%; background: #58c8d6; color: #06262b; border-color: #58c8d6; font-weight: 800; }
+html.pwa #panel #fbAdd { width: 100%; background: var(--acc); color: var(--acc-ink); border-color: var(--acc); font-weight: 800; }
 html.pwa #panel #fbAdd:disabled { background: var(--glass2); color: var(--muted); border-color: var(--line); }
 html.pwa #panel .fbcr .chip { padding: 5px 9px; font-size: 12px; }
 
@@ -517,7 +520,7 @@ html.pwa .edrow .w.ccfn, html.pwa .words .w.ccfn { background: #e8c15a; color: #
 html.pwa.edsheet.edtab-Potong .ccadd { display: none !important; }
 
 /* p64: mod Perenggan: perkataan semasa = cip teal yang sama dengan mod Baris (dulu kuning dengan tulisan cerah, susah dibaca) */
-html.pwa #words .w.now, html.pwa #words .w.hlw.now { background: #58c8d6; color: #06262b; border-radius: 4px; }
+html.pwa #words .w.now, html.pwa #words .w.hlw.now { background: var(--acc); color: var(--acc-ink); border-radius: 4px; }
 
 /* ===== p66 (1 Dis 2026, Mira lulus lakaran): Semak Caption. Butang bulat ✦ dalam bar kepala caption (lencana token di penjuru) + cadangan Claude dalam senarai perkataan.
    Jingga = cadangan Claude (teal = perkataan semasa, hijau = dah dibetulkan, kuning = carian, lilac = highlight; ungu milik Trial Reels sahaja).
@@ -526,11 +529,11 @@ html.pwa #panel > .cccap #ccSug { position: relative; width: 32px; height: 32px;
 html.pwa #panel > .cccap #ccSug[hidden] { display: none; }
 html.pwa #panel > .cccap #ccSug .sgi { width: 15px; height: 15px; fill: #f29a6b; }
 html.pwa #panel > .cccap #ccSug b { font-weight: 700; font-variant-numeric: tabular-nums; }
-html.pwa #panel > .cccap #ccSug .sgtok { position: absolute; top: -8px; left: 17px; padding: 2px 5px; border-radius: 999px; background: #14151d; border: 1px solid var(--line); color: var(--fg); font: 700 9.5px/1.1 var(--display); white-space: nowrap; font-variant-numeric: tabular-nums; pointer-events: none; }
+html.pwa #panel > .cccap #ccSug .sgtok { position: absolute; top: -8px; left: 17px; padding: 2px 5px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); color: var(--fg); font: 700 9.5px/1.1 var(--display); white-space: nowrap; font-variant-numeric: tabular-nums; pointer-events: none; }
 html.pwa #panel > .cccap #ccSug.cnt { background: #f29a6b; border-color: #f29a6b; color: #2a1408; }
 html.pwa #panel > .cccap #ccSug.done .sgi { fill: #7fd49a; }
 html.pwa #panel > .cccap #ccSug.busy .sgtok { border-color: #f29a6b; color: #f29a6b; }
-html.pwa #panel > .cccap #ccSug .sgspin { width: 14px; height: 14px; border-radius: 50%; border: 2px solid rgba(255,255,255,.25); border-top-color: #f29a6b; animation: sgspin 1s linear infinite; }
+html.pwa #panel > .cccap #ccSug .sgspin { width: 14px; height: 14px; border-radius: 50%; border: 2px solid rgba(90,62,46,.22); border-top-color: #f29a6b; animation: sgspin 1s linear infinite; }
 @keyframes sgspin { to { transform: rotate(360deg); } }
 html.pwa #words .w.sg { border-bottom: 2px solid #f29a6b; border-radius: 0; }
 html.pwa #words .w.sg.sgm { border-bottom-style: dotted; }
@@ -548,13 +551,13 @@ html.pwa #words .sgc .sgb button.y { background: #7fd49a; color: #0c2415; }
 html.pwa #words .sgc .sgb button.n { color: #ef7d7d; }
 html.pwa #words .sgc.flash { animation: sgflash .9s ease-out; }
 @keyframes sgflash { 0% { box-shadow: 0 0 0 3px #f29a6b; } 100% { box-shadow: 0 0 0 0 rgba(242,154,107,0); } }
-html.pwa #words .sgerr { display: flex; align-items: center; gap: 8px; flex: 0 0 100%; width: 100%; box-sizing: border-box; margin: 4px 0 8px; padding: 8px 8px 8px 11px; border-radius: 11px; border: 1px solid #ef7d7d; background: rgba(239,125,125,.1); color: #f6b3b3; font: 500 12.5px/1.35 var(--display); }
+html.pwa #words .sgerr { display: flex; align-items: center; gap: 8px; flex: 0 0 100%; width: 100%; box-sizing: border-box; margin: 4px 0 8px; padding: 8px 8px 8px 11px; border-radius: 11px; border: 1px solid #ef7d7d; background: rgba(239,125,125,.1); color: #A6433C; font: 500 12.5px/1.35 var(--display); }
 html.pwa #words .sgerr span { flex: 1 1 auto; min-width: 0; }
 html.pwa #words .sgerr button { flex: 0 0 auto; border: 0; border-radius: 8px; padding: 7px 10px; background: #ef7d7d; color: #2a0c0c; font: 700 12px var(--display); cursor: pointer; }
-html.pwa #words .sgerr button[data-sgx] { background: none; color: #f6b3b3; padding: 7px 8px; font-size: 16px; line-height: 1; }
+html.pwa #words .sgerr button[data-sgx] { background: none; color: #A6433C; padding: 7px 8px; font-size: 16px; line-height: 1; }
 @media (prefers-reduced-motion: reduce) { html.pwa #panel > .cccap #ccSug .sgspin, html.pwa #words .sgc.flash { animation: none; } }
 /* p66b (1 Dis, Mira: "tak nak tulisan nombor, nak low medium high ikut warna"): lencana token = titik warna sahaja. Hijau rendah (<10k), kuning sederhana (<100k), merah tinggi. % semasa menunggu kekal. */
-html.pwa #panel > .cccap #ccSug .sgtok.sgdot { top: -3px; left: 23px; width: 11px; height: 11px; padding: 0; border: 2px solid #14151d; box-sizing: border-box; }
+html.pwa #panel > .cccap #ccSug .sgtok.sgdot { top: -3px; left: 23px; width: 11px; height: 11px; padding: 0; border: 2px solid var(--panel); box-sizing: border-box; }
 html.pwa #panel > .cccap #ccSug .sgdot.t-lo { background: #7fd49a; }
 html.pwa #panel > .cccap #ccSug .sgdot.t-md { background: #f0c95a; }
 html.pwa #panel > .cccap #ccSug .sgdot.t-hi { background: #ef7d7d; }
@@ -566,30 +569,30 @@ html.pwa #panel > .cccap #ccSug .sgdot.t-hi { background: #ef7d7d; }
   html.pwa .ccside .ccrow { flex-direction: column; gap: 8px; }
   html.pwa .ccside .ccback { flex: 0 0 46px; width: 100%; height: 46px; border-radius: 14px; background: var(--glass2, var(--glass)); }
   html.pwa .ccside .ccback svg { width: 24px; height: 24px; stroke-width: 2.6; }
-  html.pwa .ccside .ccback:active { background: rgba(255,255,255,.22); }
-  html.pwa .ccside .ccrow .ccdone { flex: 0 0 32px; height: 32px; font-size: 11px; letter-spacing: .06em; border-radius: 11px; background: none; border: 1.5px solid #58c7d6; color: #8fe3ee; }
+  html.pwa .ccside .ccback:active { background: rgba(90,62,46,.14); }
+  html.pwa .ccside .ccrow .ccdone { flex: 0 0 32px; height: 32px; font-size: 11px; letter-spacing: .06em; border-radius: 11px; background: none; border: 1.5px solid var(--acc); color: var(--acc2); }
   html.pwa.edbig .ccside .ccback { height: 44px; flex-basis: 44px; }
 }
 html.pwa .ccdsheet .dparts { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; padding: 2px 0 4px; }
 html.pwa .ccdsheet .dpart { position: relative; width: 44px; height: 44px; border-radius: 13px; border: 1px solid var(--line); background: var(--glass2); color: var(--fg); font: 700 15px var(--display); }
-html.pwa .ccdsheet .dpart[aria-pressed="true"] { background: var(--fg); color: #0d0d11; border-color: var(--fg); }
-html.pwa .ccdsheet .dpart.st::after { content: ""; position: absolute; top: -3px; right: -3px; width: 11px; height: 11px; border-radius: 50%; background: #ffa94d; box-shadow: 0 0 0 2px #15151b; }
-html.pwa .ccdsheet .dwarn { font: 600 12px/1.35 var(--display); color: #ffc078; text-align: center; padding: 0 6px 2px; }
+html.pwa .ccdsheet .dpart[aria-pressed="true"] { background: var(--fg); color: var(--on-fg); border-color: var(--fg); }
+html.pwa .ccdsheet .dpart.st::after { content: ""; position: absolute; top: -3px; right: -3px; width: 11px; height: 11px; border-radius: 50%; background: #ffa94d; box-shadow: 0 0 0 2px var(--panel); }
+html.pwa .ccdsheet .dwarn { font: 600 12px/1.35 var(--display); color: #8A5A12; text-align: center; padding: 0 6px 2px; }
 html.pwa .ccdsheet .big { position: relative; }
-html.pwa .ccdsheet .tkdot { position: absolute; top: 12px; right: 14px; width: 12px; height: 12px; border-radius: 50%; box-shadow: 0 0 0 2px rgba(6,38,43,.55); }
+html.pwa .ccdsheet .tkdot { position: absolute; top: 12px; right: 14px; width: 12px; height: 12px; border-radius: 50%; box-shadow: 0 0 0 2px rgba(255,255,255,.7); }
 html.pwa .ccdsheet .tkdot.t-lo { background: #7fd49a; } html.pwa .ccdsheet .tkdot.t-md { background: #f0c95a; } html.pwa .ccdsheet .tkdot.t-hi { background: #ef7d7d; }
 html.pwa .boot { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-height: 46vh; font: 600 14px var(--display); }
 html.pwa .boot[hidden] { display: none; }
 html.pwa .boot b { font: 800 26px var(--display); color: var(--fg); font-variant-numeric: tabular-nums; }
-html.pwa .boot .bootsp { width: 34px; height: 34px; border-radius: 50%; border: 3px solid rgba(255,255,255,.16); border-top-color: #58c7d6; animation: bootsp .8s linear infinite; }
+html.pwa .boot .bootsp { width: 34px; height: 34px; border-radius: 50%; border: 3px solid rgba(90,62,46,.14); border-top-color: var(--acc); animation: bootsp .8s linear infinite; }
 @keyframes bootsp { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { html.pwa .boot .bootsp { animation-duration: 2.4s; } }
 /* p68 (1 Dis 2026, Mira): loader render final ikut tema gelap (dulu kad putih, tulisan tak nampak); titik token dalam butang render */
 html.pwa #panel .finbar { background: var(--glass2); border: 1px solid var(--line); color: var(--fg); padding: 14px; }
 html.pwa #panel .finbar .fbt { font-size: 15px; color: var(--fg); }
-html.pwa #panel .finbar .fbt span:last-child { font: 800 20px var(--display); color: #58c7d6; font-variant-numeric: tabular-nums; }
-html.pwa #panel .finbar .fbg { height: 12px; background: rgba(255,255,255,.14); }
-html.pwa #panel .finbar .fbg i { background-color: #58c7d6; background-image: none; }
+html.pwa #panel .finbar .fbt span:last-child { font: 800 20px var(--display); color: var(--acc); font-variant-numeric: tabular-nums; }
+html.pwa #panel .finbar .fbg { height: 12px; background: rgba(90,62,46,.14); }
+html.pwa #panel .finbar .fbg i { background-color: var(--acc); background-image: none; }
 html.pwa #panel .finbar.run .fbg i { background-image: linear-gradient(45deg, rgba(255,255,255,.28) 25%, transparent 25%, transparent 50%, rgba(255,255,255,.28) 50%, rgba(255,255,255,.28) 75%, transparent 75%); background-size: 30px 30px; }
 html.pwa #panel .finbar small { color: var(--fg); opacity: .8; font-size: 13px; }
 html.pwa #panel .finbar .fchat { background: var(--glass2); border: 1px solid var(--line); }
@@ -604,11 +607,11 @@ html.pwa #panel .ccteks > button.clash::after { content: ""; position: absolute;
 
 /* 2 Dis 2026 (Mira: "macam mana nak jadikan word highlight? ini je aku nampak"): baris Baris / Perenggan / cari / ★ Highlight dulu ikut skrol dan hilang
    sebaik senarai caption diskrol, jadi butang ★ tak nampak langsung. Kini MELEKAT di bawah bar Tajuk / Caption / Highlight. Latar pekat supaya ayat tak tembus. */
-html.pwa.edtab-Caption #panel > .cccap { position: sticky; top: var(--cccap-top, 30px); z-index: 5; padding: 5px 6px; border-radius: 14px; background: rgba(20,20,28,.97); border: 1px solid var(--line); box-shadow: 0 8px 18px rgba(0,0,0,.4); }
-html.pwa.edtab-Caption #panel .ccteks { background: rgba(20,20,28,.97); }
+html.pwa.edtab-Caption #panel > .cccap { position: sticky; top: var(--cccap-top, 30px); z-index: 5; padding: 5px 6px; border-radius: 14px; background: var(--sheet); border: 1px solid var(--line); box-shadow: 0 8px 18px rgba(0,0,0,.4); }
+html.pwa.edtab-Caption #panel .ccteks { background: var(--sheet); }
 html.pwa #panel > .cccap #ccHl { font-size: 13px; padding: 8px 14px; }
 html.pwa #panel > .cccap #ccHl.on { background: #ef7d74; border-color: #ef7d74; color: #2a0906; }
-html.pwa.edtab-Caption #panel > .cccap, html.pwa.edtab-Caption #panel .ccteks { background: #14141c; -webkit-backdrop-filter: none; backdrop-filter: none; opacity: 1; }
+html.pwa.edtab-Caption #panel > .cccap, html.pwa.edtab-Caption #panel .ccteks { background: var(--sheet); -webkit-backdrop-filter: none; backdrop-filter: none; opacity: 1; }
 html.pwa.edtab-Caption #panel > .cccap:not(.finding) { flex-wrap: nowrap; }
 html.pwa.edtab-Caption #panel > .cccap .ccseg button { padding: 5px 8px; }
 html.pwa.edtab-Caption #panel > .cccap #ccSug { margin-right: 6px; }
@@ -619,10 +622,10 @@ html.pwa.edtab-Caption #panel > .cccap #ccFind, html.pwa.edtab-Caption #panel > 
 html.pwa.edtab-Caption #panel > .cccap #ccHl { font-size: 12px; padding: 8px 9px; min-width: 0; }
 
 /* 2 Dis 2026: tekan lama + seret klip (ed-boot.js ED_CLIPMOVE) */
-.edmv-ghost { position: fixed; z-index: 90; pointer-events: none; border-radius: 10px; overflow: hidden; outline: 3px solid #58c7d6; box-shadow: 0 12px 28px rgba(0,0,0,.55); opacity: .92; transform: scale(1.06); background: #222; }
+.edmv-ghost { position: fixed; z-index: 90; pointer-events: none; border-radius: 10px; overflow: hidden; outline: 3px solid var(--acc); box-shadow: 0 12px 28px rgba(0,0,0,.55); opacity: .92; transform: scale(1.06); background: #222; }
 .edmv-ghost .handle, .edmv-ghost .clen { display: none !important; }
 html.pwa #vrow .clip.edmv-src { opacity: .35; }
-.edmv-bar { position: absolute; top: 0; bottom: 0; width: 4px; border-radius: 2px; background: #58c7d6; box-shadow: 0 0 10px #58c7d6; z-index: 8; pointer-events: none; }
+.edmv-bar { position: absolute; top: 0; bottom: 0; width: 4px; border-radius: 2px; background: var(--acc); box-shadow: 0 0 10px var(--acc); z-index: 8; pointer-events: none; }
 .edmv-bar[hidden] { display: none; }
 
 /* 3 Dis 2026: loader footage (ed-boot footWatch). Pil kaca atas pratonton, hilang sendiri bila 100%.
@@ -640,32 +643,32 @@ html.pwa.edbig .stage .mkcmp.sthd { right: 70px; }
 /* 5 Dis 2026 (Mira lulus lakaran Cp8CUSP5): render dari DONE; tab Siap disorok dari rel */
 html.pwa #tabs [data-tab="Siap"] { display: none !important; }
 html.pwa .ccdsheet .dh { font: 800 16px var(--display); padding: 2px 4px 2px; }
-html.pwa .ccdsheet .dpart.on { border-color: #58c7d6; background: rgba(88,199,214,.16); }
-html.pwa .ccdsheet .dpart.on::before { content: "✓"; position: absolute; top: -6px; right: -6px; width: 18px; height: 18px; border-radius: 50%; background: #58c7d6; color: #06262b; font: 800 11px/18px var(--display); text-align: center; }
+html.pwa .ccdsheet .dpart.on { border-color: var(--acc); background: rgba(90,62,46,.16); }
+html.pwa .ccdsheet .dpart.on::before { content: "✓"; position: absolute; top: -6px; right: -6px; width: 18px; height: 18px; border-radius: 50%; background: var(--acc); color: var(--acc-ink); font: 800 11px/18px var(--display); text-align: center; }
 html.pwa .ccdsheet .dpart.done { opacity: .45; }
 html.pwa .ccdsheet .dpart.done::after { content: "siap"; position: absolute; bottom: -15px; left: 0; right: 0; font: 500 10px var(--display); color: var(--muted); }
 html.pwa .ccdsheet .dpart.cur { outline: 2px dashed rgba(255,255,255,.4); outline-offset: 2px; }
 html.pwa .ccdsheet .dparts { padding-bottom: 14px; }
-html.pwa .ccdsheet .dwarn2, html.pwa .ccdsheet .dkind { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 6px 10px; border: 0; border-radius: 12px; background: rgba(255,184,77,.12); color: #ffd08a; font: 600 13px var(--display); text-align: left; }
+html.pwa .ccdsheet .dwarn2, html.pwa .ccdsheet .dkind { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 6px 10px; border: 0; border-radius: 12px; background: rgba(255,184,77,.12); color: #8A5A12; font: 600 13px var(--display); text-align: left; }
 html.pwa .ccdsheet .dwarn2 span, html.pwa .ccdsheet .dkind span { flex: 1; }
-html.pwa .ccdsheet .dwarn2 em, html.pwa .ccdsheet .dmini, html.pwa .ccdsheet .dkind button { font: 700 12px var(--display); font-style: normal; padding: 6px 12px; border: 0; border-radius: 9px; background: rgba(255,255,255,.12); color: var(--fg); }
-html.pwa .ccdsheet .dkind { background: rgba(88,199,214,.12); color: var(--fg); }
-html.pwa .ccdsheet .drow { display: flex; align-items: center; gap: 8px; padding: 9px 10px; border-radius: 12px; background: rgba(255,255,255,.06); font: 500 13px/1.35 var(--display); }
-html.pwa .ccdsheet .drow span { flex: 1; color: #ddd; }
+html.pwa .ccdsheet .dwarn2 em, html.pwa .ccdsheet .dmini, html.pwa .ccdsheet .dkind button { font: 700 12px var(--display); font-style: normal; padding: 6px 12px; border: 0; border-radius: 9px; background: var(--glass2); color: var(--fg); }
+html.pwa .ccdsheet .dkind { background: rgba(90,62,46,.12); color: var(--fg); }
+html.pwa .ccdsheet .drow { display: flex; align-items: center; gap: 8px; padding: 9px 10px; border-radius: 12px; background: var(--glass); font: 500 13px/1.35 var(--display); }
+html.pwa .ccdsheet .drow span { flex: 1; color: var(--fg); }
 html.pwa .ccdsheet .drow .ok { color: #7fd49a; } html.pwa .ccdsheet .drow .bad { color: #ef7d7d; }
 html.pwa .ccdsheet .big[disabled] { opacity: .4; }
-html.pwa .ccrun { display: block; margin-top: 4px; padding: 5px 4px 6px; border-radius: 10px; background: rgba(88,199,214,.14); color: #8fe3ee; font: 700 11px var(--display); text-align: center; cursor: pointer; }
+html.pwa .ccrun { display: block; margin-top: 4px; padding: 5px 4px 6px; border-radius: 10px; background: rgba(90,62,46,.14); color: var(--acc2); font: 700 11px var(--display); text-align: center; cursor: pointer; }
 html.pwa .ccrun[hidden] { display: none; }
-html.pwa .ccrun i { display: block; height: 3px; margin-top: 4px; border-radius: 2px; background: rgba(255,255,255,.15); overflow: hidden; }
-html.pwa .ccrun i b { display: block; height: 100%; background: #58c7d6; }
+html.pwa .ccrun i { display: block; height: 3px; margin-top: 4px; border-radius: 2px; background: rgba(90,62,46,.14); overflow: hidden; }
+html.pwa .ccrun i b { display: block; height: 100%; background: var(--acc); }
 
 /* ===== p93 (7 Dis 2026, Mira lulus lakaran): baris timeline tab Cut boleh tutup / buka; baris kosong disorok; baris lebih nipis ===== */
 html.pwa #inner .track.mt, html.pwa #labels > span.mt { display: none !important; }
 html.pwa #inner .track { height: 24px; } html.pwa #labels > span:not(.lv) { height: 24px; }
 html.pwa.edfold #inner .track:not(#sumTrack):not(#voTrack), html.pwa.edfold #labels > span:not([title="Ringkasan"]):not([title="VO"]) { display: none !important; }
 html.pwa.edfold #inner .track.tsum { display: block; cursor: pointer; } html.pwa.edfold #labels > span[title="Ringkasan"] { display: flex; }
-html.pwa .edfoldb { position: absolute; left: 4px; top: 0; z-index: 9; width: 40px; height: 28px; padding: 0; border: 0; background: none; color: #8bdbe8; display: grid; place-items: center; cursor: pointer; }
-html.pwa .edfoldb svg { width: 28px; height: 22px; padding: 3px; box-sizing: border-box; border-radius: 8px; background: rgba(88,199,214,.18); fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+html.pwa .edfoldb { position: absolute; left: 4px; top: 0; z-index: 9; width: 40px; height: 28px; padding: 0; border: 0; background: none; color: var(--acc2); display: grid; place-items: center; cursor: pointer; }
+html.pwa .edfoldb svg { width: 28px; height: 22px; padding: 3px; box-sizing: border-box; border-radius: 8px; background: rgba(90,62,46,.18); fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 html.pwa:not(.edfold) .edfoldb svg { transform: rotate(180deg); }
 html.pwa.edsheet .edfoldb { display: none; }
 html.pwa #panel .cadj { padding: 12px; border: 1px solid var(--line); border-radius: 16px; background: var(--glass); }
@@ -676,12 +679,83 @@ html.pwa #panel .gsrow .gsoff i { display: inline-block; width: 7px; height: 7px
 
 /* 17 Dis 2026 (Mira, lakaran B): butang mata setiap baris caption. Tertutup = teal, baris kelabu. */
 html.pwa .edrow .edws { flex: 1 1 auto; }
-html.pwa .edrow .edeye { flex: 0 0 auto; width: 34px; height: 30px; margin: -2px 0 -2px 4px; padding: 0; border: 1px solid var(--line); border-radius: 9px; background: rgba(255,255,255,.05); display: grid; place-items: center; cursor: pointer; }
+html.pwa .edrow .edeye { flex: 0 0 auto; width: 34px; height: 30px; margin: -2px 0 -2px 4px; padding: 0; border: 1px solid var(--line); border-radius: 9px; background: var(--glass); display: grid; place-items: center; cursor: pointer; }
 html.pwa .edrow .edeye svg { width: 18px; height: 18px; fill: none; stroke: var(--muted); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 html.pwa .edrow .edeye .x { display: none; }
-html.pwa .edrow .edeye[aria-pressed="true"] { border-color: #58c8d6; }
-html.pwa .edrow .edeye[aria-pressed="true"] svg { stroke: #58c8d6; }
+html.pwa .edrow .edeye[aria-pressed="true"] { border-color: var(--acc); }
+html.pwa .edrow .edeye[aria-pressed="true"] svg { stroke: var(--acc); }
 html.pwa .edrow .edeye[aria-pressed="true"] .o { display: none; }
 html.pwa .edrow .edeye[aria-pressed="true"] .x { display: inline; }
 html.pwa .edrow.edoff .edws { opacity: .45; }
 html.pwa .edrow.edoff .edws .w.co { opacity: 1; }
+
+/* ===== LATTE + ESPRESSO (19 Dis 2026, Mira jawab 3 soalan; mockup UjZ5HHdZ23xzaxZXbtudpW). Pemboleh ubah di blok "tema" atas.
+   Butang + petak = kaca (putih lutsinar, kilat atas, bayang lembut, blur); pilihan / butang utama = espresso penuh.
+   Kawasan terus sekeliling video = tikar gelap (--stage-dk) dari rel kiri sampai lajur kanan. Tiada butang dibuang / dipindah. ===== */
+html.pwa .stagecol::before { content: ""; position: absolute; z-index: 0; left: 56px; right: 88px; top: 0; bottom: 2px; border-radius: 20px; background: var(--stage-dk);
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,.25), 0 10px 26px rgba(60,40,25,.22); pointer-events: none; }
+html.pwa .stagecol .stage { position: relative; z-index: 1; box-shadow: none; }
+/* kaca */
+html.pwa .stagecol .tabs, html.pwa .ccmore, html.pwa .ccside .ccback, html.pwa .ccside .ccbig, html.pwa .transport, html.pwa .ccmenu:not([hidden]), html.pwa.edsheet .controls,
+html.pwa .ccjump, html.pwa #panel > .row, html.pwa #panel > .fold, html.pwa #panel .grid .opt, html.pwa #panel .preset, html.pwa #panel .ccteks, html.pwa #panel .gseg {
+  background: linear-gradient(180deg, rgba(255,255,255,.72), rgba(255,255,255,.34)); border-color: rgba(255,255,255,.85); box-shadow: var(--gsh); }
+html.pwa.edsheet .controls { background: linear-gradient(180deg, rgba(255,255,255,.66), rgba(250,243,234,.5)); }
+@media (min-width: 900px) { html.pwa .controls, html.pwa.edsheet .controls { background: linear-gradient(180deg, rgba(255,255,255,.66), rgba(250,243,234,.5)); border-color: rgba(255,255,255,.85); box-shadow: var(--gsh); } }
+html.pwa #panel .grid .opt, html.pwa #panel .preset { background: rgba(255,255,255,.62); }
+/* pilihan + butang utama = espresso penuh, tulisan putih */
+html.pwa .stagecol .tab[aria-selected="true"], html.pwa.edtab-Caption .stagecol .tab[data-tab="Title"], html.pwa.edtab-Highlight .stagecol .tab[data-tab="Title"], html.pwa .ccmore.on,
+html.pwa .ccside .ccdone, html.pwa .ccside .ccplay2, html.pwa #panel .cat[aria-pressed="true"], html.pwa #panel .btab[aria-selected="true"], html.pwa #panel .ccteks > button[aria-pressed="true"],
+html.pwa .chip[aria-pressed="true"], html.pwa .ccdsheet .dpart[aria-pressed="true"], html.pwa #panel .capfxrow .opt:has(.mini[aria-pressed="true"]) h3 {
+  background: linear-gradient(180deg, #7B5F50, var(--acc)) !important; border-color: #8A6E5E !important; color: #fff !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.4), 0 6px 16px rgba(90,62,46,.3); }
+html.pwa .ccside .ccplay2 { box-shadow: inset 0 1px 0 rgba(255,255,255,.4), 0 8px 20px rgba(90,62,46,.4); }
+html.pwa .ccside .ccrow .ccdone { background: linear-gradient(180deg, #7B5F50, var(--acc)) !important; border: 1px solid #8A6E5E; color: #fff !important; }
+html.pwa .ccmenu button, html.pwa .transport .chip.cc, html.pwa .ccjump button, html.pwa .ccside .ccback, html.pwa .ccside .ccbig, html.pwa .stagecol .tab { color: var(--fg); }
+html.pwa .stagecol .tab:not([aria-selected="true"]) { color: var(--muted); }
+html.pwa .cczoom, html.pwa.edsheet .cczoom { background: rgba(90,62,46,.08); }
+/* timeline + trek */
+html.pwa .track { background: rgba(90,62,46,.06) !important; }
+html.pwa.edtab-Potong .ccadd { background: linear-gradient(180deg, rgba(255,255,255,.8), rgba(255,255,255,.5)); border-color: rgba(255,255,255,.9); color: var(--acc); box-shadow: var(--gsh); }
+html.pwa .catbar { background: var(--sheet) !important; }
+/* helaian DONE + latar pop up */
+html.pwa .ccveil:not([hidden]) { background: rgba(51,38,29,.35); }
+html.pwa .ccdsheet:not([hidden]) { background: rgba(250,243,234,.92); border-color: rgba(255,255,255,.9); box-shadow: inset 0 1px 0 #fff, 0 18px 50px rgba(60,40,25,.28); }
+html.pwa .ccdsheet .big { background: rgba(255,255,255,.7); border-color: rgba(255,255,255,.9); box-shadow: var(--gsh); }
+html.pwa .ccdsheet .big.fin { background: linear-gradient(180deg, #7B5F50, var(--acc)); border-color: #8A6E5E; color: #fff; }
+/* warna token / amaran di atas Latte: versi lebih gelap supaya boleh dibaca */
+html.pwa .ccdsheet .drow .ok { color: #3F7F52; } html.pwa .ccdsheet .drow .bad, html.pwa #words .sgc .sgb button.n { color: #B5483F; }
+html.pwa .ccdsheet .dwarn { color: #8A5A12; }
+html.pwa #panel > .cccap #ccSug .sgtok, html.pwa #panel > .cccap #ccSug .sgtok.sgdot { border-color: var(--panel); }
+html.pwa .edrow .w.hlw.now, html.pwa .edrow .w.now, html.pwa #words .w.now, html.pwa #words .w.hlw.now { color: #fff; }
+/* slider: trek espresso, tombol putih */
+html.pwa input[type=range]::-webkit-slider-thumb { background: #fff; box-shadow: 0 1px 4px rgba(60,40,25,.4); }
+html.pwa input[type=range]::-moz-range-thumb { background: #fff; box-shadow: 0 1px 4px rgba(60,40,25,.4); }
+/* teal yang ditulis dalam CSS enjin (src/editor.css, tak diubah) ditindih di sini.
+   Atas Latte (timeline, panel) = espresso; atas latar gelap (atas video, helaian Tukar footage yang kekal gelap macam kawasan video, pil Footage %) = espresso dicerahkan --acc-lt. */
+html.pwa { --acc-lt: #D9BBA0; --acc-lt-ink: #2A1D15; }
+html.pwa .cslip s, html.pwa .brslip s { border-color: var(--acc); }
+html.pwa .cslip:focus-within, html.pwa .chip.e5sw[aria-pressed="true"], html.pwa .scgrid button.now { outline-color: var(--acc); }
+html.pwa #labels .bradd::after { color: var(--acc); }
+html.pwa .clip .tfu { background: var(--acc); }
+html.pwa .jn.set { background: #fff; color: var(--acc); box-shadow: inset 0 0 0 1.5px var(--acc); }
+html.pwa .jn.on { background: var(--acc); color: #fff; box-shadow: 0 0 0 3px rgba(90,62,46,.25); }
+html.pwa .spb { background: var(--acc); color: #fff; }
+html.pwa .sthdp u, html.pwa .fbfloat u, html.pwa .tfwait u { background: var(--acc-lt); }
+html.pwa .mkcmp.sthd.busy { border-color: var(--acc-lt); color: var(--acc-lt); }
+html.pwa .mkcmp[aria-pressed="true"] { background: var(--acc-lt); border-color: var(--acc-lt); color: var(--acc-lt-ink); }
+html.pwa .fbpill { color: var(--acc-lt); }
+html.pwa .fbfloat .fbsp, html.pwa .tfsheet .fbsp { border-top-color: var(--acc-lt); }
+html.pwa .chip.tfgo { background: var(--acc-lt) !important; border-color: var(--acc-lt) !important; color: var(--acc-lt-ink) !important; }
+html.pwa .tfpv b.new, html.pwa .tfc s, html.pwa .tfal s, html.pwa .tfx2.un { background: var(--acc-lt); border-color: var(--acc-lt); color: var(--acc-lt-ink); }
+html.pwa .tfc[aria-pressed="true"], html.pwa .tfal button[aria-pressed="true"] { outline-color: var(--acc-lt); }
+html.pwa .tfod.on { border-color: var(--acc-lt); }
+html.pwa .tfg { border-left-color: var(--acc-lt); }
+html.pwa .tfbig { background: var(--acc-lt); color: var(--acc-lt-ink) !important; }
+@keyframes cadjF { 0%, 55% { box-shadow: 0 0 0 3px #5A3E2E; } 100% { box-shadow: 0 0 0 3px rgba(90,62,46,0); } }
+/* tikar gelap ikut lebar video sebenar (video di tengah phone; di Mac video bermula selepas rel kiri) */
+html.pwa .stagecol::before { left: calc(50% - var(--sh) * 9 / 32 - 9px); right: auto; width: calc(var(--sh) * 9 / 16 + 18px); }
+@media (min-width: 900px) { html.pwa .stagecol::before { left: 53px; right: auto; width: calc(var(--sh) * 9 / 16 + 18px); } html.pwa.edbig .stagecol::before { left: 3px; } }
+/* kaca atas latar Latte: saturate jadikan latte pic (timeline, panel), jadi kabur sahaja */
+html.pwa .rbar, html.pwa .ed, html.pwa.edsheet .controls, html.pwa .catbar { -webkit-backdrop-filter: blur(16px) !important; backdrop-filter: blur(16px) !important; }
+html.pwa .toast { background: rgba(51,38,29,.9); color: #FAF3EA; }
+/* timeline melekat di atas panel yang diskrol: latar latte hampir padu supaya butang espresso di bawahnya tak nampak kabur */
+html.pwa .rbar { background: rgba(243,232,220,.96) !important; }

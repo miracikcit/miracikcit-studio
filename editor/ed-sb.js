@@ -80,7 +80,8 @@
   function section() {
     const L = docs().sort((a, b) => (b.updated || 0) - (a.updated || 0)), O = olds().sort((a, b) => (b.updated || 0) - (a.updated || 0));
     if (!L.length && !O.length) return `<div class="el-empty">${E.T.loaded ? 'Tiada storyboard lagi. Tekan Storyboard auto pada kad produk dalam Studio › Edit.' : 'Memuatkan…'}</div>`;
-    const stk = (k, alt) => `<img class="sb-stk" src="../img/edst/${k}.webp" alt="${alt}">`;   /* 12 Dis 2026 (Mira): sticker status + baris padat */
+    /* 19 Dis 2026 (Latte): status = tag tulisan (dulu sticker doodle 12 Dis). a = tunggu Mira (espresso), w = sedang dibuat, o = siap */
+    const stk = (k, alt) => { const [l, c] = ({ 'to-approve': ['To approve', 'a'], approved: ['Approved', 'o'], working: ['Working', 'w'] })[k] || [k, '']; return `<span class="el-tag ${c}" title="${alt}">${c === 'w' ? '<i class="sb-spin"></i>' : ''}${l}</span>`; };
     const oldRow = e => `<a class="sb-row old" href="#sb/${esc(e.id)}"><span class="sb-rw"><span class="sb-rth sb-ph"></span></span><span class="inf"><b>${esc(e.name || 'Storyboard')}</b><span class="el-meta">${(e.parts || []).length || e.videos || 1} video · storyboard dengan Claude</span></span>${/lulus/i.test(e.status || '') ? stk('approved', 'Dah lulus') : stk('to-approve', 'Tunggu kau lulus')}</a>`;
     return `<div class="sb-rows">${O.map(oldRow).join('')}${L.map(d => { const hs = (d.vids || []).filter(isHS), ok = hs.filter(v => v.st === 'sedia').length, bld = hs.filter(v => v.st === 'build').length;
       const first = hs.find(v => (v.hooks || [])[0]) || null;

@@ -7,11 +7,12 @@
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const nrm = x => String(x || '').toLowerCase().replace(/[^a-z0-9]/g, '');
   const BULAN = ['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogo', 'Sep', 'Okt', 'Nov', 'Dis'];
-  const ago = t => { const m = Math.round((Date.now() - t) / 6e4); return m < 1 ? 'baru tadi' : m < 60 ? m + ' minit lalu' : m < 1440 ? Math.round(m / 60) + ' jam lalu' : Math.round(m / 1440) + ' hari lalu'; };
+  const ago = t => { const m = Math.round((Date.now() - t) / 6e4); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + (m < 2880 ? ' day ago' : ' days ago'); };
   const isUrl = u => /^https?:\/\//i.test(String(u || '').trim());
   const hue = s => { let h = 0; for (const ch of String(s || '')) h = (h * 31 + ch.charCodeAt(0)) % 360; return h; };
   const IC = { search: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>', plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>', x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>',
-    dots: '<svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="12" cy="19" r="1.2"/></svg>', cut: '<svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><path d="M8.2 7.5 20 18M8.2 16.5 20 6"/></svg>', play: '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l10-6.5z"/></svg>' };
+    dots: '<svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="12" cy="19" r="1.2"/></svg>', cut: '<svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><path d="M8.2 7.5 20 18M8.2 16.5 20 6"/></svg>', play: '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l10-6.5z"/></svg>',
+    ok: '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>', warn: '<svg viewBox="0 0 24 24"><path d="M12 4l9 16H3zM12 10v4M12 17.5v.01"/></svg>' };
   const MAXMB = 500;
   const T = { edpwa: [], tracker: [], items: [], view: (() => { try { return ({ sb: 'sb', ft: 'ft' })[localStorage.getItem('edView')] || 'vid'; } catch (e) { return 'vid'; } })(), toedit: null, F: 'all', G: (() => { try { return ({ job: 'job', cre: 'cre', ai: 'ai' })[localStorage.getItem('edGrp')] || 'all'; } catch (e) { return 'all'; } })(), q: '', qOpen: false, nw: null, menu: null, wait: [], loaded: false };
   let root, pick, pending = false, toastEl, toastH;
@@ -36,14 +37,13 @@
     return out.filter(it => !q || (it.name + ' ' + ((it.e && it.e.style) || '')).toLowerCase().includes(q)).sort((a, b) => b.at - a.at);
   }
   function stat(it) { const pw = it.pw, d = pw.draft;
-    if (pw.status === 'proses') return { t: 'Disediakan ' + Math.round(pw.pct || 0) + '%', k: 'working', c: 'var(--el-warn)', pct: Math.max(3, pw.pct || 0), sub: Math.round(pw.pct || 0) + '% · ' + (pw.step || 'Mac mini sedang sediakan') };
-    if (pw.status === 'error') return { t: 'Ralat', c: 'var(--el-bad)', sub: String(pw.msg || 'Tak jadi').slice(0, 80) };
-    if (d && d.status === 'proses') return { t: 'Render draf…', k: 'working', c: 'var(--el-warn)' };
-    if (d && d.status === 'error') return { t: 'Draf gagal', c: 'var(--el-bad)' };
-    if (d && d.id) return { t: 'Draf sedia', k: 'check', c: 'var(--el-ok)' };
-    return { t: 'Sedia edit', k: 'start-edit', c: 'var(--el-teal)' }; }
-  /* 12 Dis 2026 (Mira, lakaran 26DtjHM5Jtjo3R4TS6ryhG): status = sticker doodle bertulis (img/edst), sama gaya dengan Studio */
-  const stk = (k, alt, cls) => `<img class="${cls || 'el-stk'}" src="../img/edst/${k}.webp" alt="${esc(alt || '')}">`;
+    if (pw.status === 'proses') return { t: 'Preparing ' + Math.round(pw.pct || 0) + '%', k: 'working', c: 'var(--el-warn)', pct: Math.max(3, pw.pct || 0), sub: Math.round(pw.pct || 0) + '% · ' + (pw.step || 'Mac mini is preparing') };
+    if (pw.status === 'error') return { t: 'Error', bad: 1, c: 'var(--el-bad)', sub: String(pw.msg || 'Did not work').slice(0, 80) };
+    if (d && d.status === 'proses') return { t: 'Rendering draft…', k: 'working', c: 'var(--el-warn)' };
+    if (d && d.status === 'error') return { t: 'Draft failed', bad: 1, c: 'var(--el-bad)' };
+    if (d && d.id) return { t: 'Your turn · check draft', k: 'check', c: 'var(--el-ok)' };
+    return { t: 'Ready to edit', k: 'start-edit', c: 'var(--el-teal)' }; }
+  /* 19 Dis 2026 (Mira, rupa Latte + espresso): sticker doodle bertulis DIGANTI tulisan + ikon garis. Espresso tebal = video yang tunggu Mira (k check). */
   const ready = it => !!(it.pw.id && it.pw.status !== 'proses' && it.pw.status !== 'error');
   const draftUrl = it => { const d = it.pw.draft; return d && d.status === 'sedia' && d.id ? 'https://drive.google.com/file/d/' + encodeURIComponent(d.id) + '/view' : ''; };
 
@@ -70,8 +70,10 @@
     catch (err) { el.disabled = false; toast('Mac mini tak jawab'); } };
   A.xNo = async el => { const k = el.dataset.k, x = (T.extra || {}).items || {}, keep = x[k]; if (!keep) return; delete x[k]; render(true);
     try { await studioCall('job_add', { type: 'air_wait', input: { extra: k, drop: true } }); toast('Okay, footage kekal dalam folder sahaja'); } catch (err) { x[k] = keep; render(true); toast('Mac mini tak jawab'); } };
-  function card(it) { const s = stat(it), ok = ready(it), tag = ok ? 'a' : 'div', href = ok ? ` href="./?v=${encodeURIComponent(it.pw.id)}"` : '';
-    return `<div class="el-card"><${tag} class="lk"${href}>${thumb(it)}${s.k ? stk(s.k, s.t) : `<span class="el-pill" style="${s.c ? `--pc:${s.c}` : ''}">${esc(s.t)}</span>`}</span><div class="bd"><h4>${grpOf(it) === 'ai' ? '<span class="el-ai">AI</span>' : ''}${esc(it.name)}</h4>${s.pct ? `<div class="el-bar"><i style="width:${Math.min(100, s.pct)}%"></i></div>` : ''}<span class="el-meta">${esc(s.sub || (it.at ? ago(it.at) : ''))}</span></div></${tag}>${xtra(it)}${it.k[0] === 'w' ? '' : `<button class="el-dots" data-act="menu" data-k="${esc(it.k)}" aria-label="Lagi untuk ${esc(it.name)}">${IC.dots}</button>`}</div>`; }
+  /* 19 Dis 2026 (Latte): phone = baris padat (gambar · nama · status · Open · ⋮), lebar >= 700 px = kad bergambar (CSS editor-list.css blok LATTE) */
+  function card(it) { const s = stat(it), ok = ready(it), me = s.k === 'check', tag = ok ? 'a' : 'div', url = ok ? './?v=' + encodeURIComponent(it.pw.id) : '', href = url ? ` href="${url}"` : '';
+    const sub = s.sub || [s.t, it.at ? ago(it.at) : ''].filter(Boolean).join(' · ');
+    return `<div class="el-card${me ? ' me' : ''}"><${tag} class="lk"${href}>${thumb(it)}</span><div class="bd"><h4>${grpOf(it) === 'ai' ? '<span class="el-ai">AI</span>' : ''}${esc(it.name)}</h4><span class="el-meta${me ? ' a' : s.bad ? ' bad' : ''}">${s.k === 'working' ? '<i class="sb-spin"></i>' : ''}${esc(sub)}</span>${s.pct ? `<div class="el-bar"><i style="width:${Math.min(100, s.pct)}%"></i></div>` : ''}</div></${tag}>${ok ? `<a class="el-open${me ? ' f' : ''}"${href}>Open</a>` : ''}${it.k[0] === 'w' ? '' : `<button class="el-dots" data-act="menu" data-k="${esc(it.k)}" aria-label="Lagi untuk ${esc(it.name)}">${IC.dots}</button>`}${xtra(it)}</div>`; }
   function sheetNew() { const n = T.nw, up = n.up, mb = f => f.size >= 1048576 ? Math.round(f.size / 1048576) + ' MB' : Math.max(1, Math.round(f.size / 1024)) + ' KB';
     const st = ((T.toedit || {}).stages) || [], opts = n.src === 'mac' ? st.flatMap(s => (s.items || []).filter(i => i.clips > 0).map(i => `<option value="${esc(s.name + '|' + i.name)}"${n.f === s.name + '|' + i.name ? ' selected' : ''}>${esc(s.name.replace(/^\d+\.\s*/, ''))} / ${esc(i.name)} (${i.clips} klip)</option>`)).join('') : '';
     const body = n.src === 'phone' ? (n.files.length ? `<div class="el-picks">${n.files.map((f, i) => `<div class="el-pk"><video src="${n.urls[i]}#t=0.1" muted playsinline preload="metadata"></video><span class="sz">${mb(f)}</span>${up ? '' : `<button class="rm" data-act="nwRm" data-i="${i}" aria-label="Buang ${esc(f.name)}">${IC.x}</button>`}</div>`).join('')}${up ? '' : `<button class="el-add" data-act="nwPick" aria-label="Tambah video lagi">${IC.plus}</button>`}</div>`
@@ -102,7 +104,7 @@
       const dr = d.draft; if (dr && dr.at && now - dr.at < 30 * 6e4 && dr.status !== 'sedia' && dr.status !== 'error') out.push({ id: d.id, nm, k: 'Draf', st: 'run', pct: Math.max(0, Math.min(100, +dr.pct || 0)), step: dr.msg || 'Mac mini sedang render draf', at: dr.at }); });
     return out.sort((a, b) => b.at - a.at); }
   function runBox() { const r = runs(); if (!r.length) return '';
-    return r.map(x => `<a class="el-run c ${x.st}" href="./?v=${encodeURIComponent(x.id)}#siap" aria-label="${esc(x.k + ' ' + x.nm)}">${stk(x.st === 'ok' ? 'done' : x.k === 'Final' ? 'final' : 'working', x.k, 'el-rstk')}<b>${esc(x.nm)}</b><span class="rg"><i style="width:${Math.max(3, x.st === 'ok' ? 100 : x.pct)}%"></i></span><em>${x.st === 'ok' ? 'Siap' : x.st === 'bad' ? '⚠️' : x.pct + '%'}</em>${x.st === 'bad' ? `<small>${esc(x.k)} · ${esc(String(x.step).slice(0, 120))}</small>` : ''}</a>`).join(''); }
+    return r.map(x => `<a class="el-run c ${x.st}" href="./?v=${encodeURIComponent(x.id)}#siap" aria-label="${esc(x.k + ' ' + x.nm)}"><span class="el-ric ${x.st}">${x.st === 'ok' ? IC.ok : x.st === 'bad' ? IC.warn : '<i class="sb-spin"></i>'}</span><i class="el-rk">${esc(x.k)}</i><b>${esc(x.nm)}</b><span class="rg"><i style="width:${Math.max(3, x.st === 'ok' ? 100 : x.pct)}%"></i></span><em>${x.st === 'ok' ? 'Siap' : x.st === 'bad' ? '⚠️' : x.pct + '%'}</em>${x.st === 'bad' ? `<small>${esc(x.k)} · ${esc(String(x.step).slice(0, 120))}</small>` : ''}</a>`).join(''); }
 
   /* 1 Dis 2026 (Mira): "letak notice video yang dah due di atas main page, nampakkan cantik sikit". Sumber sama dengan Studio:
      items[].sample.postBy (tarikh akhir post sample) yang belum done. Tunjuk yang dah lewat, hari terakhir, dan 3 hari lagi. Tekan = buka video / storyboard kalau ada. */
@@ -144,7 +146,7 @@
       <div class="el-top"><b>Editor</b>${duePill()}<button class="el-ib" data-act="search" aria-pressed="${!!(T.qOpen || q)}" aria-label="Cari">${IC.search}</button></div>
       ${T.qOpen || q ? `<div class="el-search">${IC.search}<input class="inp" id="elQ" value="${esc(T.q)}" placeholder="Cari video" autocomplete="off"></div>` : ''}
       ${dueBox()}
-      <div class="el-tabs2 t3 elimg stk" role="tablist" aria-label="Senarai"><button role="tab" data-act="view" data-v="vid" aria-selected="${T.view !== 'sb' && T.view !== 'ft'}" aria-label="Video Draft"><img src="../img/edst/tab-draft.webp" alt=""><i>${all.length}</i></button><button role="tab" data-act="view" data-v="sb" aria-selected="${T.view === 'sb'}" aria-label="Storyboard"><img src="../img/edst/tab-storyboard.webp" alt=""><i>${window.EdSb ? EdSb.count() : 0}</i></button><button role="tab" data-act="view" data-v="ft" aria-selected="${T.view === 'ft'}" aria-label="Footage"><img src="../img/edst/tab-footage.webp" alt=""><i>${window.EdFt ? EdFt.count() : 0}</i></button></div>
+      <div class="el-tabs2 t3 el-lt" role="tablist" aria-label="Senarai">${[['vid', 'Video Draft', all.length, T.view !== 'sb' && T.view !== 'ft'], ['sb', 'Storyboard', window.EdSb ? EdSb.count() : 0, T.view === 'sb'], ['ft', 'Footage', window.EdFt ? EdFt.count() : 0, T.view === 'ft']].map(([v, l, n, on]) => `<button role="tab" data-act="view" data-v="${v}" aria-selected="${on}">${l}${n ? `<sup>${n}</sup>` : ''}</button>`).join('')}</div>
       ${T.view === 'ft' ? `${window.EdFt ? EdFt.section() : ''}` : T.view === 'sb' ? `${window.EdSb ? EdSb.section() : ''}` : `${grpBar}${runBox()}${window.EdAnim ? EdAnim.listBox() : ''}
       ${cont ? `<p class="el-eye">Sambung edit</p><div class="el-cont">${thumb(cont)}</span><div class="inf"><h3>${esc(cont.name)}</h3><span class="el-meta">${esc([cont.e && cont.e.style, cont.at ? 'diedit ' + ago(cont.at) : ''].filter(Boolean).join(' · '))}</span>
         <div class="el-btns"><a class="el-btn go" href="./?v=${encodeURIComponent(cont.pw.id)}">${IC.cut}Buka editor</a>${draftUrl(cont) ? `<a class="el-btn" href="${draftUrl(cont)}" target="_blank" rel="noopener">${IC.play}Draf</a>` : ''}<button class="el-btn" data-act="menu" data-k="${esc(cont.k)}" aria-label="Lagi">${IC.dots}</button></div></div></div>${xtra(cont)}` : ''}
