@@ -107,8 +107,10 @@ function hmTrRows(){const m=rmScope();if(m.hmTr)return m.hmTr;const me=[],run=[]
     me.push({nm,sub:voFolderAud(d).length?'VO is in the folder':'VO not recorded',key,act:'hmTrVo',id:d.id,bt:'Record VO'})}));
   hmTry(()=>byStage('toshoot').filter(it=>!sgParked(it)&&!footCount(it)&&!nms.has(nrm(it.title))).forEach(it=>idle.push({nm:it.title||'Untitled',sub:'No footage yet'+(it.shootDate?' · shoot '+hcDay(it.shootDate):''),key:'',act:'sgAt',id:it.id})));
   return m.hmTr={me,run,idle}}
-/* 19 Dis 2026 (Mira): Tracker = gambar + status sahaja, tiada butang Continue / Open; tekan baris = pergi ke projek */
-const hmTrRow=o=>`<button type="button" class="htr" data-act="${o.act}" data-id="${esc(o.id)}">${hmPic(o.key)}<span class="tx"><b>${esc(o.nm)}</b><small>${esc(String(o.sub||'').replace(/Session closed · continue/i,'Paused, waiting for next step'))}</small></span><i class="hgo" aria-hidden="true">›</i></button>`;
+/* 19 Dis 2026 (Mira): Tracker = gambar + status + butang sticker langkah seterusnya (Record VO, Check draft...) di kanan; tekan = terus ke situ */
+const HM_STK={'Check draft':'t-draft','Check storyboard':'s-plans','CapCut · Mac':'editor','Answer Claude':'i-idea','One Shoot':'s-pov','Filter footage':'s-footage','Record VO':'t-vo','Continue':'t-start-edit','Open':'t-open-video','Start':'t-start-edit','Shoot':'t-to-shoot'};
+const hmTrRow=o=>{const b=o.bt||(/no footage/i.test(o.sub||'')?'Shoot':''),im=HM_STK[b];
+  return `<button type="button" class="htr" data-act="${o.act}" data-id="${esc(o.id)}">${hmPic(o.key)}<span class="tx"><b>${esc(o.nm)}</b><small>${esc(String(o.sub||'').replace(/Session closed · continue/i,'Paused, waiting for next step'))}</small></span>${im?`<span class="hsb${o.q?' q':''}"><img src="img/nav/${im}.webp" alt=""><small>${esc(b==='Continue'?'Continue edit':b)}</small></span>`:'<i class="hgo" aria-hidden="true">›</i>'}</button>`};
 A.hmTrGo=el=>{const r=teRowsAll().find(x=>x.key===el.dataset.id);if(!r){go('to-edit');return}const id='te-'+sbIdOf(r.key);ui.edSeg=edSegOf(r);ui.edSegPick=1;ui.teSeg='';ui.tdO={[id]:true};
   const f=n=>{const c=document.getElementById(id);if(c){c.open=true;c.scrollIntoView({block:'center'});if(typeof tpFlash==='function')tpFlash(c);return}if(n<24)setTimeout(()=>f(n+1),250)};go('to-edit');setTimeout(()=>f(0),400)};
 A.hmTrVo=el=>{ui.voOpen=el.dataset.id;go('vo')};
