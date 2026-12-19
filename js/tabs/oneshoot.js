@@ -85,8 +85,10 @@ function osRows(r,e){if(!osOn(r))return '';const d=get('oneshoot',sbIdOf(r.key))
   if(d.st==='scan'||d.st==='style'){const old=Date.now()-(d.sessionAt||d.updated||0)>45*60000,sty=d.st==='style';
     return `<div class="osbox"><p class="eyebrow">One Shoot</p><div class="meta">${sty?'Claude belajar gaya baru "'+esc(d.sname||'')+'", kemudian buat video pertama':'Claude sedang tengok footage'} · ${esc(d.status||'Sesi dibuka')}${sty?'':' · '+(+d.pct||0)+'%'}</div>${sty?'':`<div class="pvbar"><i style="width:${Math.max(2,Math.min(100,+d.pct||0))}%"></i></div>`}
       ${old&&!sty?'<p class="pvq">No news for over 45 minutes. Open the chat, or start again.</p>':''}<div class="btns pvb">${jbOf(jk)?jbBtn(jk,'Opening session')+jbWait(jk):chat}${sty||old?`<button class="btn sm" data-act="osOpen" ${osAt(r)}>${sty?'Continue One Shoot':'Start again'}</button>`:''}</div>${err}</div>`}
-  if(d.st==='wait'){const ok=typeof ftState!=='function'||ftState(r.key).ok;
-    return `<div class="osbox"><p class="eyebrow">One Shoot</p><p class="pvq">${ok?'Filter is done. The Mac mini opens the session soon.':'Waiting for Filter. Then Claude starts by itself, nothing to press.'}</p>
+  if(d.st==='wait'){const f=typeof ftState==='function'?ftState(r.key):{ok:1},ok=f.ok;
+    if(f.need)return `<div class="osbox"><p class="eyebrow">One Shoot</p><p class="pvq">Filter is done. Remove the footage you don't want, then press Lulus · Start. Claude starts after that.</p>
+      <div class="btns pvb"><button class="btn sm solid tab" data-act="edGo" data-u="${esc(EDAPP+'&ft='+f.id)}" data-n="${esc(r.name)}">Filter footage</button><button class="btn sm" data-act="osClose" data-id="${esc(r.key)}">Cancel</button></div>${err}</div>`;
+    return `<div class="osbox"><p class="eyebrow">One Shoot</p><p class="pvq">${ok?'Filter is done. The Mac mini opens the session soon.':'Waiting for Filter. Then remove the footage you don\'t want and press Lulus · Start.'}</p>
       <div class="btns pvb">${jbOf(jk)?jbBtn(jk,'Opening session')+jbWait(jk):ok?`<button class="btn sm" data-act="osWaitGo" data-id="${esc(r.key)}"${off2()?' disabled':''}>Start now</button>`:''}<button class="btn sm" data-act="osClose" data-id="${esc(r.key)}">Cancel</button></div>${err}</div>`}
   if(d.st==='ask')return `<div class="osbox"><p class="eyebrow">One Shoot</p><div class="btns"><button class="btn solid tab" data-act="osAsk" ${osAt(r)}>Answer Claude</button>${chat}</div><p class="meta">Claude dah tengok footage. Jawab semua soalan sekali, kemudian Send All.</p>${err}</div>`;
   const P=d.parts||[],R=P.map(p=>Object.assign({p},osPart(d,p,r,e))),n=R.filter(x=>x.done).length;
@@ -136,7 +138,7 @@ A.osStart=()=>{const o=ui.os,old=(o&&get('oneshoot',o.id))||{};if(!o||!osMk(o.p,
    pick = medan osDef (vlog, sty, pov, vo, vom, long, short, clip, photo, col); note = arahan Mira (max 800 aksara). Pulang 'scan' | 'wait'. */
 function osQueue(o){const id=sbIdOf(o.key),old=get('oneshoot',id)||{},ok=!o.hold&&(typeof ftState!=='function'||ftState(o.key).ok),pick=Object.assign(osDef(),o.pick||{});
   save('oneshoot',Object.assign({},old,{id,key:o.key,stage:o.stage,name:o.name,pick,note:String(o.note||'').trim().slice(0,800),ed:osEd(o),st:ok?'scan':'wait',closed:0,pct:1,status:ok?'Menunggu Mac mini':'Menunggu Filter',q:null,parts:(old.parts||[]).filter(p=>p.sty),chat:'',sessionAt:Date.now()}));
-  if(ok)osJob(id,'os:'+id,'os_start',{id});else toast('Claude starts by itself after Filter');return ok?'scan':'wait'}
+  if(ok)osJob(id,'os:'+id,'os_start',{id});else toast('Next: Editor › Filter, press Lulus · Start');return ok?'scan':'wait'}
 A.osWaitGo=el=>{const id=sbIdOf(el.dataset.id),d=get('oneshoot',id);if(!d)return;save('oneshoot',Object.assign({},d,{st:'scan',pct:1,status:'Menunggu Mac mini',sessionAt:Date.now()}));osJob(id,'os:'+id,'os_start',{id})};
 A.osAdd=()=>{const o=ui.os,d=o&&get('oneshoot',o.id);if(!d)return;const add=osMk(o.p,d.parts||[]);if(!add.length)return;
   const now=add.filter(p=>p.t==='pov'||p.t==='vlog'||(p.t==='vo'&&!p.later)).map(p=>(p.ph='q',p.k));

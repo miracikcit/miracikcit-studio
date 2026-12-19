@@ -210,7 +210,7 @@
       root.addEventListener('keydown', e => { if (e.target.id === 'elQ' && e.key === 'Enter') e.target.blur(); });
       await Studio.ready(); const db = await claude.use('db');
       const col = (name, key) => db.collection(name).onSnapshot(snap => { T[key] = snap.docs.map(d => Object.assign({}, d.data(), { id: d.id })); if (name === 'edpwa') T.loaded = true; render(); });
-      col('edpwa', 'edpwa'); col('editor', 'tracker'); col('sb', 'sb'); col('sbsel', 'sbsel'); col('items', 'items'); col('ftap', 'ftap'); col('ftsel', 'ftsel'); col('anim', 'anim'); col('animsel', 'animsel');
+      col('edpwa', 'edpwa'); col('editor', 'tracker'); col('sb', 'sb'); col('sbsel', 'sbsel'); col('items', 'items'); col('ftap', 'ftap'); col('ftsel', 'ftsel'); col('oneshoot', 'oneshoot'); col('newvid', 'newvid'); col('anim', 'anim'); col('animsel', 'animsel');
       db.doc('settings/animgaya').onSnapshot(s => { T.animgaya = s.exists ? s.data() : {}; render(); });
       db.doc('sync/smpmet').onSnapshot(s => { T.smpmet = s.exists ? s.data() : null; render(); });   /* 4 Dis: deadline selesai (Studio kira dari Sheet) */
       db.doc('sync/edextra').onSnapshot(s => { T.extra = s.exists ? s.data() : null; render(); });

@@ -152,7 +152,8 @@ function nvTurn(r,e){const d=nvOf(r);if(!d||e)return null;const me=t=>({k:'me',t
   if(u)return run('Uploading '+u.pct+'%');if(f&&f.status==='proses'&&Date.now()-(f.at||0)<3*36e5)return run('Saving clips '+(f.n?Math.round((f.done||0)/f.n*100):0)+'%');
   if(f&&f.status==='tunggu'&&Date.now()<(f.until||0))return me(f.ack?'AirDrop now':'Waiting for the Mac mini');
   if(jbErr('nv:'+d.id)||s.st==='error')return me('Did not work');if(!nvHas(d))return me('Add footage');
-  if(d.pkg){if(nvPkIdle(d))return me('All footage in? Press Start');const o=get('oneshoot',d.id);return o&&o.st==='wait'?run('Filter, then Claude starts'):null}
+  if(d.pkg){const fs=typeof ftState==='function'?ftState(d.key):{};if(fs.need&&nvPkWait(d))return me('Filter footage · Lulus · Start');   /* 19 Dis petang: Lulus · Start dalam Editor terus mula */
+    if(nvPkIdle(d))return me('All footage in? Press Start');const o=get('oneshoot',d.id);return o&&o.st==='wait'?run('Filter, then Claude starts'):null}
   if(s.st==='go')return run('Opening session');if(!nvReel(d))return s.st==='open'?{k:'me',t:'Check and close'}:teF1(r,e)?me('Filter footage first'):null;
   if(s.st==='open')return run('Opening session');
   if(/^01\./.test(d.stage))return null;
@@ -164,11 +165,11 @@ function nvBox(r,e){const d=nvOf(r);if(!d)return '';const x=esc(d.id),jk='nv:'+d
   else if(!e&&!busy&&!(d.pkg&&nvPkIdle(d))&&s.st!=='go'&&s.st!=='open'&&(d.foot==='up'||(f&&f.status==='error')))L.push(`<div class="btns"><button type="button" class="btn sm" data-act="nvUpGo" data-id="${x}">Add clips from iPhone</button></div>`);
   if(jbOf(jk))L.push(`<div class="btns">${jbBtn(jk,'Saving')}</div>${jbWait(jk)}`);
   else if(d.pkg){const P=typeof osMk==='function'?osMk(Object.assign({},d.pick),[]):[],o=get('oneshoot',d.id),idle=nvPkIdle(d);
-    if(P.length&&nvPkWait(d)){L.push(`<div class="nvdir"><span><b>Package</b>${esc(P.map(p=>p.name).join(' · '))}${!idle?'<br>Claude starts by itself after Filter':''}</span></div>`);
+    if(P.length&&nvPkWait(d)){L.push(`<div class="nvdir"><span><b>Package</b>${esc(P.map(p=>p.name).join(' · '))}${!idle?'<br>Claude starts after you press Lulus · Start in Filter':''}</span></div>`);
       if(idle&&!e&&nvHas(d)){const n=(folderInfo(d.key)||{}).clips||0,ft=typeof ftState==='function'?ftState(d.key):{ok:1},pc=Math.round((get('ftap',d.id)||{}).pct||0);
-        L.push(`<div class="nvall"><p><b>${n?n+' clip'+(n>1?'s':'')+' in':'Footage is in'}</b><span>${busy?'More clips are arriving':ft.ok?'Filter done':ft.cur?'Filter '+pc+'%':'Filter runs by itself'}</span></p>
+        L.push(`<div class="nvall"><p><b>${n?n+' clip'+(n>1?'s':'')+' in':'Footage is in'}</b><span>${busy?'More clips are arriving':ft.ok?'Filter approved':ft.need?'Filter done · check it':ft.cur?'Filter '+pc+'%':'Filter runs by itself'}</span></p>
           <div class="btns"><button type="button" class="btn sm" data-act="nvAir" data-id="${x}"${busy?' disabled':off}>+ AirDrop more</button><button type="button" class="btn sm" data-act="nvUpGo" data-id="${x}"${busy?' disabled':''}>+ Upload more</button></div>
-          <p class="meta">${busy?'Start opens when the clips finish arriving.':'Add footage as many times as you like. Claude waits until you press That\'s all · Start.'}</p></div>`)}}}
+          <p class="meta">${busy?'Start opens when the clips finish arriving.':'Add footage as many times as you like. Claude waits until you press Lulus · Start in Filter.'}</p>${ft.need&&!busy?`<div class="btns"><button type="button" class="btn sm solid tab" data-act="edGo" data-u="${esc(EDAPP+'&ft='+ft.id)}" data-n="${esc(d.name)}">Filter footage</button></div>`:''}</div>`)}}}
   else if(!e&&(er||s.st==='error'||(!s.st&&Date.now()-(d.created||0)>3*60000)))L.push(`<div class="kalwarn jbf"><b>${s.st==='error'?'Storyboard did not start':'The Mac mini has not saved this project yet'}</b><span>${esc((s.st==='error'&&s.msg)||(er&&er.m)||'')}</span><button type="button" class="btn sm" data-act="nvRe" data-id="${x}"${off}>Try again</button></div>`);
   else if(!e&&reel){const why=s.why==='vo'?'Record the VO. After that, ':hs?'After Enhance, or Skip retouch, ':'After you approve Filter, ';
     L.push(s.st==='go'||s.st==='open'?'<p><i class="spin"></i> Claude session is opening</p>':`<p>${why}Claude starts the storyboard by itself.</p>${nvLv('Medium','One storyboard session. The draft still waits for your okay')}`)}
@@ -181,6 +182,7 @@ function nvBox(r,e){const d=nvOf(r);if(!d)return '';const x=esc(d.id),jk='nv:'+d
 const nvD=el=>get('newvid',el.dataset.id);
 /* butang besar baris projek pakej yang belum mula (toedit.js panggil): '' = bukan projek pakej / dah mula / tiada footage */
 function nvAllBtn(r){const d=nvOf(r);if(!d||!d.pkg||!nvPkIdle(d)||!nvHas(d))return '';const f=nvFi(d),busy=(ui.fuUp||{})[d.item]||(f&&(f.status==='proses'||(f.status==='tunggu'&&Date.now()<(f.until||0))));
+  const fs=typeof ftState==='function'?ftState(d.key):{};if(fs.need&&!busy)return `<button class="btn sm solid tab" data-act="edGo" data-u="${esc(EDAPP+'&ft='+fs.id)}" data-n="${esc(d.name)}">Filter footage</button>`;   /* 19 Dis petang: Start = Lulus · Start dalam Filter */
   return `<button class="btn sm solid tab" data-act="nvAll" data-id="${esc(d.id)}"${busy||off2()?' disabled aria-disabled="true"':''}>That's all · Start</button>`}
 /* That's all · Start: baru One Shoot dimulakan. Klip baru sampai (< 3 minit) atau belum ditapis = tunggu Filter dulu (st wait, Mac mini mula sendiri) */
 A.nvAll=el=>{const d=nvD(el);if(!d||!d.pkg||!nvPkIdle(d))return;const n=(folderInfo(d.key)||{}).clips||0;

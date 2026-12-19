@@ -48,7 +48,7 @@ function teTurn(r,e){const id=sbIdOf(r.key),me=t=>({k:'me',t}),run=t=>({k:'run',
   if(osAct(r)){const d=get('oneshoot',id);
     if(d.st==='scan'||d.st==='style')return run('One Shoot · Claude watching footage'+(d.st==='scan'?' '+(+d.pct||0)+'%':''));
     if(d.st==='ask')return me('One Shoot · answer Claude');
-    if(d.st==='wait')return run('One Shoot · starts after Filter');   /* 19 Dis: kad pakej dihantar sebelum Filter siap */
+    if(d.st==='wait')return typeof ftState==='function'&&ftState(r.key).need?me('Filter footage · Lulus · Start'):run('One Shoot · starts after Filter');   /* 19 Dis petang: tunggu Mira tapis */   /* 19 Dis: kad pakej dihantar sebelum Filter siap */
     const R=teOsParts(d,r,e),lab='One Shoot · '+R.filter(x=>x.done).length+' of '+R.length+' done';
     return R.some(x=>!x.done&&!x.spin&&x.btn)?me(lab):run(lab)}
   if(r.kind==='f'&&/^01\./.test(r.stage||'')&&typeof enOf==='function'){const d=enOf(r.key),s=(d&&d.st)||'';

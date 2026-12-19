@@ -96,16 +96,44 @@ def _sel(sheet, i):
         return {}
 
 
+def approved(doc, sel):
+    """19 Dis 2026 petang (Mira "Bina semua", lakaran KN9KXunPqvzxm5zaooaZos): Creative + Soft Sell, draf / One Shoot mula HANYA selepas Mira tekan
+    Lulus · Start dalam app Editor (ftsel.ok) SELEPAS tapisan terakhir bermula (t0). Ganti keputusan pagi 19 Dis "Filter tak tunggu Lulus"."""
+    ok = (sel or {}).get("ok") or 0
+    return (doc or {}).get("status") == "sedia" and ok > 0 and ok >= ((doc or {}).get("t0") or 0)
+
+
+def _minus(rs, cuts):
+    """Julat rs [[a,b],...] tolak julat cuts (lorek / scene dibuang)."""
+    out = []
+    for a, b in rs:
+        segs = [[a, b]]
+        for c, e in cuts:
+            nxt = []
+            for x, y in segs:
+                if e <= x or c >= y:
+                    nxt.append([x, y])
+                    continue
+                if c > x:
+                    nxt.append([x, c])
+                if e < y:
+                    nxt.append([e, y])
+            segs = nxt
+        out += [s for s in segs if s[1] - s[0] >= 0.5]
+    return out
+
+
 def export(sheet, key, doc=None, sel=None):
     """Tulis <kad>/tapis.json: julat yang BOLEH dipakai sesi edit. Ragu yang Mira belum putuskan TAK masuk `ok`."""
     i = sid(key)
     doc = doc or sheet.call("dget", path="ftap/" + i).get("doc") or {}
     sel = sel if sel is not None else _sel(sheet, i)
     dec, flag = sel.get("dec") or {}, doc.get("flag") or {}
+    cut = sel.get("cut") or {}          # 19 Dis: {fail: [[a,b],...]} lorek dalam rakaman (idea 3) + scene dibuang dalam Tukar Klip (idea 4)
     files = {}
     for f in doc.get("files") or []:
         ok, picks, ragu, buang = [], [], [], []
-        for a, b, st, why, pk in f.get("segs") or []:
+        for a, b, st, why, pk in [tuple(x[:5]) for x in f.get("segs") or []]:
             k = "%s|%s" % (f["f"], ("%g" % a))
             d = dec.get(k)
             why = flag.get(k) or why
@@ -120,8 +148,12 @@ def export(sheet, key, doc=None, sel=None):
                     picks.append([a, b])
             else:
                 ragu.append([a, b, why])
+        cf = [[float(c[0]), float(c[1])] for c in cut.get(f["f"]) or [] if len(c) >= 2 and c[1] > c[0]]
+        if cf:
+            ok, picks = _minus(ok, cf), _minus(picks, cf)
+            buang += cf
         files[f["f"]] = {"dur": f.get("dur"), "ok": ok, "picks": picks, "ragu": ragu, "buang": buang}
-    out = {"v": 1, "key": key, "gaya": sel.get("gaya") or "laju", "at": _now(),
+    out = {"v": 1, "key": key, "gaya": sel.get("gaya") or "laju", "at": _now(), "lulus": int(approved(doc, sel)),
            "cara": "Guna julat `ok` SAHAJA (saat dalam footage asal). gaya laju: footage panjang dicepatkan, kelajuan ikut panjang ayat VO (2x-8x). "
                    "gaya potong: klip 2-3 s dari `picks`. JANGAN guna `ragu` atau `buang`.",
            "files": files}
@@ -176,9 +208,10 @@ def _run(sheet, W, key):
             W.push_send(sheet, "Footage dah ditapis", "%s: %d footage. Semak dalam app Editor." % (key.split("/", 1)[1], len(files)))
         except Exception:
             pass
-        try:                                   # 19 Dis 2026 (Mira setuju): Filter tak tunggu Lulus; kad pakej yang menunggu terus mula One Shoot
-            import oneshoot
-            oneshoot.kick_wait(sheet, W, key)
+        try:                                   # 19 Dis petang (Mira): One Shoot menunggu mula HANYA kalau Mira dah Lulus · Start selepas tapisan ni
+            if approved(d, _sel(sheet, i)):
+                import oneshoot
+                oneshoot.kick_wait(sheet, W, key)
         except Exception as e:
             log.warning("ftapis %s: One Shoot menunggu tak dapat dimulakan: %s", i, e)
     except Exception as e:
@@ -251,7 +284,14 @@ def job_ft_save(inp, sheet, cfg, W):
     d = sheet.call("dget", path="ftap/" + i).get("doc") or {}
     if not d.get("key"):
         raise RuntimeError("Tapisan tak dijumpai")
-    out = export(sheet, d["key"], d)
+    sel = _sel(sheet, i)
+    out = export(sheet, d["key"], d, sel)
+    if approved(d, sel):                    # 19 Dis petang: Lulus · Start = One Shoot yang menunggu terus mula (app pun hantar os_start; kick_wait abai kalau dah mula)
+        try:
+            import oneshoot
+            oneshoot.kick_wait(sheet, W, d["key"])
+        except Exception as e:
+            W.log.warning("ft_save %s: One Shoot tak dapat dimulakan: %s", i, e)
     return {"id": i, "ok": sum(len(f["ok"]) for f in out["files"].values())}
 
 

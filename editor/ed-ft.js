@@ -16,13 +16,19 @@
   const est = (t0, secs, lo = 3, hi = 95) => Math.max(lo, Math.min(hi, Math.round(lo + (hi - lo) * (now() - (t0 || now())) / (secs * 1000))));
   const docs = () => (E.T.ftap || []).filter(d => d && d.v && !d.hidden);
   const docOf = id => docs().find(d => d.id === id) || null;
-  const route = () => { const m = location.hash.match(/^#ft\/([A-Za-z0-9_-]+)$/); return m ? { id: m[1] } : null; };
-  const selOf = id => { const s = (E.T.ftsel || []).find(d => d.id === id) || {}, p = U.pend[id] || {}; return { gaya: p.gaya || s.gaya || 'laju', dec: Object.assign({}, s.dec, p.dec), ok: p.ok || s.ok || 0 }; };
+  const route = () => { const m = location.hash.match(/^#ft\/([A-Za-z0-9_-]+)(?:\/(\d+))?$/); return m ? { id: m[1], fi: m[2] === undefined ? -1 : +m[2] } : null; };
+  const selOf = id => { const s = (E.T.ftsel || []).find(d => d.id === id) || {}, p = U.pend[id] || {}; return { gaya: p.gaya || s.gaya || 'laju', dec: Object.assign({}, s.dec, p.dec), off: Object.assign({}, s.off, p.off), ok: p.ok || s.ok || 0 }; };
   const key = (f, sg) => f.f + '|' + String(+sg[0]);
   /* keadaan satu bahagian selepas keputusan Mira: g elok, w ragu (belum diputus), x dibuang */
-  function stOf(d, sel, f, sg) { const k = key(f, sg), dc = sel.dec[k], fl = (d.flag || {})[k]; return dc === 'x' ? 'x' : dc === 'g' ? 'g' : (sg[2] === 'w' || fl) ? 'w' : 'g'; }
+  function stOf(d, sel, f, sg) { const k = key(f, sg), dc = sel.dec[k], fl = (d.flag || {})[k]; return dc === 'x' ? 'x' : dc === 'g' ? 'g' : sg[2] === 'm' ? 'm' : (sg[2] === 'w' || fl) ? 'w' : 'g'; }
+  /* 19 Dis 2026 (Mira "Bina semua", lakaran KN9KXunPqvzxm5zaooaZos): m = Mac mini tanda tak elok (tiada pergerakan / terlindung / terlalu dekat / sama berulang), dibuang kecuali Mira tekan. */
+  const lulus = (d, sel) => !!(d && d.status === 'sedia' && sel.ok && sel.ok >= (d.t0 || 0));   /* Lulus · Start selepas tapisan terakhir bermula */
+  /* nama kamera dari nama fail (0 token): Sony C####.MP4, DJI, iPhone IMG_ */
+  const camOf = n => /^C\d{4}\.MP4$/i.test(n) ? 'Sony' : /DJI/i.test(n) ? 'DJI' : /^(IMG|VID)[_-]?\d/i.test(n) || /\.mov$/i.test(n) ? 'iPhone' : n.replace(/\.[^.]+$/, '').slice(0, 14);
+  const camNames = d => { const c = {}, t = {}; (d.files || []).forEach(f => { const k = camOf(f.f); t[k] = (t[k] || 0) + 1; }); return (d.files || []).map(f => { const k = camOf(f.f); c[k] = (c[k] || 0) + 1; return t[k] > 1 ? k + ' ' + c[k] : k; }); };
+  function fTally(d, sel, f) { let keep = 0, out = 0, mk = 0; (f.segs || []).forEach(sg => { const s = stOf(d, sel, f, sg), L = sg[1] - sg[0]; if (s === 'x' || s === 'm') out += L; else keep += L; if (s === 'm') mk++; }); return { keep, out, mk, all: !keep && out > 0 }; }
   const whyOf = (d, f, sg) => (d.flag || {})[key(f, sg)] || sg[3] || '';
-  function tally(d) { const sel = selOf(d.id); let ok = 0, cut = 0, rag = 0, pick = 0, n = 0; (d.files || []).forEach(f => (f.segs || []).forEach(sg => { const s = stOf(d, sel, f, sg), L = sg[1] - sg[0]; n++; if (s === 'x') cut += L; else if (s === 'w') rag++; else { ok += L; if (sg[4]) pick++; } })); return { ok, cut, rag, pick, n, gaya: sel.gaya }; }
+  function tally(d) { const sel = selOf(d.id); let ok = 0, cut = 0, rag = 0, pick = 0, n = 0; (d.files || []).forEach(f => (f.segs || []).forEach(sg => { const s = stOf(d, sel, f, sg), L = sg[1] - sg[0]; n++; if (s === 'x' || s === 'm') cut += L; else if (s === 'w') rag++; else { ok += L; if (sg[4]) pick++; } })); return { ok, cut, rag, pick, n, gaya: sel.gaya }; }
   const mmss = s => Math.floor(s / 60) + ':' + String(Math.round(s % 60)).padStart(2, '0');
   const loader = (txt, pct, sub) => `<div class="sb-ld" role="status"><div class="r"><span><i class="sb-spin"></i>${esc(txt)}</span><b>${Math.round(pct || 0)}%</b></div><div class="el-bar"><i style="width:${Math.max(3, Math.min(100, pct || 0))}%"></i></div>${sub ? `<span class="el-note">${esc(sub)}</span>` : ''}</div>`;
   const fail = (title, msg, act, attrs, badge) => `<div class="sb-fail" role="alert"><b>${IC.warn}${esc(title)}</b><span>${esc(msg || 'Mac mini tak jawab')}</span><button class="el-btn" data-act="${act}" ${attrs || ''}>Cuba lagi ${badge || tk(0)}</button></div>`;
@@ -54,32 +60,50 @@
     return `<div class="sb-rows">${L.map(row).join('')}</div>${N.length ? `<p class="el-eye">Projek lama, belum ditapis</p><div class="sb-rows">${N.map(nrow).join('')}</div>` : ''}`; }
 
   /* ---- skrin satu projek ---- */
+  /* 19 Dis 2026 (Mira "Bina semua", lakaran KN9KXunPqvzxm5zaooaZos idea 1): skrin utama = SATU kad setiap rakaman (3 gambar, nama kamera, panjang, ✕ buang
+     seluruh rakaman sekali tekan), "Tinggal x daripada y", butang bawah Lulus · Start. Tekan kad = buka rakaman tu (#ft/<id>/<n>, petak bahagian).
+     Lulus · Start = kuning jadi hijau + ftsel.ok; projek pakej / One Shoot menunggu = terus mula (Creative + Soft Sell: draf tunggu tekanan ni). */
+  const cellsOf = (f, n) => { const L = (f.segs || []).length; if (!L) return []; const c0 = f.c0 || 0; return n === 1 || L === 1 ? [c0] : L === 2 ? [c0, c0 + 1, c0 + 1] : [c0, c0 + Math.floor(L / 2), c0 + L - 1]; };
+  const IC2 = { x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>', undo: '<svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>' };
   function view() { const r = route(); if (!r) return ''; const d = docOf(r.id);
-    const head = `<div class="el-top sb-top"><button class="el-ib" data-act="ftBack" aria-label="Balik ke senarai">${IC.back}</button><b>${esc((d && (d.name || d.key)) || 'Footage')}</b><span class="el-meta">${d && d.files ? d.files.length + ' footage' : ''}</span></div>`;
+    const f1 = d && r.fi >= 0 ? (d.files || [])[r.fi] : null, nm = d ? camNames(d) : [];
+    const head = `<div class="el-top sb-top"><button class="el-ib" data-act="ftBack" aria-label="Balik">${IC.back}</button><b>${f1 ? esc(nm[r.fi]) : esc((d && (d.name || d.key)) || 'Footage')}</b><span class="el-meta">${f1 ? mmss(f1.dur || 0) : d && d.files ? d.files.length + ' rakaman' : ''}</span></div>`;
     if (!d) return `<div class="edlist sbv">${head}<div class="el-empty">${E.T.loaded ? 'Tapisan ni tiada lagi.' : 'Memuatkan…'}</div></div>`;
-    if (d.status === 'proses' && !stale(d.updated, 30)) return `<div class="edlist sbv">${head}${loader('Mac mini tapis footage', d.pct || 2, d.step)}<p class="el-note">Tiada token. Kau boleh tutup app, notifikasi masuk bila siap.</p></div>`;
+    if (d.status === 'proses' && !stale(d.updated, 30)) return `<div class="edlist sbv">${head}${loader('Mac mini tapis footage', d.pct || 2, d.step)}</div>`;
     if (d.status !== 'sedia') return `<div class="edlist sbv">${head}${fail('Tapisan tak siap', d.status === 'proses' ? 'Mac mini senyap lebih 30 minit' : d.msg, 'ftScan', `data-k="${esc(d.key)}"`)}</div>`;
-    const sel = selOf(d.id), t = tally(d), sn = d.sens || {}, t0 = U.sens[d.id] || sn.t0 || sn.at;
+    const sel = selOf(d.id);
+    if (f1) return fileView(d, sel, f1, r.fi, head);
+    const t = tally(d), tot = (d.files || []).reduce((a, f) => a + (f.dur || 0), 0), keep = Math.max(0, tot - t.cut), sn = d.sens || {}, t0 = U.sens[d.id] || sn.t0 || sn.at;
     const sensRun = (sn.status === 'proses' || U.err['s' + d.id] === 'send') && !stale(t0, 15);
-    const sens = sensRun ? loader('Claude semak sensitif', est(t0, 120), 'Tengok satu gambar setiap bahagian') : sn.status === 'error' || (sn.status === 'proses' && stale(t0, 15)) ? fail('Semakan tak siap', sn.msg || 'Claude tak jawab', 'ftSens', '', tk(sensTok(d)[0], 'Claude tengok gambar kecil setiap bahagian', sensTok(d)[1]))
-      : `<button class="el-btn" data-act="ftSens">${IC.eye}Semak sensitif ${tk(sensTok(d)[0], 'Claude tengok gambar kecil setiap bahagian', sensTok(d)[1])}</button>${sn.status === 'siap' ? `<span class="el-meta">Semakan terakhir: ${sn.n || 0} daripada ${sn.cells || 0} bahagian ditanda kuning.</span>` : ''}`;
-    const file = f => `<div class="ft-f"><div class="h"><b>${esc(f.f)}</b><span>${f.new ? '<i class="ft-new">baru</i>' : ''}${mmss(f.dur || 0)}</span></div>
-      <div class="ft-g">${(f.segs || []).map((sg, k) => { const s = stOf(d, sel, f, sg), why = s === 'w' ? whyOf(d, f, sg) : '';
-        return `<button class="ft-c ${s}${sg[4] && s === 'g' && sel.gaya === 'potong' ? ' pick' : ''}" data-act="ftTog" data-f="${esc(f.f)}" data-a="${+sg[0]}" style="${cellBg(d, (f.c0 || 0) + k)}" aria-label="${mmss(sg[0])} hingga ${mmss(sg[1])}, ${s === 'x' ? 'dibuang' : s === 'w' ? 'ragu: ' + esc(why) : 'elok'}"><i>${mmss(sg[0])}</i>${why ? `<em>${esc(why)}</em>` : ''}</button>`; }).join('')}</div></div>`;
+    const sens = sensRun ? loader('Claude semak sensitif', est(t0, 120)) : sn.status === 'error' || (sn.status === 'proses' && stale(t0, 15)) ? fail('Semakan tak siap', sn.msg || 'Claude tak jawab', 'ftSens', '', tk(sensTok(d)[0], 'Claude tengok gambar kecil setiap bahagian', sensTok(d)[1]))
+      : `<button class="el-btn" data-act="ftSens">${IC.eye}Semak sensitif ${tk(sensTok(d)[0], 'Claude tengok gambar kecil setiap bahagian', sensTok(d)[1])}</button>`;
+    const card = (f, i) => { const ft = fTally(d, sel, f), out = ft.all, rag = (f.segs || []).filter(sg => stOf(d, sel, f, sg) === 'w').length;
+      return `<div class="ft-rec${out ? ' out' : ''}"><a class="ft-rb" href="#ft/${esc(d.id)}/${i}" aria-label="Buka ${esc(nm[i])}"><span class="th">${cellsOf(f, 3).map(c => `<i style="${cellBg(d, c)}"></i>`).join('')}</span>
+        <span class="inf"><b>${f.new && !lulus(d, sel) ? '<i class="ft-new">baru</i>' : ''}${esc(nm[i])}</b><span>${mmss(f.dur || 0)}${!out && ft.out ? ' · tinggal ' + mmss(ft.keep) : ''}</span>${ft.mk || rag ? `<span class="tg">${ft.mk ? `<em class="m">${ft.mk} ditanda</em>` : ''}${rag ? `<em class="w">${rag} ragu</em>` : ''}</span>` : ''}</span></a>
+        <button class="ft-rx" data-act="ftRecX" data-i="${i}" aria-pressed="${out}" aria-label="${out ? 'Simpan balik' : 'Buang'} ${esc(nm[i])}">${out ? IC2.undo : IC2.x}</button></div>`; };
     return `<div class="edlist sbv ftv">${head}
       <div class="el-seg ft-gaya" role="group" aria-label="Gaya video"><button data-act="ftGaya" data-g="laju" aria-pressed="${sel.gaya === 'laju'}">Laju (speed)</button><button data-act="ftGaya" data-g="potong" aria-pressed="${sel.gaya === 'potong'}">Potong klip</button></div>
-      <div class="ft-sum"><span class="ok">${mmss(t.ok)} lulus</span>${t.rag ? `<span class="warn">${t.rag} perlu kau putuskan</span>` : ''}${t.cut ? `<span class="bad">${mmss(t.cut)} dibuang</span>` : ''}${sel.gaya === 'potong' ? `<span>${t.pick} klip pilihan ★</span>` : ''}</div>
-      <p class="el-note">Tekan satu bahagian: hijau elok, merah buang. Kuning = Mac mini ragu, kau putuskan. ${sel.gaya === 'laju' ? 'Gaya Laju guna semua yang hijau, dicepatkan ikut panjang ayat VO.' : 'Gaya Potong klip guna bahagian berbintang, 2 hingga 3 saat.'}</p>
-      ${(d.files || []).map(file).join('')}
+      <div class="ft-recs">${(d.files || []).map(card).join('')}</div>
+      <p class="ft-left"><b>Tinggal ${mmss(keep)}</b> daripada ${mmss(tot)}${t.rag ? ` · <span class="w">${t.rag} ragu</span>` : ''}</p>
       <div class="ft-acts">${sens}<button class="el-btn" data-act="ftScan" data-k="${esc(d.key)}">${IC.redo}Tapis semula ${tk(0)}</button></div>
-      <p class="el-note sb-c" id="ftSave">${stTxt(d.id)}</p>
+      <p class="el-meta sb-c" id="ftSave">${stTxt(d.id)}</p>
       ${bar(d, sel, t)}</div>`; }
-  /* 2 Dis 2026 (Mira: "mana button approve?"): bar Lulus melekat di bawah skrin. Kuning yang tinggal = tekan dua kali (tanya dulu), sebab kuning mungkin sensitif.
-     Lulus = ftsel.ok (masa). Dikira lulus selagi tiada kuning dan tiada footage baru selepas masa tu. */
-  function bar(d, sel, t) { const fresh = (d.files || []).some(f => f.new) && !(sel.ok > (d.updated || 0)), done = sel.ok && !t.rag && !fresh, ask = U.ask === d.id && t.rag;
-    if (done) return `<div class="ft-bar ok" role="status"><b>Dah lulus ✓</b><span>${mmss(t.ok)} footage hijau sedia untuk edit. Tukar mana-mana petak bila-bila, simpan sendiri.</span></div>`;
-    return `<div class="ft-bar${ask ? ' ask' : ''}">${ask ? `<span>${t.rag} petak kuning akan jadi hijau (dipakai dalam video). Betul?</span><div class="r"><button class="el-btn" data-act="ftOkNo">Belum, aku semak dulu</button><button class="el-btn go" data-act="ftOk" data-y="1">Ya, lulus semua ${tk(0)}</button></div>`
-      : `<button class="el-btn go" data-act="ftOk">${t.rag ? 'Lulus footage · ' + t.rag + ' kuning belum diputus' : 'Lulus footage'} ${tk(0)}</button>`}</div>`; }
+  /* satu rakaman: petak bahagian (idea 3 ganti dengan gambar setiap 2 s + lorek) */
+  function fileView(d, sel, f, fi, head) {
+    const g = (f.segs || []).map((sg, k) => { const s = stOf(d, sel, f, sg), why = s === 'w' || s === 'm' ? whyOf(d, f, sg) : '';
+      return `<button class="ft-c ${s}${sg[4] && s === 'g' && sel.gaya === 'potong' ? ' pick' : ''}" data-act="ftTog" data-f="${esc(f.f)}" data-a="${+sg[0]}" style="${cellBg(d, (f.c0 || 0) + k)}" aria-label="${mmss(sg[0])} hingga ${mmss(sg[1])}, ${s === 'x' ? 'dibuang' : s === 'm' ? 'ditanda: ' + esc(why) : s === 'w' ? 'ragu: ' + esc(why) : 'elok'}"><i>${mmss(sg[0])}</i>${why ? `<em>${esc(why)}</em>` : ''}</button>`; }).join('');
+    const ft = fTally(d, sel, f);
+    return `<div class="edlist sbv ftv">${head}<p class="ft-left"><b>Tinggal ${mmss(ft.keep)}</b> daripada ${mmss(f.dur || 0)}</p><div class="ft-g">${g}</div>
+      <div class="ft-bar"><button class="el-btn go" data-act="ftBack">Siap</button></div></div>`; }
+  /* bar bawah: Lulus · Start (19 Dis). Kuning dari semakan sensitif yang belum diputus = tanya dulu (mungkin sensitif). */
+  function bar(d, sel, t) { const done = lulus(d, sel), sf = sensLeft(d, sel), ask = U.ask === d.id && sf, os = osOf(d);
+    if (done && os && os.st === 'wait' && !os.closed) return `<div class="ft-bar"><button class="el-btn go" data-act="ftOk">Lulus · Start ${tk(0)}</button></div>`;
+    if (done) return `<div class="ft-bar ok" role="status"><b>Dah lulus ✓</b><span>${os && (os.st === 'scan' || os.st === 'style' || os.st === 'ask' || (os.parts || []).length) && !os.closed ? 'Claude sedang buat video dari footage yang tinggal.' : 'Claude guna footage yang tinggal sahaja.'}</span></div>`;
+    return `<div class="ft-bar${ask ? ' ask' : ''}">${ask ? `<span>${sf} petak mungkin sensitif akan dipakai. Betul?</span><div class="r"><button class="el-btn" data-act="ftOkNo">Belum</button><button class="el-btn go" data-act="ftOk" data-y="1">Ya, Lulus · Start ${tk(0)}</button></div>`
+      : `<button class="el-btn go" data-act="ftOk">Lulus · Start ${tk(0)}</button>`}</div>`; }
+  const sensLeft = (d, sel) => { let n = 0; (d.files || []).forEach(f => (f.segs || []).forEach(sg => { const k = key(f, sg); if ((d.flag || {})[k] && stOf(d, sel, f, sg) === 'w') n++; })); return n; };
+  const osOf = d => (E.T.oneshoot || []).find(x => x.id === d.id) || null;
+  const nvOf = d => (E.T.newvid || []).find(x => x.id === d.id && x.key === d.key && x.pkg && !x.closed) || null;
 
   async function job(type, input, k) { if (k) { U.err[k] = 'send'; E.render(true); }
     try { await studioCall('job_add', { type, input }); return true; } catch (e) { E.toast('Tak dapat hantar ke Mac mini. Cuba lagi'); return false; } finally { if (k) { delete U.err[k]; E.render(true); } } }
@@ -95,24 +119,40 @@
     try { await studioCall('job_add', { type: 'ft_save', input: { id } }); U.err['v' + id] = 0; qDel(id); }
     catch (e) { if (!U.err['v' + id]) E.toast('Mac mini belum dapat tahu. Cuba lagi sendiri'); U.err['v' + id] = 1; if (n < 3) U.saveT[id] = setTimeout(() => ftJob(id, n + 1), 20000); }
     stSet(id); }
-  async function save(d, patch, wait) { const p = U.pend[d.id] = Object.assign({}, U.pend[d.id]); if (patch.dec) p.dec = Object.assign({}, p.dec, patch.dec); if (patch.gaya) p.gaya = patch.gaya; if (patch.ok) p.ok = patch.ok;
+  async function save(d, patch, wait) { const p = U.pend[d.id] = Object.assign({}, U.pend[d.id]); if (patch.dec) p.dec = Object.assign({}, p.dec, patch.dec); if (patch.off) p.off = Object.assign({}, p.off, patch.off); if (patch.gaya) p.gaya = patch.gaya; if (patch.ok) p.ok = patch.ok;
     clearTimeout(U.saveT[d.id]); U.saveT[d.id] = setTimeout(() => ftJob(d.id), wait === undefined ? 2500 : wait); qAdd(d.id); E.render(true);
-    try { const db = await claude.use('db'); const s = selOf(d.id); Object.keys(s.dec).forEach(k => { if (!s.dec[k]) delete s.dec[k]; }); s.at = now(); delete s.id;
+    try { const db = await claude.use('db'); const s = selOf(d.id); Object.keys(s.dec).forEach(k => { if (!s.dec[k]) delete s.dec[k]; }); Object.keys(s.off).forEach(k => { if (!s.off[k]) delete s.off[k]; }); s.at = now(); delete s.id;
       const w = db.doc('ftsel/' + d.id).set(s); delete U.pend[d.id]; if (w && w.catch) w.catch(() => {}); }
     catch (e) { E.toast('Tak dapat simpan. Cuba lagi'); }
     stSet(d.id); }
   const cur = () => { const r = route(); return r ? docOf(r.id) : null; };
+  /* 19 Dis 2026 (Mira): Creative + Soft Sell, draf / One Shoot mula HANYA selepas Lulus · Start. One Shoot menunggu (st wait) = terus mula;
+     kad pakej yang belum tekan Start di Studio = doc oneshoot ditulis di sini (sama dengan osQueue, oneshoot.js) lalu mula. Job dihantar selepas tulisan sampai ke Sheet. */
+  const OS_DEF = { vlog: 1, sty: 'voa', pov: 3, vo: 1, vom: 'later', long: 0, short: 0, clip: 3, photo: 3, col: 'cerah' };   /* = osDef (oneshoot.js), MESTI sama */
+  async function osGo(d) { const o = osOf(d), nv = nvOf(d), wait = o && o.st === 'wait' && !o.closed, idle = nv && (!o || !o.st || (o.st === 'wait' && o.closed));
+    if (!wait && !idle) { E.toast('Footage diluluskan'); return; }
+    try { const db = await claude.use('db'), dc = db.doc('oneshoot/' + d.id);
+      if (idle) { const w = dc.set(Object.assign({}, o || {}, { id: d.id, key: d.key, stage: nv.stage || d.stage, name: nv.name || d.name, pick: Object.assign({}, OS_DEF, nv.pick || {}), note: String(nv.dir || '').trim().slice(0, 800), ed: (o && o.ed) || '',
+          st: 'wait', closed: 0, pct: 1, status: 'Menunggu Mac mini', q: null, parts: ((o && o.parts) || []).filter(p => p.sty), chat: '', sessionAt: now() })); if (w && w.catch) w.catch(() => {}); }
+      for (let i = 0; i < 80 && dc.pending && dc.pending(); i++) await new Promise(r => setTimeout(r, 1500));
+      for (let i = 0; i < 80; i++) { const sd = db.doc('ftsel/' + d.id); if (!(sd.pending && sd.pending())) break; await new Promise(r => setTimeout(r, 1500)); }
+      await studioCall('job_add', { type: 'os_start', input: { id: d.id } }); E.toast('Claude mula buat video'); }
+    catch (e) { E.toast('Mac mini belum dapat tahu. Tekan Lulus · Start sekali lagi'); } }
   function init(api) { E = api; const A = E.A;
-    A.ftBack = () => { location.hash = ''; };
+    A.ftBack = () => { const r = route(); location.hash = r && r.fi >= 0 ? '#ft/' + r.id : ''; scrollTo(0, 0); };
+    /* 19 Dis: ✕ satu rakaman = semua bahagiannya dibuang (dec x, tapis.json terus ikut tanpa ubah Mac mini); tekan lagi = keputusan rakaman tu dipadam (balik asal) */
+    A.ftRecX = el => { const d = cur(); if (!d) return; const f = (d.files || [])[+el.dataset.i]; if (!f) return; const sel = selOf(d.id), out = fTally(d, sel, f).all, dec = {};
+      (f.segs || []).forEach(sg => { dec[key(f, sg)] = out ? '' : 'x'; }); save(d, { dec, off: { [f.f]: out ? 0 : 1 } }); E.toast(out ? 'Rakaman disimpan balik' : 'Rakaman dibuang'); };
     A.ftTog = el => { const d = cur(); if (!d) return; const f = (d.files || []).find(x => x.f === el.dataset.f); if (!f) return; const sg = (f.segs || []).find(s => +s[0] === +el.dataset.a); if (!sg) return;
       const sel = selOf(d.id), k = key(f, sg), s = stOf(d, sel, f, sg), base = sg[2] === 'w' || (d.flag || {})[k] ? 'w' : 'g';
-      /* elok: g <-> x. ragu: w -> x -> g -> w */
+      /* elok: g <-> x. ragu: w -> x -> g -> w. ditanda Mac mini (19 Dis): m -> g (simpan balik) -> m */
+      if (sg[2] === 'm') { save(d, { dec: { [k]: s === 'g' ? '' : 'g' } }); return; }
       const nx = s === 'x' ? (base === 'w' ? 'g' : '') : s === 'w' ? 'x' : base === 'w' ? '' : 'x'; save(d, { dec: { [k]: nx } }); };
     A.ftOkNo = () => { U.ask = null; E.render(true); };
-    A.ftOk = el => { const d = cur(); if (!d) return; const sel = selOf(d.id), dec = {}; let n = 0;
-      (d.files || []).forEach(f => (f.segs || []).forEach(sg => { if (stOf(d, sel, f, sg) === 'w') { dec[key(f, sg)] = 'g'; n++; } }));
-      if (n && !el.dataset.y) { U.ask = d.id; E.render(true); return; }
-      U.ask = null; save(d, { dec, ok: now() }, 0); E.toast('Footage diluluskan'); };
+    A.ftOk = el => { const d = cur(); if (!d) return; const sel = selOf(d.id), dec = {};
+      (d.files || []).forEach(f => (f.segs || []).forEach(sg => { if (stOf(d, sel, f, sg) === 'w') dec[key(f, sg)] = 'g'; }));
+      if (sensLeft(d, sel) && !el.dataset.y) { U.ask = d.id; E.render(true); return; }
+      U.ask = null; save(d, { dec, ok: now() }, 0); osGo(d); };
     A.ftGaya = el => { const d = cur(); if (d) save(d, { gaya: el.dataset.g === 'potong' ? 'potong' : 'laju' }); };
     A.ftScan = async el => { const k = el.dataset.k; if (await job('ft_scan', { key: k }, 'n' + k)) { const d = docs().find(x => x.key === k); if (d) Object.assign(d, { status: 'proses', pct: 1, step: 'Menunggu Mac mini', updated: now() }); E.toast('Mac mini tapis footage. Tiada token'); E.render(true); } };
     A.ftSens = async () => { const d = cur(); if (!d) return; if (await job('ft_sens', { id: d.id }, 's' + d.id)) { U.sens[d.id] = now(); d.sens = { status: 'proses', pct: 3, at: now(), t0: now() }; E.toast('Claude semak gambar setiap bahagian'); E.render(true); } };

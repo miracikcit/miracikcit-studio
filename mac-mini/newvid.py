@@ -113,8 +113,8 @@ def _footin(sheet, d):
 
 
 def _filter_ok(sheet, key, vs):
-    """19 Dis 2026 (Mira setuju, pelan aliran v5): Filter siap = boleh mula, tak tunggu Mira tekan Lulus.
-    Kuning yang belum diputus TAK masuk tapis.json `ok` (export), jadi tak dipakai dalam video. Semua footage mesti dah ditapis."""
+    """Filter siap DAN Mira dah tekan Lulus · Start dalam app Editor (19 Dis petang; ganti "tak tunggu Lulus" pagi 19 Dis).
+    Bahagian dibuang / ditanda / dilorek TAK masuk tapis.json `ok` (export). Semua footage mesti dah ditapis."""
     import ftapis
     i = ftapis.sid(key)
     t = _doc(sheet, "ftap/" + i)
@@ -123,6 +123,8 @@ def _filter_ok(sheet, key, vs):
     s = _doc(sheet, "ftsel/" + i)
     F = t.get("files") or []
     if set(vs) - {f.get("f") for f in F}:
+        return False
+    if not ftapis.approved(t, s):            # 19 Dis petang (Mira): tunggu Lulus · Start dalam app Editor (ganti "tak tunggu Lulus" pagi tadi)
         return False
     ftapis.export(sheet, key, t, s)          # tapis.json terkini sebelum sesi edit baca
     return True

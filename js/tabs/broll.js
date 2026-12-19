@@ -13,8 +13,11 @@ function ftState(key){const id=sbIdOf(key),d=get('ftap',id),sel=(get('ftsel',id)
   if(d.status==='proses'&&Date.now()-(d.updated||0)<30*60000)return {has:true,lab:'Ditapis '+Math.round(d.pct||0)+'%',ok:false,cur:true,id};
   if(d.status!=='sedia')return {has:true,lab:'Tapisan tak siap',ok:false,cur:true,id};
   let rag=0;(d.files||[]).forEach(f=>(f.segs||[]).forEach(sg=>{const k=f.f+'|'+String(+sg[0]);if(!sel[k]&&(sg[2]==='w'||(d.flag||{})[k]))rag++}));
-  /* 19 Dis 2026 (Mira setuju cadangan henti, pelan aliran v5): Filter siap = ok, tak tunggu Lulus. Kuning yang belum diputus TAK dipakai (tapis.json `ok` hijau sahaja). */
-  return {has:true,lab:rag?'Siap ✓ · '+rag+' kuning tak dipakai':d.nNew?d.nNew+' footage baru':'Siap ✓',ok:true,cur:false,rag,id}}
+  /* 19 Dis 2026 petang (Mira "Bina semua", lakaran KN9KXunPqvzxm5zaooaZos; GANTI keputusan pagi "Filter tak tunggu Lulus"): Creative + Soft Sell, Filter Mac mini
+     jalan dulu, KEMUDIAN Mira tapis + tekan Lulus · Start dalam app Editor, baru Claude mula. ok = ftsel.ok selepas tapisan terakhir bermula (t0). need = giliran Mira. */
+  const ok=+((get('ftsel',id)||{}).ok||0)>=+(d.t0||0)&&+((get('ftsel',id)||{}).ok||0)>0;
+  if(!ok)return {has:true,lab:'Ready for you · Lulus · Start',ok:false,cur:false,need:true,rag,id};
+  return {has:true,lab:'Approved ✓',ok:true,cur:false,rag,id}}
 function brSteps(r,e){const useBr=r.kind==='f'&&BR_VO.test(r.stage||'');const ft=r.kind==='f'&&(useBr||FT_ON(r.stage,r.name))?ftState(r.key):null;const st=String((e&&e.status)||'');
   const vo=useBr&&typeof voState==='function'?voState(r):null;
   const steps=[...(ft?[['Footage',ft.lab,ft.ok,ft.cur]]:[]),...(vo?[['VO',vo.lab,vo.ok,vo.cur]]:[]),['Edit',e?'Sesi dibuka':'',!!e&&!/sesi/i.test(st),!!e&&/sesi/i.test(st)],['Draf',/draf|semak|render/i.test(st)?st:'',/render|siap/i.test(st)||!!(e&&e.final),/draf|semak/i.test(st)],['Final','',!!(e&&(e.final||/siap/i.test(st))),false]];
