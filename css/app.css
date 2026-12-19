@@ -3035,3 +3035,23 @@ button.hfd.hfdh{border:1px solid var(--line)}
 .hfdb .tndn{margin:8px 4px 0}.hfdb .tnr{padding-left:4px;padding-right:4px}.hfdb .tndn+.tnr{border-top:0}
 .hfdh:focus-visible,.htr:focus-visible{outline:2px solid #C98F66;outline-offset:-2px}
 .hfd>.hm4.c3{grid-template-columns:repeat(3,minmax(0,1fr))}.hfd>.hm4.c5{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}.hfd>.hm4.c5 .hmt .l{font-size:11px}.hfd>.hm4.c5 .hmt.tool.stk .hmi,.hfd>.hm4.c5 .hmt.tool.stk .hmi img{width:36px;height:36px}
+
+/* ===== KAD PAKEJ dalam Make new video (19 Dis 2026, pelan aliran v5 langkah 2; gaya ikut lakaran .tk / .cu) ===== */
+.nvkind button[aria-pressed=true]{background:#3A2A22;border-color:#3A2A22;color:#fff}
+.nvpk{display:flex;flex-direction:column;gap:6px}
+.nvtk{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:rgba(255,255,255,.75);border:1.5px solid var(--line);border-radius:12px;padding:4px 10px 4px 4px;min-height:52px}
+.nvtk.on{border-color:#9A4F5D;background:#fff}
+.nvtk>button{flex:1;min-width:0;display:flex;align-items:center;gap:10px;font:inherit;color:inherit;background:none;border:0;padding:6px;text-align:left;cursor:pointer;min-height:44px}
+.nvtk>button>i{flex:none;width:22px;height:22px;border-radius:6px;background:#fff;box-shadow:inset 0 0 0 1.5px #5F544D;font-style:normal;font:700 14px/22px inherit;text-align:center;color:#fff}
+.nvtk.on>button>i{background:#9A4F5D;box-shadow:none}.nvtk.on>button>i::before{content:"✓"}
+.nvtk>button>span{display:flex;flex-direction:column;min-width:0}.nvtk b{font-weight:600;font-size:15px}.nvtk small{color:var(--muted);font-size:12.5px;line-height:1.3}
+.nvtk>button[aria-pressed=true]{background:none;border:0;box-shadow:none;color:inherit}
+.nvtk.dis{opacity:.55}.nvtk.dis>button{cursor:default}
+.nvcu{flex:none;display:inline-flex;align-items:center;gap:5px;font:600 12px/1 inherit;font-style:normal;padding:5px 9px 5px 7px;border-radius:99px;white-space:nowrap;background:#E4D6CB;color:#2E2723}
+.nvcu::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.nvcu.no{background:transparent;box-shadow:inset 0 0 0 1px var(--line);color:var(--muted)}.nvcu.no::before{background:transparent;box-shadow:inset 0 0 0 1.5px currentColor}
+.nvcu.lo{background:#E1EEE3;color:#3F7A52}.nvcu.me{background:#F6E9C4;color:#8A6200}.nvcu.hi{background:#F6DDD9;color:#A23B32}
+.nvnum{flex:none;display:inline-flex;align-items:center;gap:2px}.nvnum b{min-width:20px;text-align:center;font-weight:600}
+.nvnum button{width:36px;height:36px;border-radius:50%;border:1.5px solid var(--line);background:#fff;font:inherit;font-size:18px;color:inherit;cursor:pointer}.nvnum button:disabled{opacity:.35}
+.nvvo{margin:0 0 4px 36px}.nvvo button[aria-pressed=true]{background:#3A2A22;border-color:#3A2A22;color:#fff}
+.nvtot div:first-child{align-items:center}.nvtot b{font-weight:600;font-size:15px}
