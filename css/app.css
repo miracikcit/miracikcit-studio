@@ -3241,3 +3241,6 @@ body.v-home #main{--c:var(--esp)!important}
   .v-home .hmk2 .hfdh{padding:11px 12px}
   .v-home .hmk2 .hfd>.hm4{padding:2px 10px 12px}
 }
+/* 19 Dis 2026 malam: Home lima bulatan ikut jenis kerja + baris More (home3.js) */
+.v-home .h3mr{width:100%;margin:2px 0 0;min-height:34px;font-size:11.5px;letter-spacing:.02em;color:var(--lt-m);justify-content:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.v-home .h3mr[aria-expanded="true"]{color:var(--lt-t);font-weight:600}

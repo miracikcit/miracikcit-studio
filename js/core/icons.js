@@ -40,6 +40,7 @@ IC.vcam=P('<rect x="3" y="8" width="12" height="9" rx="2"/><path d="M15 11l6-3v9
 IC.clap=P('<rect x="3" y="9" width="18" height="11" rx="2"/><path d="M3 9l17-4M8 8l2-3M13 7l2-3"/>');
 IC.todo=P('<rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4h6v3H9zM9 11h6M9 15h4"/>');
 IC.track=P('<path d="M4 7l2 2 3-4M4 15l2 2 3-4M12 7h8M12 16h8"/>');
+IC.decide=P('<path d="M12 21v-8"/><path d="M12 13L6.5 7.5M12 13l5.5-5.5"/><path d="M6.5 11.5v-4h4M17.5 11.5v-4h-4"/>');   /* 19 Dis malam: bulatan Decide di Home */
 /* 14 Dis 2026 (Mira, lakaran 3): tab Shoot = Projects; `links` (Jobs) kini sub tab di dalamnya, hash #links dihantar ke situ (shell.js). */
 const TABS_=[
  ['home','Home','#9A4F5D'],['ideas','Ideas','#C29A3C'],['links','Jobs','#5A8FB5'],['to-shoot','Projects','#CF8A55'],['to-edit','Edit','#8676BE'],

@@ -140,7 +140,7 @@ function hmTop(){let L=[];try{L=todoList()}catch(e){}todoSync(L);todoDeep(L);ui.
   const P=L.filter(o=>!o.done&&o.go==='ready'&&/^(reel|trial|yt|photo|story)$/.test(o.k)),now=pad(nowMY().getHours())+':'+pad(nowMY().getMinutes()),ts=P.map(o=>o.t).filter(Boolean).sort(),nx=ts.find(t=>t>=now)||ts[0],
     ex=pr.filter(r=>r.act!=='todoGo'&&!(r.act==='todoGrp'&&r.d.seg==='today')).length,late=pr.some(r=>/late|decide/.test(r.r));
   /* 19 Dis petang (Mira): Tracker + Post today TIADA bar melintang lagi; jadi butang sticker dalam baris TO DO · TO SHOOT (home3.js). Isi Tracker sama, dibuka di bawah baris. */
-  const X={trN:n,trBody:body,poN:P.length+ex,poHot:late,poSub:P.length?P.length+' left'+(nx?', next '+timeLbl(nx):''):'Nothing left today'};
+  const X={pr,trN:n,trBody:body,poN:P.length+ex,poHot:late,poSub:P.length?P.length+' left'+(nx?', next '+timeLbl(nx):''):'Nothing left today'};
   return hmTry(()=>hm3(L,oth,T,X),'')}
 /* kad lama dilipat satu baris; isinya dilukis hanya bila dibuka */
 function hmFold(k,num,title,body,c,hot){const on=!!(ui.hmO||{})[k];
