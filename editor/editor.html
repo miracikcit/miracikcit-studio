@@ -2141,8 +2141,8 @@ html.tfon #fbFloat { display: none; }
 /* p118: ukur kotak huruf highlight tanpa animasi (bzRect) */
 .bzm, .bzm * { animation: none !important; transition: none !important; }
 </style>
-<link rel="stylesheet" href="../../ed-capcut.css?v=772e25ca2e">
-<link rel="stylesheet" href="../../../fonts/own.css?v=772e25ca2e">
+<link rel="stylesheet" href="../../ed-capcut.css?v=772e0cd816">
+<link rel="stylesheet" href="../../../fonts/own.css?v=772e0cd816">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="i-fback" viewBox="0 0 24 24"><path d="M15 6L7 12l8 6z" fill="currentColor"/><path d="M18 5v14"/></symbol>
@@ -2259,9 +2259,9 @@ html.tfon #fbFloat { display: none; }
 <audio id="vo" preload="metadata"></audio>
 <audio id="bgm" loop preload="none"></audio>
 
-<script src="../../../js/config.js?v=772e25ca2e"></script>
-<script src="../../../js/runtime.js?v=772e25ca2e"></script>
-<script src="../../ed-boot.js?v=772e25ca2e"></script>
+<script src="../../../js/config.js?v=772e0cd816"></script>
+<script src="../../../js/runtime.js?v=772e0cd816"></script>
+<script src="../../ed-boot.js?v=772e0cd816"></script>
 <script>window.EMJ_BASE = "../../../emoji/";</script>
 <script>
 const T0 = performance.now(), DIAG = { id: Date.now().toString(36), ua: navigator.userAgent.slice(0, 120), w: innerWidth, marks: {}, long: [], taps: [] };
@@ -3821,7 +3821,7 @@ const clipKey = L => (L || []).map(c => [c.file, Math.round((+c.in || 0) * 10), 
 const dirDoc = (d, bd) => +d.updated > (Date.parse(d.at || "") || 0) && (+d.updated >= +bd * 1000 || clipKey(d.clips) === clipKey(D.clips));
 function applyDoc(saved) {
   if (!saved || saved.v !== 1) return;
-  { const bd = (D && D.build) || ""; if (bd && saved.build !== bd && !saved.mine && !dirDoc(saved, bd)) {   /* p116 */ if (saved.build || (saved.clips || []).map(c => c.file).join() !== (D.clips || []).map(c => c.file).join()) return; } }   /* p107: draf baru menang atas autosave lama */
+  { const bd = (D && D.build) || ""; if (bd && saved.build !== bd && !saved.mine && !dirDoc(saved, bd)) {   /* p116 */ if (saved.build || (saved.clips || []).map(c => c.file).join() !== (D.clips || []).map(c => c.file).join()) { /* p121 */ if (D.style) S.style = { ...S.style, ...D.style }; if (D.capInit) Object.assign(S, JSON.parse(JSON.stringify(D.capInit))); return; } } }   /* p107: draf baru menang atas autosave lama */
   S.mine = !!saved.mine;
   const d = JSON.parse(JSON.stringify(saved));   /* the store hands back frozen objects; editing needs a working copy */
   S.clips = d.clips || S.clips; S.bin = d.bin || S.bin; S.hook = d.hook ?? S.hook;
@@ -5001,13 +5001,17 @@ function susSet(x, raw, n, p, acc) {
   else { a = F(sm, "#ffffff"); b = c = F(bg, x.susc); za = fit(x.a, sm, P[6] * .93 * (n === 2 ? 1.2 : 1), 800); zb = fit(x.text, bg, P[7] * 2.16, 800); y = n === 2 ? -1 : -2; }
   x.ff = { a, b, c }; x.hz = { a: Z(za, 93), b: Z(zb, 216) }; if (n === 5) { x.hz.c = Z(zc, 93); x.hz.a = x.hz.c; }
   x.hx = y && x.a ? { b: { y } } : {}; x.ty = { 1: -700, 2: -705, 3: -690, 4: -712, 5: -695 }[n];
-  if (n !== 2 && isTalk()) { x.bh = 1; setTimeout(perCut, 0); } else delete x.bh;
+  if (n !== 2 && (isTalk() || susBhw(x))) { x.bh = 1; setTimeout(perCut, 0); } else delete x.bh;   /* p120 */
   hlCaseFix(x); x.tn = ttTn(x); const l = perLd(x); if (l) x.ld = l;
 }
 /* susunan seterusnya: tiada dua sebelah sama, panel putih sekali sahaja, susun tepi perlu 3 perkataan ke atas, besar dua baris 4 ke bawah */
+/* p120: highlight yang Director tanda belakang kepala (hlx.bhw), untuk video bukan bercakap */
+const susBhw = x => { const id = +String((x && x.hl) || "").slice(1); return !!(((typeof S !== "undefined" && S.hlx) || {})[id] || {}).bhw; };
 function susNext(h, done) {
   const N = String(h.raw || h.text).trim().split(/\s+/).length, last = done.length ? done[done.length - 1] : null, cnt = k => done.filter(q => q.sus === k).length;
-  const can = [1, 2, 3, 4, 5].filter(k => (k !== 3 || (!cnt(3) && N >= 2 && done.length)) && (k !== 5 || (N >= 3 && N <= 8)) && (k !== 4 || (N >= 2 && N <= 4)) && !(last && last.sus === k));
+  const bw = !!((S.hlx || {})[h.id] || {}).bhw, sd = [...String((D && D.title) || "")].reduce((q, c) => q + c.charCodeAt(0), 0);
+  if (bw && N >= 2 && N <= 4 && !(last && last.sus === 4)) return [4, (sd + done.length) % SUSP.length];
+  const can = [1, 2, 3, 4, 5].filter(k => !(bw && k === 2) && (k !== 3 || (!cnt(3) && N >= 2 && done.length)) && (k !== 5 || (N >= 3 && N <= 8)) && (k !== 4 || (N >= 2 && N <= 4)) && !(last && last.sus === k));
   const n = can.sort((a, b) => cnt(a) - cnt(b) || a - b)[0] || 1, seed = [...String((D && D.title) || "")].reduce((q, c) => q + c.charCodeAt(0), 0);
   return [n, (seed + done.length) % SUSP.length];
 }
@@ -7278,7 +7282,7 @@ async function boot() {
     try { const fr = await db.doc("requests/footage").get(); if (fr.exists) footReq = JSON.parse(JSON.stringify(fr.data())); } catch (e) {}   /* p14 */
     if (!prefsOn) { try { const ps = await db.doc("prefs/style").get(); if (ps.exists) { const p = JSON.parse(JSON.stringify(ps.data())); PREFS = { like: p.like || [], no: p.no || [], names: p.names || {} }; } } catch (e) {} }
     open("Semua perubahan disimpan");
-    if (!snap.exists) { try { const gd = window.ED_GSDEF && window.ED_GSDEF(); if (gd && GSETS.some(g => g.id === gd)) { const m = S.mine; gsApply(gd); S.mine = m; } } catch (e) {} }   /* p44: set lalai folder untuk video baru */
+    if (!snap.exists) { try { const gd = window.ED_GSDEF && window.ED_GSDEF(); if (gd && GSETS.some(g => g.id === gd)) { const m = S.mine, su = S.style.sus; gsApply(gd); S.mine = m; if (su) S.style.sus = su; /* p121 */ } } catch (e) {} }   /* p44: set lalai folder untuk video baru */
     [30, 120, 300].forEach(t => setTimeout(sendDiag, t * 1000));
   } catch (e) { clearTimeout(timer); if (!gaveUp) open("Tak boleh sambung ke simpanan. Muat semula page sebelum edit.", "err"); }
 }
