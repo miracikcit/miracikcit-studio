@@ -105,6 +105,7 @@ const TE_SQ={FT:'Filter footage',VO:'VO',SB:'storyboard',DR:'draft in Editor',OS
 function teSq(k,r,e,vo){const id=sbIdOf(r.key);
   if(k==='FT')return !teStarted(r,e)&&r.kind==='f'&&FT_ON(r.stage,r.name)?`data-act="edGo" data-u="${esc(EDAPP+'&ft='+id)}"`:'';
   if(k==='VO')return vo?`data-act="voGo" data-id="${esc(vo.id)}" data-x="${esc(r.stage||'')}" data-n="${esc(r.name)}"`:'';
+  if(k==='OS'&&typeof nvAllBtn==='function'&&nvAllBtn(r))return /disabled/.test(nvAllBtn(r))?'':`data-act="nvAll" data-id="${esc(id)}"`;
   if(k==='OS')return typeof ftState!=='function'||ftState(r.key).ok?`data-act="osOpen" ${osAt(r)}`:'';
   if(k==='SB'){const d0=get('sb',id),d=d0&&!d0.hidden?d0:null;if(d&&d.status==='sedia')return `data-act="edGo" data-u="${esc(EDAPP+'&sb='+d.id)}"`;
     const p=e&&[e].concat(edParts(e)).find(x=>isUrl(x.url)&&!isEdUrl(x.url));if(p)return `data-act="teUrl" data-u="${esc(p.url)}"`;
@@ -182,8 +183,8 @@ function teRow(r,off){const e=r.ed,busy=ui.edNow&&ui.edNow[r.key],tu=r.tu,sid=sb
   let raw,box='',en=typeof enRows==='function'?enRows(r,e):'';
   if(osRun)raw=`<button class="btn sm" data-act="osOpen" data-add="1" ${osAt(r)}>+ Add video</button>${osLv('Low')}`+(jbOf(jk)?jbBtn(jk,'Opening session')+jbWait(jk):'');
   else if(act){raw='';box=osRows(r,e)}
-  else if(os&&!e){const lock=typeof ftState==='function'&&!ftState(r.key).ok;
-    raw=(lock?ftBtn(r,1)+`<button class="btn sm" disabled aria-disabled="true">One Shoot</button>`+lockB(edBtns(r,e,busy,off)):`<button class="btn sm solid tab" data-act="osOpen" ${osAt(r)}>One Shoot</button>`+edBtns(r,e,busy,off)+ftBtn(r))}
+  else if(os&&!e){const lock=typeof ftState==='function'&&!ftState(r.key).ok,pk=typeof nvAllBtn==='function'?nvAllBtn(r):'';   /* 19 Dis: projek pakej = butang besar That's all · Start (newvid.js) */
+    raw=pk?pk+ftBtn(r):(lock?ftBtn(r,1)+`<button class="btn sm" disabled aria-disabled="true">One Shoot</button>`+lockB(edBtns(r,e,busy,off)):`<button class="btn sm solid tab" data-act="osOpen" ${osAt(r)}>One Shoot</button>`+edBtns(r,e,busy,off)+ftBtn(r))}
   else raw=f1?ftBtn(r,1)+lockB(edBtns(r,e,busy,off)):edBtns(r,e,busy,off)+sbBtn(r)+(stt?lockB(ftBtn(r)):ftBtn(r));
   if(/data-act="enOpen"/.test(en)){raw=`<button class="btn sm solid tab" data-act="enOpen" ${enAt(r)}${off2()?' disabled':''}>Enhance</button>`+raw.replace(/ solid tab/g,'');en=''}
   if(os&&!box){const er=jbErr(jk);if(er)box=`<div class="kalwarn jbf"><b>Did not work</b><span>${esc(er.m)}</span></div>`}

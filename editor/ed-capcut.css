@@ -316,21 +316,34 @@ html.pwa #panel .lkb::before { font: 600 12px/1 var(--display); color: rgba(255,
 html.pwa #panel .lkb.y::before { content: "\2713"; } html.pwa #panel .lkb.n::before { content: "\2715"; font-size: 11px; }
 html.pwa #panel .lkb.y[aria-pressed="true"] { background: #58c7d6 !important; border-color: #58c7d6; } html.pwa #panel .lkb.y[aria-pressed="true"]::before { color: #06262b; }
 
-/* ----- skrin lebar (laptop / desktop): komponen sama, kedudukan dua lajur. Kiri: video + rel tab + DONE + edit bar. Kanan: panel. Timeline di bawah. ----- */
+/* ----- Mac (19 Dis 2026, Mira lulus lakaran "Editor bentuk Mac" langkah 1; tetingkap lebar >= 900 px, sasaran saiz iPad melintang +-1180 x 820).
+   Atas: rel tab | video besar | lajur Back / DONE / main, dan panel kerja di kanan untuk SEMUA tab (tak menimbus video).
+   Bawah: edit bar + timeline selebar tetingkap. Komponen, ikon dan susunan sama dengan phone. Phone (< 900 px) tak berubah.
+   Saiz video ikut tinggi tetingkap (--sh), jadi pemegang seret saiz video (#vsplit) tak dipakai di sini. ----- */
 @media (min-width: 900px) {
-  html.pwa, html.pwa.edsheet:not(.edbig), html.pwa.edtab-Caption:not(.edbig), html.pwa.edtab-Highlight:not(.edbig),
-  html.pwa.edsheet:not(.edbig):not(.edtab-Caption):not(.edtab-Highlight) { --sh: 46vh !important; }
-  html.pwa.edbig { --sh: 62vh !important; }
-  html.pwa #main:not([hidden]) { display: grid; grid-template-columns: 480px minmax(0, 1fr); grid-template-rows: auto auto auto auto auto minmax(0, 1fr); column-gap: 12px; width: 100%; max-width: 1500px; margin: 0 auto; padding: 0 10px;
-    grid-template-areas: "stage panel" "bar panel" "menu panel" "len panel" "tl1 tl1" "tl2 tl2"; }
-  html.pwa.edsheet #main:not([hidden]) { grid-template-areas: "stage panel" "bar panel" "menu panel" "len panel" "tl1 panel" "tl2 panel"; }
-  html.pwa .stagecol { grid-area: stage; } html.pwa .transport { grid-area: bar; } html.pwa .ccmenu { grid-area: menu; } html.pwa .lenbar { grid-area: len; }
-  html.pwa .rbar { grid-area: tl1; margin-top: 8px; } html.pwa .edlow { display: contents; } html.pwa .ed { grid-area: tl2; overflow-y: auto; min-height: 0; }
-  html.pwa .edshd { grid-area: len; }
-  html.pwa .controls, html.pwa.edsheet .controls { grid-area: panel; align-self: start; max-height: calc(46vh + 86px); overflow-y: auto !important; margin: 6px 0 0; padding: 14px; border-radius: 18px;
-    background: var(--glass); border: 1px solid var(--line); -webkit-backdrop-filter: blur(18px) saturate(140%); backdrop-filter: blur(18px) saturate(140%); }
-  html.pwa.edsheet .controls { max-height: none; align-self: stretch; height: calc(100vh - 20px); }
+  html.pwa, html.pwa:not(.edsheet), html.pwa.edsheet:not(.edbig), html.pwa.edtab-Caption:not(.edbig), html.pwa.edtab-Highlight:not(.edbig),
+  html.pwa.edsheet:not(.edbig):not(.edtab-Caption):not(.edtab-Highlight) { --sh: clamp(320px, calc(100vh - 300px), 760px) !important; }
+  html.pwa.edbig { --sh: clamp(360px, calc(100vh - 210px), 900px) !important; }
+  html.pwa #vsplit { display: none !important; }
+  html.pwa .app { max-width: none; }
+  html.pwa #main:not([hidden]) { display: grid; grid-template-columns: calc(var(--sh) * 9 / 16 + 160px) minmax(0, 1fr); grid-template-rows: auto auto auto auto auto minmax(0, 1fr);
+    column-gap: 12px; width: 100%; max-width: 1600px; margin: 0 auto; padding: 4px 12px 0; box-sizing: border-box;
+    grid-template-areas: "stage panel" "bar bar" "menu menu" "len len" "tl1 tl1" "tl2 tl2"; }
+  /* lajur video: rel tab kiri (62 px), video, lajur Back / DONE / main kanan (96 px) */
+  html.pwa .stagecol { grid-area: stage; justify-content: flex-start; padding: 6px 96px 8px 62px; }
+  html.pwa .stagecol .stage { margin: 0; }
+  html.pwa .transport { grid-area: bar; } html.pwa .ccmenu { grid-area: menu; } html.pwa .lenbar { grid-area: len; } html.pwa .edshd { grid-area: len; }
   html.pwa .transport, html.pwa .ccmenu:not([hidden]) { margin-left: 0; margin-right: 0; }
+  html.pwa .lenbar { margin-left: 0; margin-right: 0; }
+  /* timeline penuh di bawah; trek lebih dari ruang = skrol dalam kotak sendiri */
+  html.pwa .edlow { display: contents; }
+  html.pwa .rbar { grid-area: tl1; margin-top: 6px; }
+  html.pwa .ed { grid-area: tl2; max-height: none !important; overflow-y: auto !important; min-height: 0; overscroll-behavior: contain; }
+  html.pwa.edsheet .rbar { grid-row: tl1-start / tl2-end; grid-column: 1 / -1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  /* panel kerja kanan: setinggi lajur video, skrol sendiri */
+  html.pwa .controls, html.pwa.edsheet .controls { grid-area: panel; align-self: stretch; height: auto; min-height: 0; max-height: none; overflow-y: auto !important; overscroll-behavior: contain;
+    margin: 6px 0 8px; padding: 14px; border: 1px solid var(--line); border-radius: 18px; background: var(--glass);
+    -webkit-backdrop-filter: blur(18px) saturate(140%); backdrop-filter: blur(18px) saturate(140%); }
   html.pwa #panel .presets, html.pwa.edtab-Effects #panel .grid, html.pwa.edtab-Sticker #panel .grid, html.pwa.edtab-Title #panel .grid, html.pwa.edtab-StyleBoard #panel .grid {
     grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)) !important; }
   html.pwa.edsheet .catbar { top: -14px !important; }

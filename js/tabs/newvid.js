@@ -109,11 +109,11 @@ A.nvGo=el=>{const u=ui.nv;if(!u)return;const pkg=nvPkOn(u),pn=pkg?nvPkN(u):0;if(
   const foot=u.foot;ui.nv=null;if(!u.idea)nvDraftSave();closeModal();
   ui.edSeg=pov?'pov':edSegOf({stage,name});ui.edSegPick=1;ui.tdO=Object.assign({},ui.tdO,{['te-'+id]:1,['te-'+sbIdOf(item)]:1});render(true);
   /* POV sahaja = kad Quick POV yang jaga semuanya; yang lain didaftar di Mac mini */
-  if(pkg)osQueue({key,stage,name,pick,note:dir.slice(0,800)});   /* kad pakej: One Shoot menunggu Filter, Mac mini mula sendiri (tiada nv_go) */
-  else if(!pov||u.out.length>1)nvReg(pov?Object.assign({},d,{out:d.out.filter(x=>x!=='reel')}):d);
+  /* kad pakej (19 Dis, Mira: footage masuk beberapa kali): TIADA apa dimulakan di sini. Claude tunggu butang That's all · Start pada kad (A.nvAll) */
+  if(pkg);else if(!pov||u.out.length>1)nvReg(pov?Object.assign({},d,{out:d.out.filter(x=>x!=='reel')}):d);
   if(foot==='up')nvPick(item,stage,name);
   else if(foot==='air')nvAir(item,stage,name).then(()=>render(true)).catch(e=>toast('Mac mini did not answer: '+nvErr(e)+'. Press AirDrop in the card'));
-  else toast(foot==='later'?'Saved. Add footage from the card any time':pov?'Saved. Press Send on the card':'Saved');
+  else toast(pkg?'Saved. Add footage, then press Start on the card':foot==='later'?'Saved. Add footage from the card any time':pov?'Saved. Press Send on the card':'Saved');
   if(pov)go('pov');else if(ui.view!=='to-edit')go('to-edit')};   /* dibuka dari Projects / Ideas: kad dan status footage ada di tab Video */
 
 /* ---- upload dari iPhone: phone → Drive (osUp, sambung bila putus) → Mac mini (job foot_in). Senarai yang dah naik disimpan dalam phone:
@@ -143,15 +143,16 @@ const nvOf=r=>{if(!r)return null;const d=r.kind==='f'?get('newvid',sbIdOf(r.key)
 const nvReel=d=>!!d&&d.out.includes('reel')&&d.type!=='pov';
 const nvFi=d=>get('footin',d.item);
 /* kad kekal dalam tab Video sampai semua video final, walaupun nama dia serupa video lama yang dah post */
-const nvPkWait=d=>{const o=get('oneshoot',d.id);return !o||!o.st||(o.st==='wait'&&!o.closed)};   /* kad pakej: selepas One Shoot mula, osLive yang jaga kad */
-const nvLive=key=>{const d=get('newvid',sbIdOf(key));if(!d||d.closed||d.key!==key)return false;if(d.pkg)return nvPkWait(d)&&!(get('oneshoot',d.id)||{}).closed;return !nvReel(d)||!edAllDone(get('editor',d.id))};
+const nvPkIdle=d=>{const o=get('oneshoot',d.id);return !o||!o.st||(o.st==='wait'&&!!o.closed)};   /* belum tekan Start (atau Cancel masa menunggu Filter) */
+const nvPkWait=d=>{const o=get('oneshoot',d.id);return nvPkIdle(d)||(o.st==='wait'&&!o.closed)};   /* kad pakej: selepas One Shoot mula, osLive yang jaga kad */
+const nvLive=key=>{const d=get('newvid',sbIdOf(key));if(!d||d.closed||d.key!==key)return false;if(d.pkg)return nvPkWait(d);return !nvReel(d)||!edAllDone(get('editor',d.id))};
 const nvHas=d=>{const i=folderInfo(d.key),f=nvFi(d);return ((i&&i.clips)||0)>0||!!(f&&((+f.done||0)>0||(+f.have||0)>0))};
 /* giliran siapa, sebelum sesi Claude ada */
 function nvTurn(r,e){const d=nvOf(r);if(!d||e)return null;const me=t=>({k:'me',t}),run=t=>({k:'run',t}),s=get('nvst',d.id)||{},u=(ui.fuUp||{})[d.item],f=nvFi(d);
   if(u)return run('Uploading '+u.pct+'%');if(f&&f.status==='proses'&&Date.now()-(f.at||0)<3*36e5)return run('Saving clips '+(f.n?Math.round((f.done||0)/f.n*100):0)+'%');
   if(f&&f.status==='tunggu'&&Date.now()<(f.until||0))return me(f.ack?'AirDrop now':'Waiting for the Mac mini');
   if(jbErr('nv:'+d.id)||s.st==='error')return me('Did not work');if(!nvHas(d))return me('Add footage');
-  if(d.pkg){const o=get('oneshoot',d.id);return o&&o.st==='wait'&&!o.closed?run('Filter, then Claude starts'):null}
+  if(d.pkg){if(nvPkIdle(d))return me('All footage in? Press Start');const o=get('oneshoot',d.id);return o&&o.st==='wait'?run('Filter, then Claude starts'):null}
   if(s.st==='go')return run('Opening session');if(!nvReel(d))return s.st==='open'?{k:'me',t:'Check and close'}:teF1(r,e)?me('Filter footage first'):null;
   if(s.st==='open')return run('Opening session');
   if(/^01\./.test(d.stage))return null;
@@ -160,10 +161,14 @@ function nvBox(r,e){const d=nvOf(r);if(!d)return '';const x=esc(d.id),jk='nv:'+d
   const f=nvFi(d),busy=(ui.fuUp||{})[d.item]||(f&&(f.status==='proses'||(f.status==='tunggu'&&Date.now()<(f.until||0)))),L=[];
   if((busy||(f&&f.status==='error'))&&r.kind==='f')L.push(fuStat0({id:d.item,folder:d.key}));
   if(!e&&!busy&&!nvHas(d))L.push(`<p><b>Add footage</b></p><div class="btns"><button type="button" class="btn sm solid tab" data-act="nvAir" data-id="${x}"${off}>AirDrop</button><button type="button" class="btn sm" data-act="nvUpGo" data-id="${x}">Upload from iPhone</button></div>`);
-  else if(!e&&!busy&&s.st!=='go'&&s.st!=='open'&&(d.foot==='up'||(f&&f.status==='error')))L.push(`<div class="btns"><button type="button" class="btn sm" data-act="nvUpGo" data-id="${x}">Add clips from iPhone</button></div>`);
+  else if(!e&&!busy&&!(d.pkg&&nvPkIdle(d))&&s.st!=='go'&&s.st!=='open'&&(d.foot==='up'||(f&&f.status==='error')))L.push(`<div class="btns"><button type="button" class="btn sm" data-act="nvUpGo" data-id="${x}">Add clips from iPhone</button></div>`);
   if(jbOf(jk))L.push(`<div class="btns">${jbBtn(jk,'Saving')}</div>${jbWait(jk)}`);
-  else if(d.pkg){const P=typeof osMk==='function'?osMk(Object.assign({},d.pick),[]):[],o=get('oneshoot',d.id);
-    if(P.length&&nvPkWait(d))L.push(`<div class="nvdir"><span><b>Package</b>${esc(P.map(p=>p.name).join(' · '))}${o&&o.st==='wait'?'<br>Claude starts by itself after Filter':''}</span></div>`)}
+  else if(d.pkg){const P=typeof osMk==='function'?osMk(Object.assign({},d.pick),[]):[],o=get('oneshoot',d.id),idle=nvPkIdle(d);
+    if(P.length&&nvPkWait(d)){L.push(`<div class="nvdir"><span><b>Package</b>${esc(P.map(p=>p.name).join(' · '))}${!idle?'<br>Claude starts by itself after Filter':''}</span></div>`);
+      if(idle&&!e&&nvHas(d)){const n=(folderInfo(d.key)||{}).clips||0,ft=typeof ftState==='function'?ftState(d.key):{ok:1},pc=Math.round((get('ftap',d.id)||{}).pct||0);
+        L.push(`<div class="nvall"><p><b>${n?n+' clip'+(n>1?'s':'')+' in':'Footage is in'}</b><span>${busy?'More clips are arriving':ft.ok?'Filter done':ft.cur?'Filter '+pc+'%':'Filter runs by itself'}</span></p>
+          <div class="btns"><button type="button" class="btn sm" data-act="nvAir" data-id="${x}"${busy?' disabled':off}>+ AirDrop more</button><button type="button" class="btn sm" data-act="nvUpGo" data-id="${x}"${busy?' disabled':''}>+ Upload more</button></div>
+          <p class="meta">${busy?'Start opens when the clips finish arriving.':'Add footage as many times as you like. Claude waits until you press That\'s all · Start.'}</p></div>`)}}}
   else if(!e&&(er||s.st==='error'||(!s.st&&Date.now()-(d.created||0)>3*60000)))L.push(`<div class="kalwarn jbf"><b>${s.st==='error'?'Storyboard did not start':'The Mac mini has not saved this project yet'}</b><span>${esc((s.st==='error'&&s.msg)||(er&&er.m)||'')}</span><button type="button" class="btn sm" data-act="nvRe" data-id="${x}"${off}>Try again</button></div>`);
   else if(!e&&reel){const why=s.why==='vo'?'Record the VO. After that, ':hs?'After Enhance, or Skip retouch, ':'After you approve Filter, ';
     L.push(s.st==='go'||s.st==='open'?'<p><i class="spin"></i> Claude session is opening</p>':`<p>${why}Claude starts the storyboard by itself.</p>${nvLv('Medium','One storyboard session. The draft still waits for your okay')}`)}
@@ -174,6 +179,13 @@ function nvBox(r,e){const d=nvOf(r);if(!d)return '';const x=esc(d.id),jk='nv:'+d
   if(!reel&&s.st==='open')L.push(`<div class="btns"><button type="button" class="btn sm" data-act="nvDone" data-id="${x}">Done, hide this card</button></div>`);
   return L.length?`<div class="nvbx">${L.join('')}</div>`:''}
 const nvD=el=>get('newvid',el.dataset.id);
+/* butang besar baris projek pakej yang belum mula (toedit.js panggil): '' = bukan projek pakej / dah mula / tiada footage */
+function nvAllBtn(r){const d=nvOf(r);if(!d||!d.pkg||!nvPkIdle(d)||!nvHas(d))return '';const f=nvFi(d),busy=(ui.fuUp||{})[d.item]||(f&&(f.status==='proses'||(f.status==='tunggu'&&Date.now()<(f.until||0))));
+  return `<button class="btn sm solid tab" data-act="nvAll" data-id="${esc(d.id)}"${busy||off2()?' disabled aria-disabled="true"':''}>That's all · Start</button>`}
+/* That's all · Start: baru One Shoot dimulakan. Klip baru sampai (< 3 minit) atau belum ditapis = tunggu Filter dulu (st wait, Mac mini mula sendiri) */
+A.nvAll=el=>{const d=nvD(el);if(!d||!d.pkg||!nvPkIdle(d))return;const n=(folderInfo(d.key)||{}).clips||0;
+  confirmBox('Start now'+(n?' with '+n+' clip'+(n>1?'s':''):'')+'? Footage added after this is not in these videos.',()=>{const f=nvFi(d),ft=get('ftap',d.id)||{},hold=!!(+ft.nNew>0||(f&&Date.now()-Math.max(+f.at||0,+f.updated||0)<3*60000));
+    osQueue({key:d.key,stage:d.stage,name:d.name,pick:d.pick,note:String(d.dir||'').slice(0,800),hold});render(true)},'Yes, start')};
 A.nvAir=async el=>{const d=nvD(el);if(!d)return;el.disabled=true;el.innerHTML='<i class="spin"></i>Telling the Mac mini';try{await nvAir(d.item,d.stage,d.name)}catch(e){toast('Mac mini did not answer: '+nvErr(e))}render(true)};
 A.nvUpGo=el=>{const d=nvD(el);if(d)nvPick(d.item,d.stage,d.name)};
 A.nvUpPov=el=>{const p=get('pov',el.dataset.id);if(p)nvPick(p.id,pvqStage(),('POV '+fuSafe(p.f)).slice(0,60).trim())};

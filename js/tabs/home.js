@@ -90,17 +90,18 @@ A.hmToPost=()=>{ui.tpSeg='cards';ui.tpCardDay='';ui.tpBank='';go('ready');setTim
 const HM_TOOLS=[
  ['Plan & shoot',[['ideas','Ideas','ideas',()=>sgIdeaL().length,0],['plans','Plans','plans',()=>pl2Counts(pl2Featured())[2],1],['kalendar','Shoot cal','kalendar',()=>kalItems().filter(it=>it.shootDate&&it.shootDate>=ymd(nowMY())).length,0],['guides','Guides','guides']]],
  ['Make',[['youtube','YouTube','youtube',()=>(S.ytplan||[]).filter(y=>!y.done&&!y.skip&&!ytOk(y)).length,1],['pov','POV','pov',()=>pvWait(),1],['aied','Video AI','aied',()=>typeof abYouN==='function'?abYouN():0,1],['caption','Caption','caption'],['transcribe','Transcribe','transcribe']]],
- ['Style',[['inspiration','Gaya','inspiration'],['kit','Kit Mira','kit'],['reference','Reference','reference']]],
+ ['Style',[['inspiration','Templates','inspiration'],['kit','Kit Mira','kit'],['reference','Reference','reference']]],
  ['Files & numbers',[['footage','Footage','footage'],['pertama','PERTAMA','pertama'],['insight','Insight','insight',()=>insAge(insDoc())>=28?'!':0,1],['media-kit','Media Kit','mediakit'],['tests','Tests','tests',()=>tsAll().filter(d=>tsDue(d)||d.st==='wait').length,1]]]];
-const hmStk=k=>`<img src="img/nav/s-${k}.webp" alt="" width="40" height="40">`;
+/* 19 Dis 2026 (Mira): petak Home = sticker berkilat bertulisan (h-<id>.webp, Codex), tulisan dah dalam gambar */
+const hmStk=k=>`<img src="img/nav/h-${k}.webp" alt="" width="72" height="72">`;
 function hmTools(){return `<div class="hfds">${HM_TOOLS.map(([t,L],gi)=>{const k='g'+gi,on=!!(ui.hmO||{})[k],N=L.map(x=>x[3]?hmTry(x[3],0):0),red=L.reduce((a,x,i)=>a+(x[4]&&N[i]?(+N[i]||1):0),0);
   return `<section class="hfd glass${on?' on':''}"><button type="button" class="hfdh" data-act="hmFold" data-id="${k}" aria-expanded="${on}"><span class="tx"><b>${esc(t)}</b><small>${L.map(x=>x[1]).join(' · ')}</small></span>${red?`<u aria-label="${red} waiting for you">${red}</u>`:''}<i>${IC.chev}</i></button>
-   ${on?`<div class="hm4 c${L.length}">${L.map(([id,l,ic,f,r],i)=>`<button type="button" class="hmt tool stk" data-act="go" data-id="${id}" style="--c:${TAB[id].c}"><span class="hmi">${hmStk(id)}</span><span class="l">${l}</span>${N[i]?`<em class="${r?'r':''}" aria-label="${r?N[i]+' waiting for you':N[i]}">${N[i]}</em>`:''}</button>`).join('')}</div>`:''}</section>`}).join('')}</div>`}
+   ${on?`<div class="hm4 c${L.length}">${L.map(([id,l,ic,f,r],i)=>`<button type="button" class="hmt tool stk hk" data-act="go" data-id="${id}" style="--c:${TAB[id].c}"><span class="hmi">${hmStk(id)}</span><span class="l">${l}</span>${N[i]?`<em class="${r?'r':''}" aria-label="${r?N[i]+' waiting for you':N[i]}">${N[i]}</em>`:''}</button>`).join('')}</div>`:''}</section>`}).join('')}</div>`}
 /* gambar projek = klip tengah dari sprite footset (0 token); tiada = cover Codex */
 function hmPic(key,fd,cv){const d=fd||(key&&typeof fsOf==='function'?fsOf(key):null),sp=(d&&d.sprite)||{},F=(d&&d.files)||[];if(!sp.id||!F.length)return cv?`<i class="hpi" aria-hidden="true" style="background-image:url(img/nav/${cv}.webp);background-size:contain"></i>`:'<i class="hpi cv" aria-hidden="true"></i>';
   const c=sp.cols||8,rw=sp.rows||1,i=Math.floor(F.length/2);
   return `<i class="hpi" aria-hidden="true" style="background-image:url(${ptImg(sp.id,c*120)});background-size:${c*100}% ${rw*100}%;background-position:${c>1?(i%c)/(c-1)*100:0}% ${rw>1?Math.floor(i/c)/(rw-1)*100:0}%"></i>`}
-const hmBt=t=>/draft/i.test(t)?'Check draft':/storyboard/i.test(t)?'Check storyboard':/capcut|export|enhance/i.test(t)?'CapCut · Mac':/answer/i.test(t)?'Answer Claude':/one shoot/i.test(t)?'One Shoot':/filter/i.test(t)?'Filter footage':/\bVO\b|record/i.test(t)?'Record VO':/continue|closed/i.test(t)?'Continue':'Open';
+const hmBt=t=>/press start/i.test(t)?'Start':/draft/i.test(t)?'Check draft':/storyboard/i.test(t)?'Check storyboard':/capcut|export|enhance/i.test(t)?'CapCut · Mac':/answer/i.test(t)?'Answer Claude':/one shoot/i.test(t)?'One Shoot':/filter/i.test(t)?'Filter footage':/\bVO\b|record/i.test(t)?'Record VO':/continue|closed/i.test(t)?'Continue':'Open';
 function hmTrRows(){const m=rmScope();if(m.hmTr)return m.hmTr;const me=[],run=[],idle=[],keys=new Set(),nms=new Set();
   hmTry(()=>teRowsAll().forEach(r=>{const tu=teTurn(r,r.ed),nm=r.title||r.name,t=String(teEn(tu.t||'')||''),o={nm,sub:t,key:r.key,act:'hmTrGo',id:r.key};keys.add(r.key);nms.add(nrm(nm));
     if(tu.k==='me'){o.bt=hmBt(t);me.push(o)}else if(tu.k==='run')run.push(o);else{o.sub=t||'Not started';o.bt='Start';o.q=1;idle.push(o)}}));

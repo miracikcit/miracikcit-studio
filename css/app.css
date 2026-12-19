@@ -3054,11 +3054,16 @@ button.hfd.hfdh{border:1px solid var(--line)}
 .nvnum{flex:none;display:inline-flex;align-items:center;gap:2px}.nvnum b{min-width:20px;text-align:center;font-weight:600}
 .nvnum button{width:36px;height:36px;border-radius:50%;border:1.5px solid var(--line);background:#fff;font:inherit;font-size:18px;color:inherit;cursor:pointer}.nvnum button:disabled{opacity:.35}
 .nvvo{margin:0 0 4px 36px}.nvvo button[aria-pressed=true]{background:#3A2A22;border-color:#3A2A22;color:#fff}
+.nvall{border:1.5px solid #9A4F5D;border-radius:12px;padding:10px;background:#fff}.nvall>p:first-child{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 0 8px}.nvall>p:first-child span{color:var(--muted);font-size:13px}
+.nvall .btns{gap:6px}.nvall .btns .btn.sm{flex:1 1 0;min-height:40px}.nvall>.meta{margin:8px 0 0}
+.osgo{justify-content:flex-end;margin-top:10px}.osgo .btn{min-height:44px}.osgo .btn.solid{flex:1}
 .nvtot div:first-child{align-items:center}.nvtot b{font-weight:600;font-size:15px}
 /* 19 Dis: ✕ New final + Tracker gambar besar tanpa butang */
 .tgx{flex:none;width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.8);color:var(--muted);font-size:14px;cursor:pointer;margin-left:4px}
 .htr .hpi{width:48px;height:64px;border-radius:8px}.htr .tx small{white-space:normal}.htr>.hgo{flex:none;font-style:normal;font-size:20px;color:var(--muted);padding:0 4px}
 .htr>img.hsb{flex:none;width:64px;height:64px;object-fit:contain}
+/* 19 Dis: petak Home sticker berkilat bertulisan, label disorok (tulisan dalam gambar) */
+.hmt.tool.hk{padding:4px;margin:0;background:none;border:0;box-shadow:none}.hmt.hk .hmi{height:auto;width:100%;justify-items:center}.hmt.hk .hmi img{width:100%;max-width:76px;height:auto;aspect-ratio:1;filter:drop-shadow(0 3px 5px rgba(80,40,40,.16))}.hmt.hk .l{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.hmt.hk em{top:0;right:2px}
 /* 19 Dis 2026 (Mira, lakaran Trvsoy2DzdgDEYjZiLuV2M): Home 3 kad swipe TO DO · TO SHOOT · RECORD VO (home3.js). 3 butang atas = sticker sahaja, tiada kotak / label */
 .h3{margin-top:10px;min-width:0}.h3tabs{display:flex;justify-content:space-around;gap:6px;padding:0 4px 4px}
 .h3tb{position:relative;flex:0 1 84px;min-width:0;padding:0 0 7px;margin:0;background:none;border:0;cursor:pointer;opacity:.5;transition:opacity .15s,transform .15s;-webkit-tap-highlight-color:transparent}
@@ -3090,3 +3095,4 @@ button.hfd.hfdh{border:1px solid var(--line)}
 .h3ph{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2%;aspect-ratio:1;border-radius:22%;background:linear-gradient(180deg,#FBF8F4,#EFE8E0);box-shadow:inset 0 1px 0 #fff,0 3px 6px rgba(80,40,40,.16);box-sizing:border-box;padding:12% 6% 8%}
 .h3ph img{width:58%!important;aspect-ratio:1;filter:none!important}.h3ph b{font-family:var(--hand);font-size:clamp(10px,3.3vw,15px);line-height:1;letter-spacing:.02em;color:#1d1a19}
 .h3dd .h3c.trk .hfdb{padding:0}
+.hfd>.hm4 .hmt.tool.stk.hk .hmi,.hfd>.hm4.c5 .hmt.tool.stk.hk .hmi{width:100%;height:auto}.hfd>.hm4 .hmt.tool.stk.hk .hmi img,.hfd>.hm4.c5 .hmt.tool.stk.hk .hmi img{width:100%;max-width:80px;height:auto}

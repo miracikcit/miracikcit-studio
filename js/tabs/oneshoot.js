@@ -79,7 +79,7 @@ function osPart0(d,p,r,e){const id=d.id,ep=edParts(e).find(x=>x.id===p.k)||null,
 function osRows(r,e){if(!osOn(r))return '';const d=get('oneshoot',sbIdOf(r.key)),jk='os:'+sbIdOf(r.key),er=jbErr(jk);
   const err=er?`<div class="kalwarn jbf"><b>Did not work</b><span>${esc(er.m)}</span></div>`:'';
   const chat=d&&d.chat?`<a class="btn sm" href="${esc(d.chat)}" target="_blank" rel="noopener">${IC.ext}Open Claude chat</a>`:'';
-  if((!d||!d.st||d.closed)&&e)return err;   /* 9 Dis: projek dah guna EDIT NOW = tiada butang One Shoot (satu kad satu cara) */
+  if((!d||!d.st||d.closed)&&(e||(typeof nvPkIdle==='function'&&typeof nvOf==='function'&&(nvOf(r)||{}).pkg&&nvPkIdle(nvOf(r)))))return err;   /* 9 Dis: projek dah guna EDIT NOW = tiada butang One Shoot (satu kad satu cara) */
   if(!d||!d.st||d.closed){const lock=typeof ftState==='function'&&!ftState(r.key).ok;   /* 9 Dis (Mira: "kenapa TAPIS tak disuruh dulu"): One Shoot berkunci sampai Tapis siap */
     return `<div class="osbox"><div class="btns">${lock?`<button class="btn osoff" disabled aria-disabled="true">2 · One Shoot</button>`:`<button class="btn solid tab" data-act="osOpen" ${osAt(r)}>2 · One Shoot</button>`}</div><p class="meta">${lock?'Buka selepas langkah 1 Tapis footage siap.':'Satu footage, banyak video. Claude tengok footage sekali sahaja.'}</p>${err}</div>`}
   if(d.st==='scan'||d.st==='style'){const old=Date.now()-(d.sessionAt||d.updated||0)>45*60000,sty=d.st==='style';
@@ -99,43 +99,42 @@ function osShow(html){const m=$('#modal'),y=m.scrollTop;modal(html,TAB['to-edit'
 const osTog=(t,on,k,body,act)=>`<button type="button" class="osopt" style="--t:${t?OS_T[t][1]:'var(--c)'}" data-act="${act||'osTog'}" data-k="${k}" aria-pressed="${!!on}"><i class="tk"></i><span>${body}</span></button>`;
 const osHd=(l,r)=>`<span class="hd">${l}${r||''}</span>`;
 const osNum=(t,k,n,body)=>`<div class="osopt${n?' on':''}" style="--t:${OS_T[t][1]}"><span>${body}</span><span class="osnum"><button type="button" data-act="osNum" data-k="${k}" data-x="-1" aria-label="Less"${n?'':' disabled'}>−</button><b>${n}</b><button type="button" data-act="osNum" data-k="${k}" data-x="1" aria-label="More"${n>=OS_MAX[k]?' disabled':''}>+</button></span></div>`;
-function osPick(){const o=ui.os;if(!o)return;const nt=$('#osNt');if(nt)o.note=nt.value;const p=o.p,d=get('oneshoot',o.id),cur=d?(o.add?d.parts||[]:(d.parts||[]).filter(x=>x.sty)):[],has=k=>cur.some(x=>x.k===k),n=osMk(p,cur).length,m=t=>`<span class="meta">${t}</span>`;
-  const sty=p.vlog&&!has('vlog')?`<div class="ossub" style="--t:${OS_T.vlog[1]}">${osTog('vlog',p.sty==='voa','voa',`<b class="ccn">Vlog Original Audio</b>${m('Potongan tanpa VO yang highlight suara asal dan lebih tenang untuk tengok tanpa saturated effects.')}`,'osSty')}
-    ${/^new:/.test(p.sty||'')?osTog('vlog',1,p.sty,`<b class="ccn">${esc(p.sty.slice(4))}</b>${m('Gaya baru. Disimpan selepas Mira lulus video pertama.')}`,'osSty'):''}
-    <div class="btns"><button type="button" class="btn sm" data-act="osStyle">+ Copy New Style</button>${osLv('High')}</div>${m('Tiru gaya dari video yang Mira suka, terus guna footage ni. High untuk kali pertama sahaja.')}</div>`:'';
-  const vo=p.vo&&!has('vo')?`<div class="ossub" style="--t:${OS_T.vo[1]}">${osTog('vo',p.vom==='now','now',`<b class="ccn">I have VO now</b>${m('VO dah ada dalam folder projek. Dibuat sekali dengan video lain.')}`,'osVom')}
-    ${osTog('vo',p.vom!=='now','later',osHd('<b class="ccn">Add VO later</b>',osLv('Medium'))+m('Rakam kemudian. Ada kos tambahan: Claude buka sesi baru bila VO masuk.'),'osVom')}</div>`:'';
+/* 19 Dis 2026 (Mira: "kenapa masih style lama"): helaian One Shoot projek lama = rupa kad pakej (.nvtk / .nvcu dari newvid.js), pilihan sama macam dulu */
+const osCu=l=>typeof nvCu==='function'?nvCu(l):'';
+const osTk=(act,k,on,l,s,lv,x,dis)=>`<div class="nvtk${on?' on':''}${dis?' dis':''}"><button type="button" data-act="${act}" data-k="${k}" aria-pressed="${!!on}"${dis?' disabled':''}><i></i><span><b>${l}</b>${s?`<small>${s}</small>`:''}</span></button>${x||''}${lv?osCu(lv):''}</div>`;
+const osStp=(k,n,l)=>n?`<span class="nvnum"><button type="button" data-act="osNum" data-k="${k}" data-x="-1" aria-label="Fewer ${l}"${n>1?'':' disabled'}>−</button><b>${n}</b><button type="button" data-act="osNum" data-k="${k}" data-x="1" aria-label="More ${l}"${n>=OS_MAX[k]?' disabled':''}>+</button></span>`:'';
+const osPkLv=P=>P.some(x=>x.t==='vlog'||x.t==='vo'||x.t==='long')?'High':P.some(x=>x.t==='pov')?'Medium':P.length?'Low':'None';
+function osPick(){const o=ui.os;if(!o)return;const nt=$('#osNt');if(nt)o.note=nt.value;const p=o.p,d=get('oneshoot',o.id),cur=d?(o.add?d.parts||[]:(d.parts||[]).filter(x=>x.sty)):[],has=k=>cur.some(x=>x.k===k),P=osMk(p,cur),n=P.length,m=t=>`<span class="meta">${t}</span>`,R=[];
+  const sty=p.vlog&&!has('vlog')?`<div class="nvch sm nvvo"><button type="button" data-act="osSty" data-k="voa" aria-pressed="${p.sty==='voa'}">Vlog Original Audio</button>${/^new:/.test(p.sty||'')?`<button type="button" data-act="osSty" data-k="${esc(p.sty)}" aria-pressed="true">${esc(p.sty.slice(4))}</button>`:''}<button type="button" data-act="osStyle">+ Copy New Style</button></div>`:'';
+  const vom=p.vo&&!has('vo')?`<div class="nvch sm nvvo"><button type="button" data-act="osVom" data-k="now" aria-pressed="${p.vom==='now'}">I have my VO now</button><button type="button" data-act="osVom" data-k="later" aria-pressed="${p.vom!=='now'}">Record later</button></div>`:'';
+  if(!has('vlog'))R.push(osTk('osTog','vlog',p.vlog,'Vlog','One full story video','High')+sty);
+  R.push(osTk('osTog','pov',p.pov,'POV'+(p.pov?' × '+p.pov:''),o.add?'Claude suggests new lines':'Different short videos','Medium',osStp('pov',p.pov||0,'POV')));
+  if(!has('vo'))R.push(osTk('osTog','vo',p.vo,'VO video','You talk freely, no script','High')+vom);
+  if(!has('long'))R.push(osTk('osTog','long',p.long,'YouTube Long','You finish it in CapCut','High'));
+  if(!has('short')){const v=p.vo||has('vo');R.push(osTk('osTog','short',v&&p.short,'Shorts in English',v?'From the VO video, after it is final':'Tick VO video first','Low','',!v))}
+  if(!has('story'))R.push(osTk('osTog','clip',p.clip,'Story clips'+(p.clip?' × '+p.clip:''),'10 to 15 seconds, no text','Low',osStp('clip',p.clip||0,'story clips')),
+    osTk('osTog','photo',p.photo,'Story photos'+(p.photo?' × '+p.photo:''),'One line each, to approve','Low',osStp('photo',p.photo||0,'story photos')));
   osShow(`<h2>${o.add?'+ Add Video':'One Shoot'}</h2><p class="meta" style="margin:-6px 0 12px">${esc(o.name)}</p>
-    <p class="osh">Videos</p>
-    ${has('vlog')?'':osTog('vlog',p.vlog,'vlog',osHd(osTy('vlog'),osLv('High'))+m('Satu video cerita penuh. Pilih gayanya di bawah.'))}${sty}
-    ${osNum('pov','pov',p.pov||0,osHd(osTy('pov'),osLv('Medium'))+m(o.add?'Claude cadang ayat baru, Mira lulus dalam tab POV.':'3 = tiga idea dan tiga video berlainan dari footage sama.'))}
-    ${has('vo')?'':osTog('vo',p.vo,'vo',osHd(osTy('vo'),osLv('High'))+m('Mira cakap bebas, tiada skrip. Claude pecahkan ikut peraturan VO.'))}${vo}
-    ${has('long')?'':osTog('long',p.long,'long',osHd(osTy('long'),osLv('High'))+m('Video panjang 16:9, suara asal, tulisan English. Mira siapkan dalam CapCut.'))}
-    ${has('short')?'':(p.vo||has('vo'))?osTog('short',p.short,'short',osHd(osTy('short'),osLv('Low'))+m('Versi tulisan English dari video VO yang dah final.')):`<div class="osopt osoff" style="--t:${OS_T.short[1]}"><i class="tk"></i><span>${osHd(osTy('short'))}${m('Pilih VO dulu. Shorts dibuat dari video VO yang dah final.')}</span></div>`}
-    ${has('story')?'':`<p class="osh">Stories</p>
-    ${osNum('story','clip',p.clip||0,osHd(osTy('story','Story Clips'),osLv('Low'))+m('Klip 10 hingga 15 saat, tanpa tulisan. Dibuat sekali masa Start.'))}
-    ${osNum('story','photo',p.photo||0,osHd(osTy('story','Story Photos'),osLv('Low'))+m('Claude pilih momen masa tengok footage dan tulis satu ayat setiap gambar. Ubah dalam Photo Editor.'))}`}
+    <p class="fulab">${o.add?'Add':'Package'} · tick what you want made</p><div class="nvpk">${R.join('')}</div>
     ${o.add?'':`<p class="osh">Colour</p><div class="oscol">${OS_COL.map(c=>`<button type="button" data-act="osCol" data-k="${c[0]}" aria-pressed="${p.col===c[0]}"><img src="img/os-${c[0]}.jpg" alt="" loading="lazy">${c[1]}</button>`).join('')}</div>
-    ${m((OS_COL.find(c=>c[0]===p.col)||OS_COL[1])[2]+' Contoh warna dari DAY 1 CUTI SEKOLAH.')}`}
-    ${o.add?'':`<p class="osh"><label for="osNt">Direction for Claude</label></p><textarea class="inp osta" id="osNt" rows="2" placeholder="Contoh: review jujur untuk family. Bilik dulu, lepas tu kolam.">${esc(o.note||'')}</textarea>
-    ${m('Claude ikut arahan ni dan terus buat video, tiada soalan lagi selepas tengok footage.')}`}
-    <div class="osft"><div class="frow"><span class="meta">${n?n+(n>1?' videos picked':' video picked'):'Pick at least one'}</span>${n?osLv(o.add?'Low':'Medium'):''}</div>
-    <div class="btns"><button class="btn" data-act="closeModal">Cancel</button><button class="btn solid tab" data-act="${o.add?'osAdd':'osStart'}"${n&&!off2()?'':' disabled'}>${o.add?'Add':'Start'}</button></div>
-    ${m(off2()?'Mac mini tak jawab. One Shoot perlukan Mac mini hidup.':o.add?'Claude guna nota footage yang sama, tak tengok footage semula.':'Claude tengok footage sekali, kemudian terus buat semua video. Mira semak draf di hujung.')}</div>`)}
+    ${m((OS_COL.find(c=>c[0]===p.col)||OS_COL[1])[2])}`}
+    ${o.add?'':`<p class="osh"><label for="osNt">Direction for Claude</label></p><textarea class="inp osta" id="osNt" rows="2" placeholder="Contoh: review jujur untuk family. Bilik dulu, lepas tu kolam.">${esc(o.note||'')}</textarea>`}
+    <div class="nvnx nvtot" style="margin-top:14px"><div><b>Claude use</b>${osCu(n?(o.add?'Low':osPkLv(P)):'None')}</div><div><span>${off2()?'The Mac mini is not answering. One Shoot needs it on.':!n?'Tick at least one.':o.add?'Claude uses the same footage notes, no second watch.':'Claude watches the footage once, then makes every video. You check every draft at the end.'}</span></div></div>
+    <div class="btns osgo"><button class="btn" data-act="closeModal">Cancel</button><button class="btn solid tab" data-act="${o.add?'osAdd':'osStart'}"${n&&!off2()?'':' disabled'}>${o.add?'Add':'Start'}</button></div>`)}
 A.osOpen=el=>{const key=el.dataset.id,id=sbIdOf(key),d=get('oneshoot',id),add=!!el.dataset.add;
   if(d&&d.closed&&!add)save('oneshoot',Object.assign({},d,{st:'',closed:0,parts:[]}),true);
   ui.os={id,key,stage:el.dataset.x,name:el.dataset.n,add,note:(d&&!add&&d.note)||'',p:add?{vlog:0,sty:'voa',pov:0,vo:0,vom:'later',long:0,short:0,clip:0,photo:0}:Object.assign(osDef(),d&&d.pick||{})};osPick()};
-A.osTog=el=>{const p=ui.os.p,k=el.dataset.k;p[k]=p[k]?0:1;if(!p.vo&&!((get('oneshoot',ui.os.id)||{}).parts||[]).some(x=>x.k==='vo'))p.short=0;osPick()};
+A.osTog=el=>{const p=ui.os.p,k=el.dataset.k;p[k]=p[k]?0:(k==='pov'&&!ui.os.add?3:k==='clip'||k==='photo'?3:1);if(!p.vo&&!((get('oneshoot',ui.os.id)||{}).parts||[]).some(x=>x.k==='vo'))p.short=0;osPick()};
 A.osSty=el=>{ui.os.p.sty=el.dataset.k;osPick()};
 A.osVom=el=>{ui.os.p.vom=el.dataset.k;osPick()};
 A.osCol=el=>{ui.os.p.col=el.dataset.k;osPick()};
-A.osNum=el=>{const p=ui.os.p,k=el.dataset.k;p[k]=Math.max(0,Math.min(OS_MAX[k],(p[k]||0)+(+el.dataset.x)));osPick()};
+A.osNum=el=>{const p=ui.os.p,k=el.dataset.k;p[k]=Math.max(1,Math.min(OS_MAX[k],(p[k]||0)+(+el.dataset.x)));osPick()};
 const osEd=o=>((typeof edFor==='function'&&edFor(o.key,o.name))||{}).id||'';
 A.osStart=()=>{const o=ui.os,old=(o&&get('oneshoot',o.id))||{};if(!o||!osMk(o.p,(old.parts||[]).filter(p=>p.sty)).length)return;
   const nt=$('#osNt');if(nt)o.note=nt.value;closeModal();osQueue({key:o.key,stage:o.stage,name:o.name,pick:o.p,note:o.note})};
 /* 19 Dis 2026: satu pintu mula One Shoot (skrin Pick sekarang + kad pakej nanti). Filter belum siap = st 'wait', Mac mini mula sendiri bila Filter siap.
    pick = medan osDef (vlog, sty, pov, vo, vom, long, short, clip, photo, col); note = arahan Mira (max 800 aksara). Pulang 'scan' | 'wait'. */
-function osQueue(o){const id=sbIdOf(o.key),old=get('oneshoot',id)||{},ok=typeof ftState!=='function'||ftState(o.key).ok,pick=Object.assign(osDef(),o.pick||{});
+function osQueue(o){const id=sbIdOf(o.key),old=get('oneshoot',id)||{},ok=!o.hold&&(typeof ftState!=='function'||ftState(o.key).ok),pick=Object.assign(osDef(),o.pick||{});
   save('oneshoot',Object.assign({},old,{id,key:o.key,stage:o.stage,name:o.name,pick,note:String(o.note||'').trim().slice(0,800),ed:osEd(o),st:ok?'scan':'wait',closed:0,pct:1,status:ok?'Menunggu Mac mini':'Menunggu Filter',q:null,parts:(old.parts||[]).filter(p=>p.sty),chat:'',sessionAt:Date.now()}));
   if(ok)osJob(id,'os:'+id,'os_start',{id});else toast('Claude starts by itself after Filter');return ok?'scan':'wait'}
 A.osWaitGo=el=>{const id=sbIdOf(el.dataset.id),d=get('oneshoot',id);if(!d)return;save('oneshoot',Object.assign({},d,{st:'scan',pct:1,status:'Menunggu Mac mini',sessionAt:Date.now()}));osJob(id,'os:'+id,'os_start',{id})};
