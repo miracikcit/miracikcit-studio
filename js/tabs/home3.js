@@ -53,18 +53,23 @@ const h3Idea=it=>{const id=esc(it.id),x=ui.h3x===it.id;
 A.h3X=el=>{ui.h3x=ui.h3x===el.dataset.id?'':el.dataset.id;render(true)};
 A.h3Hide=el=>{const it=get('items',el.dataset.id);if(!it)return;ui.h3x='';save('items',Object.assign({},it,{hmHide:Date.now()}));toast('Hidden here. Still in Ideas')};
 A.h3Del=el=>{const id=el.dataset.id,it=get('items',id);if(!it)return;confirmBox('Delete idea "'+String(it.title||'Untitled').slice(0,60)+'"? This cannot be undone.',()=>{ui.h3x='';del('items',id);toast('Idea deleted')},'Delete')};
-function hm3(L,R,T){const D=hmTry(()=>h3Data(L,R,T),null);if(!D)return '';const {todo,shoot,vo}=D,O=ui.hmO||{},done=L.filter(o=>o.done);
+function hm3(L,R,T,X){X=X||{};const D=hmTry(()=>h3Data(L,R,T),null);if(!D)return '';const {todo,shoot,vo}=D,O=ui.hmO||{},done=L.filter(o=>o.done);
   const nT=todo.late.length+todo.me.length+todo.idle.length,nS=shoot.miss.length+shoot.up.length,nV=vo.length;
   const hot=[todo.late.length||R.some(r=>r.c==='r'&&r.act!=='vsHome')||todo.me.some(o=>/draft|storyboard|answer/i.test(o.bt||'')),shoot.miss.length||shoot.up.some(o=>o.late),vo.some(o=>o.late)];
   /* 19 Dis petang (Mira tukar reka bentuk): TIADA slider. 3 sticker = butang lipat; tekan = senarai jatuh di bawah, tekan lagi = tutup. Tertutup setiap kali buka app. */
-  const pg=[0,1,2].includes(ui.h3pg)?ui.h3pg:-1,sec=(t,X)=>X.length?`<p class="tndn">${t}</p>`+X.map(h3Row).join(''):'';
+  const pg=[0,1,2,3].includes(ui.h3pg)?ui.h3pg:-1,sec=(t,X)=>X.length?`<p class="tndn">${t}</p>`+X.map(h3Row).join(''):'';
   const cut=(X,k,mx,f)=>{const all=!!O[k]||X.length<=mx;return (all?X:X.slice(0,mx)).map(f).join('')+(X.length>mx?`<button type="button" class="htr more" data-act="hmFold" data-id="${k}">${all?'Show less':'+'+(X.length-mx)+' more'}</button>`:'')};
   const tab=(i,im,l,n)=>`<button type="button" class="h3tb${hot[i]?' hot':''}" data-act="h3Pg" data-id="${i}" aria-expanded="${pg===i}" aria-label="${l}${n?', '+n:''}"><img src="img/nav/${im}.webp" alt="">${n?`<u>${n}</u>`:''}</button>`;
+  /* 19 Dis petang (Mira): Tracker (lipat macam 3 sticker) + Post today (terus ke Schedule hari ni) jadi butang dalam baris ni; bar melintang dibuang. Tracker = sticker sementara sampai Mira lulus sticker Codex. */
+  hot[3]=!!X.trN;const trIm=typeof H3_TRK!=='undefined'?H3_TRK:'';
+  const tTrk=`<button type="button" class="h3tb${hot[3]?' hot':''}${trIm?'':' ph'}" data-act="h3Pg" data-id="3" aria-expanded="${pg===3}" aria-label="Tracker${X.trN?', '+X.trN+' need you':''}">${trIm?`<img src="img/nav/${trIm}.webp" alt="">`:'<span class="h3ph"><img src="img/nav/s-tracker.webp" alt=""><b>TRACKER</b></span>'}${X.trN?`<u>${X.trN}</u>`:''}</button>`;
+  const tPost=`<button type="button" class="h3tb${X.poHot?' hot':''}" data-act="hmPost" aria-label="Post today, ${esc(X.poSub||'')}"><img src="img/nav/t-post.webp" alt="">${X.poN?`<u>${X.poN}</u>`:''}</button>`;
+  const cTrk=X.trBody?`<article class="h3c glass trk"><header><b>Tracker</b>${X.trN?`<u>${X.trN}</u>`:''}<small>projects</small></header>${X.trBody()}</article>`:'';
   const card=(t,n,note,body,empty)=>`<article class="h3c glass"><header><b>${t}</b>${n?`<u>${n}</u>`:''}<small>${note}</small></header>${n||body?body:''}${n?'':`<p class="h3e">${empty}</p>`}</article>`;
   const cTodo=card('To do',nT,'needs you',sec('Late',todo.late)+sec(todo.late.length?'Needs you':'',todo.me).replace('<p class="tndn"></p>','')+(todo.idle.length?`<p class="tndn">Not started · footage is in</p>`+cut(todo.idle,'h3I',3,h3Row):'')
     +(done.length?`<button type="button" class="htr more dn" data-act="hmFold" data-id="h3D">✓ Done today · ${done.length}</button>${O.h3D?done.map(o=>`<div class="tnr dn"><i aria-hidden="true">${IC.check}</i><span>${esc(tdEn(o.title))}</span></div>`).join(''):''}`:''),'Nothing waits for you ♡');
   const cShoot=card('To shoot',nS,'footage',sec('Footage missing · video is stuck',shoot.miss)+sec('Upcoming',shoot.up)+(shoot.ideas.length?`<p class="tndn">Ideas · ${shoot.ideas.length}</p>`+cut(shoot.ideas,'h3Id',3,h3Idea):''),'Nothing to shoot ♡');
   const cVo=card('Record VO',nV,'to record',vo.map(h3Row).join(''),'Nothing to record ♡');
-  return `<div class="h3"><div class="h3tabs" role="group" aria-label="To do, To shoot, Record VO">${tab(0,'t-todo','To do',nT)}${tab(1,'t-to-shoot','To shoot',nS)}${tab(2,'t-vo','Record VO',nV)}</div>
-    ${pg<0?'':`<div class="h3dd">${[cTodo,cShoot,cVo][pg]}</div>`}</div>`}
+  return `<div class="h3"><div class="h3tabs" role="group" aria-label="To do, To shoot, Tracker, Record VO, Post today">${tab(0,'t-todo','To do',nT)}${tab(1,'t-to-shoot','To shoot',nS)}${tTrk}${tab(2,'t-vo','Record VO',nV)}${tPost}</div>
+    ${pg<0?'':`<div class="h3dd">${[cTodo,cShoot,cVo,cTrk][pg]}</div>`}</div>`}
 A.h3Pg=el=>{const i=+el.dataset.id;ui.h3pg=ui.h3pg===i?-1:i;ui.h3x='';render(true)};

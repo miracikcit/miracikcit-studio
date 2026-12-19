@@ -74,13 +74,14 @@ const hmTry=(f,d)=>{try{return f()}catch(e){return d}};
 const hmSvg=s=>String(s||'');
 /* petak kerja: [tindakan, id, nombor, label, baris kecil, merah?, ikon] */
 function hmWork(sv,L){const SH=byStage('toshoot').filter(it=>!hmTry(()=>sgParked(it),false)),soon=SH.filter(it=>{const d=(it.sample&&!smpMet(it)&&it.sample.postBy)||it.shootDate;return /^\d{4}-\d\d-\d\d$/.test(d||'')&&daysTo(d)<=7}).length;
-  const me=teMeN()+byStage('shot').length,ph=hmTry(()=>stBy('semak').length,0),post=L.filter(o=>!o.done&&o.go==='ready'&&/^(reel|trial|yt|photo|story)$/.test(o.k)).length;
+  const tpc=hmTry(()=>new Set((sv&&sv.ready||[]).map(r=>r.group)).size,0),me=teMeN()+byStage('shot').length,ph=hmTry(()=>stBy('semak').length,0),post=L.filter(o=>!o.done&&o.go==='ready'&&/^(reel|trial|yt|photo|story)$/.test(o.k)).length;
   const P=projItems().filter(o=>!o.done),due=P.filter(o=>{if(o.kind==='sample'&&smpMet(o.it))return false;const d=o.kind==='sample'?(o.it.sample||{}).postBy:(jobNext(o.j)||{}).date;return d&&daysTo(d)<=3}).length;
   const vo=voPending().length,E=edOpenL(),dr=E.filter(e=>(e.draft||{}).id).length,nav=k=>`<img src="img/nav/${k}.webp" alt="" width="26" height="26">`;
-  const T=[['hpShoot','to-shoot',SH.length,'Projects',soon?soon+' this week':'',soon,nav('shoot')],['go','to-edit',me,'Video',me?'your turn':'',me,nav('video')],['go','threads',ph,'Photo',ph?'to approve':'',ph,nav('photo')],['hmPost','',post,'Post',post?'today':'',post,nav('post')],
+  const T=[['hpShoot','to-shoot',SH.length,'Projects',soon?soon+' this week':'',soon,nav('shoot')],['go','to-edit',me,'Video',me?'your turn':'',me,nav('video')],['go','threads',ph,'Photo',ph?'to approve':'',ph,nav('photo')],['hmToPost','',tpc,'To Post',tpc?'card'+(tpc>1?'s':''):'',0,nav('post')],
     ['go','links',P.length,'Jobs',due?due+' due':'',due,nav('jobs')],['go','vo',vo,'VO',vo?'to record':'',vo,nav('vo')],['edGo','',E.length,'Editor',dr?dr+' draft'+(dr>1?'s':''):'',0,nav('editor')],['go','published',publishedEntries(sv).length,'Published','',0,nav('published')]];
   return `<p class="hsec">Work</p><div class="hm4">${T.map(([a,id,n,l,sub,hot,ic])=>`<button type="button" class="hmt glass${hot?' me':''}${n?'':' z'}" data-act="${a}"${id?` data-id="${id}"`:''} style="--c:${(TAB[id]||TAB[a==='edGo'?'editor':'ready']).c}"><span class="hmi">${ic}</span><b>${n}</b><span class="l">${l}</span><i>${esc(sub)}</i></button>`).join('')}</div>`}
 A.hmPost=()=>{ui.tpSeg='today';ui.tpDay='';go('ready');setTimeout(()=>scrollTo(0,0),60)};
+A.hmToPost=()=>{ui.tpSeg='cards';ui.tpCardDay='';ui.tpBank='';go('ready');setTimeout(()=>scrollTo(0,0),60)};   /* 19 Dis: petak Work bawah = tab To Post */
 /* ---------- HOME KEMAS (19 Dis 2026, Mira lulus lakaran 7v72gNxXzoeuVX2bdixzmV versi 5, bahagian 1) ----------
    Tracker = SATU butang lipat (tertutup; dibuka = satu baris setiap projek: gambar · nama · satu baris · satu butang; tiada petak langkah berwarna).
    Posting = satu baris. 17 petak alat = 4 kumpulan lipat, TIADA apa dibuang. Semua petak ada sticker img/nav/s-<id>.webp (Codex, gaya set-menu).
@@ -126,9 +127,9 @@ function hmTop(){let L=[];try{L=todoList()}catch(e){}todoSync(L);todoDeep(L);ui.
   /* Post today: kiraan post hari ni yang belum + masa seterusnya; baki baris posting (Finish, Shopee, bag, Missed) dikira "+n more" */
   const P=L.filter(o=>!o.done&&o.go==='ready'&&/^(reel|trial|yt|photo|story)$/.test(o.k)),now=pad(nowMY().getHours())+':'+pad(nowMY().getMinutes()),ts=P.map(o=>o.t).filter(Boolean).sort(),nx=ts.find(t=>t>=now)||ts[0],
     ex=pr.filter(r=>r.act!=='todoGo'&&!(r.act==='todoGrp'&&r.d.seg==='today')).length,late=pr.some(r=>/late|decide/.test(r.r));
-  const post=`<button type="button" class="hfd hfdh glass po${late?' hot':''}" data-act="hmPost"><img src="img/nav/post.webp" alt="" width="34" height="34"><span class="tx"><b>Post today</b><small>${P.length?P.length+(nx?' · next '+timeLbl(nx):''):'Nothing left today'}${ex?' · +'+ex+' to finish':''}</small></span>${P.length+ex?`<u>${P.length+ex}</u>`:''}<i class="go">›</i></button>`;
-  /* 19 Dis (Mira): 3 kad swipe TO DO · TO SHOOT · RECORD VO di atas (home3.js); Tracker di bawah TAK diubah */
-  return `${typeof hm3==='function'?hmTry(()=>hm3(L,oth,T),''):''}<div class="hfds top"><section class="hfd glass trk${n?' hot':''}${on?' on':''}"><button type="button" class="hfdh" data-act="hmFold" data-id="trk" aria-expanded="${on}"><img src="img/nav/s-tracker.webp" alt="" width="34" height="34"><span class="tx"><b>Tracker</b><small>${n?n+' need'+(n>1?'':'s')+' you':'Nothing waits for you'}${T.run.length?' · '+T.run.length+' with Claude':''}</small></span>${on?'':`<span class="hstk">${pics}</span>`}<i>${IC.chev}</i></button>${on?body():''}</section>${post}</div>`}
+  /* 19 Dis petang (Mira): Tracker + Post today TIADA bar melintang lagi; jadi butang sticker dalam baris TO DO · TO SHOOT (home3.js). Isi Tracker sama, dibuka di bawah baris. */
+  const X={trN:n,trBody:body,poN:P.length+ex,poHot:late,poSub:P.length?P.length+' left'+(nx?', next '+timeLbl(nx):''):'Nothing left today'};
+  return hmTry(()=>hm3(L,oth,T,X),'')}
 /* kad lama dilipat satu baris; isinya dilukis hanya bila dibuka */
 function hmFold(k,num,title,body,c,hot){const on=!!(ui.hmO||{})[k];
   return `<section class="hmf glass${on?' on':''}" style="--c:${c}"><button type="button" class="hmfh" data-act="hmFold" data-id="${k}" aria-expanded="${on}"><b${hot?' class="r"':''}>${num}</b><span>${title}</span><i>${IC.chev}</i></button>${on?`<div class="hmfb">${body()}</div>`:''}</section>`}

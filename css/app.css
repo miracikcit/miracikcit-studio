@@ -3085,3 +3085,8 @@ button.hfd.hfdh{border:1px solid var(--line)}
 /* 19 Dis petang (Mira): 3 kad bukan slider lagi; sticker = butang lipat, satu senarai dibuka di bawah */
 .h3tb{opacity:1}.h3tb[aria-pressed="true"]{transform:none}.h3tb[aria-expanded="true"]{transform:scale(1.06)}.h3tb[aria-expanded="true"]::after{content:"";position:absolute;left:50%;bottom:0;width:22px;height:4px;margin-left:-11px;border-radius:2px;background:#9A4F5D}
 .h3:has(.h3dd) .h3tb[aria-expanded="false"]{opacity:.5}.h3dd{padding-top:4px}.h3dd .h3c{width:100%}
+/* 19 Dis petang (Mira): 5 butang sebaris (To do · To shoot · Tracker · Record VO · Post today); Tracker sementara = tile krim + ikon + tulisan sampai sticker Codex lulus */
+.h3tabs{gap:4px;padding:0 0 4px;justify-content:space-between}.h3tb{flex:1 1 0;max-width:84px}
+.h3ph{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2%;aspect-ratio:1;border-radius:22%;background:linear-gradient(180deg,#FBF8F4,#EFE8E0);box-shadow:inset 0 1px 0 #fff,0 3px 6px rgba(80,40,40,.16);box-sizing:border-box;padding:12% 6% 8%}
+.h3ph img{width:58%!important;aspect-ratio:1;filter:none!important}.h3ph b{font-family:var(--hand);font-size:clamp(10px,3.3vw,15px);line-height:1;letter-spacing:.02em;color:#1d1a19}
+.h3dd .h3c.trk .hfdb{padding:0}
