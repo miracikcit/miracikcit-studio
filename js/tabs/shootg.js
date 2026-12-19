@@ -31,7 +31,8 @@ function sgFoot(it,fo){const d=get('footin',it.id),k=String(it.folder||'').inclu
 const sgHasJob=it=>isJob(it)||!!it.sample||!!it.jobId||sgCat(it)==='hard';
 /* borang Make new video dibuka dari idea / tanpa kad tapi klip belum sampai */
 function sgWait(it){const d=(S.newvid||[]).find(x=>x.item===it.id&&!x.closed);return !!(d&&!get('editor',d.id)&&!nvHas(d))}
-function sgParked(it,fo){if(!it||sgHasJob(it))return false;if(it.stage==='ideas')return true;if(it.stage==='toedit')return sgWait(it);if(it.stage!=='toshoot')return false;
+/* 19 Dis (Mira): projek baru (borang Make new video) SENTIASA di Projects, walaupun klip belum sampai */
+function sgParked(it,fo){if(!it||sgHasJob(it))return false;if(it.stage==='ideas')return true;if(it.stage!=='toshoot')return false;if((S.newvid||[]).some(x=>x.item===it.id&&!x.closed))return false;
   if(fo===undefined){try{fo=edFolderOf(it)}catch(e){fo=null}}return !sgFoot(it,fo)}
 const sgVoHas=it=>it&&it.vo&&tsVoHas(get('vo',voId(tsVoRef(it).sub))||(it.voRef&&get('vo',it.voRef)));
 /* VO folder yang belum siap (senarai VO): kunci "<utama>/<projek>" */
@@ -80,15 +81,15 @@ function sgRows0(){const out=[],seen=new Set(),vk=sgVoKeys(),sf=new Set();let F=
     if(it.media==='gambar'){st='Photo post idea';btn=`${sgIc('photo-post','Make photo post','insPhoto',it.id)}`}
     else if(fc&&vp){st='Footage in · waiting for VO';btn=vk.has(fk)?`${sgIc('vo','Record VO','sgVoD',vk.get(fk).id)}`:`${sgIc('vo','Record VO','sgVo',it.id)}`}
     else if(fc){st='Footage in · ready to edit';btn=`${sgIc('start-edit','Start edit','tsToEdit',it.id)}`}
-    if(fc&&it.media!=='gambar')btn=sgUpIt(it)+btn;
-    else{st='No footage yet';btn=sgIc('upload','Upload footage','fuOpen',it.id)}
+    /* 19 Dis (Mira): Upload footage hanya bila belum ada footage; tambah klip dari kad tab Video */
+    if(!(fc&&it.media!=='gambar')){st='No footage yet';btn=sgIc('upload','Upload footage','fuOpen',it.id)}
     out.push({k:'s',id:it.id,it,c,n:it.title||'Untitled',st:[st,pb,sgMoney(it)].filter(Boolean).join(' · '),btn,fk,t:sgT(it,fo),pk:sgParked(it,fo),wk:!fc&&it.media!=='gambar'&&!it.hasFoot})});
   try{const {own,loose}=edSplit(F),sh=sbtShares(),rdy=byStage('ready');
     F.filter(x=>!sf.has(x.key)&&!rdy.some(r=>nrm(r.title)===nrm(x.name)||itMatch(r,x.name))&&fno(x.stage)!=='06'&&!HELPER_DIR.test(x.name)&&(!isPublishedName(x.name)||multiKey(x.key))&&!sh.has(x.key)).forEach(x=>{const it=own.get(x.key);if(it)seen.add(it.id);
       const c=it?sgCat(it):fno(x.stage)==='01'?'hard':'creative',e=edFor(x.key,x.name),vo=vk.get(x.key);
       const st=vo?'Waiting for VO':e?(e.final?'Final ready':e.status||'Editing'):'Footage in · ready to edit';
-      out.push({k:'e',id:x.key,it,c,n:(it&&it.title)||x.name,st:[st,(x.clips||0)+' clips'].join(' · '),pk:!!it&&sgParked(it),wk:!!it&&sgStarred(it)&&sgParked(it),fk:x.key,t:sgT(it,x),btn:(e&&e.final?'':sgUp(x.key))+(vo?`${sgIc('vo','Record VO','sgVoD',vo.id)}`:`${e?sgIc(!e.final&&/draf|semak|render/i.test(e.status||'')?'draft':'open-video','Open in Video tab','sgEdit',x.key):sgIc('start-edit','Start edit','sgEdit',x.key)}`)})});
-    loose.forEach(it=>{if(seen.has(it.id))return;seen.add(it.id);out.push({k:'e',id:it.id,it,c:sgCat(it),n:it.title||'Untitled',st:'In Video tab · no footage in folder',pk:sgParked(it),wk:sgStarred(it)&&sgParked(it),t:sgT(it),btn:sgUpIt(it)+sgIc('open-video','Open in Video tab','sgEdit','')})})}catch(e){}
+      out.push({k:'e',id:x.key,it,c,n:(it&&it.title)||x.name,st:[st,(x.clips||0)+' clips'].join(' · '),pk:!!it&&sgParked(it),wk:!!it&&sgStarred(it)&&sgParked(it),fk:x.key,t:sgT(it,x),btn:(e||(x.clips||0)+(x.images||0)?'':sgUp(x.key))+(vo?`${sgIc('vo','Record VO','sgVoD',vo.id)}`:`${e?sgIc(!e.final&&/draf|semak|render/i.test(e.status||'')?'draft':'open-video','Open in Video tab','sgEdit',x.key):sgIc('start-edit','Start edit','sgEdit',x.key)}`)})});
+    loose.forEach(it=>{if(seen.has(it.id))return;seen.add(it.id);out.push({k:'e',id:it.id,it,c:sgCat(it),n:it.title||'Untitled',st:sgWait(it)?'New · no footage yet':'In Video tab · no footage in folder',pk:sgParked(it),wk:sgStarred(it)&&sgParked(it),t:sgT(it),btn:sgUpIt(it)+sgIc('open-video','Open in Video tab','sgEdit','')})})}catch(e){}
   byStage('ready').forEach(it=>{if(seen.has(it.id)||isPublishedName(it.title))return;out.push({k:'r',id:it.id,it,c:sgCat(it),n:it.title||'Untitled',st:['Video ready',sgMoney(it)].filter(Boolean).join(' · '),t:sgT(it),btn:`${sgIc('post','Open in Post tab','go','ready')}`})});
   S.jobs.filter(j=>!jobDone(j)&&!S.items.some(it=>it.jobId===j.id)).forEach(j=>out.push({k:'j',id:j.id,c:'hard',n:j.brand||j.no||'Job',st:[j.paid===false?'Collab · no pay':'Paid job · RM '+(rm2(j.fee)||'0'),j.postDate?'post by '+dmy(j.postDate):''].filter(Boolean).join(' · '),btn:`<button class="go" data-act="sgJobCard" data-id="${esc(j.id)}">Make shoot card</button>`,t:+j.created||+j.at||0}));
   return out.sort((a,b)=>(b.t||0)-(a.t||0))}   /* 14 Dis (Mira): yang baru paling atas */
