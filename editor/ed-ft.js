@@ -17,8 +17,12 @@
   const docs = () => (E.T.ftap || []).filter(d => d && d.v && !d.hidden);
   const docOf = id => docs().find(d => d.id === id) || null;
   const route = () => { const m = location.hash.match(/^#ft\/([A-Za-z0-9_-]+)(?:\/(\d+))?$/); return m ? { id: m[1], fi: m[2] === undefined ? -1 : +m[2] } : null; };
-  const selOf = id => { const s = (E.T.ftsel || []).find(d => d.id === id) || {}, p = U.pend[id] || {}; return { gaya: p.gaya || s.gaya || 'laju', dec: Object.assign({}, s.dec, p.dec), off: Object.assign({}, s.off, p.off), ok: p.ok || s.ok || 0 }; };
+  const selOf = id => { const s = (E.T.ftsel || []).find(d => d.id === id) || {}, p = U.pend[id] || {}; return { gaya: p.gaya || s.gaya || 'laju', dec: Object.assign({}, s.dec, p.dec), off: Object.assign({}, s.off, p.off), cut: Object.assign({}, s.cut, p.cut), ok: p.ok || s.ok || 0 }; };
   const key = (f, sg) => f.f + '|' + String(+sg[0]);
+  /* idea 3 + 4 (19 Dis): cut{f: [[a, b]]} = julat saat yang Mira lorek merah / buang dari Tukar Klip; dibuang walaupun bahagiannya elok */
+  const ovl = (rs, a, b) => (rs || []).reduce((n, r) => n + Math.max(0, Math.min(b, r[1]) - Math.max(a, r[0])), 0);
+  const norm = rs => { const o = []; (rs || []).map(r => [+(+r[0]).toFixed(2), +(+r[1]).toFixed(2)]).filter(r => r[1] - r[0] > .05).sort((x, y) => x[0] - y[0]).forEach(r => { const l = o[o.length - 1]; if (l && r[0] <= l[1] + .01) l[1] = Math.max(l[1], r[1]); else o.push(r); }); return o; };
+  const minus = (rs, a, b) => norm((rs || []).flatMap(r => r[1] <= a || r[0] >= b ? [r] : [[r[0], a], [b, r[1]]]));
   /* keadaan satu bahagian selepas keputusan Mira: g elok, w ragu (belum diputus), x dibuang */
   function stOf(d, sel, f, sg) { const k = key(f, sg), dc = sel.dec[k], fl = (d.flag || {})[k]; return dc === 'x' ? 'x' : dc === 'g' ? 'g' : sg[2] === 'm' ? 'm' : (sg[2] === 'w' || fl) ? 'w' : 'g'; }
   /* 19 Dis 2026 (Mira "Bina semua", lakaran KN9KXunPqvzxm5zaooaZos): m = Mac mini tanda tak elok (tiada pergerakan / terlindung / terlalu dekat / sama berulang), dibuang kecuali Mira tekan. */
@@ -26,9 +30,9 @@
   /* nama kamera dari nama fail (0 token): Sony C####.MP4, DJI, iPhone IMG_ */
   const camOf = n => /^C\d{4}\.MP4$/i.test(n) ? 'Sony' : /DJI/i.test(n) ? 'DJI' : /^(IMG|VID)[_-]?\d/i.test(n) || /\.mov$/i.test(n) ? 'iPhone' : n.replace(/\.[^.]+$/, '').slice(0, 14);
   const camNames = d => { const c = {}, t = {}; (d.files || []).forEach(f => { const k = camOf(f.f); t[k] = (t[k] || 0) + 1; }); return (d.files || []).map(f => { const k = camOf(f.f); c[k] = (c[k] || 0) + 1; return t[k] > 1 ? k + ' ' + c[k] : k; }); };
-  function fTally(d, sel, f) { let keep = 0, out = 0, mk = 0; (f.segs || []).forEach(sg => { const s = stOf(d, sel, f, sg), L = sg[1] - sg[0]; if (s === 'x' || s === 'm') out += L; else keep += L; if (s === 'm') mk++; }); return { keep, out, mk, all: !keep && out > 0 }; }
+  function fTally(d, sel, f) { let keep = 0, out = 0, mk = 0; const cu = sel.cut[f.f]; (f.segs || []).forEach(sg => { const s = stOf(d, sel, f, sg), L = sg[1] - sg[0]; if (s === 'x' || s === 'm') out += L; else { const c = ovl(cu, sg[0], sg[1]); keep += L - c; out += c; } if (s === 'm') mk++; }); return { keep, out, mk, all: keep < .5 && out > 0 }; }
   const whyOf = (d, f, sg) => (d.flag || {})[key(f, sg)] || sg[3] || '';
-  function tally(d) { const sel = selOf(d.id); let ok = 0, cut = 0, rag = 0, pick = 0, n = 0; (d.files || []).forEach(f => (f.segs || []).forEach(sg => { const s = stOf(d, sel, f, sg), L = sg[1] - sg[0]; n++; if (s === 'x' || s === 'm') cut += L; else if (s === 'w') rag++; else { ok += L; if (sg[4]) pick++; } })); return { ok, cut, rag, pick, n, gaya: sel.gaya }; }
+  function tally(d) { const sel = selOf(d.id); let ok = 0, cut = 0, rag = 0, pick = 0, n = 0; (d.files || []).forEach(f => (f.segs || []).forEach(sg => { const s = stOf(d, sel, f, sg), L = sg[1] - sg[0]; n++; if (s === 'x' || s === 'm') { cut += L; return; } const c = ovl(sel.cut[f.f], sg[0], sg[1]); cut += c; if (s === 'w') rag++; else { ok += L - c; if (sg[4]) pick++; } })); return { ok, cut, rag, pick, n, gaya: sel.gaya }; }
   const mmss = s => Math.floor(s / 60) + ':' + String(Math.round(s % 60)).padStart(2, '0');
   const loader = (txt, pct, sub) => `<div class="sb-ld" role="status"><div class="r"><span><i class="sb-spin"></i>${esc(txt)}</span><b>${Math.round(pct || 0)}%</b></div><div class="el-bar"><i style="width:${Math.max(3, Math.min(100, pct || 0))}%"></i></div>${sub ? `<span class="el-note">${esc(sub)}</span>` : ''}</div>`;
   const fail = (title, msg, act, attrs, badge) => `<div class="sb-fail" role="alert"><b>${IC.warn}${esc(title)}</b><span>${esc(msg || 'Mac mini tak jawab')}</span><button class="el-btn" data-act="${act}" ${attrs || ''}>Cuba lagi ${badge || tk(0)}</button></div>`;
@@ -99,8 +103,44 @@
       const ids = f.dup[gi][1].filter(i => i !== k), op = U.pile[d.id + '|' + fi + '|' + gi], back = ids.filter(i => stOf(d, sel, f, f.segs[i]) === 'g').length;
       return cellB(sg, k) + `<button class="ft-pile${op ? ' op' : ''}" data-act="ftPile" data-k="${esc(d.id + '|' + fi + '|' + gi)}" aria-expanded="${!!op}" style="${cellBg(d, (f.c0 || 0) + ids[0])}"><b>Sama ×${ids.length + 1}</b><span>${back ? back + ' disimpan' : 'simpan 1'}</span></button>`; }).join('');
     const ft = fTally(d, sel, f);
+    if (f.sn) return `<div class="edlist sbv ftv">${head}<p class="ft-left"><b>Tinggal ${mmss(ft.keep)}</b> daripada ${mmss(f.dur || 0)}</p>${stripView(d, sel, f, fi)}
+      <div class="ft-bar"><button class="el-btn go" data-act="ftBack">Siap</button></div></div>`;
     return `<div class="edlist sbv ftv">${head}<p class="ft-left"><b>Tinggal ${mmss(ft.keep)}</b> daripada ${mmss(f.dur || 0)}</p><div class="ft-g">${g}</div>
       <div class="ft-bar"><button class="el-btn go" data-act="ftBack">Siap</button></div></div>`; }
+  /* idea 3 (19 Dis 2026, Mira "Bina semua"): satu rakaman = satu gambar setiap ss saat (tapis.py, dalam sprite sama).
+     Seret jari ke tepi = lorek merah (mula di petak merah = padam lorek), tekan = main bahagian tu laju (12x, gambar demi gambar). */
+  const segAt = (f, t) => (f.segs || []).find(sg => t >= sg[0] && t < sg[1]) || (f.segs || [])[(f.segs || []).length - 1];
+  function frSt(d, sel, f, i) { const ss = f.ss || 2, m = i * ss + ss / 2, sg = segAt(f, m); if ((sel.cut[f.f] || []).some(r => m >= r[0] && m < r[1])) return 'c'; return sg ? stOf(d, sel, f, sg) : 'g'; }
+  function stripView(d, sel, f, fi) { const ss = f.ss || 2, pv = U.pv && U.pv.id === d.id && U.pv.fi === fi ? U.pv : null; let prev = null;
+    try { if (!localStorage.getItem('edft:hint3')) { localStorage.setItem('edft:hint3', '1'); setTimeout(() => E.toast('Seret ke tepi = lorek merah · Tekan = main laju'), 500); } } catch (e) {}
+    const fr = Array.from({ length: f.sn }, (_, i) => { const t = i * ss, s = frSt(d, sel, f, i), sg = segAt(f, t + ss / 2), w = sg && sg !== prev && (s === 'm' || s === 'w') ? whyOf(d, f, sg).replace(/ ×\d+$/, '') : ''; prev = sg;
+      return `<div class="ft-f ${s === 'c' || s === 'x' ? 'r' : s}${pv && pv.i === i ? ' on' : ''}" data-i="${i}" style="${cellBg(d, f.s0 + i)}">${t % 10 === 0 ? `<i>${mmss(t)}</i>` : ''}${w ? `<em>${esc(w)}</em>` : ''}</div>`; }).join('');
+    return `<div class="ft-pv${pv ? '' : ' off'}" id="ftPv" data-act="ftPvX" style="${pv ? cellBg(d, f.s0 + pv.i) : ''}"><b>${pv ? mmss(pv.i * ss) : ''}</b><span>12×</span></div><div class="ft-s" id="ftS" data-f="${fi}">${fr}</div>`; }
+  const P = { st: null, tm: 0 };
+  function pvGo(d, fi, i) { const f = (d.files || [])[fi]; if (!f) return; clearInterval(P.tm); U.pv = { id: d.id, fi, i }; E.render(true);
+    P.tm = setInterval(() => { const pv = U.pv, el = document.getElementById('ftPv'); if (!pv || !el || pv.id !== d.id) return pvStop(); pv.i++; if (pv.i >= f.sn) return pvStop(true);
+      el.setAttribute('style', cellBg(d, f.s0 + pv.i)); el.querySelector('b').textContent = mmss(pv.i * (f.ss || 2));
+      const g = document.getElementById('ftS'); if (g) { const o = g.querySelector('.ft-f.on'); if (o) o.classList.remove('on'); const n = g.querySelector(`.ft-f[data-i="${pv.i}"]`); if (n) n.classList.add('on'); } }, 150); }
+  function pvStop(draw) { clearInterval(P.tm); P.tm = 0; if (U.pv) { U.pv = null; if (draw !== false) E.render(true); } }
+  function paintRange(g, a, b, mode) { g.querySelectorAll('.ft-f').forEach(el => { const i = +el.dataset.i, on = i >= Math.min(a, b) && i <= Math.max(a, b); el.classList.toggle('pp', on && mode === 'p'); el.classList.toggle('pe', on && mode === 'e'); }); }
+  function paintDone(d, fi, a, b, mode) { const f = (d.files || [])[fi]; if (!f) return; const sel = selOf(d.id), ss = f.ss || 2, lo = Math.min(a, b), hi = Math.max(a, b), dec = {};
+    let cut = (sel.cut[f.f] || []).slice();
+    if (mode === 'p') { for (let i = lo; i <= hi; i++) if (!/^[cxm]$/.test(frSt(d, sel, f, i))) cut.push([i * ss, Math.min(f.dur || 1e9, (i + 1) * ss)]); cut = norm(cut); }
+    else { const back = new Set();
+      for (let i = lo; i <= hi; i++) { const s = frSt(d, sel, f, i), t = i * ss; if (s === 'c') cut = minus(cut, t, t + ss); if (s === 'x' || s === 'm' || s === 'c') { const sg = segAt(f, t + ss / 2); if (sg && /^[xm]$/.test(stOf(d, sel, f, sg))) back.add(sg); } }
+      back.forEach(sg => { dec[key(f, sg)] = 'g'; for (let j = 0; j < f.sn; j++) { const m = j * ss + ss / 2; if ((j < lo || j > hi) && m >= sg[0] && m < sg[1]) cut.push([j * ss, (j + 1) * ss]); } });   /* bahagian merah dipulangkan hanya pada gambar yang dipadam; selebihnya kekal merah */
+      cut = norm(cut); }
+    save(d, { dec, cut: { [f.f]: cut } }); }
+  function pDown(e) { const el = e.target.closest && e.target.closest('#ftS .ft-f'); if (!el || (e.pointerType === 'mouse' && e.button)) return; const r = route(), d = cur(); if (!r || !d) return;
+    const f = (d.files || [])[r.fi]; if (!f) return; const i = +el.dataset.i, s = frSt(d, selOf(d.id), f, i);
+    P.st = { d, fi: r.fi, i0: i, i, x: e.clientX, y: e.clientY, go: false, mode: /^[cxm]$/.test(s) ? 'e' : 'p', pid: e.pointerId }; }
+  function pMove(e) { const st = P.st; if (!st || e.pointerId !== st.pid) return; const dx = e.clientX - st.x, dy = e.clientY - st.y;
+    if (!st.go) { if (Math.abs(dx) > 9 && Math.abs(dx) > Math.abs(dy)) { st.go = true; if (U.pv) pvStop(false); } else if (Math.abs(dy) > 9) { P.st = null; return; } else return; }
+    e.preventDefault(); const t = document.elementFromPoint(e.clientX, e.clientY), fe = t && t.closest && t.closest('#ftS .ft-f'); if (fe) st.i = +fe.dataset.i;
+    const g = document.getElementById('ftS'); if (g) paintRange(g, st.i0, st.i, st.mode); }
+  function pUp(e) { const st = P.st; if (!st || e.pointerId !== st.pid) return; P.st = null;
+    if (st.go) { paintDone(st.d, st.fi, st.i0, st.i, st.mode); return; }
+    if (U.pv && U.pv.i === st.i0) return pvStop(); pvGo(st.d, st.fi, st.i0); }
   /* bar bawah: Lulus · Start (19 Dis). Kuning dari semakan sensitif yang belum diputus = tanya dulu (mungkin sensitif). */
   function bar(d, sel, t) { const done = lulus(d, sel), sf = sensLeft(d, sel), ask = U.ask === d.id && sf, os = osOf(d);
     if (done && os && os.st === 'wait' && !os.closed) return `<div class="ft-bar"><button class="el-btn go" data-act="ftOk">Lulus · Start ${tk(0)}</button></div>`;
@@ -125,9 +165,9 @@
     try { await studioCall('job_add', { type: 'ft_save', input: { id } }); U.err['v' + id] = 0; qDel(id); }
     catch (e) { if (!U.err['v' + id]) E.toast('Mac mini belum dapat tahu. Cuba lagi sendiri'); U.err['v' + id] = 1; if (n < 3) U.saveT[id] = setTimeout(() => ftJob(id, n + 1), 20000); }
     stSet(id); }
-  async function save(d, patch, wait) { const p = U.pend[d.id] = Object.assign({}, U.pend[d.id]); if (patch.dec) p.dec = Object.assign({}, p.dec, patch.dec); if (patch.off) p.off = Object.assign({}, p.off, patch.off); if (patch.gaya) p.gaya = patch.gaya; if (patch.ok) p.ok = patch.ok;
+  async function save(d, patch, wait) { const p = U.pend[d.id] = Object.assign({}, U.pend[d.id]); if (patch.dec) p.dec = Object.assign({}, p.dec, patch.dec); if (patch.off) p.off = Object.assign({}, p.off, patch.off); if (patch.cut) p.cut = Object.assign({}, p.cut, patch.cut); if (patch.gaya) p.gaya = patch.gaya; if (patch.ok) p.ok = patch.ok;
     clearTimeout(U.saveT[d.id]); U.saveT[d.id] = setTimeout(() => ftJob(d.id), wait === undefined ? 2500 : wait); qAdd(d.id); E.render(true);
-    try { const db = await claude.use('db'); const s = selOf(d.id); Object.keys(s.dec).forEach(k => { if (!s.dec[k]) delete s.dec[k]; }); Object.keys(s.off).forEach(k => { if (!s.off[k]) delete s.off[k]; }); s.at = now(); delete s.id;
+    try { const db = await claude.use('db'); const s = selOf(d.id); Object.keys(s.dec).forEach(k => { if (!s.dec[k]) delete s.dec[k]; }); Object.keys(s.off).forEach(k => { if (!s.off[k]) delete s.off[k]; }); Object.keys(s.cut).forEach(k => { if (!(s.cut[k] || []).length) delete s.cut[k]; }); s.at = now(); delete s.id;
       const w = db.doc('ftsel/' + d.id).set(s); delete U.pend[d.id]; if (w && w.catch) w.catch(() => {}); }
     catch (e) { E.toast('Tak dapat simpan. Cuba lagi'); }
     stSet(d.id); }
@@ -148,13 +188,16 @@
     A.ftBack = () => { const r = route(); location.hash = r && r.fi >= 0 ? '#ft/' + r.id : ''; scrollTo(0, 0); };
     /* 19 Dis: ✕ satu rakaman = semua bahagiannya dibuang (dec x, tapis.json terus ikut tanpa ubah Mac mini); tekan lagi = keputusan rakaman tu dipadam (balik asal) */
     A.ftRecX = el => { const d = cur(); if (!d) return; const f = (d.files || [])[+el.dataset.i]; if (!f) return; const sel = selOf(d.id), out = fTally(d, sel, f).all, dec = {};
-      (f.segs || []).forEach(sg => { dec[key(f, sg)] = out ? '' : 'x'; }); save(d, { dec, off: { [f.f]: out ? 0 : 1 } }); E.toast(out ? 'Rakaman disimpan balik' : 'Rakaman dibuang'); };
+      (f.segs || []).forEach(sg => { dec[key(f, sg)] = out ? '' : 'x'; }); save(d, Object.assign({ dec, off: { [f.f]: out ? 0 : 1 } }, out ? { cut: { [f.f]: [] } } : {})); E.toast(out ? 'Rakaman disimpan balik' : 'Rakaman dibuang'); };
     A.ftTog = el => { const d = cur(); if (!d) return; const f = (d.files || []).find(x => x.f === el.dataset.f); if (!f) return; const sg = (f.segs || []).find(s => +s[0] === +el.dataset.a); if (!sg) return;
       const sel = selOf(d.id), k = key(f, sg), s = stOf(d, sel, f, sg), base = sg[2] === 'w' || (d.flag || {})[k] ? 'w' : 'g';
       /* elok: g <-> x. ragu: w -> x -> g -> w. ditanda Mac mini (19 Dis): m -> g (simpan balik) -> m */
       if (sg[2] === 'm') { save(d, { dec: { [k]: s === 'g' ? '' : 'g' } }); return; }
       const nx = s === 'x' ? (base === 'w' ? 'g' : '') : s === 'w' ? 'x' : base === 'w' ? '' : 'x'; save(d, { dec: { [k]: nx } }); };
     A.ftOkNo = () => { U.ask = null; E.render(true); };
+    A.ftPvX = () => pvStop();
+    document.addEventListener('pointerdown', pDown); document.addEventListener('pointermove', pMove, { passive: false }); document.addEventListener('pointerup', pUp); document.addEventListener('pointercancel', e => { if (P.st && e.pointerId === P.st.pid) { P.st = null; const g = document.getElementById('ftS'); if (g) paintRange(g, -1, -1, ''); } });
+    addEventListener('hashchange', () => pvStop(false));
     A.ftPile = el => { const k = el.dataset.k; U.pile[k] = !U.pile[k]; E.render(true); };
     A.ftOk = el => { const d = cur(); if (!d) return; const sel = selOf(d.id), dec = {};
       (d.files || []).forEach(f => (f.segs || []).forEach(sg => { if (stOf(d, sel, f, sg) === 'w') dec[key(f, sg)] = 'g'; }));
