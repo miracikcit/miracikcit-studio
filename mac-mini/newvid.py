@@ -4,7 +4,8 @@ App tulis newvid/<id> (borang Mira: key, stage, name, title, out[reel|story|phot
 Job nv_go {id, doc} daftarkan projek di sini (newvid_state.json); quick() tunggu Mira siap langkah pertama, kemudian mula SEKALI:
   reel   = W.run_edit_now dengan arahan Mira (sesi Claude, storyboard dulu; draf tetap tunggu Mira okay)
   story  = stories.job_story_auto (0 token)
-Langkah pertama: 02 / 03 / 05 = Filter footage diluluskan Mira (ftsel.ok, tiada kuning, tiada footage baru). 01 = Enhance siap atau di-skip.
+Langkah pertama: 02 / 03 / 05 = Filter footage SIAP (19 Dis 2026, Mira setuju: tak tunggu Lulus; kuning yang belum diputus tak dipakai). 01 = Enhance siap atau di-skip.
+Storyboard: 01 = storyboard dulu, tunggu Mira (kekal). 02 / 03 / 05 = terus draf, tiada storyboard (19 Dis, pelan aliran v5).
 POV (tiada Filter) dan 04 = footage dah habis sampai. Projek yang Mira tanda "With VO" tunggu VO siap juga.
 HANYA projek dari borang ni. Auto lain (tpbank, stories/_set, Trial) tak disentuh.
 nvst/<id> (worker SAHAJA) {st: wait|go|open|error|off, why: footage|filter|enhance|vo, msg, story{st, msg}, at}
@@ -112,24 +113,17 @@ def _footin(sheet, d):
 
 
 def _filter_ok(sheet, key, vs):
-    """Sama dengan bar 'Dah lulus' dalam app Editor (ed-ft.js): Mira tekan Lulus, tiada kuning, tiada footage baru."""
+    """19 Dis 2026 (Mira setuju, pelan aliran v5): Filter siap = boleh mula, tak tunggu Mira tekan Lulus.
+    Kuning yang belum diputus TAK masuk tapis.json `ok` (export), jadi tak dipakai dalam video. Semua footage mesti dah ditapis."""
     import ftapis
     i = ftapis.sid(key)
     t = _doc(sheet, "ftap/" + i)
     if t.get("status") != "sedia" or t.get("key") != key:
         return False
     s = _doc(sheet, "ftsel/" + i)
-    ok, dec, flag = s.get("ok") or 0, s.get("dec") or {}, t.get("flag") or {}
     F = t.get("files") or []
-    if not ok or set(vs) - {f.get("f") for f in F}:
+    if set(vs) - {f.get("f") for f in F}:
         return False
-    if any(f.get("new") for f in F) and not ok > (t.get("updated") or 0):
-        return False
-    for f in F:
-        for sg in f.get("segs") or []:
-            k = "%s|%g" % (f["f"], sg[0])
-            if not dec.get(k) and (sg[2] == "w" or flag.get(k)):
-                return False
     ftapis.export(sheet, key, t, s)          # tapis.json terkini sebelum sesi edit baca
     return True
 
@@ -190,8 +184,10 @@ def nota(d):
     a = re.sub(r"\s+", " ", str(d.get("dir") or "")).strip()[:MAXDIR]
     p = re.sub(r"\s+", " ", str(d.get("prod") or "")).strip()[:80]
     t = re.sub(r"\s+", " ", str(d.get("title") or d.get("name") or "")).strip()[:80]
+    sb = str(d.get("stage") or "")[:2] == "01"     # 19 Dis 2026 (Mira setuju): storyboard kekal untuk Hard Sell sahaja
     return (f"Tajuk: {t}. " + (f"Produk: {p}. " if p else "") + (f"Arahan Mira: {a} " if a else "")
-            + "(Borang Make New Video: buat SATU reel. Storyboard dulu dan tunggu Mira okay sebelum draf.)")
+            + ("(Borang Make New Video: buat SATU reel. Storyboard dulu dan tunggu Mira okay sebelum draf.)" if sb else
+               "(Borang Make New Video: buat SATU reel. Mira kata terus draf: TIADA storyboard, terus buat draf ke Editor PWA. Draf tetap tunggu Mira semak di Editor.)"))
 
 
 def start(i, d, sheet, cfg, W):

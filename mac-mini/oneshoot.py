@@ -15,6 +15,10 @@ Dalam sesi:  python3 oneshoot.py pct <id> <0-99> "<langkah>"
 18 Dis 2026 (Mira lulus lakaran CpJhL7pDUp3Q5tqo9LAc9n): Stories dibuat SEKALI masa Start. Sesi START pilih momen (fail + saat) dan satu ayat
 setiap gambar (suara Mira), simpan dalam doc `stp`; `ask` / `story` lancar `storyrun` (Mac mini, 0 token) yang buat set guna stories.py auto.
 Tiada pilihan Claude (sesi terlupa) = Mac mini pilih sendiri, gambar tanpa ayat. Mira ubah ayat / gambar dalam Photo Editor.
+19 Dis 2026 (Mira setuju cadangan henti, pelan aliran v5 https://claude.ai/artifact/7v72gNxXzoeuVX2bdixzmV): langkah Answer Claude DIBUANG.
+Sesi START yang dibuka job_os_start (doc auto=1) panggil `ask`, `ask` terus tulis parts + ans (ayat POV Claude, semua momen, note Mira)
+dan cetak LANGKAH 2: sesi yang sama terus buat video (tiada sesi kedua, nota footage dah dalam sesi). Doc tanpa auto (sesi lama) = cara lama.
+st `wait` = kad pakej dihantar sebelum Filter siap: ftapis._run panggil kick_wait bila Filter siap, kemudian job_os_start.
 """
 import base64, json, os, re, subprocess, sys, threading, time
 
@@ -24,7 +28,8 @@ MT = "python3 ~/MiracikcitTranscribe/"
 
 ASAS = ("ONE SHOOT (rekod Studio: oneshoot/{id}) untuk {no}/{name}: satu footage jadi banyak video. "
         "Baca dulu: jadual ~/.claude/skills/edit-reel/PERATURAN-EDIT.md (ALL FOOTAGE, dan VO kalau ada VO) dan CLAUDE.md folder ni, bahagian 'VLOG ORIGINAL AUDIO + Satu Shoot'. "
-        "Pilihan Mira: `" + MT + "studio.py get oneshoot/{id}` (pick: vlog, sty = gaya vlog, pov = bilangan POV, vo + vom now / later, long, short, clip / photo = bilangan Stories, col = warna asal / cerah / hidup). "
+        "Pilihan Mira: `" + MT + "studio.py get oneshoot/{id}` (pick: vlog, sty = gaya vlog, pov = bilangan POV, vo + vom now / later, long, short, clip / photo = bilangan Stories, col = warna asal / cerah / hidup; "
+        "note = arahan Mira untuk projek ni, UTAMAKAN). "
         "Lapor langkah supaya Mira nampak dalam Studio: " + MT + "oneshoot.py pct {id} <0-99> \"<langkah>\". ")
 START = (ASAS + "LANGKAH 1, TENGOK FOOTAGE SEKALI SAHAJA. JANGAN buat video, storyboard atau draf lagi. "
          "Ikut ALL FOOTAGE.md 'Nota footage' (kapsyen.py tempat dulu; belum ada nota = kapsyen.py raw sekali) dan transkrip sekali. Raw dah dipindah ke PERTAMA = baca dari sana, jangan salin balik kalau tak perlu. "
@@ -33,7 +38,11 @@ START = (ASAS + "LANGKAH 1, TENGOK FOOTAGE SEKALI SAHAJA. JANGAN buat video, sto
          "\"must\":[3 hingga 6 momen berimpak yang patut masuk vlog, frasa pendek macam 'Api menyala'; kosong kalau pick.vlog tiada], "
          "\"warn\":\"<kosong; atau SATU ayat pendek kalau footage tak cukup untuk bilangan POV / Stories yang diminta, sebut berapa yang cukup>\"}}. "
          "{stories}"
-         "Lepas tu BERHENTI: beritahu Mira jawab dalam Studio > Edit > kad projek > Answer Claude. Jangan tanya soalan lain dalam chat.")
+         "{after}")
+# 19 Dis 2026 (Mira setuju): tiada skrin Answer Claude. Sesi auto teruskan sendiri ikut arahan yang `ask` cetak.
+AFTER_OLD = "Lepas tu BERHENTI: beritahu Mira jawab dalam Studio > Edit > kad projek > Answer Claude. Jangan tanya soalan lain dalam chat."
+AFTER_AUTO = ("Mira TAK jawab soalan lagi (dia setuju 19 Dis): ayat POV dan momen kau sendiri yang dipakai, jadi tulis yang terbaik dan ikut note Mira. "
+              "Lepas `ask`, BACA output arahan tu dan TERUSKAN dalam sesi ni juga (LANGKAH 2, buat video). Jangan tanya Mira apa-apa dalam chat.")
 # 18 Dis 2026 (Mira): Stories dipilih dalam langkah tengok footage yang sama (tiada sesi Claude baru). Ditambah ke START hanya bila pick.clip / pick.photo ada.
 STORY_PICK = ("STORIES (SEBELUM ask): Mira minta {clip} klip dan {photo} gambar Story. Dari footage yang kau baru tengok, pilih momen paling menarik dan BERLAINAN "
               "(permulaan, momen berimpak, hasil; aksi jelas, anak main, shot paling cantik). Setiap momen: frame TAJAM, Mira bertudung + lengan panjang, muka tak terpotong, "
@@ -42,9 +51,9 @@ STORY_PICK = ("STORIES (SEBELUM ask): Mira minta {clip} klip dan {photo} gambar 
               "'beg kuning', 'link', ajakan beli). Klip: f, t = saat mula, len = 10 hingga 15 saat, mula dan habis pada sempadan aksi / ayat, TANPA ayat. "
               "Simpan: " + MT + "oneshoot.py story {id} '{{\"photos\":[{{\"f\":\"<raw>\",\"t\":12.4,\"line\":\"...\"}}],\"clips\":[{{\"f\":\"<raw>\",\"t\":30,\"len\":12}}]}}' "
               "(Mac mini terus buat set, 0 token; JANGAN guna stories.py sendiri). ")
-GO = (ASAS + "LANGKAH 2, BUAT VIDEO. Doc tu juga ada ans (povs = ayat yang Mira LULUS, jangan ubah; must = momen WAJIB dalam vlog; note = arahan Mira, utamakan) dan parts. "
+GO_BODY = ("LANGKAH 2, BUAT VIDEO. Doc tu juga ada ans (povs = ayat POV yang dipakai, jangan ubah; must = momen WAJIB dalam vlog; note = arahan Mira, utamakan) dan parts. "
       "Buat bahagian ni SAHAJA: {ks}. Guna nota footage yang dah ada (padan.py senarai \"<projek>\"); JANGAN tengok semua footage semula, semak frame klip yang dipilih sahaja. "
-      "Opening dan ending setiap video mesti berbeza. Terus draf / final ikut jenis, TIADA storyboard (Mira dah jawab dalam Studio). "
+      "Opening dan ending setiap video mesti berbeza. Terus draf / final ikut jenis, TIADA storyboard (Mira dah pilih dalam Studio). "
       "Tracker: {trk} Daftar setiap video vlog / vo sebagai parts dengan id TEPAT 'vlog' / 'vo' (medan id, name, file, url, status); "
       "GABUNG dengan parts sedia ada, JANGAN buang parts lain atau medan folder (raw projek bergantung padanya). "
       "Status satu bahagian: " + MT + "oneshoot.py part {id} <k> \"<status pendek>\". "
@@ -54,6 +63,7 @@ GO = (ASAS + "LANGKAH 2, BUAT VIDEO. Doc tu juga ada ans (povs = ayat yang Mira 
       "shots = 2-3 shot raw 9:16 yang TAJAM dan bersih [fail raw penuh, saat mula, panjang 1-1.6 s]: tiada tulisan, muka Mira tak tertutup, tiada plat kereta / maklumat sensitif, "
       "Mira bertudung. Simpan: " + MT + "trial.py buka {id} <k> '[{{\"h\":\"...\",\"say\":\"...\",\"shots\":[[\"<raw>\",12.4,1.3]]}}]'. "
       "Cara setiap jenis: {how}")
+GO = ASAS + GO_BODY
 HOW = {
     "vlog": "VLOG: gaya ikut pick.sty ('voa' = Vlog Original Audio dalam CLAUDE.md folder; 'new:<nama>' = gaya baru, ikut nota gaya dalam <projek>/build/gaya-baru/GAYA.md), warna pick.col, momen ans.must wajib masuk. Draf ke Editor PWA (make_page.py), tunggu Mira lulus di Editor.",
     "pov": ("POV: ikut 'Mod Klip POV mingguan' dalam 05. CREATIVE/CLAUDE.md, terus final, tiada Editor, final dalam 05. CREATIVE/<projek POV>/final/. Setiap bahagian pov<N>: ayat = parts[k].line. "
@@ -128,8 +138,8 @@ def job_os_start(inp, sheet, cfg, W):
     main, no, name = _proj(W, d)
     pk = d.get("pick") or {}
     sp = STORY_PICK.format(id=oid, clip=int(pk.get("clip") or 0), photo=int(pk.get("photo") or 0)) if (pk.get("clip") or pk.get("photo")) and not _story_sets(sheet, oid) else ""
-    _open(W, sheet, cfg, oid, main, "One Shoot · " + name, START.format(id=oid, no=no, name=name, stories=sp), "os-" + oid)
-    _merge(sheet, oid, {"st": "scan", "pct": 2, "status": "Sesi dibuka", "goAt": now(), "sessionAt": now(), "chat": "", "stp": None, "stErr": "", "stRun": 0})
+    _open(W, sheet, cfg, oid, main, "One Shoot · " + name, START.format(id=oid, no=no, name=name, stories=sp, after=AFTER_AUTO), "os-" + oid)
+    _merge(sheet, oid, {"st": "scan", "pct": 2, "status": "Sesi dibuka", "goAt": now(), "sessionAt": now(), "chat": "", "stp": None, "stErr": "", "stRun": 0, "auto": 1})
     return {"oneshoot": oid}
 
 
@@ -179,6 +189,72 @@ def job_os_go(inp, sheet, cfg, W):
     _merge(sheet, oid, {"st": "run", "status": "Sesi dibuka", "lastGo": key, "lastGoAt": now(), "sessionAt": now(), "chat": ""})
     # 13 Dis: sesi lain dah dibuka tapi Stories gagal = beritahu Studio, supaya butang Make Stories keluar semula
     return dict({"oneshoot": oid, "ks": ks}, **({"bad": "; ".join(bad)} if bad else {}))
+
+
+def _mk(p, cur):
+    """Sama dengan osMk dalam oneshoot.js: senarai bahagian dari pilihan Mira (cur = bahagian sedia ada)."""
+    has = {x.get("k") for x in cur}
+    n0 = sum(1 for x in cur if x.get("t") == "pov")
+    P = []
+    if p.get("vlog") and "vlog" not in has:
+        P.append({"k": "vlog", "t": "vlog", "name": "Vlog"})
+    for i in range(1, int(p.get("pov") or 0) + 1):
+        P.append({"k": "pov%d" % (n0 + i), "t": "pov", "name": "POV %d" % (n0 + i)})
+    if p.get("vo") and "vo" not in has:
+        P.append({"k": "vo", "t": "vo", "name": "VO", "later": 1 if p.get("vom") == "later" else 0})
+    if p.get("long") and "long" not in has:
+        P.append({"k": "long", "t": "long", "name": "YouTube Long"})
+    if p.get("short") and "short" not in has:
+        P.append({"k": "short", "t": "short", "name": "YouTube Shorts"})
+    if (int(p.get("clip") or 0) + int(p.get("photo") or 0)) and "story" not in has:
+        P.append({"k": "story", "t": "story", "name": "Stories", "clip": int(p.get("clip") or 0), "photo": int(p.get("photo") or 0)})
+    return P
+
+
+def _now_part(p):
+    return p["t"] in ("vlog", "pov") or (p["t"] == "vo" and not p.get("later"))
+
+
+def auto_go(sheet, W, oid):
+    """19 Dis 2026: ganti skrin Answer Claude + Send All. Pulang teks LANGKAH 2 untuk sesi yang sama (kosong = tiada video sekarang)."""
+    d = _get(sheet, oid)
+    q = d.get("q") or {}
+    pk = dict(d.get("pick") or {})
+    povs = [str(x).strip() for x in (q.get("povs") or []) if str(x).strip()]
+    pk["pov"] = len(povs)                       # footage tak cukup = kurang POV (warn dah ditulis)
+    keep = [p for p in (d.get("parts") or []) if p.get("sty")]
+    add = _mk(pk, keep)
+    for p in add:
+        if _now_part(p):
+            p["ph"] = "q"
+        if p["t"] == "pov":
+            p["line"] = povs[int(p["k"][3:]) - 1]
+    note = str(d.get("note") or "").strip()[:800]
+    ks = [p["k"] for p in add if p.get("ph") == "q"]
+    _merge(sheet, oid, {"pick": pk, "ans": {"povs": povs, "must": list(q.get("must") or []), "note": note, "auto": 1},
+                        "model": d.get("model") or "m", "parts": keep + add, "st": "run", "status": "Claude is making the videos" if ks else "",
+                        "lastGo": ",".join(ks), "lastGoAt": now()})
+    if not ks:
+        return ""
+    main, no, name = _proj(W, d)
+    kinds = []
+    for k in ks:
+        t = "pov" if k.startswith("pov") else k
+        if t not in kinds:
+            kinds.append(t)
+    return ("TERUSKAN DALAM SESI NI (Mira tak jawab soalan, 19 Dis). " + GO_BODY.format(
+        id=oid, no=no, name=name, ks=", ".join(ks), trk=_trk(d, oid), how=" ".join(HOW[t].format(id=oid) for t in kinds)))
+
+
+def kick_wait(sheet, W, key):
+    """Filter siap (ftapis._run): kad pakej yang menunggu Filter (st wait) terus mula One Shoot."""
+    oid = "ed-f-" + re.sub(r"[^a-z0-9]+", "", str(key).lower())[:40]
+    d = sheet.call("dget", path="oneshoot/" + oid).get("doc") or {}
+    if d.get("st") != "wait" or d.get("closed"):
+        return False
+    job_os_start({"id": oid}, sheet, W.load_cfg(), W)
+    W.log.info("One Shoot %s: Filter siap, sesi dibuka sendiri", oid)
+    return True
 
 
 def _story_sets(sheet, oid):
@@ -276,6 +352,10 @@ def main():
         pk = d.get("pick") or {}
         if (pk.get("clip") or pk.get("photo")) and not _story_sets(sheet, a[1]):
             _story_kick(a[1])            # 18 Dis: Stories dibuat sendiri lepas langkah tengok footage (dengan pilihan Claude kalau ada)
+        if d.get("auto"):                # 19 Dis: tiada Answer Claude, sesi ni terus buat video
+            txt = auto_go(sheet, W, a[1])
+            print(txt or "Tiada video untuk dibuat sekarang (contoh VO direkam kemudian). BERHENTI di sini.")
+            return
     elif a[:1] == ["story"] and len(a) == 3:
         q = json.loads(a[2])
         d = _get(sheet, a[1])

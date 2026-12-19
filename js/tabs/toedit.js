@@ -48,6 +48,7 @@ function teTurn(r,e){const id=sbIdOf(r.key),me=t=>({k:'me',t}),run=t=>({k:'run',
   if(osAct(r)){const d=get('oneshoot',id);
     if(d.st==='scan'||d.st==='style')return run('One Shoot · Claude watching footage'+(d.st==='scan'?' '+(+d.pct||0)+'%':''));
     if(d.st==='ask')return me('One Shoot · answer Claude');
+    if(d.st==='wait')return run('One Shoot · starts after Filter');   /* 19 Dis: kad pakej dihantar sebelum Filter siap */
     const R=teOsParts(d,r,e),lab='One Shoot · '+R.filter(x=>x.done).length+' of '+R.length+' done';
     return R.some(x=>!x.done&&!x.spin&&x.btn)?me(lab):run(lab)}
   if(r.kind==='f'&&/^01\./.test(r.stage||'')&&typeof enOf==='function'){const d=enOf(r.key),s=(d&&d.st)||'';
@@ -115,9 +116,10 @@ document.addEventListener('toggle',ev=>{const d=ev.target;if(!d||!d.classList||!
   document.querySelectorAll('#main details.ter[open]').forEach(o=>{if(o!==d){o.open=false;if(o.dataset.td)(ui.tdO=ui.tdO||{})[o.dataset.td]=false}})},true);
 /* One Shoot: lima langkah sentiasa nampak (Filter · Pick · Answer · Making · Check) */
 function teOsFlow(r,e){if(typeof osOn!=='function'||!osOn(r)||(e&&!osAct(r)))return '';const d=get('oneshoot',sbIdOf(r.key)),ft=typeof ftState!=='function'||ftState(r.key).ok;let c;
-  if(!d||!d.st||d.closed)c=ft?1:0;else if(d.st==='scan'||d.st==='style'||d.st==='ask')c=2;
-  else{const R=teOsParts(d,r,e);c=R.length&&R.every(x=>x.done)?5:!R.some(x=>x.spin)&&R.some(x=>!x.done&&/draft|check|approve/i.test(x.st||''))?4:3}
-  return `<div class="teflow">${['Filter','Pick','Answer','Making','Check'].map((l,i)=>`<div class="${i<c?'d':i===c?'n':''}"${i===c?' aria-current="step"':''}><b>${i<c?'✓':i+1}</b>${l}</div>`).join('')}</div>`}
+  /* 19 Dis 2026 (Mira setuju): langkah Answer dibuang, Claude terus buat lepas tengok footage */
+  if(!d||!d.st||d.closed)c=ft?1:0;else if(d.st==='wait')c=ft?2:0;else if(d.st==='scan'||d.st==='style'||d.st==='ask')c=2;
+  else{const R=teOsParts(d,r,e);c=R.length&&R.every(x=>x.done)?4:!R.some(x=>x.spin)&&R.some(x=>!x.done&&/draft|check|approve/i.test(x.st||''))?3:2}
+  return `<div class="teflow">${['Filter','Pick','Making','Check'].map((l,i)=>`<div class="${i<c?'d':i===c?'n':''}"${i===c?' aria-current="step"':''}><b>${i<c?'✓':i+1}</b>${l}</div>`).join('')}</div>`}
 /* guna Claude = bulat warna sahaja: kosong tanpa Claude, hijau Low, kuning Medium, merah High */
 const TE_LV={no:'No Claude',lo:'Low',md:'Medium',hi:'High'};
 const teDot=(l,x)=>`<i class="tkd ${l}${x||''}" role="img" aria-label="Claude use: ${TE_LV[l]}" title="Claude use: ${TE_LV[l]}"></i>`;

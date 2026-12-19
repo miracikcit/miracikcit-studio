@@ -124,7 +124,7 @@ function nvTurn(r,e){const d=nvOf(r);if(!d||e)return null;const me=t=>({k:'me',t
   if(s.st==='go')return run('Opening session');if(!nvReel(d))return s.st==='open'?{k:'me',t:'Check and close'}:teF1(r,e)?me('Filter footage first'):null;
   if(s.st==='open')return run('Opening session');
   if(/^01\./.test(d.stage))return null;
-  const t=ftState(r.key);if(t.cur&&!t.rag)return run('Filter '+Math.round((get('ftap',d.id)||{}).pct||0)+'%');if(s.why==='vo')return me('Record VO');return me('Filter footage first')}
+  const t=ftState(r.key);if(t.ok&&s.why!=='vo')return run('Starting soon');if(t.cur&&!t.rag)return run('Filter '+Math.round((get('ftap',d.id)||{}).pct||0)+'%');if(s.why==='vo')return me('Record VO');return me('Filter footage first')}
 function nvBox(r,e){const d=nvOf(r);if(!d)return '';const x=esc(d.id),jk='nv:'+d.id,s=get('nvst',d.id)||{},er=jbErr(jk),reel=nvReel(d),hs=/^01\./.test(d.stage),off=off2()?' disabled':'';
   const f=nvFi(d),busy=(ui.fuUp||{})[d.item]||(f&&(f.status==='proses'||(f.status==='tunggu'&&Date.now()<(f.until||0)))),L=[];
   if((busy||(f&&f.status==='error'))&&r.kind==='f')L.push(fuStat0({id:d.item,folder:d.key}));

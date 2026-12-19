@@ -235,7 +235,7 @@ def build(dry=False):
 
 
 # ---------- Send to a project (job fl_send) ----------
-MAINS = ("01. HARD SELL", "02. SOFT SELL VO", "03. VLOG & RUMAH", "04. MASAK", "05. CREATIVE")
+MAINS = ("02. SOFT SELL VO", "03. VLOG & RUMAH", "04. MASAK", "05. CREATIVE")   # 19 Dis 2026 (Mira): bank tak masuk Hard Sell / AI
 FP = FF.replace("ffmpeg", "ffprobe")
 
 

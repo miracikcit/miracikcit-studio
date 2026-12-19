@@ -4,7 +4,11 @@
    Job (mac-mini/oneshoot.py): os_start, os_go {ks, model}, os_style. Semua buka sesi Claude di Terminal Mac mini.
    Baris status dikira DI SINI dari data sedia ada: tracker editor (parts id = k, url, final), kad pov (os, osk), set stories (os), ytlong.
    Keputusan Mira: label English + description Melayu; penanda Low / Medium / High (pvLv, bukan angka); satu warna setiap jenis video (OS_T);
-   Send All pilih Opus Medium / Opus High; tiada gaya Hotel; VO yang masuk kemudian tunjuk kos tambahan. */
+   Send All pilih Opus Medium / Opus High; tiada gaya Hotel; VO yang masuk kemudian tunjuk kos tambahan.
+   19 Dis 2026 (Mira setuju cadangan henti, pelan aliran v5 https://claude.ai/artifact/7v72gNxXzoeuVX2bdixzmV): skrin Answer Claude DIBUANG untuk
+   sesi baru (doc auto=1): Claude guna ayat POV + momen sendiri dan `note` Mira, terus buat video (oneshoot.py auto_go). Skrin Answer kekal untuk
+   doc lama st 'ask' sahaja. st 'wait' = kad pakej dihantar sebelum Filter siap; Mac mini mula sendiri bila Filter siap (ftapis → kick_wait).
+   Kad pakej (chat lain bina skrin): panggil osQueue({key,stage,name,pick,note}). */
 const OS_T={vlog:['Vlog','#3F7FB8'],pov:['POV','#D0608F'],vo:['VO','#7A68B3'],long:['YouTube Long','#1F6F6B'],short:['YouTube Shorts','#5FB3A8'],story:['Stories','#E39A62']};
 const OS_COL=[['asal','Original','Tiada perubahan warna.'],['cerah','Cerah Bersih','Untuk dalam rumah, lampu malam dan momen tenang.'],['hidup','Warna Hidup','Untuk luar rumah, siang, main dan makanan.']];
 const OS_MAX={pov:5,clip:4,photo:4};   /* Stories: satu set paling banyak 4 item (stories.py) */
@@ -81,6 +85,9 @@ function osRows(r,e){if(!osOn(r))return '';const d=get('oneshoot',sbIdOf(r.key))
   if(d.st==='scan'||d.st==='style'){const old=Date.now()-(d.sessionAt||d.updated||0)>45*60000,sty=d.st==='style';
     return `<div class="osbox"><p class="eyebrow">One Shoot</p><div class="meta">${sty?'Claude belajar gaya baru "'+esc(d.sname||'')+'", kemudian buat video pertama':'Claude sedang tengok footage'} · ${esc(d.status||'Sesi dibuka')}${sty?'':' · '+(+d.pct||0)+'%'}</div>${sty?'':`<div class="pvbar"><i style="width:${Math.max(2,Math.min(100,+d.pct||0))}%"></i></div>`}
       ${old&&!sty?'<p class="pvq">No news for over 45 minutes. Open the chat, or start again.</p>':''}<div class="btns pvb">${jbOf(jk)?jbBtn(jk,'Opening session')+jbWait(jk):chat}${sty||old?`<button class="btn sm" data-act="osOpen" ${osAt(r)}>${sty?'Continue One Shoot':'Start again'}</button>`:''}</div>${err}</div>`}
+  if(d.st==='wait'){const ok=typeof ftState!=='function'||ftState(r.key).ok;
+    return `<div class="osbox"><p class="eyebrow">One Shoot</p><p class="pvq">${ok?'Filter is done. The Mac mini opens the session soon.':'Waiting for Filter. Then Claude starts by itself, nothing to press.'}</p>
+      <div class="btns pvb">${jbOf(jk)?jbBtn(jk,'Opening session')+jbWait(jk):ok?`<button class="btn sm" data-act="osWaitGo" data-id="${esc(r.key)}"${off2()?' disabled':''}>Start now</button>`:''}<button class="btn sm" data-act="osClose" data-id="${esc(r.key)}">Cancel</button></div>${err}</div>`}
   if(d.st==='ask')return `<div class="osbox"><p class="eyebrow">One Shoot</p><div class="btns"><button class="btn solid tab" data-act="osAsk" ${osAt(r)}>Answer Claude</button>${chat}</div><p class="meta">Claude dah tengok footage. Jawab semua soalan sekali, kemudian Send All.</p>${err}</div>`;
   const P=d.parts||[],R=P.map(p=>Object.assign({p},osPart(d,p,r,e))),n=R.filter(x=>x.done).length;
   return `<div class="osbox"><p class="eyebrow">One Shoot · ${n} of ${P.length} done</p><div class="pvbar"><i style="width:${P.length?Math.round(n/P.length*100):0}%"></i></div>
@@ -92,7 +99,7 @@ function osShow(html){const m=$('#modal'),y=m.scrollTop;modal(html,TAB['to-edit'
 const osTog=(t,on,k,body,act)=>`<button type="button" class="osopt" style="--t:${t?OS_T[t][1]:'var(--c)'}" data-act="${act||'osTog'}" data-k="${k}" aria-pressed="${!!on}"><i class="tk"></i><span>${body}</span></button>`;
 const osHd=(l,r)=>`<span class="hd">${l}${r||''}</span>`;
 const osNum=(t,k,n,body)=>`<div class="osopt${n?' on':''}" style="--t:${OS_T[t][1]}"><span>${body}</span><span class="osnum"><button type="button" data-act="osNum" data-k="${k}" data-x="-1" aria-label="Less"${n?'':' disabled'}>−</button><b>${n}</b><button type="button" data-act="osNum" data-k="${k}" data-x="1" aria-label="More"${n>=OS_MAX[k]?' disabled':''}>+</button></span></div>`;
-function osPick(){const o=ui.os;if(!o)return;const p=o.p,d=get('oneshoot',o.id),cur=d?(o.add?d.parts||[]:(d.parts||[]).filter(x=>x.sty)):[],has=k=>cur.some(x=>x.k===k),n=osMk(p,cur).length,m=t=>`<span class="meta">${t}</span>`;
+function osPick(){const o=ui.os;if(!o)return;const nt=$('#osNt');if(nt)o.note=nt.value;const p=o.p,d=get('oneshoot',o.id),cur=d?(o.add?d.parts||[]:(d.parts||[]).filter(x=>x.sty)):[],has=k=>cur.some(x=>x.k===k),n=osMk(p,cur).length,m=t=>`<span class="meta">${t}</span>`;
   const sty=p.vlog&&!has('vlog')?`<div class="ossub" style="--t:${OS_T.vlog[1]}">${osTog('vlog',p.sty==='voa','voa',`<b class="ccn">Vlog Original Audio</b>${m('Potongan tanpa VO yang highlight suara asal dan lebih tenang untuk tengok tanpa saturated effects.')}`,'osSty')}
     ${/^new:/.test(p.sty||'')?osTog('vlog',1,p.sty,`<b class="ccn">${esc(p.sty.slice(4))}</b>${m('Gaya baru. Disimpan selepas Mira lulus video pertama.')}`,'osSty'):''}
     <div class="btns"><button type="button" class="btn sm" data-act="osStyle">+ Copy New Style</button>${osLv('High')}</div>${m('Tiru gaya dari video yang Mira suka, terus guna footage ni. High untuk kali pertama sahaja.')}</div>`:'';
@@ -110,12 +117,14 @@ function osPick(){const o=ui.os;if(!o)return;const p=o.p,d=get('oneshoot',o.id),
     ${osNum('story','photo',p.photo||0,osHd(osTy('story','Story Photos'),osLv('Low'))+m('Claude pilih momen masa tengok footage dan tulis satu ayat setiap gambar. Ubah dalam Photo Editor.'))}`}
     ${o.add?'':`<p class="osh">Colour</p><div class="oscol">${OS_COL.map(c=>`<button type="button" data-act="osCol" data-k="${c[0]}" aria-pressed="${p.col===c[0]}"><img src="img/os-${c[0]}.jpg" alt="" loading="lazy">${c[1]}</button>`).join('')}</div>
     ${m((OS_COL.find(c=>c[0]===p.col)||OS_COL[1])[2]+' Contoh warna dari DAY 1 CUTI SEKOLAH.')}`}
+    ${o.add?'':`<p class="osh"><label for="osNt">Direction for Claude</label></p><textarea class="inp osta" id="osNt" rows="2" placeholder="Contoh: review jujur untuk family. Bilik dulu, lepas tu kolam.">${esc(o.note||'')}</textarea>
+    ${m('Claude ikut arahan ni dan terus buat video, tiada soalan lagi selepas tengok footage.')}`}
     <div class="osft"><div class="frow"><span class="meta">${n?n+(n>1?' videos picked':' video picked'):'Pick at least one'}</span>${n?osLv(o.add?'Low':'Medium'):''}</div>
     <div class="btns"><button class="btn" data-act="closeModal">Cancel</button><button class="btn solid tab" data-act="${o.add?'osAdd':'osStart'}"${n&&!off2()?'':' disabled'}>${o.add?'Add':'Start'}</button></div>
-    ${m(off2()?'Mac mini tak jawab. One Shoot perlukan Mac mini hidup.':o.add?'Claude guna nota footage yang sama, tak tengok footage semula.':'Claude tengok footage sekali, kemudian tanya semua soalan dalam satu skrin.')}</div>`)}
+    ${m(off2()?'Mac mini tak jawab. One Shoot perlukan Mac mini hidup.':o.add?'Claude guna nota footage yang sama, tak tengok footage semula.':'Claude tengok footage sekali, kemudian terus buat semua video. Mira semak draf di hujung.')}</div>`)}
 A.osOpen=el=>{const key=el.dataset.id,id=sbIdOf(key),d=get('oneshoot',id),add=!!el.dataset.add;
   if(d&&d.closed&&!add)save('oneshoot',Object.assign({},d,{st:'',closed:0,parts:[]}),true);
-  ui.os={id,key,stage:el.dataset.x,name:el.dataset.n,add,p:add?{vlog:0,sty:'voa',pov:0,vo:0,vom:'later',long:0,short:0,clip:0,photo:0}:Object.assign(osDef(),d&&d.pick||{})};osPick()};
+  ui.os={id,key,stage:el.dataset.x,name:el.dataset.n,add,note:(d&&!add&&d.note)||'',p:add?{vlog:0,sty:'voa',pov:0,vo:0,vom:'later',long:0,short:0,clip:0,photo:0}:Object.assign(osDef(),d&&d.pick||{})};osPick()};
 A.osTog=el=>{const p=ui.os.p,k=el.dataset.k;p[k]=p[k]?0:1;if(!p.vo&&!((get('oneshoot',ui.os.id)||{}).parts||[]).some(x=>x.k==='vo'))p.short=0;osPick()};
 A.osSty=el=>{ui.os.p.sty=el.dataset.k;osPick()};
 A.osVom=el=>{ui.os.p.vom=el.dataset.k;osPick()};
@@ -123,8 +132,13 @@ A.osCol=el=>{ui.os.p.col=el.dataset.k;osPick()};
 A.osNum=el=>{const p=ui.os.p,k=el.dataset.k;p[k]=Math.max(0,Math.min(OS_MAX[k],(p[k]||0)+(+el.dataset.x)));osPick()};
 const osEd=o=>((typeof edFor==='function'&&edFor(o.key,o.name))||{}).id||'';
 A.osStart=()=>{const o=ui.os,old=(o&&get('oneshoot',o.id))||{};if(!o||!osMk(o.p,(old.parts||[]).filter(p=>p.sty)).length)return;
-  save('oneshoot',Object.assign({},old,{id:o.id,key:o.key,stage:o.stage,name:o.name,pick:o.p,ed:osEd(o),st:'scan',pct:1,status:'Menunggu Mac mini',q:null,parts:(old.parts||[]).filter(p=>p.sty),chat:'',sessionAt:Date.now()}));
-  closeModal();osJob(o.id,'os:'+o.id,'os_start',{id:o.id})};
+  const nt=$('#osNt');if(nt)o.note=nt.value;closeModal();osQueue({key:o.key,stage:o.stage,name:o.name,pick:o.p,note:o.note})};
+/* 19 Dis 2026: satu pintu mula One Shoot (skrin Pick sekarang + kad pakej nanti). Filter belum siap = st 'wait', Mac mini mula sendiri bila Filter siap.
+   pick = medan osDef (vlog, sty, pov, vo, vom, long, short, clip, photo, col); note = arahan Mira (max 800 aksara). Pulang 'scan' | 'wait'. */
+function osQueue(o){const id=sbIdOf(o.key),old=get('oneshoot',id)||{},ok=typeof ftState!=='function'||ftState(o.key).ok,pick=Object.assign(osDef(),o.pick||{});
+  save('oneshoot',Object.assign({},old,{id,key:o.key,stage:o.stage,name:o.name,pick,note:String(o.note||'').trim().slice(0,800),ed:osEd(o),st:ok?'scan':'wait',closed:0,pct:1,status:ok?'Menunggu Mac mini':'Menunggu Filter',q:null,parts:(old.parts||[]).filter(p=>p.sty),chat:'',sessionAt:Date.now()}));
+  if(ok)osJob(id,'os:'+id,'os_start',{id});else toast('Claude starts by itself after Filter');return ok?'scan':'wait'}
+A.osWaitGo=el=>{const id=sbIdOf(el.dataset.id),d=get('oneshoot',id);if(!d)return;save('oneshoot',Object.assign({},d,{st:'scan',pct:1,status:'Menunggu Mac mini',sessionAt:Date.now()}));osJob(id,'os:'+id,'os_start',{id})};
 A.osAdd=()=>{const o=ui.os,d=o&&get('oneshoot',o.id);if(!d)return;const add=osMk(o.p,d.parts||[]);if(!add.length)return;
   const now=add.filter(p=>p.t==='pov'||p.t==='vlog'||(p.t==='vo'&&!p.later)).map(p=>(p.ph='q',p.k));
   save('oneshoot',Object.assign({},d,{parts:(d.parts||[]).concat(add),st:'run'}));closeModal();
@@ -176,7 +190,7 @@ function osAskView(){const a=ui.osA,d=get('oneshoot',a.id);if(!d)return;const P=
     <div class="btns"><button class="btn" data-act="closeModal">Cancel</button><button class="btn solid tab" data-act="osSend"${off2()?' disabled':''}>Send All</button></div>
     <span class="meta">${later?'VO masuk kemudian: kos tambahan, Medium, bila Mira hantar suara.':'Claude terus buat semua video yang dipilih.'}</span></div>`)}
 A.osAsk=el=>{const id=sbIdOf(el.dataset.id),d=get('oneshoot',id);if(!d)return;const q=d.q||{};
-  if(!ui.osA||ui.osA.id!==id)ui.osA={id,povs:(q.povs||[]).slice(0,d.pick.pov||0).map(String),must:(q.must||[]).map(()=>1),note:'',model:d.model||'m'};osAskView()};
+  if(!ui.osA||ui.osA.id!==id)ui.osA={id,povs:(q.povs||[]).slice(0,d.pick.pov||0).map(String),must:(q.must||[]).map(()=>1),note:d.note||'',model:d.model||'m'};osAskView()};
 A.osMust=el=>{osKeep();const a=ui.osA,i=+el.dataset.k;a.must[i]=a.must[i]?0:1;osAskView()};
 A.osMdl=el=>{osKeep();ui.osA.model=el.dataset.k;osAskView()};
 A.osSend=()=>{osKeep();const a=ui.osA,d=get('oneshoot',a.id);if(!d)return;if(a.povs.some(t=>!String(t).trim())){toast('A POV line is empty. Write it first');return}

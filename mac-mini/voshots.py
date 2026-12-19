@@ -4,7 +4,10 @@
 Bila VO siap (vo.py vo_final atau vo_split._cut_run), setiap ayat VO dapat satu shot B-roll. Klip yang dah ada dalam
 ~/Movies/B-ROLL LIBRARY/index.json (tag + tempat) dipadankan dulu; shot yang tiada = perlu shoot (Kalendar / tab VO).
 Claude Sonnet, tanpa gambar (~5k-12k token, tier Rendah / Sederhana kecil). Jalan dalam thread supaya job VO tak tunggu.
-Tulis ke doc vo/<id>: shots [{n, ayat, shot, how, have[kunci]}], shotsAt, shotsN, shotsHave, shotsSt (proses|siap|error), shotsMsg."""
+Tulis ke doc vo/<id>: shots [{n, ayat, shot, how, have[kunci]}], shotsAt, shotsN, shotsHave, shotsSt (proses|siap|error), shotsMsg.
+19 Dis 2026 (Mira setuju pelan aliran v5 https://claude.ai/artifact/7v72gNxXzoeuVX2bdixzmV): sumber = ayat cerita klip (desc.json) SHOOT PROJEK NI dulu,
+kemudian BANK projek lain (padan.bank: belum dipakai dulu) untuk Creative + Soft Sell SAHAJA. Folder 01. HARD SELL / 06. AI = shoot projek tu sahaja,
+tiada bank. Hanya ayat yang masih tiada klip masuk senarai shoot."""
 import json, logging, os, re, subprocess, threading, time
 
 log = logging.getLogger("worker")
@@ -19,12 +22,15 @@ PROJEK: {sub} (folder {folder})
 AYAT VO (ikut susunan):
 {ayat}
 
-KLIP YANG DAH ADA DALAM B-ROLL LIBRARY (kunci | tempat | tag | saat):
+KLIP YANG DAH ADA (kunci | sumber | tempat | kategori | cerita klip | saat | dah dipakai):
+sumber INI = shoot projek ni sendiri, BANK = projek lain.
 {lib}
 
 PERATURAN:
 - Satu entri setiap ayat (nombor sama dengan ayat). Shot mesti betul-betul tunjuk isi ayat.
-- "have": kunci klip library yang SESUAI untuk ayat tu (tempat / benda sama), paling banyak 3. Kalau tiada yang sesuai, [] (jangan paksa).
+- "have": kunci klip yang SESUAI untuk ayat tu, paling banyak 3. Pilih INI dulu; kalau INI tak cukup, BANK (yang "used 0" dulu).
+  BANK hanya bila klip tu betul-betul tunjuk benda yang disebut: JANGAN klip yang tunjuk produk / jenama lain, atau tempat lain yang VO sebut namanya.
+  Tiada yang sesuai = [] (jangan paksa); ayat tu masuk senarai shoot.
 - "how": cara rakam kalau perlu shoot baru: sudut, jarak, gerakan, prop, 2-4 saat, boleh dirakam di rumah dalam satu sesi.
 - Jangan ulang shot yang sama untuk ayat bersebelahan. Bahasa Melayu santai, tanpa emoji.
 
@@ -44,6 +50,40 @@ def sentences(text, cap=24):
         else:
             res.append(s)
     return res[:cap]
+
+
+def _bank_rows(folder, sub):
+    """Ayat cerita klip: shoot projek ni (INI) dulu, kemudian bank projek lain (Creative + Soft Sell sahaja). None = alat tak ada, guna cara lama."""
+    import sys
+    tools = os.path.expanduser("~/.claude/assets/cut-tools")
+    if tools not in sys.path:
+        sys.path.insert(0, tools)
+    try:
+        import kapsyen, padan
+    except Exception as e:
+        log.warning("voshots: padan / kapsyen tak dapat dimuat (%s), guna index.json", e)
+        return None
+    me = str(sub or "").strip().lower()
+    own = lambda t: bool(me) and (re.sub(r"^raw\s+", "", t.lower()) in me or me in t.lower())
+    hard = bool(re.match(r"^0[16]\.", str(folder or "")))
+    K, D = padan.kod_map(), kapsyen.load_desc()
+    U = padan._used() if not hard else {}
+    ini, bank, keys = [], [], set()
+    for kod, c in K.items():
+        v = D.get(c["kunci"])
+        if not v or kapsyen.awas(c, v):
+            continue
+        src = str(c.get("raw") or (c.get("asal") or {}).get("rel") or "")
+        if own(c["tempat"]):
+            ini.append("%s | INI | %s | %s | %s | %.1f" % (kod, c["tempat"], v.get("kat"), v.get("desc"), c["len"]))
+            keys.add(kod)
+        elif not hard and not padan.NO_BANK.match(src) and v.get("kat") not in ("produk", "animasi") and not c["tempat"].upper().startswith("AI "):
+            n = len({p for s_ in padan._sigs(c) for p in U.get(s_, ())})
+            bank.append((n, -int(v.get("cantik") or 0), "%s | BANK | %s | %s | %s | %.1f | used %d" % (kod, c["tempat"], v.get("kat"), v.get("desc"), c["len"], n), kod))
+    bank.sort(key=lambda r: r[:2])
+    rows = ini[:220] + [r[2] for r in bank[:260]]
+    keys |= {r[3] for r in bank[:260]}
+    return rows, keys
 
 
 def _lib():
@@ -68,7 +108,8 @@ def make(sheet, W, vid, text, cfg):
     ayat = sentences(text)
     if not ayat:
         raise RuntimeError("Tiada teks VO")
-    rows, keys = _lib()
+    got_rows = _bank_rows(doc.get("folder"), doc.get("sub"))
+    rows, keys = got_rows if got_rows is not None else _lib()
     cli = W.find_tool("claude", [cfg.get("claude_cli")])
     if not cli:
         raise RuntimeError("Claude Code tak dijumpai dalam Mac mini.")

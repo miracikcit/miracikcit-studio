@@ -151,14 +151,14 @@ function skV2Body(it,sk,seg,tab){const done=new Set(it.shotDone||[]);
   if(tab==='shots'){const n=sk.shots.length,d=sk.shots.filter(x=>done.has(x.id)).length,vo=skV2Vo(sk,it);const sv=Object.values(sk.semak||{}),sy=sv.filter(x=>x==='y').length,sq=sv.filter(x=>x!=='y').length;
     return seg+skCuba(it)+`<p class="meta skn"><span class="skchip">Susunan bebas · tick tak wajib</span> ${d}/${n} dah rakam${sv.length?` · semak ${sy} ✓${sq?`, ${sq} perlu tulis semula`:''}`:' · tekan ✓ ? ✕ pada setiap ayat'}${sk.v===3?((sk.cek||[]).length?` · <b class="skbad">Auto check: ${sk.cek.length} to fix</b>`:' · <span class="skok">Auto check passed</span>'):''}</p>`+
       ((sk.kamus||[]).length?`<details class="skkam"><summary>Kamus produk · ${sk.kamus.length} istilah</summary><dl>${sk.kamus.map(k=>`<dt>${esc(skC(k.t))}</dt><dd>${esc(skC(k.m))}</dd>`).join('')}</dl></details>`:'')+
-      grp('cam','Depan kamera')+grp('hand','Tangan sahaja · senyap')+(vo?`<h4 class="skgrp">VO faceless · rakam asing</h4><div class="skshots">${vo}</div>`:'')+grp('foto','Gambar')+
+      grp('cam','Depan kamera')+grp('hand','B-roll')+(vo?`<h4 class="skgrp">VO faceless · rakam asing</h4><div class="skshots">${vo}</div>`:'')+grp('foto','Gambar')+
       (sk.bagLabel?`<p class="meta">Ayat promo: <b>${esc(noEmoji(sk.bagLabel))}</b></p>`:'')+((sk.prep||[]).length?`<h4>Persediaan</h4><ul>${sk.prep.map(x=>`<li>${esc(noEmoji(x))}</li>`).join('')}</ul>`:'')}
   const s=sk.scripts[+tab];if(!s)return seg;
   const sh=sk.shots.find(x=>x.grp==='cam'&&x.shot==='Take '+s.label);
   return seg+`<div class="skhd">${SK_ACC(s)}</div><h3 class="skt">${esc(noEmoji(s.title||''))}</h3>${s.angle?`<p class="meta">${esc(noEmoji(s.angle))}</p>`:''}`+
     (s.kind==='faceless'?skV2Vo(sk,it):sh?skV2Say(sk,sh,it):'')+(s.caption?`<p class="meta">Caption: ${esc(noEmoji(s.caption))}</p>`:'')}
 function skV2Copy(it,sk){const L=[it.title||'','','SUSUNAN BEBAS'];const C=t=>skC(t);
-  [['cam','DEPAN KAMERA'],['hand','TANGAN SAHAJA (SENYAP)'],['foto','GAMBAR']].forEach(([g,t])=>{L.push('',t);sk.shots.filter(x=>x.grp===g).forEach(x=>{L.push('[ ] '+x.shot+(x.how?': '+C(x.how):''));
+  [['cam','DEPAN KAMERA'],['hand','B-ROLL'],['foto','GAMBAR']].forEach(([g,t])=>{L.push('',t);sk.shots.filter(x=>x.grp===g).forEach(x=>{L.push('[ ] '+x.shot+(x.how?': '+C(x.how):''));
     const sc=g==='cam'&&skBy(sk,x.shot.replace(/^Take\s+/,''));if(!sc)return;
     if(sc.kind==='hs'||(sc.lines||[]).length){[(sc.hook||{}).say].concat(sc.lines||[]).filter(Boolean).forEach((y,i)=>L.push('   '+(i+1)+'. '+C(y)));if(sc.kind==='hs')L.push('   Hujung: ulang ayat 1')}
     else{L.push('   Buka: '+C((sc.hook||{}).say));(sc.points||[]).forEach(y=>L.push('   ? '+C(y)));L.push('   Tutup: '+C(sc.cta))}})});

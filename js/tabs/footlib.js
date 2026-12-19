@@ -15,7 +15,7 @@ const flPlace=t=>String(t||'').replace(/^Raw\s+/i,'').replace(/^Genting\s+SkyWor
 const flIdx=()=>(S.footlib||[]).find(d=>d.id==='idx')||null;
 const flPkL=()=>Array.isArray(ui.flPk)?ui.flPk:(ui.flPk=[]);
 const flSentOf=id=>((((S.footlib||[]).find(d=>d.id==='sent')||{}).m)||{})[id]||[];
-const FL_MAINS=['01. HARD SELL','02. SOFT SELL VO','03. VLOG & RUMAH','04. MASAK','05. CREATIVE'];
+const FL_MAINS=['02. SOFT SELL VO','03. VLOG & RUMAH','04. MASAK','05. CREATIVE'];   /* 19 Dis 2026 (Mira, pelan aliran v5): klip bank TAK masuk video Hard Sell (01) / AI (06) */
 const flRmSet=()=>new Set(((S.footlib||[]).find(d=>d.id==='rm')||{}).ids||[]);
 function flAll(){const r=flMemo('flAll');if(r)return r;
   const idx=flIdx(),out=[];if(!idx)return flMemoSet('flAll',out);

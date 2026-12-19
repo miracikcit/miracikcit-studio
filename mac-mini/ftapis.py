@@ -176,6 +176,11 @@ def _run(sheet, W, key):
             W.push_send(sheet, "Footage dah ditapis", "%s: %d footage. Semak dalam app Editor." % (key.split("/", 1)[1], len(files)))
         except Exception:
             pass
+        try:                                   # 19 Dis 2026 (Mira setuju): Filter tak tunggu Lulus; kad pakej yang menunggu terus mula One Shoot
+            import oneshoot
+            oneshoot.kick_wait(sheet, W, key)
+        except Exception as e:
+            log.warning("ftapis %s: One Shoot menunggu tak dapat dimulakan: %s", i, e)
     except Exception as e:
         log.exception("ftapis gagal: %s", key)
         try:
