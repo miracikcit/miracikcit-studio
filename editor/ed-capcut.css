@@ -322,16 +322,22 @@ html.pwa #panel .lkb.y[aria-pressed="true"] { background: #58c7d6 !important; bo
    Saiz video ikut tinggi tetingkap (--sh), jadi pemegang seret saiz video (#vsplit) tak dipakai di sini. ----- */
 @media (min-width: 900px) {
   html.pwa, html.pwa:not(.edsheet), html.pwa.edsheet:not(.edbig), html.pwa.edtab-Caption:not(.edbig), html.pwa.edtab-Highlight:not(.edbig),
-  html.pwa.edsheet:not(.edbig):not(.edtab-Caption):not(.edtab-Highlight) { --sh: clamp(320px, calc(100vh - 300px), 760px) !important; }
-  html.pwa.edbig { --sh: clamp(360px, calc(100vh - 210px), 900px) !important; }
+  html.pwa.edsheet:not(.edbig):not(.edtab-Caption):not(.edtab-Highlight) { --sh: clamp(320px, calc(100vh - 260px), 760px) !important; }
+  html.pwa.edbig { --sh: clamp(360px, calc(100vh - 160px), 900px) !important; }
   html.pwa #vsplit { display: none !important; }
+  html.pwa body { margin: 0; }
   html.pwa .app { max-width: none; }
-  html.pwa #main:not([hidden]) { display: grid; grid-template-columns: calc(var(--sh) * 9 / 16 + 160px) minmax(0, 1fr); grid-template-rows: auto auto auto auto auto minmax(0, 1fr);
+  /* enjin lekatkan edit bar / pembaris (sticky + top) untuk skrol phone; dalam grid Mac ia mesti duduk di barisnya */
+  html.pwa .transport, html.pwa .rbar { position: relative !important; top: auto !important; }
+  html.pwa #main:not([hidden]) { display: grid; grid-template-columns: calc(var(--sh) * 9 / 16 + 160px) minmax(0, 1fr); grid-template-rows: calc(var(--sh) + 14px) auto auto auto auto minmax(0, 1fr);
     column-gap: 12px; width: 100%; max-width: 1600px; margin: 0 auto; padding: 4px 12px 0; box-sizing: border-box;
     grid-template-areas: "stage panel" "bar bar" "menu menu" "len len" "tl1 tl1" "tl2 tl2"; }
   /* lajur video: rel tab kiri (62 px), video, lajur Back / DONE / main kanan (96 px) */
   html.pwa .stagecol { grid-area: stage; justify-content: flex-start; padding: 6px 96px 8px 62px; }
   html.pwa .stagecol .stage { margin: 0; }
+  /* besarkan: rel tab disorok (macam phone), jadi ruang kirinya dibuang */
+  html.pwa.edbig #main:not([hidden]) { grid-template-columns: calc(var(--sh) * 9 / 16 + 88px) minmax(0, 1fr); }
+  html.pwa.edbig .stagecol { padding-left: 12px; padding-right: 76px; }
   html.pwa .transport { grid-area: bar; } html.pwa .ccmenu { grid-area: menu; } html.pwa .lenbar { grid-area: len; } html.pwa .edshd { grid-area: len; }
   html.pwa .transport, html.pwa .ccmenu:not([hidden]) { margin-left: 0; margin-right: 0; }
   html.pwa .lenbar { margin-left: 0; margin-right: 0; }
