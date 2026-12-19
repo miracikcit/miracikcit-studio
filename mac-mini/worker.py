@@ -2160,7 +2160,7 @@ def open_claude_session(cwd, title, prompt, slug, cfg, model=None, effort=None, 
         os.remove(logf)
     with open(cmdf, "w", encoding="utf-8") as fh:
         fh.write("#!/bin/zsh -l\n# Dibuat oleh Miracikcit Studio\n" f"cd {q(cwd)} || exit 1\n"
-                 f"exec /usr/bin/script -q {q(logf)} {q(rc_cli(cli))} --model {model or EDIT_MODEL} --effort {effort or EDIT_EFFORT} -n {q(title)} --remote-control {q(title)} {q(prompt)}\n")
+                 f"exec /usr/bin/script -q {q(logf)} {q(rc_cli(cli))} --model {model or EDIT_MODEL} --effort {effort or EDIT_EFFORT} -n {q(title)} --no-chrome --remote-control {q(title)} {q(prompt)}\n")
     os.chmod(cmdf, 0o755)
     r = subprocess.run(["/usr/bin/open", "-a", "Terminal", cmdf], capture_output=True, text=True, timeout=30)
     if r.returncode != 0:
@@ -2267,7 +2267,7 @@ def run_edit_now(inp, sheet, cfg):
         fh.write("#!/bin/zsh -l\n# Dibuat oleh butang EDIT NOW dalam Miracikcit Studio\n"
                  f"cd {q(main)} || exit 1\n"
                  # script: rakam skrin supaya worker boleh ambil link Remote Control dan status
-                 f"exec /usr/bin/script -q {q(logf)} {q(rc_cli(cli))} --model {EDIT_MODEL} --effort {EDIT_EFFORT} -n {q(title)} --remote-control {q(title)} {q(prompt)}\n")
+                 f"exec /usr/bin/script -q {q(logf)} {q(rc_cli(cli))} --model {EDIT_MODEL} --effort {EDIT_EFFORT} -n {q(title)} --no-chrome --remote-control {q(title)} {q(prompt)}\n")
     os.chmod(cmdf, 0o755)
     r = subprocess.run(["/usr/bin/open", "-a", "Terminal", cmdf], capture_output=True, text=True, timeout=30)
     if r.returncode != 0:
@@ -2356,7 +2356,7 @@ def run_yt_long(inp, sheet, cfg):
     with open(cmdf, "w", encoding="utf-8") as fh:
         fh.write("#!/bin/zsh -l\n# Dibuat oleh tab YouTube dalam Miracikcit Studio\n"
                  f"cd {q(main)} || exit 1\n"
-                 f"exec /usr/bin/script -q {q(logf)} {q(rc_cli(cli))} --model {EDIT_MODEL} --effort {EDIT_EFFORT} -n {q(title)} --remote-control {q(title)} {q(prompt)}\n")
+                 f"exec /usr/bin/script -q {q(logf)} {q(rc_cli(cli))} --model {EDIT_MODEL} --effort {EDIT_EFFORT} -n {q(title)} --no-chrome --remote-control {q(title)} {q(prompt)}\n")
     os.chmod(cmdf, 0o755)
     r = subprocess.run(["/usr/bin/open", "-a", "Terminal", cmdf], capture_output=True, text=True, timeout=30)
     if r.returncode != 0:
@@ -2441,7 +2441,7 @@ def run_ed_send(inp, sheet, cfg):
     with open(cmdf, "w", encoding="utf-8") as fh:
         fh.write("#!/bin/zsh -l\n# Dibuat oleh butang Siap dalam Editor PWA Studio\n"
                  f"cd {q(main)} || exit 1\n"
-                 f"exec /usr/bin/script -q {q(logf)} {q(rc_cli(cli))} --model {EDIT_MODEL} --effort {effort} -n {q(title)} --remote-control {q(title)} {q(prompt)}\n")
+                 f"exec /usr/bin/script -q {q(logf)} {q(rc_cli(cli))} --model {EDIT_MODEL} --effort {effort} -n {q(title)} --no-chrome --remote-control {q(title)} {q(prompt)}\n")
     os.chmod(cmdf, 0o755)
     fin = effort == "low"   # final: bar % dan link chat dalam editor (p23)
     if fin:
@@ -3232,6 +3232,11 @@ def main():
             airdrop.quick(sheet, sys.modules[__name__])   # AirDrop dalam Downloads -> folder kad (thread sendiri)
         except Exception as e:
             log.warning("airdrop gagal: %s", e)
+        try:
+            import sesijaga
+            sesijaga.quick(sheet, sys.modules[__name__])   # 19 Dis: sesi Claude tersangkut di skrin soalan -> mula semula sekali + notifikasi phone (0 token)
+        except Exception as e:
+            log.warning("sesijaga gagal: %s", e)
         try:
             import footset
             footset.quick(sheet, sys.modules[__name__])   # 14 Dis: folder FOOTAGE di Desktop + kamera -> folder projek (thread sendiri, 0 token)

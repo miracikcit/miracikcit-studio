@@ -131,7 +131,7 @@ def job_pov_go(inp, sheet, cfg, W):
         os.remove(logf)
     with open(cmdf, "w", encoding="utf-8") as fh:
         fh.write("#!/bin/zsh -l\n# Dibuat oleh tab POV dalam Miracikcit Studio\n" f"cd {q(MAIN)} || exit 1\n"
-                 f"exec /usr/bin/script -q {q(logf)} {q(W.rc_cli(cli))} --model {W.EDIT_MODEL} --effort {W.EDIT_EFFORT} -n {q(title)} --remote-control {q(title)} {q(prompt)}\n")
+                 f"exec /usr/bin/script -q {q(logf)} {q(W.rc_cli(cli))} --model {W.EDIT_MODEL} --effort {W.EDIT_EFFORT} -n {q(title)} --no-chrome --remote-control {q(title)} {q(prompt)}\n")
     os.chmod(cmdf, 0o755)
     r = subprocess.run(["/usr/bin/open", "-a", "Terminal", cmdf], capture_output=True, text=True, timeout=30)
     if r.returncode != 0:

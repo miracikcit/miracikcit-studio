@@ -44,7 +44,23 @@ def done(cmd):
     return False
 
 
+def tutup_selesai():
+    """19 Dis 2026 (Mira: "semua project yang dah selesai render, delete terminal"): tetingkap yang proses dalamnya
+    dah tamat (Terminal tulis [Process completed], tak sibuk) terus ditutup. Tiada apa jalan di dalamnya, jadi selamat."""
+    n = 0
+    out = sh("osascript", "-e", 'tell application "Terminal"\nset r to ""\nrepeat with w in windows\ntry\nset t to selected tab of w\n'
+             'set c to history of t\nset k to count of c\nif k > 300 then set c to text (k-300) thru k of c\n'
+             'if (not busy of t) and (c contains "[Process completed]") then set r to r & (id of w) & ","\nend try\nend repeat\nreturn r\nend tell')
+    for wid in [x.strip() for x in out.split(",") if x.strip().isdigit()]:
+        subprocess.run(["osascript", "-e", f'tell application "Terminal" to close (first window whose id is {wid}) saving no'], capture_output=True)
+        n += 1
+    if n:
+        with open(LOG, "a") as fh:
+            fh.write(time.strftime("%Y-%m-%d %H:%M ") + f"tutup {n} tetingkap Process completed\n")
+
+
 def main():
+    tutup_selesai()
     ws = windows()
     open(os.path.join(HOME, "tutup_terminal.last"), "w").write(time.strftime("%Y-%m-%d %H:%M ") + f"{len(ws)} tetingkap Terminal disemak\n")
     for tty in ws:
