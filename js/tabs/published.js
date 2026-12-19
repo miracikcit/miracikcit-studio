@@ -47,7 +47,9 @@ function tgNew(){const F=((S.sync.tengok||{}).files)||{},mt={},now=Date.now(),se
 const tgWatch=k=>`<button type="button" class="btn sm solid tgw" data-act="pubPlay" data-id="${esc(k)}">▶ Watch final</button>`;
 function tgHome(){const L=tgNew();if(!L.length)return '';const R={};try{(parseSheet()||[]).forEach(g=>g.rows.forEach(r=>{R[rmKey(r)]=r}))}catch(e){}
   return `<section class="card glass tgnew"><p class="eyebrow" style="margin:0">New final · ${L.length}</p>${L.slice(0,4).map(({k,t})=>{const r=R[k];
-    return `<div class="pbv">${r?tgBtn(r):''}<span class="pbt"><b>${esc(r?r.group.name+(r.vid?' · VID '+r.vid:''):String(t.n).replace(/\.\w+$/,'').replace(/[_-]+/g,' '))}</b>${r?' · '+esc(noEmoji(String(r.caption||'').split('\n')[0]).slice(0,50)):''}</span>${tgWatch(k)}</div>`}).join('')}</section>`}
+    return `<div class="pbv">${r?tgBtn(r):''}<span class="pbt"><b>${esc(r?r.group.name+(r.vid?' · VID '+r.vid:''):String(t.n).replace(/\.\w+$/,'').replace(/[_-]+/g,' '))}</b>${r?' · '+esc(noEmoji(String(r.caption||'').split('\n')[0]).slice(0,50)):''}</span>${tgWatch(k)}<button type="button" class="tgx" data-act="tgHide" data-id="${esc(k)}" aria-label="Already watched, hide">✕</button></div>`}).join('')}</section>`}
+/* 19 Dis 2026 (Mira): ✕ = dah tengok di tempat lain, buang dari kad New final */
+A.tgHide=el=>{try{const s=tgSeen();s[el.dataset.id]=Date.now();localStorage.setItem('ms:tgSeen',JSON.stringify(s))}catch(e){}render()};
 A.pubPlay=async el=>{const k=el.dataset.id,t=(((S.sync.tengok||{}).files)||{})[k];if(!t)return;if(!trLive()){toast('Needs Studio connection');return}
   try{const s=tgSeen(),now=Date.now();if(!s[k]){s[k]=now;Object.keys(s).forEach(x=>{if(now-s[x]>7*864e5)delete s[x]});localStorage.setItem('ms:tgSeen',JSON.stringify(s))}}catch(e){}
   const key='pb|'+t.d;

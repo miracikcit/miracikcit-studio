@@ -101,13 +101,14 @@ function hmPic(key){const d=key&&typeof fsOf==='function'?fsOf(key):null,sp=(d&&
   return `<i class="hpi" aria-hidden="true" style="background-image:url(${ptImg(sp.id,c*120)});background-size:${c*100}% ${rw*100}%;background-position:${c>1?(i%c)/(c-1)*100:0}% ${rw>1?Math.floor(i/c)/(rw-1)*100:0}%"></i>`}
 const hmBt=t=>/draft/i.test(t)?'Check draft':/storyboard/i.test(t)?'Check storyboard':/capcut|export|enhance/i.test(t)?'CapCut · Mac':/answer/i.test(t)?'Answer Claude':/one shoot/i.test(t)?'One Shoot':/filter/i.test(t)?'Filter footage':/\bVO\b|record/i.test(t)?'Record VO':/continue|closed/i.test(t)?'Continue':'Open';
 function hmTrRows(){const m=rmScope();if(m.hmTr)return m.hmTr;const me=[],run=[],idle=[],keys=new Set(),nms=new Set();
-  hmTry(()=>teRowsAll().forEach(r=>{const tu=teTurn(r,r.ed),nm=r.title||r.name,t=String(teEn(tu.t||'')||''),o={nm,sub:t,key:r.kind==='f'?r.key:'',act:'hmTrGo',id:r.key};keys.add(r.key);nms.add(nrm(nm));
+  hmTry(()=>teRowsAll().forEach(r=>{const tu=teTurn(r,r.ed),nm=r.title||r.name,t=String(teEn(tu.t||'')||''),o={nm,sub:t,key:r.key,act:'hmTrGo',id:r.key};keys.add(r.key);nms.add(nrm(nm));
     if(tu.k==='me'){o.bt=hmBt(t);me.push(o)}else if(tu.k==='run')run.push(o);else{o.sub=t||'Not started';o.bt='Start';o.q=1;idle.push(o)}}));
   hmTry(()=>voPending().forEach(d=>{const key=(d.folder||'')+'/'+(d.sub||'');if(me.some(o=>o.id===key))return;const nm=voName(d);nms.add(nrm(nm));
     me.push({nm,sub:voFolderAud(d).length?'VO is in the folder':'VO not recorded',key,act:'hmTrVo',id:d.id,bt:'Record VO'})}));
   hmTry(()=>byStage('toshoot').filter(it=>!sgParked(it)&&!footCount(it)&&!nms.has(nrm(it.title))).forEach(it=>idle.push({nm:it.title||'Untitled',sub:'No footage yet'+(it.shootDate?' · shoot '+hcDay(it.shootDate):''),key:'',act:'sgAt',id:it.id})));
   return m.hmTr={me,run,idle}}
-const hmTrRow=o=>`<button type="button" class="htr" data-act="${o.act}" data-id="${esc(o.id)}">${hmPic(o.key)}<span class="tx"><b>${esc(o.nm)}</b><small>${esc(o.sub)}</small></span>${o.bt?`<em class="${o.q?'q':''}">${esc(o.bt)}</em>`:''}</button>`;
+/* 19 Dis 2026 (Mira): Tracker = gambar + status sahaja, tiada butang Continue / Open; tekan baris = pergi ke projek */
+const hmTrRow=o=>`<button type="button" class="htr" data-act="${o.act}" data-id="${esc(o.id)}">${hmPic(o.key)}<span class="tx"><b>${esc(o.nm)}</b><small>${esc(String(o.sub||'').replace(/Session closed · continue/i,'Paused, waiting for next step'))}</small></span><i class="hgo" aria-hidden="true">›</i></button>`;
 A.hmTrGo=el=>{const r=teRowsAll().find(x=>x.key===el.dataset.id);if(!r){go('to-edit');return}const id='te-'+sbIdOf(r.key);ui.edSeg=edSegOf(r);ui.edSegPick=1;ui.teSeg='';ui.tdO={[id]:true};
   const f=n=>{const c=document.getElementById(id);if(c){c.open=true;c.scrollIntoView({block:'center'});if(typeof tpFlash==='function')tpFlash(c);return}if(n<24)setTimeout(()=>f(n+1),250)};go('to-edit');setTimeout(()=>f(0),400)};
 A.hmTrVo=el=>{ui.voOpen=el.dataset.id;go('vo')};

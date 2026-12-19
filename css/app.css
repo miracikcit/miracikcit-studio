@@ -3055,3 +3055,6 @@ button.hfd.hfdh{border:1px solid var(--line)}
 .nvnum button{width:36px;height:36px;border-radius:50%;border:1.5px solid var(--line);background:#fff;font:inherit;font-size:18px;color:inherit;cursor:pointer}.nvnum button:disabled{opacity:.35}
 .nvvo{margin:0 0 4px 36px}.nvvo button[aria-pressed=true]{background:#3A2A22;border-color:#3A2A22;color:#fff}
 .nvtot div:first-child{align-items:center}.nvtot b{font-weight:600;font-size:15px}
+/* 19 Dis: ✕ New final + Tracker gambar besar tanpa butang */
+.tgx{flex:none;width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.8);color:var(--muted);font-size:14px;cursor:pointer;margin-left:4px}
+.htr .hpi{width:48px;height:64px;border-radius:8px}.htr .tx small{white-space:normal}.htr>.hgo{flex:none;font-style:normal;font-size:20px;color:var(--muted);padding:0 4px}
