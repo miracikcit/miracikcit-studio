@@ -2320,8 +2320,7 @@ body:has(.pd) .nav{display:none}
 .ter .tym b{display:block}.ter .tpm-pd i.n{border-color:#C2534F;color:#C2534F;box-shadow:0 0 0 1.5px rgba(194,83,79,.22)}
 .tebar{display:flex;gap:2px;width:74px}.tebar i{flex:1;height:6px;border-radius:2px;background:var(--t);opacity:.25}.tebar i.d{opacity:1}
 .tebd{padding:2px 10px 12px}.tebd .edparts{margin-top:4px;border-top:0}.tebd .osbox{margin-top:8px}
-.tebd .osbox:not(.enbox)>.meta,.tebd .osrow .ac>.meta{display:none}
-.teflow{display:flex;align-items:flex-start;margin:8px 0 4px}.teflow div{flex:1;min-width:0;text-align:center;font-size:9.5px;color:var(--muted);position:relative;line-height:1.2}
+.tebd .osbox:not(.enbox)>.meta,.tebd .osrow .ac>..teflow{display:flex;align-items:flex-start;margin:8px 0 4px}.teflow div{flex:1;min-width:0;text-align:center;font-size:9.5px;color:var(--muted);position:relative;line-height:1.2}
 .teflow b{display:block;width:20px;height:20px;line-height:20px;border-radius:50%;margin:0 auto 3px;background:#E8DED5;color:#8C7B70;font-size:10.5px;font-weight:700;position:relative;z-index:1}
 .teflow div::after{content:"";position:absolute;top:9px;left:-50%;width:100%;height:2px;background:#E8DED5}.teflow div:first-child::after{display:none}
 .teflow .d b{background:#3F7F52;color:#fff}.teflow .d::after,.teflow .n::after{background:#3F7F52}.teflow .n b{background:#C2534F;color:#fff}.teflow .n{color:var(--ink);font-weight:600}
@@ -3102,3 +3101,143 @@ button.hfd.hfdh{border:1px solid var(--line)}
 .h3ph img{width:58%!important;aspect-ratio:1;filter:none!important}.h3ph b{font-family:var(--hand);font-size:clamp(10px,3.3vw,15px);line-height:1;letter-spacing:.02em;color:#1d1a19}
 .h3dd .h3c.trk .hfdb{padding:0}
 .hfd>.hm4 .hmt.tool.stk.hk .hmi,.hfd>.hm4.c5 .hmt.tool.stk.hk .hmi{width:100%;height:auto}.hfd>.hm4 .hmt.tool.stk.hk .hmi img,.hfd>.hm4.c5 .hmt.tool.stk.hk .hmi img{width:100%;max-width:80px;height:auto}
+
+/* ===== LATTE + ESPRESSO (19 Dis 2026, Mira lulus "Ok cantik boleh bina"; mockup artifact 2Afq7ybfLcGV8XA1hxiTDR v3) =====
+   Langkah 1 = latar + menu (semua tab) + HOME (body.v-home). Tab lain ditukar satu satu selepas Mira tengok.
+   Latte #EFE4D8 · kad #FAF3EA · garis #DFCFBE · tulisan #33261D · kelabu #8C7868 · aksen espresso #5A3E2E (aksen HANYA untuk benda tunggu Mira).
+   Butang / petak = kaca (lutsinar putih, kilat atas, bayang lembut, blur). Warna akaun (ACC_CL) kekal pada gambar profil + bar. */
+:root{--bg:#EFE4D8;--lt-c:#FAF3EA;--lt-l:#DFCFBE;--lt-t:#33261D;--lt-m:#8C7868;--esp:#5A3E2E;--esp-s:#E6D6C8;
+  --glass:linear-gradient(180deg,rgba(255,255,255,.72),rgba(255,255,255,.34));--glass-b:1px solid rgba(255,255,255,.85);--glass-sh:inset 0 1px 0 rgba(255,255,255,.95),0 4px 14px rgba(80,50,30,.10)}
+body{background-color:var(--bg);background-image:radial-gradient(120vw 55vh at 0% 0%,rgba(90,62,46,.16),transparent 62%),radial-gradient(110vw 50vh at 100% 45%,rgba(255,255,255,.7),transparent 60%),radial-gradient(120vw 50vh at 20% 100%,rgba(90,62,46,.10),transparent 60%)}
+meta{display:none}
+/* menu bawah TETAP (tak terapung atas isi): bar penuh lebar, kaca, ikon garis, garis espresso bawah tab aktif */
+.nav{padding:0;pointer-events:auto;background:rgba(250,243,234,.72);border-top:1px solid rgba(255,255,255,.9);box-shadow:0 -1px 0 var(--lt-l),0 -6px 18px rgba(80,50,30,.06);-webkit-backdrop-filter:blur(16px) saturate(160%);backdrop-filter:blur(16px) saturate(160%);display:flex;align-items:center;gap:0;padding:0 max(6px,env(safe-area-inset-right,0px)) var(--safeB) max(6px,env(safe-area-inset-left,0px))}
+.nav .in,.nav .in.glass{max-width:860px;margin:0 auto;flex:1 1 auto;border-radius:0;padding:7px 0 9px;background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+.nav a,.nav .in.n5 a{gap:4px;padding:4px 2px 2px;border-radius:12px;font-size:9px;letter-spacing:.14em;color:var(--lt-m);background:none;box-shadow:none;position:relative}
+.nav a.on{color:var(--lt-t);background:none;box-shadow:none;font-weight:600}
+.nav .navs{display:grid;place-items:center;width:26px;height:26px;position:relative;text-decoration:none}
+.nav .navs svg{width:22px;height:22px;stroke:currentColor;stroke-width:1.5}
+.nav a.on svg{stroke:var(--esp)}
+.nav a.on::after{content:"";position:absolute;left:50%;bottom:-6px;width:18px;height:2px;margin-left:-9px;border-radius:2px;background:var(--esp)}
+.navb{background:var(--esp)!important;top:0!important}
+.nav .gback{width:40px;height:40px;background:var(--glass);border:var(--glass-b);box-shadow:var(--glass-sh)}
+.nav .gback svg{stroke:var(--esp)}
+.wrap{padding-bottom:calc(96px + var(--safeB))}
+.brandbar{background:var(--glass);border:var(--glass-b);box-shadow:var(--glass-sh)}
+.brandbar .hbtn{background:var(--esp)}
+@media (min-width:1024px){
+  .nav{left:0;right:auto;top:0;bottom:0;width:92px;padding:16px 0 16px env(safe-area-inset-left,0px);flex-direction:column;justify-content:flex-start;gap:10px;border-top:0;border-right:1px solid rgba(255,255,255,.9);box-shadow:1px 0 0 var(--lt-l)}
+  .nav .in,.nav .in.glass{flex:1 1 auto;width:92px;padding:6px 0;gap:14px;overflow-y:auto}
+  .nav a,.nav a.mx,.nav .in.n5 a{width:84px;padding:2px 0;font-size:9px}
+  .nav .navs{width:44px;height:44px;border-radius:14px}
+  .nav a.on .navs{background:var(--esp);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 6px 14px rgba(90,62,46,.35)}
+  .nav a.on svg{stroke:#fff}
+  .nav a.on::after{display:none}
+  .navb{top:-4px!important;left:auto!important;right:14px;margin:0!important}
+  .wrap{padding-left:calc(110px + env(safe-area-inset-left,0px))}
+}
+
+/* ---- HOME (body.v-home) ---- */
+body.v-home{--ink:var(--lt-t);--muted:var(--lt-m);--line:var(--lt-l);--rose:var(--esp);--c:var(--esp);color:var(--lt-t)}
+body.v-home #main{--c:var(--esp)!important}
+.v-home #main .eyebrow{color:var(--esp)}
+.v-home #main h1{font-weight:400;letter-spacing:.2em}
+.v-home .hsec{font-size:10.5px;letter-spacing:.22em;color:var(--lt-m);margin:22px 2px 8px}
+.v-home #main .glass{background:var(--glass);border:var(--glass-b);box-shadow:var(--glass-sh);-webkit-backdrop-filter:blur(14px) saturate(160%);backdrop-filter:blur(14px) saturate(160%)}
+/* susunan: phone = satu lajur ikut order; Mac = dua lajur */
+.hmk,.hmk1,.hmk2{display:contents}
+.v-home #main{display:flex;flex-direction:column}
+.v-home #main>*{order:0}
+.hmo{min-width:0}
+.hmyt,.hmtl{display:none}
+/* lima bulatan atas */
+.v-home .h3tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:0 0 6px}
+.v-home .h3tb,.v-home .h3:has(.h3dd) .h3tb[aria-expanded="false"]{opacity:1;max-width:none;flex:none;display:flex;flex-direction:column;align-items:center;gap:6px;padding:0 0 8px;transform:none!important}
+.v-home .h3rb{position:relative;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:var(--glass);border:var(--glass-b);box-shadow:var(--glass-sh);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:var(--lt-t)}
+.v-home .h3rb svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.v-home .h3tb[aria-expanded="true"] .h3rb{background:linear-gradient(180deg,#8a6a58,var(--esp));border-color:#8a6a58;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 6px 16px rgba(90,62,46,.35)}
+.v-home .h3l{font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--lt-m);text-align:center;line-height:1.2;white-space:nowrap}
+.v-home .h3tb[aria-expanded="true"] .h3l{color:var(--lt-t);font-weight:600}
+.v-home .h3tb[aria-expanded="true"]::after{display:none}
+.v-home .h3tb u,.v-home .h3tb.hot u{top:-4px;right:-4px;min-width:18px;height:18px;line-height:18px;padding:0 5px;border-radius:9px;font-size:10px;background:var(--esp);color:#fff}
+.v-home .h3tb u.q{background:var(--lt-c);color:var(--lt-t);border:1px solid var(--lt-l);line-height:16px}
+.v-home .h3c{background:var(--glass);border:var(--glass-b);box-shadow:var(--glass-sh)}
+.v-home .h3c header b{font-family:var(--font);font-size:12px;font-weight:500;letter-spacing:.2em;text-transform:uppercase}
+.v-home .h3c header u{background:var(--esp)}
+/* baris: gambar · nama · satu baris status · satu butang */
+.v-home .htr{background:none;border:0;border-top:1px solid var(--lt-l);border-radius:0;padding:9px 2px;gap:10px}
+.v-home .hfdb>.htr:first-child,.v-home .h3c header+.htr,.v-home .tndn+.htr,.v-home .hmyt .h3c header+.tndn+.htr{border-top:0}
+.v-home .htr .hpi{width:42px;height:54px;border-radius:10px}
+.v-home .hpi.cv{display:grid;place-items:center;background:linear-gradient(135deg,#E9DDD4,#CDB9AB);color:var(--esp)}
+.v-home .hpi.cv svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.v-home .h3i .hpi{width:42px;height:42px}
+.v-home .htr .tx b{font-weight:500;font-size:13.5px}
+.v-home .htr .tx small{font-size:11.5px;color:var(--lt-m)}
+.v-home .h3r .tx small.late{color:var(--esp);font-weight:600}
+.hpl,.v-home .htr>em.hpl{flex:none;font-style:normal;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;font-size:11.5px;font-weight:500;color:var(--lt-t);border-radius:999px;padding:7px 11px;background:var(--glass);border:var(--glass-b);box-shadow:var(--glass-sh)}
+.hpl svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.hpl.a,.v-home .htr>em.hpl.a{color:var(--esp);background:linear-gradient(180deg,rgba(255,255,255,.8),rgba(230,214,200,.75));border-color:rgba(255,255,255,.9)}
+.v-home .htr.more{border:0;border-top:1px solid var(--lt-l);border-radius:0;color:var(--lt-m)}
+.v-home .h3t.bad{border-color:var(--esp);color:var(--esp)}
+.v-home .h3i.x{background:rgba(255,255,255,.5)}
+.v-home .tndn{font-size:10px;letter-spacing:.2em;color:var(--lt-m)}
+/* Work: 8 petak kaca, ikon garis pudar, nombor nipis; tunggu Mira = nombor espresso */
+.v-home .hm4{gap:8px}
+.v-home .hmt{border-radius:14px;padding:11px 2px 10px;gap:2px}
+.v-home .hmt .hmi{height:24px;color:var(--lt-m)}
+.v-home .hmt .hmi svg{width:20px;height:20px}
+.v-home .hm4 .hmt:not(.tool) .hmi{height:26px}
+.v-home .hmt b{font-size:21px;font-weight:300}
+.v-home .hmt .l{font-size:11.5px;font-weight:400}
+.v-home .hmt i{font-size:9.5px;color:var(--lt-m)}
+.v-home .hmt.me{background:var(--glass);border:var(--glass-b)}
+.v-home .hmt.me b,.v-home .hmt.me i{color:var(--esp)}.v-home .hmt.me b{font-weight:500}
+.v-home .hmt.z b{opacity:.55;color:var(--lt-m)}
+/* Posting today: petak akaun (gambar + warna akaun + n of m + bar) */
+.hacc{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.hacc.c3{grid-template-columns:repeat(3,minmax(0,1fr))}.hacc.c2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.hac{font:inherit;color:var(--lt-t);min-width:0;cursor:pointer;border-radius:14px;padding:9px 4px 8px;text-align:center;background:var(--glass);border:var(--glass-b);box-shadow:var(--glass-sh);-webkit-tap-highlight-color:transparent}
+.hac img{display:block;width:34px;height:34px;border-radius:50%;object-fit:cover;border:2.5px solid var(--ac);margin:0 auto 5px;box-sizing:border-box}
+.hac b{display:block;font-size:10.5px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hac small{display:block;font-size:10px;color:var(--lt-m);white-space:nowrap}
+.hac u{display:block;height:4px;border-radius:2px;margin:5px 8px 0;background:linear-gradient(90deg,var(--ac) var(--p),rgba(51,38,29,.12) var(--p))}
+.hac:focus-visible{outline:2px solid var(--esp);outline-offset:2px}
+/* 4 kumpulan alat = baris; dibuka = petak ikon garis dalam bulatan */
+.v-home .hfds{gap:0;margin-top:22px}
+.v-home #main .hfd.glass{background:none;border:0;border-top:1px solid var(--lt-l);border-radius:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+.v-home .hfd:last-child{border-bottom:1px solid var(--lt-l)}
+.v-home .hfdh{padding:11px 2px;min-height:0}
+.v-home .hfdh .tx b{font-size:13.5px;font-weight:500}
+.v-home .hfdh .tx small{font-size:11.5px}
+.v-home .hfdh>u{background:var(--esp);min-width:17px;height:17px;line-height:17px;font-size:9.5px;padding:0 4px}
+.v-home .hfd>.hm4{padding:2px 0 12px}
+.v-home .hfd>.hm4 .hmt.ln{background:var(--glass);border:var(--glass-b);box-shadow:var(--glass-sh);padding:10px 2px 9px;gap:6px}
+.hci{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;margin:0 auto;color:var(--lt-t);background:rgba(255,255,255,.55);border:1px solid rgba(255,255,255,.9);box-shadow:inset 0 1px 0 #fff}
+.hci svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.v-home .hfd>.hm4 .hmt.ln .l{font-size:11px;font-weight:400;position:static;width:auto;height:auto;overflow:visible;clip:auto}
+.v-home .hfd>.hm4 .hmt.ln em{top:4px;right:4px;background:rgba(51,38,29,.1);color:var(--lt-m);font-size:10px;min-width:17px;height:17px;line-height:17px}
+.v-home .hfd>.hm4 .hmt.ln em.r{background:var(--esp);color:#fff}
+/* lipat lama (Details, This week) ikut warna */
+.v-home .hmfh>b{background:var(--esp-s)}.v-home .hmfh>b.r{background:var(--esp)}
+.v-home .tnr>u.r,.v-home .hmfh>u.r{background:var(--esp)}
+.v-home .tnr>em.late{color:var(--esp)}
+@media (min-width:1024px){
+  body.v-home .wrap>.brandbar,body.v-home #main{max-width:1180px}
+  .v-home #main{display:block}
+  .hmk{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:28px;align-items:start}
+  .hmk1,.hmk2{display:flex;flex-direction:column;min-width:0}
+  .hmyt,.hmtl{display:block}
+  .v-home .hmtl+.hfds{margin-top:0}
+  .hmyt .hsec{margin-top:10px}
+  .hmyt .h3c{display:grid;max-height:min(560px,62vh);overflow-y:auto;overscroll-behavior:contain}   /* senarai panjang = skrol dalam kad, alat kekal nampak */
+  .hmyt .h3c header{display:none}
+  .v-home .h3dd:has(.h3c:not(.trk)) .h3c{max-height:none}
+  .v-home .h3rb{width:54px;height:54px}
+  .v-home .hmt{padding:15px 2px 13px}.v-home .hmt b{font-size:25px}.v-home .hmt .l{font-size:13px}
+  .hac img{width:44px;height:44px}.hac b{font-size:12px}
+  .hmk2 .hfds{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+  .v-home #main .hmk2 .hfd.glass{border:var(--glass-b);border-radius:14px;background:var(--glass);box-shadow:var(--glass-sh)}
+  .v-home .hmk2 .hfd.on{grid-column:1/-1}
+  .v-home .hmk2 .hfdh{padding:11px 12px}
+  .v-home .hmk2 .hfd>.hm4{padding:2px 10px 12px}
+}

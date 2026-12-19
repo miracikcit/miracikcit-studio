@@ -14,8 +14,9 @@ function render(force){dataBump();
   const ae=document.activeElement;
   if(!force&&ae&&ae.closest&&ae.closest('#main')&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)&&ae.type!=='checkbox'){renderPending=true;return}
   renderPending=false;const t=TAB[ui.view];
-  const nv=NAVM.includes(ui.view)?ui.view:'';document.body.classList.toggle('wide',WIDE.includes(ui.view)&&(ui.view!=='ready'||(typeof tpSegGet==='function'&&tpSegGet()==='plan')));   /* tab luar menu = tiada butang menu menyala */
-  $('#nav').innerHTML=NAVM.map(k=>TAB[k]).map(v=>`<a href="${v.k==='editor'?EDAPP:'#'+v.k}"${v.k==='editor'?' data-act="edGo"':''} class="${nv===v.k?'on':''}${NAV.includes(v.k)?'':' mx'}" style="--c:${v.c}"${nv===v.k?' aria-current="page"':''}>${NAVI[v.k]?`<img class="navi" src="img/nav/${NAVI[v.k]}.webp" alt="" width="32" height="32">`:v.ic}<span>${NAVL[v.k]||navLabel(v.l)}</span>${v.k==='to-edit'&&typeof teMeN==='function'&&teMeN()?`<b class="navb" aria-label="${teMeN()} waiting for you">${teMeN()}</b>`:''}</a>`).join('');
+  const nv=NAVM.includes(ui.view)?ui.view:'';document.body.classList.toggle('v-home',ui.view==='home');   /* 19 Dis 2026: rupa Latte + espresso, satu tab satu masa (app.css blok LATTE) */
+  document.body.classList.toggle('wide',WIDE.includes(ui.view)&&(ui.view!=='ready'||(typeof tpSegGet==='function'&&tpSegGet()==='plan')));   /* tab luar menu = tiada butang menu menyala */
+  $('#nav').innerHTML=NAVM.map(k=>TAB[k]).map(v=>`<a href="${v.k==='editor'?EDAPP:'#'+v.k}"${v.k==='editor'?' data-act="edGo"':''} class="${nv===v.k?'on':''}${NAV.includes(v.k)?'':' mx'}" style="--c:${v.c}"${nv===v.k?' aria-current="page"':''}><s class="navs">${IC[NAVSV[v.k]]||v.ic}</s><span>${NAVL[v.k]||navLabel(v.l)}</span>${v.k==='to-edit'&&typeof teMeN==='function'&&teMeN()?`<b class="navb" aria-label="${teMeN()} waiting for you">${teMeN()}</b>`:''}</a>`).join('');
   const on=$('#nav a.on');if(on&&force)on.scrollIntoView({inline:'center',block:'nearest'});
   const d=new Date();$('#today').textContent=TP_DOW[d.getDay()]+', '+d.getDate()+' '+TP_MON[d.getMonth()];
   const m=$('#main');m.style.setProperty('--c',t.c);

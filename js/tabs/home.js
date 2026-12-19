@@ -76,10 +76,21 @@ const hmSvg=s=>String(s||'');
 function hmWork(sv,L){const SH=byStage('toshoot').filter(it=>!hmTry(()=>sgParked(it),false)),soon=SH.filter(it=>{const d=(it.sample&&!smpMet(it)&&it.sample.postBy)||it.shootDate;return /^\d{4}-\d\d-\d\d$/.test(d||'')&&daysTo(d)<=7}).length;
   const tpc=hmTry(()=>new Set((sv&&sv.ready||[]).map(r=>r.group)).size,0),me=teMeN()+byStage('shot').length,ph=hmTry(()=>stBy('semak').length,0),post=L.filter(o=>!o.done&&o.go==='ready'&&/^(reel|trial|yt|photo|story)$/.test(o.k)).length;
   const P=projItems().filter(o=>!o.done),due=P.filter(o=>{if(o.kind==='sample'&&smpMet(o.it))return false;const d=o.kind==='sample'?(o.it.sample||{}).postBy:(jobNext(o.j)||{}).date;return d&&daysTo(d)<=3}).length;
-  const vo=voPending().length,E=edOpenL(),dr=E.filter(e=>(e.draft||{}).id).length,nav=k=>`<img src="img/nav/${k}.webp" alt="" width="26" height="26">`;
+  const vo=voPending().length,E=edOpenL(),dr=E.filter(e=>(e.draft||{}).id).length,nav=k=>IC[HM_IC[k]]||'';   /* 19 Dis: ikon garis (Latte), dulu sticker img/nav */
   const T=[['hpShoot','to-shoot',SH.length,'Projects',soon?soon+' this week':'',soon,nav('shoot')],['go','to-edit',me,'Video',me?'your turn':'',me,nav('video')],['go','threads',ph,'Photo',ph?'to approve':'',ph,nav('photo')],['hmToPost','',tpc,'To Post',tpc?'card'+(tpc>1?'s':''):'',0,nav('post')],
     ['go','links',P.length,'Jobs',due?due+' due':'',due,nav('jobs')],['go','vo',vo,'VO',vo?'to record':'',vo,nav('vo')],['edGo','',E.length,'Editor',dr?dr+' draft'+(dr>1?'s':''):'',0,nav('editor')],['go','published',publishedEntries(sv).length,'Published','',0,nav('published')]];
   return `<p class="hsec">Work</p><div class="hm4">${T.map(([a,id,n,l,sub,hot,ic])=>`<button type="button" class="hmt glass${hot?' me':''}${n?'':' z'}" data-act="${a}"${id?` data-id="${id}"`:''} style="--c:${(TAB[id]||TAB[a==='edGo'?'editor':'ready']).c}"><span class="hmi">${ic}</span><b>${n}</b><span class="l">${l}</span><i>${esc(sub)}</i></button>`).join('')}</div>`}
+/* 19 Dis 2026 (Mira lulus "Latte + espresso", artifact 2Afq7ybfLcGV8XA1hxiTDR v3): ikon garis dalam bulatan + butang kaca bertulisan, TIADA sticker berkilat di Home.
+   Fail sticker img/nav/h-*.webp, t-*.webp, s-*.webp TAK dibuang (tab lain / Mira belum putus). */
+const HM_IC={shoot:'vcam',video:'clap',photo:'threads',post:'ready',jobs:'links',vo:'mic',editor:'toedit',published:'published','s-ideas':'ideas','s-tests':'tests','s-youtube':'youtube','s-pov':'pov','s-aied':'aied','s-tracker':'track',home:'home'};
+const hmIco=k=>`<span class="hci" aria-hidden="true">${IC[HM_IC[k]||k]||IC.plus}</span>`;
+/* butang dalam baris: aksen espresso = giliran Mira; Open / Continue = kaca biasa */
+const hmPill=b=>b?`<em class="hpl${/^(Open|Continue)$/.test(b)?'':' a'}">${esc(b)}</em>`:'<i class="hgo" aria-hidden="true">›</i>';
+/* Posting today (19 Dis, mockup Latte): satu petak setiap akaun = gambar profil + warna akaun (ACC_PIC / ACC_CL, WAJIB kekal) + "n of m posted" + bar. Dibaca dari tpDayData (Schedule hari ni); abgwah = video AI dalam lorong miracikcitjuga. Tekan = Schedule hari ni. */
+function hmAcc(){const R=hmTry(()=>{const G=(sheetView()||{}).groups||parseSheet();if(!G)return null;const T=tpTodayData(G,schedPlan(G)),L=SCHED_ACCV().map(a=>[a,T[a].done,T[a].total]);
+    const ai=(T.miracikcitjuga||{rows:[]}).rows.filter(o=>!o.empty&&isAiRow(o.r));L.push(['abgwah',ai.filter(o=>o.fin).length,ai.length]);return L},null);
+  if(!R)return '';const nm=a=>a===BONDA?'Bonda':a;
+  return `<p class="hsec">Posting today</p><div class="hacc c${R.length}">${R.map(([a,d,t])=>`<button type="button" class="hac" data-act="hmPost" style="--ac:${ACC_CL[a]||'#8C7868'};--p:${t?Math.round(d/t*100):0}%" aria-label="${esc(nm(a))}: ${d} of ${t} posted today"><img src="icons/acc-${accK(a)}.jpg" alt="" width="40" height="40"><b>${esc(nm(a))}</b><small>${t?d+' of '+t+' posted':'nothing today'}</small><u aria-hidden="true"></u></button>`).join('')}</div>`}
 A.hmPost=()=>{ui.tpSeg='today';ui.tpDay='';go('ready');setTimeout(()=>scrollTo(0,0),60)};
 A.hmToPost=()=>{ui.tpSeg='cards';ui.tpCardDay='';ui.tpBank='';go('ready');setTimeout(()=>scrollTo(0,0),60)};   /* 19 Dis: petak Work bawah = tab To Post */
 /* ---------- HOME KEMAS (19 Dis 2026, Mira lulus lakaran 7v72gNxXzoeuVX2bdixzmV versi 5, bahagian 1) ----------
@@ -96,9 +107,9 @@ const HM_TOOLS=[
 const hmStk=k=>`<img src="img/nav/h-${k}.webp" alt="" width="72" height="72">`;
 function hmTools(){return `<div class="hfds">${HM_TOOLS.map(([t,L],gi)=>{const k='g'+gi,on=!!(ui.hmO||{})[k],N=L.map(x=>x[3]?hmTry(x[3],0):0),red=L.reduce((a,x,i)=>a+(x[4]&&N[i]?(+N[i]||1):0),0);
   return `<section class="hfd glass${on?' on':''}"><button type="button" class="hfdh" data-act="hmFold" data-id="${k}" aria-expanded="${on}"><span class="tx"><b>${esc(t)}</b><small>${L.map(x=>x[1]).join(' · ')}</small></span>${red?`<u aria-label="${red} waiting for you">${red}</u>`:''}<i>${IC.chev}</i></button>
-   ${on?`<div class="hm4 c${L.length}">${L.map(([id,l,ic,f,r],i)=>`<button type="button" class="hmt tool stk hk" data-act="go" data-id="${id}" style="--c:${TAB[id].c}"><span class="hmi">${hmStk(id)}</span><span class="l">${l}</span>${N[i]?`<em class="${r?'r':''}" aria-label="${r?N[i]+' waiting for you':N[i]}">${N[i]}</em>`:''}</button>`).join('')}</div>`:''}</section>`}).join('')}</div>`}
+   ${on?`<div class="hm4 c${L.length}">${L.map(([id,l,ic,f,r],i)=>`<button type="button" class="hmt tool ln" data-act="go" data-id="${id}" style="--c:${TAB[id].c}">${hmIco(ic)}<span class="l">${l}</span>${N[i]?`<em class="${r?'r':''}" aria-label="${r?N[i]+' waiting for you':N[i]}">${N[i]}</em>`:''}</button>`).join('')}</div>`:''}</section>`}).join('')}</div>`}
 /* gambar projek = klip tengah dari sprite footset (0 token); tiada = cover Codex */
-function hmPic(key,fd,cv){const d=fd||(key&&typeof fsOf==='function'?fsOf(key):null),sp=(d&&d.sprite)||{},F=(d&&d.files)||[];if(!sp.id||!F.length)return cv?`<i class="hpi" aria-hidden="true" style="background-image:url(img/nav/${cv}.webp);background-size:contain"></i>`:'<i class="hpi cv" aria-hidden="true"></i>';
+function hmPic(key,fd,cv){const d=fd||(key&&typeof fsOf==='function'?fsOf(key):null),sp=(d&&d.sprite)||{},F=(d&&d.files)||[];if(!sp.id||!F.length)return `<i class="hpi cv" aria-hidden="true">${IC[HM_IC[cv]||cv]||IC.clap}</i>`;   /* 19 Dis: tiada klip = petak latte + ikon garis (dulu sticker) */
   const c=sp.cols||8,rw=sp.rows||1,i=Math.floor(F.length/2);
   return `<i class="hpi" aria-hidden="true" style="background-image:url(${ptImg(sp.id,c*120)});background-size:${c*100}% ${rw*100}%;background-position:${c>1?(i%c)/(c-1)*100:0}% ${rw>1?Math.floor(i/c)/(rw-1)*100:0}%"></i>`}
 const hmBt=t=>/press start/i.test(t)?'Start':/draft/i.test(t)?'Check draft':/storyboard/i.test(t)?'Check storyboard':/capcut|export|enhance/i.test(t)?'CapCut · Mac':/answer/i.test(t)?'Answer Claude':/one shoot/i.test(t)?'One Shoot':/filter/i.test(t)?'Filter footage':/\bVO\b|record/i.test(t)?'Record VO':/continue|closed/i.test(t)?'Continue':'Open';
@@ -111,8 +122,8 @@ function hmTrRows(){const m=rmScope();if(m.hmTr)return m.hmTr;const me=[],run=[]
   return m.hmTr={me,run,idle}}
 /* 19 Dis 2026 (Mira): Tracker = gambar + status + butang sticker langkah seterusnya (Record VO, Check draft...) di kanan; tekan = terus ke situ */
 const HM_STK={'Check draft':'t-draft','Check storyboard':'t-check-storyboard','One Shoot':'t-one-shoot','CapCut · Mac':'t-capcut-mac','Answer Claude':'t-answer-claude','Filter footage':'t-filter-footage','Record VO':'t-vo','Continue':'t-start-edit','Start':'t-start-edit','Open':'t-open-video','Shoot':'t-to-shoot'};   /* sticker bertulisan sahaja; yang belum ada = tulisan biasa sampai Codex lukis + Mira lulus */
-const hmTrRow=o=>{const b=o.bt||(/no footage/i.test(o.sub||'')?'Shoot':''),im=HM_STK[b];
-  return `<button type="button" class="htr" data-act="${o.act}" data-id="${esc(o.id)}">${hmPic(o.key,o.fd,o.cv)}<span class="tx"><b>${esc(o.nm)}</b><small>${esc(String(o.sub||'').replace(/Session closed · continue/i,'Paused, waiting for next step'))}</small></span>${im?`<img class="hsb" src="img/nav/${im}.webp" alt="${esc(b)}">`:b?`<em>${esc(b)}</em>`:'<i class="hgo" aria-hidden="true">›</i>'}</button>`};
+const hmTrRow=o=>{const b=o.bt||(/no footage/i.test(o.sub||'')?'Shoot':'');
+  return `<button type="button" class="htr" data-act="${o.act}" data-id="${esc(o.id)}">${hmPic(o.key,o.fd,o.cv)}<span class="tx"><b>${esc(o.nm)}</b><small>${esc(String(o.sub||'').replace(/Session closed · continue/i,'Paused, waiting for next step'))}</small></span>${hmPill(b)}</button>`};
 A.hmTrGo=el=>{const r=teRowsAll().find(x=>x.key===el.dataset.id);if(!r){go('to-edit');return}const id='te-'+sbIdOf(r.key);ui.edSeg=edSegOf(r);ui.edSegPick=1;ui.teSeg='';ui.tdO={[id]:true};
   const f=n=>{const c=document.getElementById(id);if(c){c.open=true;c.scrollIntoView({block:'center'});if(typeof tpFlash==='function')tpFlash(c);return}if(n<24)setTimeout(()=>f(n+1),250)};go('to-edit');setTimeout(()=>f(0),400)};
 A.hmTrVo=el=>{ui.voOpen=el.dataset.id;go('vo')};
@@ -154,15 +165,14 @@ function hmWeek(){const R=[],add=(c,t,sub,act,d)=>R.push({c,t,sub,act,d:d||''});
   return `<section class="hmf wk glass${on?' on':''}" style="--c:#B0937B"><button type="button" class="hmfh" data-act="hmFold" data-id="week" aria-expanded="${on}"><u class="${w}" aria-hidden="true"></u><span>This week<small> · stock, storage, insight</small></span><i>${IC.chev}</i></button>${on?`<div class="hmfb">${R.map(r=>`<button type="button" class="tnr" data-act="${r.act}"${r.d?` data-id="${r.d}"`:''}><u class="${r.c}" aria-hidden="true"></u><span>${esc(r.t)}</span><em>${esc(r.sub)} ›</em></button>`).join('')}</div>`:''}</section>`}
 A.hmStock=()=>{ui.tpSeg='plan';go('ready');setTimeout(()=>scrollTo(0,0),60)};
 V.home=()=>{const sv=sheetView(),hr=nowMY().getHours(),turn=hmTop(),L=ui.todoL||[];
+  /* 19 Dis 2026 (Latte): dua lajur di Mac (>= 1024 px): kiri = nombor + Work + Posting today (+ kalendar), kanan = Your turn + 4 kumpulan alat.
+     Phone: .hmk display:contents + order = susunan sama macam dulu, Posting today selepas Work. Your turn (.hmyt) = isi kad To do, Mac sahaja. */
+  const o=(n,h)=>h?`<div class="hmo" style="order:${n}">${h}</div>`:'',yt=rmScope().h3Todo||'';
   return `<div class="head"><div><p class="eyebrow">${hr<12?'Good morning':hr<18?'Good afternoon':'Good evening'}, Mira</p><h1>Home</h1></div></div>
   ${sheetNote()}${pgHome()}${stoHome()}${storeWarnHome()}
-  ${typeof tgHome==='function'?tgHome():''}${turn}
-  ${airHome()}${busyHome()}
-  ${hmWork(sv,L)}
-  ${hmTools()}
-  ${calHTML()}
-  ${hmDetails(sv)}
-  ${hmWeek()}`};
+  ${typeof tgHome==='function'?tgHome():''}
+  <div class="hmk"><div class="hmk1">${o(1,turn)}${o(2,airHome())}${o(3,busyHome())}${o(4,hmWork(sv,L))}${o(5,hmAcc())}${o(7,calHTML())}</div>
+  <div class="hmk2">${yt?`<div class="hmo hmyt"><p class="hsec">Your turn</p>${yt}</div>`:''}${o(6,'<p class="hsec hmtl">Tools</p>'+hmTools())}${o(8,hmDetails(sv))}${o(9,hmWeek())}</div></div>`};
 /* kiraan tab yang dibuka (phone ni sahaja) */
 function tabUse(){try{return JSON.parse(localStorage.getItem('tabUse')||'{}')||{}}catch(e){return {}}}
 /* nama pendek kad (plans.js) */

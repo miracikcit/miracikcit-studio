@@ -35,6 +35,11 @@ IC.kit=P('<path d="M5 4h14v13l-3-1.5L13 17l-3-1.5L7 17l-2-1z"/><path d="M9 2.5h6
 IC.reference=P('<path d="M6.5 3.5h11v17L12 16.5l-5.5 4z"/><path d="M9.5 8h5M9.5 11.5h5"/>');   /* 12 Dis 2026: tab Reference */
 IC.pov=P('<path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z"/><circle cx="12" cy="12" r="2.8"/>');   /* 7 Dis 2026: tab POV */
 IC.plans=P('<rect x="4.5" y="4.5" width="15" height="15" rx="2"/><path d="M9.5 4.5v15m5-15v15m-10-10h15m-15 5h15"/>');
+/* 19 Dis 2026 (Mira lulus "Latte + espresso", artifact 2Afq7ybfLcGV8XA1hxiTDR): ikon garis halus untuk menu + Home (ganti sticker berkilat; fail img/nav/*.webp TAK dibuang) */
+IC.vcam=P('<rect x="3" y="8" width="12" height="9" rx="2"/><path d="M15 11l6-3v9l-6-3"/>');
+IC.clap=P('<rect x="3" y="9" width="18" height="11" rx="2"/><path d="M3 9l17-4M8 8l2-3M13 7l2-3"/>');
+IC.todo=P('<rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4h6v3H9zM9 11h6M9 15h4"/>');
+IC.track=P('<path d="M4 7l2 2 3-4M4 15l2 2 3-4M12 7h8M12 16h8"/>');
 /* 14 Dis 2026 (Mira, lakaran 3): tab Shoot = Projects; `links` (Jobs) kini sub tab di dalamnya, hash #links dihantar ke situ (shell.js). */
 const TABS_=[
  ['home','Home','#9A4F5D'],['ideas','Ideas','#C29A3C'],['links','Jobs','#5A8FB5'],['to-shoot','Projects','#CF8A55'],['to-edit','Edit','#8676BE'],
@@ -44,7 +49,8 @@ const TABS_=[
 const NAV=['home','to-shoot','to-edit','threads','ready'];   /* 11 Dis 2026 (Mira, menu B, lakaran 7KZ7Agcs68dg7j8C29vYbm): HOME | SHOOT | VIDEO | PHOTO | POST. VIDEO = tab Edit (kad projek, BUKAN app Editor), PHOTO = Photo post, POST = To Publish. Lagi = butang More di penjuru atas Home */
 /* 14 Dis 2026 (Mira, lakaran 6XGfgjL7dFbQc9WhvFT6oa): tiada More langsung; semua alat = petak kecil di Home (home.js HM_TOOLS). Tab Shot, Jobs, Design, Footage library dibuang (Footage + Storan dalam PERTAMA). */
 const NAVM=['home','to-shoot','to-edit','footage','threads','ready'];   /* 18 Dis 2026 (Mira, Pusingan 1): rel kiri Mac = NAV + Footage; Footage disorok di phone (.nav a.mx), phone kekal 5 */
-const NAVI={footage:'published',home:'home','to-shoot':'shoot','to-edit':'video',threads:'photo',ready:'post'};   /* 11 Dis 2026 (Mira pilih Doodle, CODEX GAMBAR/2026-12-11 Ikon menu tab/c-doodle.png): ikon menu bawah img/nav/*.webp */
+const NAVI={footage:'published',home:'home','to-shoot':'shoot','to-edit':'video',threads:'photo',ready:'post'};   /* 19 Dis 2026: NAVI tak dipakai lagi (menu guna NAVSV ikon garis); kekal sebagai rekod */
+const NAVSV={home:'home','to-shoot':'vcam','to-edit':'clap',footage:'published',threads:'threads',ready:'ready'};   /* 11 Dis 2026 (Mira pilih Doodle, CODEX GAMBAR/2026-12-11 Ikon menu tab/c-doodle.png): ikon menu bawah img/nav/*.webp */
 const NAVL={'to-edit':'Video',threads:'Photo',ready:'Post'};   /* label pendek menu bawah sahaja; nama tab di tempat lain kekal */   /* 3 Dis malam (Mira): Home, Shoot, Edit, To Publish + Lagi; Projects dalam Lagi */   /* 3 Dis 2026 (Mira, lakaran A3): 5 tab; Edit, VO, Editor, Published, Insight dalam Lagi + kad Home */   /* 28 Nov: Insight (data sosmed) dalam menu bawah */   /* 23 Nov: Ideas dalam Lagi, VO antara Shoot dan Edit */
 const navLabel=l=>l.replace('Ready to Publish','Ready');
 const TAB=Object.fromEntries(TABS_.map(t=>[t.k,t]));
