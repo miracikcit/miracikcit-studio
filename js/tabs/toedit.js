@@ -58,6 +58,7 @@ function teTurn(r,e){const id=sbIdOf(r.key),me=t=>({k:'me',t}),run=t=>({k:'run',
   if((ui.edNow&&ui.edNow[r.key])||esScan(r.key))return run('Opening session');
   const n=e&&edMulti(e)?' · '+edFinN(e)+'/'+edTot(e)+' final':'';
   if(e&&teF1(r,e))return me('Filter footage first');
+  if(e){const Pn=edParts(e).filter(p=>!p.final);if(Pn.length&&Pn.every(edShort)){const dd=Math.max(...Pn.map(p=>edShortD(p,e)));return me('Shoot needed'+(dd>=3?' · stuck '+dd+' days':'')+n)}}
   if(e){if(edDead(e)){const nd=teDraftN(e,r);return me((nd?nd+' draft'+(nd>1?'s':'')+' to check':'Session closed · continue')+n)}
     if(/perlu|tiada link|persediaan|trust|log masuk/i.test(st))return me(st);
     if(edInEditor(e))return me('Check draft in Editor'+n);
@@ -137,6 +138,7 @@ function teDots(h){const t=document.createElement('template');t.innerHTML=h;
 const TE_ST=[[/^siap|^done/i,'Done'],[/draf dalam editor|^draf|^draft/i,'Draft'],[/storyboard/i,'Storyboard'],[/lulus/i,'Approved'],[/semak|check/i,'Check'],[/belum mula/i,'Not started']];
 const teStL=s=>{const m=TE_ST.find(x=>x[0].test(s||''));return m?m[1]:teRx(s,TE_SUB)};
 function teAct(e,r,p){if(p.final)return '';
+  if(edShort(p))return `<button type="button" class="btn sm" data-act="teDropP" data-id="${esc(r.key)}" data-p="${esc(p.id)}">Close without it</button>`;
   if(isEdUrl(p.url))return `<button type="button" class="btn sm" data-act="edGo" data-u="${esc(p.url)}">Open</button>`;
   if(isUrl(p.url))return `<a class="btn sm" href="${esc(p.url)}" target="_blank" rel="noopener">Open</a>`;
   if(isUrl(e.chat)&&!edDead(e))return `<a class="btn sm" href="${esc(e.chat)}" target="_blank" rel="noopener">Chat</a>`;
@@ -158,7 +160,7 @@ const teV0=(col,name,cls,st,btn,spin,sub)=>/data-act="edGo"/.test(btn||'')?`<div
 function teVids(r,e,osRun){
   if(osRun){const R=teOsParts(get('oneshoot',sbIdOf(r.key)),r,e),L=R.map(x=>({long:'YouTube',short:'Shorts',story:'Story'})[x.p.t]||OS_T[x.p.t][0]);return R.map((x,i)=>Object.assign(x,{i})).map(x=>teV(OS_T[x.p.t][1],teJnNm(r,L,x.i),x.done?'ok':x.spin?'run':x.btn?'me':'idle',x.done?'Done':x.st||'',x.done?'':x.btn,x.spin&&!x.done,x.p.name)).join('')}
   const P=e?edParts(e):[],JL=P.map(p=>teJn(p.name||p.id)),row=p=>{const a=teAct(e,r,p),sb=/storyboard|lulus/i.test(p.status||'');
-    return teV('var(--kc,#B9AAA0)',teCre(r)?teJnNm(r,JL,P.indexOf(p)):teVidNm(r,P.indexOf(p)+1),p.final?'ok':a&&(sb||isEdUrl(p.url))?'me':p.status?'run':'idle',p.final?'Done':teStL(p.status||'Belum mula'),a,0,p.name||p.id||'')};
+    return teV('var(--kc,#B9AAA0)',teCre(r)?teJnNm(r,JL,P.indexOf(p)):teVidNm(r,P.indexOf(p)+1),p.final?'ok':edShort(p)||a&&(sb||isEdUrl(p.url))?'me':p.status?'run':'idle',p.final?'Done':edShort(p)?'Shoot needed':teStL(p.status||'Belum mula'),a,0,edShort(p)?(p.name||p.id||'')+' · '+String(p.status).replace(/^footage kurang:\s*/i,'Need: '):p.name||p.id||'')};
   const X=tePwExtra(r,e),dup=p=>!isUrl(p.url)&&X.some(x=>{const w=String(p.name||'').split(/\s+/)[0];return w.length>1&&new RegExp('(^|\\s)'+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(\\s|$)','i').test(String(x.title||''))});
   const todo=P.filter(p=>!p.final&&!dup(p)),done=P.filter(p=>p.final),nd=teDraftN(e,r),xt=X.map((p,i)=>{const t=String(p.title||p.id).replace(/^Edit\s+/i,''),m=/(?:HS|VID|V|P|Part)\s*(\d+)\s*$/i.exec(t);return teV('var(--kc,#B9AAA0)',teCre(r)?teVidNm(r,0).replace(/^VID 0 /,teJn(t)+' '):teVidNm(r,m?+m[1]:P.length+i+1),'me','Draft',`<button type="button" class="btn sm" data-act="edGo" data-u="${esc(EDAPP+'&v='+encodeURIComponent(p.id))}">Open</button>`,0,t)}).join('');
   return (nd?`<p class="tevh">${nd} draft${nd>1?'s':''} wait${nd>1?'':'s'} for you</p>`:'')+todo.map(row).join('')+xt+(done.length?(todo.length?`<details class="tedone"><summary>${done.length} Done</summary>${done.map(row).join('')}</details>`:done.map(row).join('')):'')}
@@ -290,6 +292,12 @@ function teMis(){const L=[];teRowsAll().forEach(r=>{const e=r.ed,nm=r.title||r.n
 A.teFix=el=>{const r=teRowsAll().find(x=>x.key===el.dataset.id);if(!r||!r.ed)return;
   if(el.dataset.k==='st'){save('editor',Object.assign({},r.ed,{status:'Draf',final:''}));toast('Fixed: back to Draft')}
   else{const v=get('vo',voId(r.name));if(v)save('vo',Object.assign({},v,{status:'perlu'}));toast('Fixed: VO card is back')}};
+/* 19 Dis 2026 (Mira, Magicbox HS4 tersekat 4 hari): video yang kurang footage / VO = "Shoot needed", bukan DRAFT; butang Close without it; tersekat >= 3 hari = merah */
+const edShort=p=>!!p&&!p.final&&/footage kurang|perlu shoot|tiada footage|tiada take|belum shoot/i.test(p.status||'');
+const edShortD=(p,e)=>Math.floor((Date.now()-(+p.shortAt||+(e&&e.updated)||Date.now()))/864e5);
+A.teDropP=el=>{const r=teRowsAll().find(x=>x.key===el.dataset.id);if(!r||!r.ed)return;const pid=el.dataset.p,P=edParts(r.ed),p=P.find(x=>x.id===pid);if(!p)return;
+  confirmBox('Close '+(p.name||'this video')+' without making it? The other videos stay as they are.',()=>{const L=P.filter(x=>x.id!==pid),all=L.length&&L.every(x=>x.final);
+    save('editor',Object.assign({},r.ed,{parts:L,videos:L.length,status:all?'Siap':r.ed.status,nota:((r.ed.nota||'')+' '+new Date().toISOString().slice(0,10)+': Mira tutup '+(p.name||pid)+' (kurang footage).').trim()}));toast(all?'Closed. Project is done':'Video removed')},'Yes, close it')};
 /* Mira 11 Dis: Filter footage SENTIASA langkah pertama selagi edit belum bermula (tiada pengecualian B-roll lama) */
 const teF1=(r,e)=>r.kind==='f'&&FT_ON(r.stage,r.name)&&typeof ftState==='function'&&!teStarted(r,e)&&!ftState(r.key).ok;
 const teStarted=(r,e)=>!!e&&(edParts(e).length>0||edInEditor(e)||/storyboard|lulus|draf|render|siap/i.test(e.status||''));
