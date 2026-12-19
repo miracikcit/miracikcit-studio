@@ -17,16 +17,38 @@ const aiImgDone=(d,s)=>(d.imgs||[]).filter(im=>(s.img||{})[im.k]).length;
 const aiDupHook=(d,s)=>{const seen={};for(const v of d.vids){const h=aiHookOf(d,s,v);if(seen[h])return [seen[h],v.k];seen[h]=v.k}return null};
 function aiCounts(){let img=0,lulus=0,sb=0;aiList().forEach(d=>{const s=aiSel(d.id);img+=(d.imgs||[]).length-aiImgDone(d,s)+aiFlowLeft(d,s);if(s.status==='lulus')lulus++;else sb++});return {img,sb,lulus,n:aiList().length}}
 
-/* Audio: satu pemain, main satu ayat (s..e) lalu berhenti */
-let aiAud=null,aiStop=0,aiPend=null;
-const aiGo=()=>{const p=aiPend;if(!p)return;aiPend=null;aiStop=p.e;try{aiAud.currentTime=p.s}catch(x){}aiAud.play().catch(()=>{toast('Could not play audio');aiMark('')})};
-A.aiPlay=el=>{const d=get('aied',el.dataset.id);if(!d||!d.audio){toast('No audio');return}
-  if(!aiAud){aiAud=new Audio();aiAud.preload='auto';aiAud.addEventListener('timeupdate',()=>{if(aiStop&&aiAud.currentTime>=aiStop){aiAud.pause();aiStop=0;aiMark('')}});aiAud.addEventListener('loadedmetadata',aiGo)}
-  const src=blobUrl(d.audio);aiPend={s:+el.dataset.s,e:+el.dataset.e};aiStop=0;aiMark(el.dataset.s);
-  if(aiAud.dataset.src!==src){aiAud.src=src;aiAud.dataset.src=src;aiAud.load()}else if(aiAud.readyState>0)aiGo()};
+/* Audio: satu pemain, main satu ayat (s..e) lalu berhenti.
+   19 Dis 2026 (Mira: "semuanya tak ada suara"): Drive tolak (403) <audio> terus dari link uc?export=download, jadi
+   suara kini dalam Drive EDITOR PWA/_ai (aied_seed.py) dan diambil melalui Apps Script ed_chunk (cara sama tab VO),
+   disimpan dalam phone (cache 'ai-aud'). iPhone: play() pertama dipanggil TERUS dalam tekanan jari (senyap) supaya
+   pemain dibuka kuncinya, kemudian suara sebenar main bila fail siap dimuat. Loader % + spinner atas butang ▶. */
+let aiAud=null,aiStop=0,aiPend=null,aiPct=null;const aiUrl={},aiLoad={};
+const AI_SIL='data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYzLjE2LjEwMAAAAAAAAAAAAAAA//NwxAAAAAAAAAAAAEluZm8AAAAPAAAACAAAA/oAR0dHR0dHR0dHR0dHYmJiYmJiYmJiYmJifHx8fHx8fHx8fHx8fJaWlpaWlpaWlpaWlrGxsbGxsbGxsbGxsbHLy8vLy8vLy8vLy8vl5eXl5eXl5eXl5eXl////////////////AAAAAExhdmM2My4yNAAAAAAAAAAAAAAAAALy1AAAAAAAAAP6VEov8QAAAAAAAAAAAAAAAAD/80DEAAAAA0gAAAAATEFNRTQuMVVVVVVVVVVVVVVVVUxBTUU0LjFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsRbAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUU0LjFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTQuMVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTQuMVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FNC4xVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FNC4xVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80DEpAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsSjAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVQ==';
+async function aiAudio(id){if(aiUrl[id])return aiUrl[id];if(aiLoad[id])return aiLoad[id];
+  aiLoad[id]=(async()=>{const key='/aiaud/'+encodeURIComponent(id);let blob=null;
+    try{const c=await caches.open('ai-aud');const r=await c.match(key);if(r)blob=await r.blob()}catch(e){}
+    if(!blob){const fid=String(id).split('~')[0],parts=[];let start=0,total=1;aiPct=0;aiPaint();
+      while(start<total){const j=await studioCall('ed_chunk',{id:fid,start,len:6000000});total=j.total||0;const bin=atob(j.b64||'');if(!bin.length)break;
+        const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);parts.push(u);start+=u.length;aiPct=Math.round(start/Math.max(1,total)*100);aiPaint()}
+      blob=new Blob(parts,{type:'audio/mpeg'});try{const c=await caches.open('ai-aud');await c.put(key,new Response(blob))}catch(e){}}
+    return aiUrl[id]=URL.createObjectURL(blob)})();
+  try{return await aiLoad[id]}finally{delete aiLoad[id];aiPct=null;aiPaint()}}
+/* loader: butang ▶ yang ditekan berpusing + bar % */
+function aiPaint(){document.querySelectorAll('.ai-play.on').forEach(b=>{b.classList.toggle('ld',aiPct!==null);b.style.setProperty('--p',(aiPct||0)+'%');b.dataset.pct=aiPct===null?'':aiPct+'%'})}
+const aiStart=p=>{aiStop=p.e;try{aiAud.currentTime=p.s}catch(x){}aiAud.muted=false;aiAud.play().catch(()=>{toast('Could not play audio. Tap ▶ again.');aiMark('')})};
+A.aiPlay=async el=>{const d=get('aied',el.dataset.id);if(!d||!d.audio){toast('No audio');return}
+  if(!aiAud){aiAud=new Audio();aiAud.preload='auto';aiAud.playsInline=true;aiAud.addEventListener('timeupdate',()=>{if(aiStop&&aiAud.currentTime>=aiStop){aiAud.pause();aiStop=0;aiMark('')}})}
+  const p={s:+el.dataset.s,e:+el.dataset.e,id:d.audio};aiPend=p;aiStop=0;aiMark(el.dataset.s);
+  if(aiUrl[d.audio]){if(aiAud.src!==aiUrl[d.audio])aiAud.src=aiUrl[d.audio];aiStart(p);return}
+  try{aiAud.muted=true;aiAud.src=AI_SIL;aiAud.play().catch(()=>{})}catch(x){}   /* buka kunci iPhone dalam tekanan jari */
+  let url;try{url=await aiAudio(d.audio)}catch(e){if(aiPend===p){toast('Voice could not load. Check internet, then tap ▶ again.');aiMark('')}return}
+  if(aiPend!==p)return;aiAud.pause();aiAud.src=url;
+  const go=()=>{if(aiPend===p)aiStart(p)};if(aiAud.readyState>0)go();else aiAud.addEventListener('loadedmetadata',go,{once:true})};
+/* muat suara di belakang sebaik storyboard dibuka, supaya ▶ terus main */
+const aiPre=d=>{if(d&&d.audio&&!aiUrl[d.audio]&&!aiLoad[d.audio])aiAudio(d.audio).catch(()=>{})};
 /* Codex 4 Dis: audio berhenti bila Mira keluar dari tab (menu bawah / Home) */
 window.addEventListener('hashchange',()=>{if(aiAud&&location.hash!=='#aied'){aiAud.pause();aiStop=0;aiPend=null}});
-function aiMark(s){document.querySelectorAll('.ai-play.on').forEach(b=>b.classList.remove('on'));if(s)document.querySelectorAll(`.ai-play[data-s="${s}"]`).forEach(b=>b.classList.add('on'))}
+function aiMark(s){document.querySelectorAll('.ai-play.on').forEach(b=>{b.classList.remove('on','ld');b.dataset.pct=''});if(s)document.querySelectorAll(`.ai-play[data-s="${s}"]`).forEach(b=>b.classList.add('on'))}
 const aiPlayBtn=(d,l,lab)=>`<button type="button" class="ai-play" data-act="aiPlay" data-id="${d.id}" data-s="${l.s}" data-e="${l.e}" aria-label="${esc(lab||'Dengar ayat')}">${IC.play||'▶'}</button>`;
 
 /* Edit ejaan (4 Dis 2026, Mira): tekan teks ayat → kotak edit → Simpan. Disimpan dalam aisel.fix {i: teks}; teks asal kekal dalam aied. */
@@ -57,6 +79,11 @@ A.aiOk=el=>{const d=get('aied',el.dataset.id);if(!d)return;const s=aiSel(d.id);c
     const nx=typeof abNextSb==='function'&&abNextSb(d.id),u=aiUi();if(nx){u.open=nx.d.id;u.v='V1';u.lapuk=false;u.ed=null;toast('Approved. Next storyboard: '+(nx.d.name||nx.d.id));setTimeout(()=>{render(true);window.scrollTo(0,0)},60)}
     else{u.open='';toast('Approved. No more storyboards waiting.');setTimeout(()=>{render(true);window.scrollTo(0,0)},60)}};   /* Codex 4 Dis: baca pilihan terkini, bukan salinan masa dialog dibuka */
   if(left)confirmBox(`${left} gambar belum ditanda ✓ / ✕. Luluskan juga? Gambar yang tak ditanda dikira ✓.`,go,'Yes, approve');else go()};
+/* 19 Dis 2026 (Mira): Drop terus dari storyboard = sama dengan ✕ senarai gambar (aibanksel.drop=1; Mac mini aiauto langkau, boleh Restore dalam Image bank › Dibuang) */
+A.aiDropP=el=>{const id=el.dataset.id,d=get('aied',id);if(!d)return;const nm=(get('aibank',id)||{}).name||d.name||id;
+  confirmBox(`Drop ${nm}? Claude stops all AI video work for this product. You can restore it later in Image bank › Dibuang.`,()=>{
+    const s=(typeof bkSel==='function'?bkSel(id):null)||get('aibanksel',id)||{id};s.id=id;s.drop=1;s.at=Date.now();save('aibanksel',s);
+    if(aiAud)aiAud.pause();const u=aiUi();u.open='';u.bk='';render(true);window.scrollTo(0,0);toast('Dropped. '+nm)},'Yes, drop')};
 A.aiReopen=el=>{const s=aiSel(el.dataset.id);s.status='';s.at=Date.now();aiSave(s)};
 
 /* Klip Flow (5 Dis 2026, Mira): Claude tulis d.flow [{k,v,img,ayat,desc,prompt}]; Mira ✓/✕ dalam aisel.flow {k:'ok'|'x'}.
@@ -94,7 +121,7 @@ function aiCard(d){const s=aiSel(d.id),n=(d.imgs||[]).length,dn=aiImgDone(d,s),o
    <span class="ai-ct"><b>${esc(d.name)}</b><small>${d.vids.length} video · gambar ${dn}/${n}</small>
    <span class="pill" style="--pc:${ok?'var(--ok)':'var(--warn)'}">${ok?'Approve':'Waiting for you'}</span></span></button>`}
 
-function aiDetail(d){const u=aiUi(),s=aiSel(d.id),ok=s.status==='lulus',L=d.lines;
+function aiDetail(d){const u=aiUi(),s=aiSel(d.id),ok=s.status==='lulus',L=d.lines;setTimeout(()=>aiPre(d),300);
   const v=d.vids.find(x=>x.k===u.v)||d.vids[0];const hk=aiHookOf(d,s,v),cut=(s.cut||{})[v.k]||[];
   const dur=ix=>ix.reduce((a,i)=>a+(L[i].e-L[i].s),0);
   const body=v.body.filter(i=>i!==hk),keep=[hk].concat(body.filter(i=>!cut.includes(i)),v.end.filter(i=>!cut.includes(i)));
@@ -104,7 +131,7 @@ function aiDetail(d){const u=aiUi(),s=aiSel(d.id),ok=s.status==='lulus',L=d.line
      <button type="button" class="ai-x" data-act="aiCut" data-id="${d.id}" data-v="${v.k}" data-i="${i}" ${ok?'disabled':''} aria-label="${x?'Pulihkan ayat':'Buang ayat'}">${x?'↺':IC.x}</button></div>`};
   const off=L.map((l,i)=>[l,i]).filter(([l])=>l.off);
   return `<div class="head"><div><p class="eyebrow"><button type="button" class="ai-bk" data-act="aiBack">‹ Video AI</button></p><h1>${esc(d.name)}</h1></div>
-   <div class="btns"><span class="pill" style="--pc:${ok?'var(--ok)':'var(--warn)'}">${ok?'Approve':'Waiting for you'}</span></div></div>
+   <div class="btns"><span class="pill" style="--pc:${ok?'var(--ok)':'var(--warn)'}">${ok?'Approve':'Waiting for you'}</span><button type="button" class="btn sm bad ai-drop" data-act="aiDropP" data-id="${esc(d.id)}" aria-label="Drop this product, no AI video">${IC.x} Drop</button></div></div>
   <p class="meta">Suara dari rakaman raw: ${esc(d.src||'')}</p>
 
   <section class="ai-sec"><h3 class="ai-h">1 · AI images</h3><p class="meta">✓ goes to the Flow queue. ✕ Claude regenerates with another background.</p>

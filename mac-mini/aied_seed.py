@@ -45,12 +45,12 @@ def main(proj):
     folder = cache.get("_folder") or sheet.call("dpath", base="studio", path=["AI EDITOR", plan["name"]], share=True)["id"]
     cache["_folder"] = folder
 
-    def up(path, name, kind):
+    def up(path, name, kind, dest=None):
         h = md5(path)
         c = cache.get(name)
         if c and c.get("md5") == h:
             return c["id"]
-        fid = worker.drive_upload(sheet, path, folder, name) + "~" + kind
+        fid = worker.drive_upload(sheet, path, dest or folder, name) + "~" + kind
         cache[name] = {"id": fid, "md5": h}
         json.dump(cache, open(cache_p, "w"), indent=1)
         print("naik", name)
@@ -64,7 +64,11 @@ def main(proj):
         subprocess.run(["sips", "-s", "format", "jpeg", "-s", "formatOptions", "82", "-Z", "1280", src, "--out", jpg],
                        check=True, capture_output=True)
         imgs.append(dict({k: v for k, v in im.items() if k != "file"}, id=up(jpg, os.path.basename(jpg), "i"), file=im["file"]))
-    audio = up(os.path.join(proj, "suara-raw.mp3"), plan["id"] + "-suara.mp3", "a")
+    # 19 Dis 2026 (Mira: storyboard AI semua tiada suara): Drive tolak (403) <audio> terus dari link uc?export=download,
+    # jadi mp3 kini dalam EDITOR PWA/_ai dan app ambil melalui Apps Script ed_chunk (cara sama tab VO, _vo).
+    if "_aifolder" not in cache:
+        cache["_aifolder"] = sheet.call("dpath", base="studio", path=["EDITOR PWA", "_ai"])["id"]
+    audio = up(os.path.join(proj, "suara-raw.mp3"), "pwa-" + plan["id"] + "-suara.mp3", "a", cache["_aifolder"])
     doc = {k: plan[k] for k in ("name", "src", "dur", "lines", "vids")}
     for k in ("shots", "khas", "vo5", "sbNote", "short", "foot"):   # 18 Dis 2026: senarai shoot + skrip VO VID 5 dalam storyboard
         if plan.get(k):
