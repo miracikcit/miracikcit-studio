@@ -3058,4 +3058,4 @@ button.hfd.hfdh{border:1px solid var(--line)}
 /* 19 Dis: ✕ New final + Tracker gambar besar tanpa butang */
 .tgx{flex:none;width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.8);color:var(--muted);font-size:14px;cursor:pointer;margin-left:4px}
 .htr .hpi{width:48px;height:64px;border-radius:8px}.htr .tx small{white-space:normal}.htr>.hgo{flex:none;font-style:normal;font-size:20px;color:var(--muted);padding:0 4px}
-.htr>.hsb{flex:none;width:78px;display:flex;flex-direction:column;align-items:center;gap:2px;background:#F3E6E8;border:1.5px solid #9A4F5D;border-radius:12px;padding:5px 4px}.htr>.hsb img{width:40px;height:40px;object-fit:contain}.htr>.hsb small{font-size:10.5px;font-weight:600;color:#9A4F5D;line-height:1.15;text-align:center}.htr>.hsb.q{border-color:var(--line);background:rgba(255,255,255,.6)}.htr>.hsb.q small{color:var(--muted)}
+.htr>img.hsb{flex:none;width:64px;height:64px;object-fit:contain}
