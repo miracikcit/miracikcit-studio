@@ -115,15 +115,15 @@ function hmPic(key,fd,cv){const d=fd||(key&&typeof fsOf==='function'?fsOf(key):n
 const hmBt=t=>/press start/i.test(t)?'Start':/draft/i.test(t)?'Check draft':/storyboard/i.test(t)?'Check storyboard':/capcut|export|enhance/i.test(t)?'CapCut · Mac':/answer/i.test(t)?'Answer Claude':/one shoot/i.test(t)?'One Shoot':/filter/i.test(t)?'Filter footage':/\bVO\b|record/i.test(t)?'Record VO':/continue|closed/i.test(t)?'Continue':'Open';
 function hmTrRows(){const m=rmScope();if(m.hmTr)return m.hmTr;const me=[],run=[],idle=[],keys=new Set(),nms=new Set();
   hmTry(()=>teRowsAll().forEach(r=>{const tu=teTurn(r,r.ed),nm=r.title||r.name,t=String(teEn(tu.t||'')||''),o={nm,sub:t,key:r.key,act:'hmTrGo',id:r.key};keys.add(r.key);nms.add(nrm(nm));
-    if(tu.k==='me'){o.bt=hmBt(t);me.push(o)}else if(tu.k==='run')run.push(o);else{o.sub=t||'Not started';o.bt='Start';o.q=1;idle.push(o)}}));
-  hmTry(()=>voPending().forEach(d=>{const key=(d.folder||'')+'/'+(d.sub||'');if(me.some(o=>o.id===key))return;const nm=voName(d);nms.add(nrm(nm));
+    if(tu.k==='me'){const nx=hmTry(()=>teNext(r,r.ed,tu),null);if(nx){o.bt=nx.bt;o.sub=nx.sub||t;o.act=nx.act;o.d=nx.d}else o.bt=hmBt(t);me.push(o)}else if(tu.k==='run')run.push(o);else{o.sub=t||'Not started';o.bt='Start';o.q=1;idle.push(o)}}));
+  hmTry(()=>voPending().forEach(d=>{const key=(d.folder||'')+'/'+(d.sub||'');if(me.some(o=>o.act==='hmTrVo'&&(o.d||{}).id===d.id)||(d.kind!=='faceless'&&me.some(o=>o.id===key)))return;const nm=voName(d);nms.add(nrm(nm));   /* 19 Dis malam: projek yang langkahnya VO dah ada baris sendiri (teNext); VO faceless = baris sendiri */
     me.push({nm,sub:voFolderAud(d).length?'VO is in the folder':'VO not recorded',key,fd:hmTry(()=>voClips(d),null),cv:'vo',act:'hmTrVo',id:d.id,bt:'Record VO'})}));
   hmTry(()=>byStage('toshoot').filter(it=>!sgParked(it)&&!footCount(it)&&!nms.has(nrm(it.title))).forEach(it=>idle.push({nm:it.title||'Untitled',sub:'No footage yet'+(it.shootDate?' · shoot '+hcDay(it.shootDate):''),key:'',act:'sgAt',id:it.id})));
   return m.hmTr={me,run,idle}}
 /* 19 Dis 2026 (Mira): Tracker = gambar + status + butang sticker langkah seterusnya (Record VO, Check draft...) di kanan; tekan = terus ke situ */
 const HM_STK={'Check draft':'t-draft','Check storyboard':'t-check-storyboard','One Shoot':'t-one-shoot','CapCut · Mac':'t-capcut-mac','Answer Claude':'t-answer-claude','Filter footage':'t-filter-footage','Record VO':'t-vo','Continue':'t-start-edit','Start':'t-start-edit','Open':'t-open-video','Shoot':'t-to-shoot'};   /* sticker bertulisan sahaja; yang belum ada = tulisan biasa sampai Codex lukis + Mira lulus */
 const hmTrRow=o=>{const b=o.bt||(/no footage/i.test(o.sub||'')?'Shoot':'');
-  return `<button type="button" class="htr" data-act="${o.act}" data-id="${esc(o.id)}">${hmPic(o.key,o.fd,o.cv)}<span class="tx"><b>${esc(o.nm)}</b><small>${esc(String(o.sub||'').replace(/Session closed · continue/i,'Paused, waiting for next step'))}</small></span>${hmPill(b)}</button>`};
+  return `<button type="button" class="htr" ${h3At(o.act,o.d||{id:o.id})}>${hmPic(o.key,o.fd,o.cv)}<span class="tx"><b>${esc(o.nm)}</b><small>${esc(String(o.sub||'').replace(/Session closed · continue/i,'Paused, waiting for next step'))}</small></span>${hmPill(b)}</button>`};
 A.hmTrGo=el=>{const r=teRowsAll().find(x=>x.key===el.dataset.id);if(!r){go('to-edit');return}const id='te-'+sbIdOf(r.key);ui.edSeg=edSegOf(r);ui.edSegPick=1;ui.teSeg='';ui.tdO={[id]:true};
   const f=n=>{const c=document.getElementById(id);if(c){c.open=true;c.scrollIntoView({block:'center'});if(typeof tpFlash==='function')tpFlash(c);return}if(n<24)setTimeout(()=>f(n+1),250)};go('to-edit');setTimeout(()=>f(0),400)};
 A.hmTrVo=el=>{ui.voOpen=el.dataset.id;go('vo')};

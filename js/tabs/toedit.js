@@ -69,6 +69,36 @@ function teTurn(r,e){const id=sbIdOf(r.key),me=t=>({k:'me',t}),run=t=>({k:'run',
     if(s.status==='sedia')return me('Check storyboard');if(s.status==='proses'||s.status==='error')return me('Storyboard did not finish')}
   if(e)return run((st||'Session open')+n);
   return {k:'new',t:teF1(r,e)?'Filter footage first':''}}
+/* 19 Dis 2026 malam (Mira: "suruh check storyboard, tapi bila tekan minta VO... kalau VO, teruslah bawa tab VO"):
+   SATU pengiraan langkah seterusnya untuk projek yang tunggu Mira. Pulang {bt,sub,act,d}: bt = nama kerja, act + d = TERUS buka kerja tu
+   (kad VO, draf / storyboard / Filter dalam Editor, tab POV...). Langkah lebih awal menang: shoot · filter · VO · draf · storyboard · lain.
+   Home (hmTrRows / h3Data) guna ini; jangan teka label dari ayat status lagi (hmBt lama). */
+function teNext(r,e,tu){tu=tu||teTurn(r,e);if(!tu||tu.k!=='me')return null;const t=String(teEn(tu.t||'')||''),id=sbIdOf(r.key),nm=r.title||r.name,row={act:'hmTrGo',d:{id:r.key}},ed=u=>({act:'edGo',d:{u,n:nm}});
+  const mk=(bt,sub,to)=>Object.assign({bt,sub},to||row),fin=(/ · \d+\/\d+ final/.exec(t)||[''])[0];
+  if(/did not (work|finish)/i.test(t))return mk('Open',t);
+  if(/shoot needed/i.test(t))return mk('Shoot',t);
+  if(/filter footage/i.test(t)){let f=null;try{f=ftState(r.key)}catch(x){}return mk('Filter','Footage not filtered yet',ed(EDAPP+'&ft='+((f&&f.id)||id)))}
+  if(/capcut|enhance/i.test(t))return mk('CapCut · Mac',t);
+  if(/answer claude/i.test(t))return mk('Answer','Claude has a question');
+  /* VO projek ni belum siap (bukan VO faceless HS4, itu baris sendiri) */
+  let vd=null,vs=null;try{vd=voPending().find(d=>d.kind!=='faceless'&&(d.folder||'')+'/'+(d.sub||'')===r.key)||null;vs=vd?voState(r):null}catch(x){}
+  const vl=String((vs&&vs.lab)||''),voRun=/Mac mini/.test(vl),toVo=vd?{act:'hmTrVo',d:{id:vd.id}}:{act:'voGo',d:{id:voId(r.name),x:r.stage||'',n:r.name}};
+  const vo=()=>/Semak/.test(vl)?mk('Check VO','VO split ready to check',toVo):mk('Record VO',/folder/i.test(vl)?'VO is in the folder':'VO not recorded',toVo);
+  if(osAct(r)){const d=get('oneshoot',id)||{},R=teOsParts(d,r,e).filter(x=>!x.done&&!x.spin&&x.btn),lab=x=>(OS_T[x.p.t]||[''])[0],f=re=>R.find(x=>re.test(x.st||''));let x;
+    if((x=f(/waiting for your voice/i))&&!voRun)return vo();
+    if(x=f(/draft ready/i)){const ep=edParts(e).find(y=>y.id===x.p.k);return mk('Check draft','Draft ready · '+lab(x)+' video',ep&&ep.url?ed(ep.url):row)}
+    if(x=f(/ready to check|idea to approve/i))return mk(/idea/i.test(x.st)?'Approve':'Check',lab(x)+' · '+String(x.st).toLowerCase(),{act:'go',d:{id:'pov'}});
+    if(x=f(/ready to approve/i))return mk('Approve','Stories ready to approve',{act:'stEditP',d:{id,x:d.key||r.key||''}});
+    if(x=f(/clips ready|session opened/i))return mk('Open','YouTube · '+String(x.st).toLowerCase(),{act:'go',d:{id:'youtube'}});
+    if(x=R.find(y=>!/waiting for your voice/i.test(y.st||'')))return mk('Start',lab(x)+' · '+String(x.st||'ready to start').toLowerCase());
+    return mk('Open',t)}
+  if(vd&&!voRun)return vo();
+  if(e&&/\bVO\b/.test(String(e.status||''))&&!/storyboard|draf/i.test(String(e.status||'')))return vo();
+  const U=e?[e.url].concat(edParts(e).filter(p=>!p.final).map(p=>p.url)).filter(u=>isEdUrl(u)&&!edPwFin(u)):[],uv=U.find(u=>/[?&]v=/.test(u)),us=U.find(u=>/[?&]sb=/.test(u));
+  if(/draft/i.test(t))return uv?mk('Check draft','Draft ready'+fin,ed(uv)):us?mk('Check storyboard','Storyboard ready'+fin,ed(us)):mk('Check draft',t);
+  if(/storyboard/i.test(t)){const s0=get('sb',id),s=s0&&!s0.hidden&&s0.status==='sedia'?s0:null,u=us||(s?EDAPP+'&sb='+s.id:'');return mk('Check storyboard','Storyboard ready'+fin,u?ed(u):row)}
+  if(/session closed/i.test(t))return mk('Continue','Paused, waiting for next step');
+  return mk('Open',t)}
 /* 11 Dis malam (lakaran 3 ACrEVs1nwQ3UTtuXYTkYAk, Mira "buat ikut cadangan kau"): F draf menunggu di atas + video siap dilipat + Claude jadi butang kecil;
    G di iPhone (app Home Screen) butang besar ke Editor diganti satu baris arahan (iOS tak benarkan buka app lain); H Filter dilangkau = petak garis putus;
    I jalur langkah penuh (teFlowAll) untuk semua projek yang bukan One Shoot / Enhance. */
@@ -176,7 +206,7 @@ function teSplit(h,nobig){const t=document.createElement('template');t.innerHTML
 function teRow(r,off){const e=r.ed,busy=ui.edNow&&ui.edNow[r.key],tu=r.tu,sid=sbIdOf(r.key),id='te-'+sid,d=r.d,act=osAct(r),stt=teStarted(r,e),f1=teF1(r,e),os=typeof osOn==='function'&&osOn(r);
   const dl=!d?'<span class="tyt tedl">–</span>':`<span class="tyt tedl${d.left<=3?' red':d.left<=7?' amb':''}" title="${esc(teRx(r.t||'',TE_SUB))}">${Math.abs(d.left)}<small>${d.left<0?'late':d.left===0?'today':d.left===1?'day':'days'}</small></span>`;
   const b=r.kind==='f'?sbtInfo(r.key):null;
-  const sub=[r.kind==='r'?'New video #'+r.round:'',b?'Batch '+b.n+'/'+b.total:'',tu.t||String(r.sub||'').split(' · ').slice(1).join(' · ').replace(/^\d+ klip/,m=>(r.kind==='f'&&fsCnt(fsOf(r.key)))||m)].filter(Boolean).map(x=>teRx(x,TE_SUB)).join(' · ');
+  const sub=[r.kind==='r'?'New video #'+r.round:'',b?'Batch '+b.n+'/'+b.total:'',(r.nx&&r.nx.sub)||tu.t||String(r.sub||'').split(' · ').slice(1).join(' · ').replace(/^\d+ klip/,m=>(r.kind==='f'&&fsCnt(fsOf(r.key)))||m)].filter(Boolean).map(x=>teRx(x,TE_SUB)).join(' · ');
   const vo=voStepOn(r)&&typeof voState==='function'?voState(r):null,od=os?get('oneshoot',sid):null,osRun=act&&od.st==='run',jk='os:'+sid;
   /* 11 Dis malam (Mira): Filter footage = langkah pertama. Belum siap = butang edit berkunci (kelabu). Dah ada sesi (Filter dilangkau sebab chat terus) = butang Filter kelabu. Filter = 0 token. */
   const lockB=h=>String(h).replace(/<button class="btn sm([^"]*)"(?![^>]*disabled)/g,(m,c)=>`<button class="btn sm${c.replace(/ solid| tab/g,'')}" disabled aria-disabled="true" title="${stt?'Not needed, edit already started':'Filter footage first'}"`);
@@ -202,7 +232,7 @@ function teRow(r,off){const e=r.ed,busy=ui.edNow&&ui.edNow[r.key],tu=r.tu,sid=sb
   const body=fsStrip(r)+flow+(sp.big?`<div class="tebig">${sp.big}</div>`:'')+(vids?`<div class="tevs">${vids}</div>`:'')+box+en+nvBox(r,e)
     +`<div class="btns tem tesm">${sp.small}${voMic(r)}${more}</div>`+(air?`<details class="tefold"${/class="spin"|baki \d|min left/.test(air)?' open':''}><summary>Footage</summary>${air}</details>`:'')+edErrBox(r)+(e&&edDead(e)?'':edNote(r,e))+tipRep(e);
   return `<details class="tyr tpm ter k-${TE_K[r.seg]||'c'}" data-td="${esc(id)}"${(ui.tdO||{})[id]?' open':''}><summary>${dl}<span class="tym"><b>${esc(r.title||r.name)}</b><span>${esc(sub)}</span>${typeof teMacX==='function'?teMacX(r):''}</span><span class="tpm-r"><span class="tytx ${tu.k==='me'?'me':tu.k==='run'?'run':'any'}">${tu.k==='me'?'Your turn':tu.k==='run'?'Working':'Start'}</span>${teSteps(r,e)}</span></summary><div class="tebd">${teDots(body)}</div></details>`}
-function teView(rows,segL,te,off){rows.forEach(r=>{r.tu=teTurn(r,r.ed)});const q=S.sync.macq,bz=!off&&q&&q.busy&&Date.now()-(q.at||0)<20*60000;
+function teView(rows,segL,te,off){rows.forEach(r=>{r.tu=teTurn(r,r.ed);r.nx=null;if(r.tu.k==='me')try{r.nx=teNext(r,r.ed,r.tu)}catch(x){}});const q=S.sync.macq,bz=!off&&q&&q.busy&&Date.now()-(q.at||0)<20*60000;
   const mac=`<p class="temac ${off?'off':bz?'busy':'on'}"><i></i>${off?'Mac mini off':bz?'Mac mini busy · '+esc(macqL(q.busy))+(q.left?' · '+q.left+' more':''):'Mac mini on'}</p>`;
   const warn=off?`<div class="banner glass">Mac mini has not answered since ${esc(off)}. EDIT NOW needs the Mac mini on and the Claude app open.</div>`:'';
   if(!rows.length)return mac+warn+`<div class="empty">${te?'No '+segL+' video waiting for edit.':'Not synced yet. Press Sync folder on Home.'}</div>`;

@@ -21,9 +21,8 @@ function h3Data(L,R,T){const m=rmScope();if(m.h3)return m.h3;const E=new Map(hmT
     x.sub=String(o.sub||'').replace(/Session closed · continue/i,'Paused, waiting for next step');
     if(/shoot needed/i.test(o.sub||'')){x.bt='Shoot';x.late=stuck;x.at=h3At('hmTrGo',{id:o.id});shoot.miss.push(x);return}
     const d=h3Ago(e&&(e.updated||0));if(d>=2&&!stuck)x.sub+=' · waiting '+d+' days';
-    /* Check draft / Check storyboard: terus ke Editor bila link betul ada, kalau tak = baris projek */
-    const u=String((e&&e.url)||''),dr=x.bt==='Check draft'&&/[?&]v=/.test(u)&&!hmTry(()=>edPwFin(u),false),sb=x.bt==='Check storyboard'&&/[?&]sb=/.test(u);
-    x.at=dr||sb?h3At('edGo',{u,n:o.nm}):h3At('hmTrGo',{id:o.id});(d>=7?todo.late:todo.me).push(Object.assign(x,{late:d>=7}))});
+    /* 19 Dis malam: butang + destinasi datang dari teNext (toedit.js), terus ke kerja */
+    x.at=h3At(o.act,o.d||{id:o.id});(d>=7?todo.late:todo.me).push(Object.assign(x,{late:d>=7}))});
   /* baris Your turn bukan posting (todoRows, dibaca sahaja) */
   R.forEach(r=>{if(r.act==='vsHome')return;const t=String(r.t||''),late=/late|decide/.test(r.r||'');
     if(r.act==='tsHome'){const n=hmTry(()=>tsAll().filter(tsDue).length,0);if(!n)return;todo.me.push({nm:n+' test report'+(n>1?'s':'')+' due',sub:'your answer needed',cv:'s-tests',bt:'Check',at:h3At('tsHome')});return}
